@@ -1,6 +1,7 @@
 extends Node3D
 
 const PlotLayout := preload("res://scripts/salvage/plot_layout.gd")
+const WallPipes := preload("res://scripts/salvage/wall_pipes.gd")
 const PlotEditor := preload("res://scripts/ui/plot_editor.gd")
 const FrameTool := preload("res://scripts/player/frame_tool.gd")
 var plot: PlotLayout
@@ -15,6 +16,7 @@ var plot_path := ""
 var sounds := GameAudio.new()
 var radio: WorkshopRadio
 var town := ScrapTown.new()
+var pipes := WallPipes.new()
 var interactive := true
 
 func _ready() -> void:
@@ -42,6 +44,8 @@ func _ready() -> void:
 	bench.setup("Workbench")
 	player.tool.town = town
 	town.setup(state.line, $Crawler, player.tool, recycler)
+	add_child(pipes)
+	pipes.setup(plot, state.line)
 	_apply_upgrades()
 	player.tool.station_used.connect(use_station)
 	player.tool.focus_changed.connect(hud.focus)

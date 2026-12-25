@@ -1,7 +1,7 @@
 # Run from any directory. With no arguments, run every suite.
 # -Changed runs only the suites that the uncommitted files need (see affected.ps1).
 param(
-    [ValidatePattern('^(audio|empty_plot|furniture|stacking|lids|bench|family_house|plot_smoke|appliance_smoke|crafting_smoke|panel_library|countertop_clearance|shredder_feed)$')]
+    [ValidatePattern('^(audio|empty_plot|furniture|stacking|lids|bench|family_house|pipes|plot_smoke|appliance_smoke|crafting_smoke|panel_library|countertop_clearance|shredder_feed)$')]
     [string[]] $Suite,
     [switch] $Changed
 )
@@ -21,7 +21,7 @@ if ($Changed) {
     else { Write-Host 'No changed file needs a suite.' }
 }
 if (-not $Suite -and (-not $Changed -or $chosen -contains 'all')) {
-    $Suite = 'audio', 'empty_plot', 'furniture', 'stacking', 'lids', 'bench', 'family_house', 'plot_smoke', 'appliance_smoke', 'crafting_smoke', 'panel_library', 'countertop_clearance', 'shredder_feed'
+    $Suite = 'audio', 'empty_plot', 'furniture', 'stacking', 'lids', 'bench', 'family_house', 'pipes', 'plot_smoke', 'appliance_smoke', 'crafting_smoke', 'panel_library', 'countertop_clearance', 'shredder_feed'
 }
 $engine = $env:GODOT4
 if (-not $engine) {

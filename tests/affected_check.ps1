@@ -1,7 +1,7 @@
 # Checks the choice of suites. verify.ps1 runs it every time.
 $ErrorActionPreference = 'Stop'
 $appliance = 'appliance_smoke crafting_smoke panel_library countertop_clearance lids stacking bench audio empty_plot'
-$building = 'plot_smoke family_house empty_plot'
+$building = 'plot_smoke family_house pipes empty_plot'
 $cases = @(
     @('', 'docs/ROUNDS.md', 'CLAUDE.md', '.claude/skills/look/SKILL.md'),
     @('furniture', 'data/objects/chair.tres', 'data/objects/components/seat_pad.tres'),

@@ -7,7 +7,7 @@ param(
 
 $appliance = 'appliance_smoke', 'crafting_smoke', 'panel_library', 'countertop_clearance', 'lids', 'stacking',
     'bench', 'audio', 'empty_plot'
-$building = 'plot_smoke', 'family_house', 'empty_plot'
+$building = 'plot_smoke', 'family_house', 'pipes', 'empty_plot'
 
 # 'furniture', 'appliance', 'building' or nothing, from what the recipe says it is.
 function Get-Area([string] $Recipe) {
@@ -29,7 +29,7 @@ foreach ($file in $Files) {
     switch -Regex ($file) {
         '^(docs|\.claude)/|\.md$' { break }
         '^tests/(render|profile|grid_render)\.gd(\.uid)?$' { break }
-        '^tests/(audio|empty_plot|furniture|stacking|lids|bench|family_house|plot_smoke|appliance_smoke|crafting_smoke|panel_library|countertop_clearance|shredder_feed)\.gd(\.uid)?$' {
+        '^tests/(audio|empty_plot|furniture|stacking|lids|bench|family_house|pipes|plot_smoke|appliance_smoke|crafting_smoke|panel_library|countertop_clearance|shredder_feed)\.gd(\.uid)?$' {
             $suites += $Matches[1]; break
         }
         # Every new object adds a line to these two lists.
