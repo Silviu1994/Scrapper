@@ -512,6 +512,7 @@ func run() -> void:
 		await _chair_and_bed()
 		await _sofa_and_low_table()
 		await _bathroom()
+		await _storage()
 		quit()
 		return
 	if "--appliances-only" in options:
@@ -641,6 +642,42 @@ func _stacking() -> void:
 	camera.make_current()
 	camera.look_at_from_position(Vector3(-0.6, 1.7, -66.4), Vector3(1.0, 0.6, -70))
 	await capture("stack")
+	game.free()
+	await process_frame
+
+# Wardrobe, counters and bookshelf whole, then with the wood off.
+func _storage() -> void:
+	var layout := Fixture.PlotLayout.new()
+	var keys := ["wardrobe", "counter", "sink_counter", "bookshelf"]
+	for i in keys.size():
+		layout.floor_devices["device_%d" % (i + 1)] = {"key": keys[i], "x": -21 + i * 14, "z": -700, "turn": 0}
+	var game := _open(layout)
+	await physics_frame
+	await physics_frame
+	game.hud.timer = 0
+	game.hud.hide()
+	var town: ScrapTown = game.town
+	game.player.set_physics_process(false)
+	game.player.global_position = Vector3(6, 0.01, -66)
+	var camera := Camera3D.new()
+	game.add_child(camera)
+	camera.fov = 45.0
+	camera.make_current()
+	var views := {"front": Vector3(0.9, 1.9, -65.6), "side": Vector3(-4.6, 2.3, -67.4)}
+	var away := 0
+	for step: Array in [["whole", []], ["bare", ["device_1/wardrobe_doors", "device_2/counter_top",
+			"device_3/tap", "device_3/basin", "device_3/sink_top", "device_4/shelves"]]]:
+		for id: String in step[1]:
+			var part: ScrapComponent = town.parts[id]
+			for i in part.bolts.size():
+				town.turn(part, i, 10)
+			town.pick_up(part)
+			town.drop_at(Vector3(-14 + away * 2, 0, -58))
+			away += 1
+		await physics_frame
+		for view: String in views:
+			camera.look_at_from_position(views[view], Vector3(0, 0.8, -70))
+			await capture("storage_%s_%s" % [step[0], view])
 	game.free()
 	await process_frame
 

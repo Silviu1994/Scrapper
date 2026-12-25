@@ -20,6 +20,10 @@ func run() -> void:
 	await _television()
 	await _shower()
 	_bathroom_room()
+	await _wardrobe()
+	await _counter()
+	await _sink_counter()
+	await _bookshelf()
 	finish()
 
 func _stage() -> void:
@@ -344,3 +348,75 @@ func _bathroom_room() -> void:
 		var taken := Rect2(box.position.x, box.position.z, box.size.x, box.size.z)
 		clear = clear and not taken.intersects(standing) and Rect2(-1, -71, 2, 2).grow(0.001).encloses(taken)
 	check(clear, "All three stay inside 2 by 2 m and leave room to stand")
+
+# Four screws from the sides hold the wood, two on each.
+func _side_screws(id: String, reach: float) -> void:
+	var part: ScrapComponent = parts[id]
+	var sides := part.bolts.map(func(screw: Node3D) -> float: return screw.global_position.x - part.global_position.x)
+	check(sides.filter(func(x: float) -> bool: return x > reach).size() == 2
+		and sides.filter(func(x: float) -> bool: return x < -reach).size() == 2,
+		"Two screws on each side of the " + part.data.title.to_lower())
+	_four_screws(id)
+
+func _four_screws(id: String) -> void:
+	var part: ScrapComponent = parts[id]
+	check(part.bolts.size() == 4 and not game.town.pick_up(part), "The %s stays while screwed down" % part.data.title.to_lower())
+	for i in 4:
+		check(sight(id, i), "Reach %s screw %d while standing" % [part.data.title.to_lower(), i + 1])
+		turn_bolt(10)
+	check(id in line.ready, "The %s is free" % part.data.title.to_lower())
+
+func _burn_wood(id: String) -> void:
+	check(parts[id].data.material == "wood" and game.town.pick_up(parts[id]) and line.held == id,
+		"Lift off the " + parts[id].data.title.to_lower())
+	game.use_station(game.get_node("Crawler/Burner"))
+	check(line.held.is_empty() and not line.pending, "The wood burns and pays nothing")
+
+func _wardrobe() -> void:
+	check(Devices.bounds("wardrobe").is_equal_approx(AABB(Vector3(-0.5, 0, -0.3), Vector3(1, 2, 0.6))),
+		"The wardrobe takes up 1 by 0.6 m and is 2 m high")
+	await _stage_one("wardrobe")
+	var doors := TABLE + "/wardrobe_doors"
+	var box := TABLE + "/wardrobe_box"
+	check(line.blocker(box) == "Remove Wardrobe doors first", "Doors before the box")
+	_side_screws(doors, 0.45)
+	_burn_wood(doors)
+	_take_frame(box, 15)
+
+func _counter() -> void:
+	check(Devices.bounds("counter").is_equal_approx(AABB(Vector3(-0.5, 0, -0.5), Vector3(1, 1, 1))),
+		"The counter is a 1 m cube")
+	await _stage_one("counter")
+	var top := TABLE + "/counter_top"
+	var box := TABLE + "/counter_box"
+	check(line.blocker(box) == "Remove Counter top first", "Worktop before the cabinet")
+	_four_screws(top)
+	_burn_wood(top)
+	_take_frame(box, 15)
+
+func _sink_counter() -> void:
+	await _stage_one("sink_counter")
+	var tap := TABLE + "/tap"
+	var basin := TABLE + "/basin"
+	var top := TABLE + "/sink_top"
+	var box := TABLE + "/counter_box"
+	check(line.blocker(basin) == "Remove Tap first" and line.blocker(top, 0) == "Remove Basin first"
+		and line.blocker(box) == "Remove Tap first", "Tap, basin, worktop, cabinet")
+	_unscrew(tap)
+	_take_frame(tap, 5)
+	line.advance(30)
+	_discard(basin)
+	_four_screws(top)
+	_burn_wood(top)
+	_take_frame(box, 15)
+
+func _bookshelf() -> void:
+	check(Devices.bounds("bookshelf").is_equal_approx(AABB(Vector3(-0.4, 0, -0.15), Vector3(0.8, 1.8, 0.3))),
+		"The bookshelf takes up 0.8 by 0.3 m and is 1.8 m high")
+	await _stage_one("bookshelf")
+	var shelves := TABLE + "/shelves"
+	var frame := TABLE + "/bookshelf_frame"
+	check(line.blocker(frame) == "Remove Shelves first", "Shelves before the frame")
+	_side_screws(shelves, 0.38)
+	_burn_wood(shelves)
+	_take_frame(frame, 10)

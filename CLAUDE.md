@@ -47,8 +47,8 @@ follow their roles or delegate to a team.
 - `ServiceBench` is a fixed bench in the yard, not salvage. Any flat object top can hold a load too (`support_surface.gd`). Nothing comes off an object while something rests on it.
   Furniture can be turned over while carried (`undone_from_below`).
 - `BuildingBlueprint` builds steel frames with fittings.
-- `material` on a part is `metal`, `wood`, `fabric`, `ceramic` or `glass`. All but metal go to the Burner; metal to the Recycler, which shreds and smelts it. The furniture is a dining table, a chair, a bed, a low table, a sofa, a toilet, a sink and a shower. The toilet, sink and shower tray are
-  ceramic.
+- `material` on a part is `metal`, `wood`, `fabric`, `ceramic` or `glass`. All but metal go to the Burner; metal to the Recycler, which shreds and smelts it. The furniture is a dining table, a chair, a bed, a low table, a sofa, a toilet, a sink, a shower, a wardrobe, two kitchen counters and a bookshelf. The toilet, basins
+  and shower tray are ceramic.
 - The plot starts empty. Only the layout is saved. Salvage resets each session.
 
 ## Rules

@@ -4,7 +4,7 @@ extends Node3D
 # standing against those walls each time the plot loads, and are never saved.
 # They can only be looked at: they are not salvage parts yet.
 const Devices := preload("res://scripts/salvage/device_catalog.gd")
-const PIPED := ["washer", "dishwasher", "sink", "toilet", "shower"]
+const PIPED := ["washer", "dishwasher", "sink", "toilet", "shower", "sink_counter"]
 # Outward from the house centre, listed in the order a route walks round the walls.
 const SIDES := {"rear": Vector3.FORWARD, "right": Vector3.RIGHT, "front": Vector3.BACK, "left": Vector3.LEFT}
 # From the frame line in to the face of the lining.
