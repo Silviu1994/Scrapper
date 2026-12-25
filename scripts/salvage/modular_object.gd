@@ -7,7 +7,8 @@ const WorkshopSlots := preload("res://scripts/factory/workshop_slots.gd")
 ## mounts. The namespaced IDs identify each part and its progress.
 @export var title: String
 @export_enum("washer", "dryer", "dishwasher", "oven", "countertop_oven", "refrigerator", "microwave",
-		"building", "road", "furniture", "television", "water_heater") var map_symbol := "washer"
+		"building", "road", "furniture", "television", "water_heater",
+		"air_conditioner") var map_symbol := "washer"
 @export var art: Script
 @export var parts: Array[Dictionary]
 @export var panel_inset := 0.095

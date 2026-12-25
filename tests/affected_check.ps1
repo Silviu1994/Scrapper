@@ -7,7 +7,7 @@ $cases = @(
     @('furniture', 'data/objects/chair.tres', 'data/objects/components/seat_pad.tres'),
     @('empty_plot furniture', 'data/objects/bed.tres', 'scripts/salvage/device_catalog.gd', 'data/objects/standard_components.tres'),
     @($appliance, 'data/objects/microwave.tres'),
-    @($appliance, 'data/objects/components/motor.tres', 'data/objects/standard_components.tres'),
+    @($appliance, 'data/objects/components/drum.tres', 'data/objects/standard_components.tres'),
     @($appliance, 'data/objects/panels/full_sheet.tres', 'scripts/salvage/oven_art.gd'),
     @($building, 'data/houses/family_house.tres'),
     @($building, 'data/objects/building_modules.tres', 'data/objects/road_plate.tres'),
