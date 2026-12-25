@@ -25,6 +25,7 @@ func run() -> void:
 	await _counter()
 	await _sink_counter()
 	await _bookshelf()
+	await _kitchen()
 	finish()
 
 func _stage() -> void:
@@ -451,3 +452,45 @@ func _take_screwed(id: String, scrap: int) -> void:
 	_unfasten_reached(id)
 	_take_frame(id, scrap)
 	line.advance(30)
+
+# The ready-made kitchen: one 6 by 6 m room with its things already standing.
+func _kitchen() -> void:
+	var run := ["fridge", "counter", "sink_counter", "dishwasher", "oven"]
+	for turn in 4:
+		var layout := PlotLayout.new()
+		layout.begin()
+		var item := {"key": "kitchen", "cell": Vector2i(2, 8), "turn": turn, "size": Vector2i(2, 2)}
+		check(layout.place(item) and layout.items.size() == 1 and layout.items[0].key == "frame"
+			and layout.floor_devices.size() == 10, "Place a kitchen, turn %d" % turn)
+		var room := layout.pose(0)
+		var inside := AABB(Vector3(-2.84, -0.1, -2.84), Vector3(5.68, 3, 5.68))
+		var taken: Array[Rect2] = []
+		var fits := true
+		var along := {}
+		for device: Dictionary in layout.floor_devices.values():
+			var box := room.affine_inverse() * layout.floor_pose(device) * Devices.bounds(device.key)
+			var area := Rect2(box.position.x, box.position.z, box.size.x, box.size.z).grow(-0.001)
+			fits = fits and inside.encloses(box) and not taken.any(func(other: Rect2) -> bool: return other.intersects(area))
+			taken.append(area)
+			if device.key in run:
+				along[device.key] = box.get_center()
+		check(fits, "Everything stands inside the walls without overlapping")
+		var ordered := true
+		for i in run.size():
+			ordered = ordered and absf(along[run[i]].z + 2.3) < 0.01 and absf(along[run[i]].x - (i - 2)) < 0.01
+		check(ordered, "Five metres along the back wall, in order")
+		if turn != 1:
+			continue
+		check(layout.save(slot).is_empty() and PlotLayout.new().read(slot), "Save the kitchen and read it back")
+		layout.undo()
+		check(layout.items.is_empty() and layout.floor_devices.is_empty(), "Undo takes the room and its things")
+		layout.place(item)
+		layout.cancel()
+		check(layout.items.is_empty() and layout.floor_devices.is_empty(), "Cancel leaves nothing behind")
+	await restore()
+	check(parts.keys().any(func(id: String) -> bool: return parts[id].data.object_title == "Sink counter")
+		and parts.keys().any(func(id: String) -> bool: return parts[id].data.object_title == "Refrigerator"),
+		"The kitchen loads with its appliances")
+	var saved := PlotLayout.new()
+	saved.read(slot)
+	check(not preload("res://scripts/salvage/wall_pipes.gd").plan(saved).is_empty(), "The sink and dishwasher get pipes")

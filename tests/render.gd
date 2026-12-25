@@ -517,6 +517,7 @@ func run() -> void:
 		await _sofa_and_low_table()
 		await _bathroom()
 		await _storage()
+		await _ready_kitchen()
 		quit()
 		return
 	if "--appliances-only" in options:
@@ -648,6 +649,33 @@ func _stacking() -> void:
 	await capture("stack")
 	game.free()
 	await process_frame
+
+# The ready-made kitchen with the roof off, then from inside by the door.
+func _ready_kitchen() -> void:
+	for roofed: bool in [false, true]:
+		var layout := Fixture.PlotLayout.new()
+		layout.place({"key": "kitchen", "cell": Vector2i(9, 8), "turn": 0, "size": Vector2i(2, 2)})
+		if not roofed:
+			for spot: String in layout.items[0].fittings.keys():
+				if spot.begins_with("roof"):
+					layout.items[0].fittings.erase(spot)
+		var game := _open(layout)
+		await physics_frame
+		await physics_frame
+		game.hud.timer = 0
+		game.hud.hide()
+		game.player.set_physics_process(false)
+		var at: Vector3 = layout.pose(0).origin
+		game.player.global_position = at + Vector3(0, 0.01, 8)
+		var camera := Camera3D.new()
+		game.add_child(camera)
+		camera.make_current()
+		camera.fov = 75.0 if roofed else 50.0
+		camera.look_at_from_position(at + (Vector3(0.6, 1.7, 2.5) if roofed else Vector3(0, 8.5, 6.5)),
+			at + (Vector3(-0.2, 0.6, -2.3) if roofed else Vector3(0, 0, -0.5)))
+		await capture("kitchen_inside" if roofed else "kitchen_above")
+		game.free()
+		await process_frame
 
 # Wardrobe, counters and bookshelf whole, then with the wood off.
 func _storage() -> void:

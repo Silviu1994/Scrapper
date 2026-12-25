@@ -18,6 +18,7 @@ var floor_devices := {}
 var storage := {}
 var _history: Array[Array] = []
 var _original: Array[Dictionary] = []
+var _original_devices := {}
 var read_error := ""
 var _read_failed := false
 
@@ -27,6 +28,7 @@ func _init() -> void:
 	_add("frame", "Buildings", frame)
 	# Ready-fitted frames. Placing one gives an ordinary frame that F can still change.
 	_add("family_house", "Buildings", preload("res://data/houses/family_house.tres"))
+	_add("kitchen", "Buildings", preload("res://data/houses/kitchen.tres"))
 	for key: String in ["washer", "dryer", "dishwasher", "oven", "countertop_oven", "fridge", "microwave", "television", "water_heater"]:
 		_add(key, "Appliances", Devices.recipe(key))
 	for key: String in Devices.FURNITURE:
@@ -90,14 +92,16 @@ func _overlaps_storage(area: Rect2) -> bool:
 
 func begin() -> void:
 	_original = items.duplicate()
+	_original_devices = floor_devices.duplicate()
 	_history.clear()
 
 func cancel() -> void:
 	items = _original
+	floor_devices = _original_devices
 	_history.clear()
 
 func _remember() -> void:
-	_history.append(items.duplicate())
+	_history.append([items.duplicate(), floor_devices.duplicate()])
 	if _history.size() > 100:
 		_history.pop_front()
 
@@ -111,10 +115,24 @@ func place(item: Dictionary) -> bool:
 		placed.key = "frame"
 		placed.size = Vector2i(plan.width, plan.depth)
 		placed.fittings = plan.fittings.duplicate()
+		items.append(placed)
+		_furnish(plan, items.size() - 1)
+		return true
 	elif placed.key == "frame" and not placed.has("fittings"):
 		placed.fittings = {}
 	items.append(placed)
 	return true
+
+# Stand a ready-made room's things inside it, turned with the room.
+func _furnish(plan: BuildingBlueprint, index: int) -> void:
+	var room := pose(index)
+	var number := 1
+	for entry: Dictionary in plan.devices:
+		while floor_devices.has("device_%d" % number):
+			number += 1
+		var at := room * (Vector3(entry.x, 0, entry.z) * SNAP)
+		floor_devices["device_%d" % number] = {"key": entry.key, "x": roundi(at.x / SNAP),
+				"z": roundi(at.z / SNAP), "turn": posmod(entry.turn - items[index].turn, 4)}
 
 func erase(cell: Vector2i) -> bool:
 	for index in items.size():
@@ -132,7 +150,9 @@ func erase(cell: Vector2i) -> bool:
 
 func undo() -> void:
 	if _history:
-		items = _history.pop_back()
+		var previous: Array = _history.pop_back()
+		items = previous[0]
+		floor_devices = previous[1]
 
 func corner() -> Vector2:
 	return SiteManager.YARD.BOUNDS.get_center() - Vector2(grid) * CELL * 0.5

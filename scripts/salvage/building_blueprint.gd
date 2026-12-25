@@ -16,6 +16,9 @@ const CORNER := BuildingModules.LINING_INSET - BuildingModules.BOARD * 0.5
 @export var paint := "c9ac89" # Sol appliance enamel; individual blueprints may override it.
 @export var modules: BuildingModules = preload("res://data/objects/building_modules.tres")
 @export var fittings: Dictionary = {}
+## Appliances and furniture that are placed with a ready-made room. x and z are
+## in tenths of a metre from the middle of the frame.
+@export var devices: Array[Dictionary] = []
 
 func dimensions() -> Vector3:
 	return Vector3(width * SPACING, BuildingModules.HEIGHT, depth * SPACING)

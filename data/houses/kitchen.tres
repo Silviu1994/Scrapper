@@ -1,0 +1,57 @@
+[gd_resource type="Resource" script_class="BuildingBlueprint" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/salvage/building_blueprint.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Kitchen"
+fittings = {
+"lining": "wood",
+"front:2:0": "single_door",
+"front:0:0": "panel",
+"front:1:0": "panel",
+"front:4:0": "panel",
+"front:5:0": "panel",
+"rear:0:0": "panel",
+"rear:1:0": "panel",
+"rear:2:0": "panel",
+"rear:3:0": "panel",
+"rear:4:0": "panel",
+"rear:5:0": "panel",
+"left:0:0": "panel",
+"left:1:0": "panel",
+"left:2:0": "panel",
+"left:3:0": "window_panel",
+"left:4:0": "panel",
+"left:5:0": "panel",
+"right:0:0": "panel",
+"right:1:0": "panel",
+"right:2:0": "panel",
+"right:3:0": "window_panel",
+"right:4:0": "panel",
+"right:5:0": "panel",
+"roof:0:0": "plate",
+"roof:0:1": "plate",
+"roof:1:0": "plate",
+"roof:1:1": "plate",
+"roof:2:0": "plate",
+"roof:2:1": "plate",
+"roof:3:0": "plate",
+"roof:3:1": "plate",
+"roof:4:0": "plate",
+"roof:4:1": "plate",
+"roof:5:0": "plate",
+"roof:5:1": "plate"
+}
+devices = Array[Dictionary]([
+{"key":"fridge", "x":-20, "z":-23, "turn":0},
+{"key":"counter", "x":-10, "z":-23, "turn":0},
+{"key":"sink_counter", "x":0, "z":-23, "turn":0},
+{"key":"dishwasher", "x":10, "z":-23, "turn":0},
+{"key":"oven", "x":20, "z":-23, "turn":0},
+{"key":"dining_table", "x":0, "z":6, "turn":0},
+{"key":"chair", "x":-4, "z":-1, "turn":0},
+{"key":"chair", "x":4, "z":-1, "turn":0},
+{"key":"chair", "x":-4, "z":13, "turn":2},
+{"key":"chair", "x":4, "z":13, "turn":2}
+])
