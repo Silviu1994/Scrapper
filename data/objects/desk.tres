@@ -1,0 +1,15 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/salvage/appliance.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/salvage/home_furniture_art.gd" id="2"]
+
+[resource]
+script = ExtResource("1")
+title = "Desk"
+map_symbol = "furniture"
+art = ExtResource("2")
+undone_from_below = true
+assembly = Array[Dictionary]([
+{"key":"legs", "module":"leg_frame", "title":"Desk legs", "center":Vector3(0,0.35,0), "size":Vector3(1.16,0.56,0.7), "rotation":Vector3(90,0,0), "points":PackedVector2Array(-0.45,0.14,0.45,0.14,0.45,-0.14,-0.45,-0.14), "seat_depth":0.692},
+{"key":"top", "module":"wood_top", "title":"Desk top", "center":Vector3(0,0.725,0), "size":Vector3(1.2,0.6,0.05), "rotation":Vector3(-90,0,0)}
+])

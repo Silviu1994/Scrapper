@@ -39,6 +39,7 @@ is kept, move it to Done as one line.
 - **Bedroom furniture.** A double bed with two pillows and a middle leg, and a chest of drawers: the drawers lift out
   together, the wood top is screwed on, and the steel box comes last.
 - **An armchair.** A seat cushion and a back cushion lift off and leave a small steel frame.
+- **A desk and a bedside table.** The desk is turned over like the tables. The bedside table gives a drawer, a top screwed from the sides and a steel frame. The furniture menu has two columns.
 
 ## Next
 
