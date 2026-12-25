@@ -821,11 +821,12 @@ func _television() -> void:
 	game.free()
 	await process_frame
 
-# The sofa with the low table in front, whole and as bare frames.
+# The sofa and armchair round the low table, whole and as bare frames.
 func _sofa_and_low_table() -> void:
 	var layout := Fixture.PlotLayout.new()
 	layout.floor_devices["device_1"] = {"key": "sofa", "x": 0, "z": -710, "turn": 0}
 	layout.floor_devices["device_2"] = {"key": "low_table", "x": 0, "z": -699, "turn": 0}
+	layout.floor_devices["device_3"] = {"key": "armchair", "x": 14, "z": -699, "turn": 0}
 	var game := _open(layout)
 	await physics_frame
 	await physics_frame
@@ -843,7 +844,23 @@ func _sofa_and_low_table() -> void:
 	for view: String in views:
 		camera.look_at_from_position(middle + views[view], middle)
 		await capture("lounge_" + view)
+	var chair := Vector3(1.4, 0.35, -69.9)
+	var close := {"front": Vector3(1.1, 0.9, 1.7), "back": Vector3(-1.3, 0.8, -1.5), "side": Vector3(2.0, 0.3, 0.2)}
+	for view: String in close:
+		camera.look_at_from_position(chair + close[view], chair)
+		await capture("armchair_" + view)
 	var away := 0
+	town.pick_up(town.parts["device_3/armchair_back"])
+	town.drop_at(Vector3(-12, 0, -55))
+	await physics_frame
+	camera.look_at_from_position(chair + close.front, chair)
+	await capture("armchair_half")
+	town.pick_up(town.parts["device_3/armchair_seat"])
+	town.drop_at(Vector3(-9, 0, -55))
+	await physics_frame
+	for view: String in close:
+		camera.look_at_from_position(chair + close[view], chair)
+		await capture("armchair_bare_" + view)
 	for id: String in ["device_1/sofa_back", "device_1/sofa_seat"]:
 		town.pick_up(town.parts[id])
 		town.drop_at(Vector3(-12 + away * 3, 0, -60))

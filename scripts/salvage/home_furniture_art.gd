@@ -44,7 +44,9 @@ static func build(root: Node3D, spec: Dictionary) -> void:
 		"basin":
 			_basin(root, size)
 		"sofa_seat", "sofa_back":
-			_sofa_cushions(root, size, spec.key == "sofa_seat")
+			_cushions(root, size, spec.key == "sofa_seat", true)
+		"armchair_seat", "armchair_back":
+			_cushions(root, size, spec.key == "armchair_seat", false)
 		"mattress":
 			_cloth(root, size, Vector3.ZERO, MATTRESS, 0.045)
 			for side: int in [-1, 1]:
@@ -72,7 +74,7 @@ static func build(root: Node3D, spec: Dictionary) -> void:
 					Geo.drum(root, 0.025, 0.009, Vector3(x, size.y * 0.5 - 0.004, z), Geo.RUBBER)
 		"chair_back", "headboard":
 			_wood(root, size, Vector3.ZERO, 0.012)
-		"chair_frame", "bed_frame", "sofa_frame", "sink_stand":
+		"chair_frame", "bed_frame", "sofa_frame", "armchair_frame", "sink_stand":
 			_frame(root, spec)
 		_:
 			_wood(root, size, Vector3.ZERO, 0.012, true)
@@ -110,7 +112,7 @@ static func collision(spec: Dictionary) -> Array[AABB]:
 
 # Legs and posts first, then the rails and slats.
 static func frame_sections(spec: Dictionary) -> Array[AABB]:
-	if spec.key == "sofa_frame":
+	if spec.key in ["sofa_frame", "armchair_frame"]:
 		return _sofa_sections(spec.size)
 	if spec.key == "sink_stand":
 		return _stand_sections(spec.size)
@@ -291,14 +293,16 @@ static func _sofa_sections(size: Vector3) -> Array[AABB]:
 		sections.append(_centered(Vector3(side * x, floor_y + 0.25, 0), Vector3(BED_TUBE * 0.8, 0.06, along)))
 	for height: float in [0.5, 0.77]:
 		sections.append(_centered(Vector3(0, floor_y + height, -z), Vector3(across, 0.06, BED_TUBE * 0.8)))
-	for i in 9:
-		sections.append(_centered(Vector3(-0.8 + i * 0.2, floor_y + 0.27, 0), Vector3(0.09, 0.02, along)))
+	# A slat every 0.2 m, centred: nine in the sofa, three in the armchair.
+	var slats := int((across - 0.09) / 0.2) + 1
+	for i in slats:
+		sections.append(_centered(Vector3((i - (slats - 1) * 0.5) * 0.2, floor_y + 0.27, 0), Vector3(0.09, 0.02, along)))
 	return sections
 
-# Two cushions side by side make one load.
-static func _sofa_cushions(root: Node3D, size: Vector3, seat: bool) -> void:
-	var width := size.x * 0.5 - 0.006
-	for side: int in [-1, 1]:
+# One load: a single cushion, or a pair side by side.
+static func _cushions(root: Node3D, size: Vector3, seat: bool, pair: bool) -> void:
+	var width := size.x * 0.5 - 0.006 if pair else size.x
+	for side: int in ([-1, 1] if pair else [0]):
 		var at := Vector3(side * (size.x - width) * 0.5, 0, 0)
 		_cloth(root, Vector3(width, size.y, size.z), at, TWILL, 0.05)
 		# Piping round the face people see.
@@ -327,11 +331,11 @@ static func _frame(root: Node3D, spec: Dictionary) -> void:
 	# And where the seat screws went through the side rails.
 	for tab: Dictionary in spec.get("lid_tabs", []):
 		Geo.drum(root, 0.009, 0.002, tab.rim, Sol.INK, Vector3(0, 0, 90), 12)
-	var sofa: bool = spec.key == "sofa_frame"
+	var sofa: bool = spec.key in ["sofa_frame", "armchair_frame"]
 	var stand: bool = spec.key == "sink_stand"
 	var tag_height := 0.29 if bed else (0.25 if sofa else (size.y - 0.025 if stand else 0.39))
 	Sol.tag(root, Vector3(0, floor_y + tag_height, size.z * 0.5 - 0.003), 0.12,
-		"B1" if bed else ("S1" if sofa else ("W1" if stand else "C1")))
+		"B1" if bed else (("A1" if spec.key == "armchair_frame" else "S1") if sofa else ("W1" if stand else "C1")))
 
 # The part lies on its side so its rim screws face left and right. Draw it flat.
 static func _seat(root: Node3D, part: Vector3) -> void:

@@ -94,4 +94,4 @@ Start from the unused artwork in `home_furniture_art.gd`: chair and side table.
 
 ## Later
 
-Curtains, rugs, bookshelf, armchair, bedside table, mirror, towel rail, radiator, toy box, plates, kettle.
+Curtains, rugs, bookshelf, bedside table, mirror, towel rail, radiator, toy box, plates, kettle.

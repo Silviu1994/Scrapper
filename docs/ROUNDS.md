@@ -35,6 +35,7 @@ is kept, move it to Done as one line.
 - **A television.** A deep set with a screen: four screws open the back, the motherboard comes out whole, then the case.
 - **A water heater.** A tall tank in a two-piece jacket. A low cover hides the motherboard and heating element.
 - **A ready-made kitchen.** A 6 × 6 m lined room in the editor, with 5 m of units on the back wall, a table and four chairs.
+- **An armchair.** A seat cushion and a back cushion lift off and leave a small steel frame.
 
 ## Next
 
