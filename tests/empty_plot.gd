@@ -15,11 +15,19 @@ func run() -> void:
 	check(not game.town.crawler.has_node("Smelter") and not game.town.crawler.has_node("Shredder")
 		and not game.town.crawler.has_node("Rubble bin") and game.town.crawler.has_node("Recycler")
 		and game.town.crawler.has_node("Burner"), "One Recycler and one Burner do the four old jobs")
+	_catalog()
 	_library()
 	_outdated()
 	await _mounted_sheets()
 	await _waste()
 	finish()
+
+func _catalog() -> void:
+	var layout := PlotLayout.new()
+	var current := ["microwave", "washer", "fridge", "dryer", "dishwasher", "oven", "countertop_oven", "dining_table", "chair", "bed"]
+	check(layout.Devices.KEYS == current and layout.Devices.FLOOR.size() == current.size()
+		and layout.Devices.FLOOR.has_all(current), "F6 offers only the seven appliances and the furniture")
+	check(layout.recipes.has_all(current), "B editor offers the same objects")
 
 func _library() -> void:
 	var modules: Dictionary = load("res://data/objects/standard_components.tres").components

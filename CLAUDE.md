@@ -27,7 +27,7 @@ follow their roles or delegate to a team.
 - All checks: `.\tests\verify.ps1`
 - Checks for what you changed: `.\tests\verify.ps1 -Changed`. `tests/affected.ps1` picks the suites from the
   uncommitted files and runs all of them when unsure
-- Some checks: `.\tests\verify.ps1 -Suite plot_smoke,save_smoke`
+- Some checks: `.\tests\verify.ps1 -Suite plot_smoke,appliance_smoke`
 - Play: `.\Play.cmd`. It opens My Plot, the only scene
 - Screenshots: use the `look` skill
 - Anything the player takes apart: use the `appliance` skill before designing or changing it

@@ -1,0 +1,600 @@
+extends "res://tests/smoke_base.gd"
+
+# Appliances: placing them, taking them apart, carrying and storing them.
+# A finished frame with an outside storage rack, as the plot editor saves them.
+const START := {"version": 8, "floor_devices": {},
+	"items": [["frame", 7, 6, 1, 1, 1, {"front:1:0": "panel", "front:2:0": "panel", "front:3:0": "single_door",
+		"rear:1:0": "double_door", "roof:3:1": "plate", "roof:4:1": "plate", "roof:5:1": "plate"}]],
+	"storage": {
+		"storage/1": {"kind": "rack_side", "turn": 0, "width": 1, "x": 2980, "y": 1000, "z": -72500},
+		"storage/2": {"kind": "rack_side", "turn": 0, "width": 1, "x": 4020, "y": 1000, "z": -72500},
+		"storage/3": {"kind": "rack_side", "turn": 0, "width": 1, "x": 6060, "y": 1000, "z": -72500},
+		"storage/6": {"kind": "shelf", "left": "storage/1", "right": "storage/2", "turn": 0, "width": 1,
+			"x": 3500, "y": 870, "z": -72500},
+		"storage/7": {"kind": "shelf", "left": "storage/2", "right": "storage/3", "turn": 0, "width": 2,
+			"x": 5040, "y": 1270, "z": -72500}}}
+
+func _component_rack(player: FirstPersonController, part: ScrapComponent) -> void:
+	var town := player.tool.town
+	var line := town.line
+	var start := player.global_transform
+	var eyes := player.eyes.transform
+	var rack := town.component_rack
+	_check(not town.crawler.has_node("BoardRack"), "remove the dedicated motherboard rack")
+	player.global_position = town.crawler.to_global(Vector3(0, 0.02, rack.position.z))
+	# Aim 1 cm off the centre of column 24.
+	await _aim(player, rack.to_global(Vector3(0.235, 1.3, 0.4)))
+	var wheel := InputEventMouseButton.new()
+	wheel.button_index = MOUSE_BUTTON_WHEEL_UP
+	wheel.pressed = true
+	for tick in 8:
+		player.handle_control(wheel)
+	_use(player)
+	var stored := line.racked_parts.has(part.id) and line.dropped.has(part.id) and not line.hands_full()
+	_check(stored and part.position.z < 0, "use the mouse wheel to place a part at the back of the shelf")
+	_check(stored and part.get_parent() == rack and absf(part.position.x - 0.225) < 0.001
+		and line.racked_parts[part.id] == [1, 24, 8, "unit"]
+		and absf(part.basis.x.y) > 0.99, "snap the upright board to the nearest 1 U column at the selected depth")
+	_check(stored and part.freeze and part.shell.is_visible_in_tree()
+		and part.shell.global_basis.get_scale().is_equal_approx(Vector3.ONE),
+		"store the intact full-size washer motherboard on the component rack")
+	if stored:
+		player.global_position = town.crawler.to_global(Vector3(0, 0.02, rack.position.z - 0.85))
+		await _aim(player, part.global_position)
+		await _capture("component_rack")
+		_use(player)
+		_check(line.held == part.id and not line.racked_parts.has(part.id)
+			and not line.dropped.has(part.id) and town.hand.is_ancestor_of(part.shell),
+			"retrieve the original motherboard from the workshop shelf")
+	player.global_transform = start
+	player.eyes.transform = eyes
+	player.velocity = Vector3.ZERO
+
+func _device_size(catalog: Dictionary) -> Vector3:
+	var bounds := AABB()
+	for spec: Dictionary in catalog.values():
+		if spec.get("object_id") == "device_1":
+			var pose := Transform3D(spec.basis, spec.center - spec.origin)
+			bounds = bounds.merge(pose * AABB(-spec.size * 0.5, spec.size))
+	return bounds.size
+
+func _take_and_drop(player: FirstPersonController, part: ScrapComponent, side: Vector3) -> bool:
+	var tool := player.tool
+	var line := tool.town.line
+	await physics_frame
+	await physics_frame
+	tool.interact()
+	if line.held != part.id or line.held_device != "" or not part.shell.global_basis.get_scale().is_equal_approx(Vector3.ONE):
+		return false
+	if part.id == "device_1/board":
+		await _component_rack(player, part)
+	await _aim(player, player.global_position + side * 1.4)
+	if part.id == "device_1/board":
+		await _capture("held_board")
+	if not tool.drop():
+		return false
+	await physics_frame
+	return (part.id in line.dropped and part.id not in line.ready
+		and part.shell.global_basis.get_scale().is_equal_approx(Vector3.ONE)
+		and is_equal_approx(AABB(Vector3.ZERO, part.loose_size()).get_volume(),
+			AABB(Vector3.ZERO, part.data.size).get_volume()))
+
+func _washer_cradle(player: FirstPersonController, origin: Vector3) -> void:
+	var town := player.tool.town
+	var frame := town.parts["device_1/base"]
+	var drum := town.parts["device_1/drum"]
+	var cradle := frame.shell.get_node_or_null("DrumCradle") as Node3D
+	var heater := town.parts["device_1/heating_element"]
+	# Approach the front, clear of the control console above the drum.
+	player.global_position = frame.data.origin + frame.data.object_basis.z * 1.65 + Vector3.UP * 0.02
+	await physics_frame
+	await physics_frame
+	var front_position := player.global_position
+	# Stage the remaining covers and drives away from the service face.
+	var offset := -4.0
+	for key: String in ["door", "front", "console", "top", "left", "right", "rear", "motor", "pump"]:
+		var part := town.parts["device_1/" + key]
+		for i in part.bolts.size():
+			town.turn(part, i, 5.0)
+		if not town.pick_up(part) or not town.drop_at(origin + Vector3(-4, 0.6, offset)):
+			_check(false, "stage washer " + key)
+			return
+		offset += 1.2
+		if key == "top":
+			# Stand close behind the machine to clear the rear upper rail.
+			player.global_position = frame.data.origin - frame.data.object_basis.z * 0.94 + Vector3.UP * 0.02
+			await physics_frame
+			await physics_frame
+			var heater_free := await _unfasten(player, heater, "ratchet")
+			_check(heater_free and await _take_and_drop(player, heater, frame.data.object_basis.x),
+				"reach both heater bolts from behind and lift the intact element through the top")
+			player.global_position = front_position
+			await physics_frame
+			await physics_frame
+		if key == "door":
+			var front := town.parts["device_1/front"]
+			_check(ScrapLine.scrap_for(front.data) == 5, "washer front with a door opening yields 5 scrap")
+			await _aim(player, front.to_global(Vector3(0, 0.115, 0)))
+			_check(player.tool.target == drum and town.line.blocker(drum.id) != "",
+				"see the drum through the open door without bypassing the front panel")
+			await _capture("washer_open")
+			await _aim(player, front.to_global(Vector3(0.20, 0.215, 0)))
+			_check(player.tool.target == front, "round opening keeps the diagonal rim solid")
+	await _aim(player, drum.global_position)
+	await _capture("washer_drum")
+	var released := await _unfasten(player, drum, "ratchet")
+	_check(frame.bolts.is_empty() and frame.sockets.is_empty() and not town.pick_up(frame),
+		"bare bottom has no fasteners but the loose drum must be lifted first")
+	player.tool.interact()
+	_check(released and town.line.held == drum.id and cradle != null and cradle.is_visible_in_tree()
+		and frame.shell.is_ancestor_of(cradle), "lift drum out of its fixed cradle")
+	if not town.drop_at(origin + Vector3(-2, 0.4, 0)):
+		return
+	await _aim(player, origin + Vector3.UP * 0.5)
+	await _capture("washer_cradle")
+	await _aim(player, frame.to_global(Vector3(0, 0, frame.data.size.z * 0.5)))
+	player.tool.interact()
+	_check(town.line.held == frame.id and cradle != null and town.hand.is_ancestor_of(cradle)
+		and town.hand.is_ancestor_of(frame.shell) and frame.data.requires.size() == 12,
+		"lift the whole frame directly from the bottom plate with E")
+	town.drop_at(origin + Vector3(-2, 0.55, 1.5))
+
+func _crafting(game: Node) -> void:
+	var player: FirstPersonController = game.player
+	var state: GameState = game.state
+	var line := state.line
+	var town := player.tool.town
+	var motor := town.parts["device_1/motor"]
+	var id := motor.id
+	var rate := line.shred_rate
+	# The motor released during the washer check is still lying in the yard.
+	line.pending = 7
+	line.advance(10.0)
+	_check(id in line.dropped and not state.purchase("shredder") and state.refined.metal == 7,
+		"crafting cannot spend a loose motor in the yard")
+	if not town.pick_up(motor):
+		_check(false, "collect the washer motor for crafting")
+		return
+	var recycler := town.crawler.get_node("Recycler") as Station
+	player.global_position = PlayFixture.machine_approach(recycler)
+	await _aim(player, PlayFixture.machine_target(recycler))
+	_use(player)
+	_check(player.tool.target == recycler and line.held == id and line.shredding.is_empty()
+		and town.hand.is_ancestor_of(motor.shell), "Recycler rejects the intact motor")
+	player.global_position = town.crawler.to_global(Vector3(0, 0.02, 9.25))
+	await _aim(player, town.crawler.to_global(Vector3(-1.94, 1.35, 9.25)))
+	await _capture("unit_preview")
+	_use(player)
+	_check(id in line.racked_parts and is_equal_approx(motor.loose_size().x, 6 * WorkshopRack.Slots.UNIT)
+		and absf(motor.position.x) < 0.001, "centre the six-unit motor on the forty-unit shelf")
+	var bench := town.crawler.get_node("Workbench") as Station
+	player.global_position = town.crawler.to_global(Vector3(0, 0.02, bench.position.z))
+	await _aim(player, bench.global_position)
+	_use(player)
+	var panel: UpgradePanel = game.hud.upgrades
+	var button := panel.buttons["shredder"]
+	_check(id in line.racked_parts and motor.shell.is_visible_in_tree() and panel.is_visible_in_tree()
+		and not button.disabled, "E at Workbench offers crafting with the racked motor")
+	if not panel.is_visible_in_tree():
+		return
+	await _capture("crafting")
+	_click_viewport(button.get_global_rect().get_center())
+	await process_frame
+	_check("shredder" in state.purchased and line.shred_rate > rate and button.disabled
+		and line.crafted.get("shredder") == [id] and state.refined.metal == 1
+		and id not in line.racked_parts and id not in line.dropped
+		and (not is_instance_valid(motor) or not motor.shell.is_visible_in_tree()),
+		"craft Shredder I with six ingots and remove the exact motor from the rack")
+	_key(KEY_ESCAPE)
+	_check(not panel.visible and not state.purchase("shredder") and not line.pick_up(id)
+		and state.refined.metal == 1, "close crafting without a second charge or a reusable motor")
+
+func _move_microwave(player: FirstPersonController, target: ScrapComponent, destination: Vector3, partial := false) -> void:
+	var tool := player.tool
+	var town := tool.town
+	var line := town.line
+	var frame := town.parts["device_2/shell"]
+	var origin: Vector3 = frame.data.origin
+	await _aim(player, target.bolts[0].global_position if partial else target.global_position)
+	tool.scan(0)
+	if tool.target != target or (partial and tool.bolt_index != 0):
+		_check(false, "aim at attached microwave part " + target.id)
+		return
+	if partial:
+		tool.trigger = true
+		tool.scan(0.1)
+		tool.stop()
+	var progress := line.progress(target.id, 0)
+	var mounted: Array[ScrapComponent] = []
+	for part: ScrapComponent in town.parts.values():
+		if part.id.begins_with("device_2/") and not part.packed:
+			mounted.append(part)
+	var lid := town.parts["device_2/top"]
+	var transformer := town.parts["device_2/transformer"]
+	var rotation := Basis(Vector3.UP, PI * 0.5) if partial else Basis.IDENTITY
+	var expected: Dictionary[String, Transform3D] = {}
+	for part in mounted:
+		expected[part.id] = Transform3D(rotation * part.global_basis, destination + rotation * (part.global_position - origin))
+	var part_count := town.parts.size()
+	tool.interact()
+	var carried := line.held_device == "device_2" and line.held == ""
+	for part in mounted:
+		carried = (carried and town.hand.is_ancestor_of(part.shell) and part.shell.is_visible_in_tree()
+			and part.shell.global_basis.get_scale().is_equal_approx(Vector3.ONE))
+	if partial:
+		carried = (carried and progress > 0 and progress < 1 and not town.hand.is_ancestor_of(lid.shell)
+			and not town.hand.is_ancestor_of(transformer.shell))
+	_check(carried and mounted.size() == (8 if partial else 10), "E lifts the remaining microwave with a partly turned bolt" if partial else "E lifts all ten full-size microwave parts")
+	if line.held_device == "":
+		return
+	var rotate_key := InputEventKey.new()
+	rotate_key.physical_keycode = KEY_R
+	rotate_key.keycode = KEY_R
+	rotate_key.pressed = true
+	for i in range(1 if partial else 4):
+		player.handle_control(rotate_key)
+	if not partial:
+		_check(not town.drop_at(player.global_position) and line.held_device == "device_2",
+			"blocked placement keeps the device in hand")
+	await _aim(player, destination)
+	await _capture("held_rotated" if partial else "held_microwave")
+	tool.interact()
+	await physics_frame
+	await physics_frame
+	var placed := (line.held_device == "" and line.held == "" and town.parts.size() == part_count
+		and is_equal_approx(line.progress(target.id, 0), progress))
+	var aligned := true
+	for part in mounted:
+		placed = placed and not town.hand.is_ancestor_of(part.shell) and part.shell.is_visible_in_tree()
+		aligned = (aligned and part.global_basis.is_equal_approx(expected[part.id].basis)
+			and part.global_position.distance_to(expected[part.id].origin) < 0.03)
+	_check(aligned, "R rotates every remaining part around the microwave base" if partial else "four R presses restore the intact microwave pose")
+	if partial:
+		placed = (placed and lid.id in line.dropped and transformer.id in line.dropped
+			and town.parts[lid.id] == lid and town.parts[transformer.id] == transformer and lid.packed and transformer.packed)
+	_check(placed, "E moves the incomplete microwave without replacing removed parts" if partial else "E puts the intact microwave back down")
+
+func _laundry_scrap(line: ScrapLine, appliance: String) -> void:
+	var scrap := 0
+	for id: String in line.catalog:
+		if id.begins_with("device_1/") and not line.is_valuable(id):
+			scrap += ScrapLine.scrap_for(line.catalog[id])
+	_check(scrap == 80 and line.catalog.has_all(["device_1/drum", "device_1/base"])
+		and ScrapLine.scrap_for(line.catalog["device_1/drum"]) == 10
+		and ScrapLine.scrap_for(line.catalog["device_1/base"]) == 15,
+		appliance + " gives 80 scrap including 10 from the drum and 15 from the frame")
+
+func _heater(line: ScrapLine, cover: String) -> void:
+	var id := "device_1/heating_element"
+	var heater: Dictionary = line.catalog.get(id, {})
+	_check(heater.get("module") == "heating_element" and heater.connections == ["bolt", "bolt"]
+		and heater.requires == ["device_1/" + cover] and line.is_valuable(id)
+		and id in line.catalog["device_1/base"].requires and line.blocker(id) != "",
+		"intact two-bolt heater behind " + cover + " locks the frame")
+
+func _dryer(line: ScrapLine, door: ScrapComponent) -> void:
+	_check(door.bolts.size() == 2 and is_equal_approx(door.bolts[0].position.x, 0.29)
+		and is_equal_approx(door.bolts[1].position.x, 0.29), "both dryer door bolts sit on the right")
+	_heater(line, "top")
+	_check(not line.catalog.has("device_1/heat_pump") and not line.catalog.has("device_1/pump")
+		and line.is_valuable("device_1/motor") and not line.blocker("device_1/base").is_empty(),
+		"dryer retains its motor and locked frame without a pump")
+	_laundry_scrap(line, "Dryer")
+
+func _kitchen_device(line: ScrapLine, door: ScrapComponent, key: String) -> void:
+	_check(door.data.connections == ["bolt", "bolt"] and door.bolts.size() == 2
+		and door.bolts[0].position.y < 0 and door.bolts[1].position.y < 0
+		and door.bolts[0].position.x * door.bolts[1].position.x < 0,
+		key + " door has hinge fasteners on both sides at the bottom")
+	var frame: Dictionary = line.catalog.get("device_1/base", {})
+	_check(line.is_valuable("device_1/board") and line.catalog["device_1/board"].requires == ["device_1/top"]
+		and "device_1/board" in frame.get("requires", []) and not line.blocker("device_1/base").is_empty(),
+		key + " top covers the motherboard and the frame starts locked")
+	if key == "dishwasher":
+		_heater(line, "rear")
+		_check(line.is_valuable("device_1/motor") and line.is_valuable("device_1/pump")
+			and line.catalog["device_1/pump"].module == "generic_pump"
+			and line.catalog["device_1/pump"].requires == ["device_1/rear"],
+			"recover the dishwasher motor and shared pump intact")
+	else:
+		_heater(line, "rear")
+		var heater: Dictionary = line.catalog["device_1/heating_element"]
+		var local_center: Vector3 = heater.object_basis.inverse() * (heater.center - heater.origin)
+		var expected := Vector3(0, 0.46, -0.075) if key == "countertop_oven" else Vector3(0, 0.5, -0.315)
+		_check(local_center.distance_to(expected) < 0.001
+			and heater.approach.is_equal_approx(-heater.object_basis.z),
+			key + " heater faces the rear panel at its service position after rotation")
+		_check(not line.catalog.has("device_1/motor") and not line.catalog.has("device_1/pump")
+			and frame.get("requires", []).size() == 8,
+			"oven frame requires all eight loads without a motor or pump")
+
+func _more_devices(game: Node, origin: Vector3) -> void:
+	var player: FirstPersonController = game.player
+	var saved := preload("res://scripts/salvage/plot_layout.gd").new()
+	var line: ScrapLine = game.state.line
+	# Cycle backwards from the microwave, wrapping past the furniture to the countertop oven.
+	for i in preload("res://scripts/salvage/device_catalog.gd").FURNITURE.size():
+		_key(KEY_Q)
+	for key: String in ["countertop_oven", "oven", "dishwasher", "dryer"]:
+		_key(KEY_Q)
+		await _aim(player, origin)
+		await _fit()
+		var door := game.town.parts.get("device_1/door") as ScrapComponent
+		var rotated_size := Vector3(0.5, 0.66, 1) if key == "countertop_oven" else Vector3.ONE
+		_check(door != null and door.data.map_symbol == key and saved.read(path)
+			and saved.floor_devices.get("device_1", {}).get("key") == key
+			and _device_size(saved.catalog()).is_equal_approx(rotated_size),
+			"place and save rotated %s with dimensions %s" % [key, rotated_size])
+		if not door:
+			continue
+		if key == "dryer":
+			_dryer(line, door)
+		else:
+			_kitchen_device(line, door, key)
+		await _aim(player, door.global_position)
+		await _capture(key)
+		await _fit(MOUSE_BUTTON_RIGHT)
+	# Return from dryer to microwave through the dishwasher, both ovens and the furniture.
+	for step in 4 + preload("res://scripts/salvage/device_catalog.gd").FURNITURE.size():
+		_key(KEY_E)
+
+func _devices(game: Node) -> void:
+	var player: FirstPersonController = game.player
+	var frame: Transform3D = game.plot.pose(0)
+	# All appliances face world +X after the quarter turn.
+	player.global_position = frame.origin + Vector3(1.55, 0.02, -0.5)
+	_key(KEY_F)
+	_key(KEY_6)
+	_key(KEY_R)
+	await _aim(player, frame.origin)
+	await _capture("devices")
+	await _fit()
+	var saved := preload("res://scripts/salvage/plot_layout.gd").new()
+	var line: ScrapLine = game.state.line
+	var oven := game.town.parts.get("device_1/door") as ScrapComponent
+	_check(oven != null and saved.read(path) and saved.floor_devices.get("device_1", {}).get("turn") == 1
+		and _device_size(saved.catalog()).is_equal_approx(Vector3(0.5, 0.5, 1))
+		and not line.catalog.has("device_1/stand"), "save rotated 1 × 0.5 × 0.5 microwave without stand")
+	if not oven:
+		return
+	var board: Dictionary = line.catalog.get("device_1/board", {})
+	_check(board.get("size") == Vector3(0.30, 0.20, 0.05) and board.bolts == 2 and board.connections == ["screw", "screw"]
+		and line.catalog.has("device_1/shell") and line.blocker("device_1/shell") != "", "microwave board and locked frame")
+	await _aim(player, oven.global_position)
+	await _capture("devices_floor")
+	await _fit(MOUSE_BUTTON_RIGHT)
+	_check(game.plot.floor_devices.is_empty() and not game.town.parts.has("device_1/door")
+		and saved.read(path) and saved.floor_devices.is_empty(), "remove and save floor device")
+
+	await _more_devices(game, frame.origin)
+	_key(KEY_E)
+	await _aim(player, frame.origin)
+	await _fit()
+	_key(KEY_F)
+	var fascia := game.town.parts.get("device_1/top") as ScrapComponent
+	var pcb := game.town.parts.get("device_1/board") as ScrapComponent
+	_check(fascia != null and pcb != null and _device_size(line.catalog).is_equal_approx(Vector3.ONE)
+		and pcb.data.size == board.get("size") and pcb.data.points == board.get("points")
+		and line.blocker(pcb.id) != "", "1 m washer with the same motherboard beneath its top")
+	if not fascia or not pcb:
+		return
+	_laundry_scrap(line, "Washer")
+	_heater(line, "top")
+	_check(line.is_valuable("device_1/pump") and line.catalog["device_1/pump"].module == "generic_pump"
+		and line.catalog["device_1/pump"].requires == ["device_1/front"],
+		"washer uses the shared pump behind its front panel")
+	await _aim(player, frame.origin + Vector3.UP * 0.5)
+	await _capture("washer")
+	player.global_position = frame.origin + Vector3(1.65, 0.02, 0)
+	var opened := await _unfasten(player, fascia)
+	_check(opened and line.blocker(pcb.id) != "", "loose top waits at the mount and still covers motherboard")
+	_check(opened and await _take_and_drop(player, fascia, Vector3.FORWARD)
+		and line.blocker(pcb.id).is_empty(), "take and set aside full-size top")
+	await _aim(player, pcb.global_position)
+	await _capture("washer_board")
+	var released := await _unfasten(player, pcb)
+	_check(released and await _take_and_drop(player, pcb, Vector3.BACK) and line.catalog.has("device_1/base")
+		and line.blocker("device_1/base") != "", "recover motherboard while the steel frame stays locked")
+	await _aim(player, pcb.global_position)
+	player.tool.interact()
+	_check(line.held == pcb.id and player.tool.drop(), "pick up and set down a loose board again")
+	await _washer_cradle(player, frame.origin)
+	await _crafting(game)
+	# Only the transformer is serviced from above.
+	var point := frame.origin + Vector3.RIGHT * 7
+	player.global_position = point + Vector3(1.25, 0.02, 0)
+	_key(KEY_F)
+	_key(KEY_Q)
+	await _aim(player, point)
+	await _fit()
+	_key(KEY_F)
+	var lid := game.town.parts.get("device_2/top") as ScrapComponent
+	if lid:
+		player.global_position = point + Vector3(1.4, 0.02, 0)
+		await _move_microwave(player, lid, point)
+		player.global_position = point + Vector3(1.25, 0.02, 0)
+		await physics_frame
+		await physics_frame
+	var open := lid != null and await _unfasten(player, lid)
+	open = open and await _take_and_drop(player, lid, Vector3.FORWARD)
+	_check(open and not line.blocker("device_2/magnetron").is_empty() and line.blocker("device_2/board").is_empty()
+		and line.blocker("device_2/transformer").is_empty(), "open microwave service bay")
+	if open:
+		player.global_position = point + Vector3(0.82, 0.02, 0)
+		await _aim(player, point + Vector3.UP * 0.43)
+		await _capture("microwave_open")
+		var exposed := game.town.parts["device_2/transformer"] as ScrapComponent
+		_check(await _unfasten(player, exposed, "ratchet") and await _take_and_drop(player, exposed, Vector3.BACK)
+			and line.blocker("device_2/shell") != "",
+			"recover the transformer from above")
+		# The 1.4 m drop distance snaps to the 10 cm grid.
+		player.global_position = point + Vector3(0.85, 0.02, 0)
+		await _move_microwave(player, game.town.parts["device_2/door"], point + Vector3.RIGHT * 2.2, true)
+		await _store_microwave(player, point + Vector3(0, 0.9, 4))
+
+func _store_microwave(player: FirstPersonController, top: Vector3) -> void:
+	var tool := player.tool
+	var town := tool.town
+	var line := town.line
+	var plate: ScrapComponent
+	for part in _storage_parts(town, "shelf"):
+		if is_equal_approx(part.data.size.x, 1):
+			plate = part
+	_check(plate != null and plate.to_global(Vector3.UP * plate.data.size.y * 0.5).distance_to(top) < 0.002,
+		"reload 1 m rack plate with its top at 90 cm")
+	if not plate:
+		return
+	var door := town.parts["device_2/door"]
+	player.global_position = door.data.origin + Vector3(0, 0.02, -1.5)
+	await _aim(player, door.global_position)
+	tool.interact()
+	if line.held_device != "device_2":
+		_check(false, "lift incomplete microwave for storage")
+		return
+	player.global_position = Vector3(top.x, 0.02, top.z + 1.6)
+	await _aim(player, top)
+	tool.rotate_device()
+	tool.scan(0)
+	var warning := tool.shelf_hint
+	tool.interact()
+	_check(line.held_device == "device_2" and warning.contains("Rotate"),
+		"reject sideways microwave and suggest rotating it")
+	tool.rotate_device()
+	tool.scan(0)
+	var offered := tool.shelf_hint.begins_with("E")
+	tool.interact()
+	await physics_frame
+	await physics_frame
+	_check(offered and line.held_device.is_empty() and door.data.origin.distance_to(top) < 0.002
+		and door.shell.is_visible_in_tree() and line.dropped.has("device_2/transformer"),
+		"rotate and place the open microwave on a 60 cm deep shelf")
+	await _capture("stored_microwave")
+	_check(not town.turn(plate, 0, 5.0) and line.progress(plate.id, 0) == 0,
+		"empty the shelf before loosening its bolts")
+	var released := await _unfasten(player, door, "ratchet")
+	tool.interact()
+	var next_top := top + Vector3(1.54, 0.4, 0)
+	player.global_position.x = next_top.x
+	await _aim(player, next_top)
+	_check(released and line.held == door.id and tool.drop() and door.freeze
+		and town.shelf_loads.has(door.id) and not line.blocker(plate.id).is_empty(),
+		"take the microwave door to the next shelf while the remaining device locks the first")
+	player.global_position.x = top.x
+	var frame := town.parts["device_2/shell"]
+	await _aim(player, frame.global_position)
+	tool.interact()
+	_check(line.held_device == "device_2" and town.hand.is_ancestor_of(frame.shell)
+		and line.blocker(plate.id) == "Put down the device first" and not plate.data.occupied
+		and not town.hand.is_ancestor_of(door.shell), "retrieve just the remaining device and release the plate")
+
+func _ready_load() -> void:
+	var state := GameState.new()
+	var line := state.line
+	line.setup(state)
+	line.catalog = PlayFixture.appliances().catalog()
+	var washer := PlayFixture.device_id("washer")
+	var unit := WorkshopRack.Slots.UNIT
+	var board_size := WorkshopRack.Slots.size_of(line.catalog[washer + "/board"])
+	_check(is_equal_approx(unit, 0.05) and is_equal_approx(board_size.x, unit)
+		and WorkshopRack.Slots.COLUMNS == 40 and is_equal_approx(WorkshopRack.Slots.WIDTH, 40 * unit),
+		"measure the two-metre shelf in forty upright motherboard widths")
+	var boards := {}
+	var catalog := {}
+	for index in 40:
+		var x := (index - 19.5) * unit
+		var slot := WorkshopRack.Slots.nearest(boards, catalog, 1, x + 0.01, board_size, 0)
+		if slot.is_empty() or slot[2] != 0:
+			break
+		boards[str(index)] = slot
+		catalog[str(index)] = line.catalog[washer + "/board"]
+	var next := WorkshopRack.Slots.nearest(boards, catalog, 1, 0, board_size, 0)
+	_check(boards.size() == 40 and not next.is_empty() and next[2] == 4,
+		"forty upright boards fill the width before the next board moves behind them")
+	var stored := 0
+	var fitting := 0
+	for spec: Dictionary in line.catalog.values():
+		if WorkshopRack.Slots.accepts(spec):
+			stored += 1
+			var size := WorkshopRack.Slots.size_of(spec)
+			fitting += int((size / unit).is_equal_approx((size / unit).round()) and WorkshopRack.Slots.fits(size, 0))
+	_check(stored > 0 and fitting == stored, "every intact component uses whole units and fits the deep bottom shelf")
+	var door := washer + "/door"
+	for i in line.catalog[door].bolts:
+		line.turn(door, i, 5.0, line.catalog[door].center)
+	line.held_device = PlayFixture.device_id("microwave")
+	_check(not line.pick_up(door), "no second load while carrying a device")
+	line.held_device = ""
+	_check(door in line.ready and line.blocker(washer + "/front") != "" and line.pick_up(door)
+		and line.held == door and line.ready.is_empty(), "take an unbolted washer door")
+	line.drop_at(Vector3(8, 0.4, -72))
+	var base := washer + "/base"
+	for id: String in line.catalog[base].requires:
+		var work := []
+		work.resize(line.catalog[id].bolts)
+		work.fill(1.0)
+		line.bolts[id] = work
+		line.dropped[id] = [8, 0.4, -72]
+	_check(line.pick_up(base), "a bare washer frame lifts without fasteners")
+	state.free()
+
+func _carry_clearance_physics(game: Node) -> void:
+	# A separate elevated fixture exercises the real carrying collision query.
+	var fixture := Node3D.new()
+	game.add_child(fixture)
+	var origin := Vector3(20, 15, -80)
+	for spec: Array in [[Vector3(4, 0.2, 4), origin + Vector3(0, -0.1, 0)],
+			[Vector3(1, 1, 1), origin + Vector3(1, 0.5, 0)]]:
+		var body := StaticBody3D.new()
+		var collision := CollisionShape3D.new()
+		var shape := BoxShape3D.new()
+		shape.size = spec[0]
+		collision.shape = shape
+		body.add_child(collision)
+		fixture.add_child(body)
+		body.global_position = spec[1]
+	await physics_frame
+	await physics_frame
+	var carry := preload("res://scripts/salvage/device_carry.gd").new()
+	carry.bounds = AABB(Vector3(-0.5, 0, -0.5), Vector3.ONE)
+	var space := fixture.get_world_3d().direct_space_state
+	var eyes := origin + Vector3(0, 2, 0)
+	_check(carry.clear_position(space, origin, eyes, 3.0), "carried appliance can touch a neighboring appliance")
+	_check(not carry.clear_position(space, origin + Vector3(0.1, 0, 0), eyes, 3.0),
+		"carried appliance cannot overlap its neighbor")
+	carry.bounds = AABB(Vector3(-0.5, 0, -0.25), Vector3(1, 1, 0.5))
+	carry.orientation = Basis(Vector3.UP, PI / 2)
+	_check(carry.clear_position(space, origin + Vector3(0.25, 0, 0), eyes, 3.0),
+		"rotated carried appliance can touch its neighbor")
+	fixture.queue_free()
+
+func _placement() -> void:
+	# Ground appliances share a 10 cm grid and may touch, but not overlap.
+	var placement := preload("res://scripts/salvage/plot_layout.gd").new()
+	var first := {"key": "washer", "x": -199, "z": -800, "turn": 0}
+	var adjacent := {"key": "dryer", "x": -189, "z": -800, "turn": 0}
+	var overlap := {"key": "dryer", "x": -190, "z": -800, "turn": 0}
+	_check(placement.floor_pose(first).origin.is_equal_approx(Vector3(-19.9, 0, -80))
+		and placement.floor_problem(first).is_empty(), "ground appliance uses 10 cm coordinates")
+	placement.floor_devices["device_1"] = first
+	_check(placement.floor_problem(adjacent).is_empty(), "1 m appliances can touch on the ground")
+	_check(not placement.floor_problem(overlap).is_empty(), "ground appliances cannot overlap by 10 cm")
+	var restored := preload("res://scripts/salvage/plot_layout.gd").new()
+	var saved_devices := {"device_1": first, "device_2": adjacent}
+	_check(restored._decode({"version": 8, "items": [], "floor_devices": saved_devices, "storage": {}})
+		and restored.floor_devices == saved_devices
+		and restored.floor_pose(restored.floor_devices["device_2"]).origin.is_equal_approx(Vector3(-18.9, 0, -80))
+		and restored.catalog().has("device_1/door") and restored.catalog().has("device_2/door"),
+		"reload adjacent appliances with 10 cm coordinates and stable IDs")
+
+func _run() -> void:
+	_placement()
+	_ready_load()
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	file.store_string(JSON.stringify(START))
+	file.close()
+	change_scene_to_file(SCENE)
+	await scene_changed
+	await process_frame
+	await _carry_clearance_physics(current_scene)
+	await _devices(current_scene)
+	_finish()
