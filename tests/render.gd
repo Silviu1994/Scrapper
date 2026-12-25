@@ -578,6 +578,8 @@ func _street() -> void:
 	for shot: Array in [["above", Vector3(middle.x, 46, middle.y + 30), Vector3(middle.x, 0, middle.y)],
 			["road", Vector3(-26, 1.7, road), Vector3(20, 1.4, road)],
 			["drive", Vector3(4, 1.7, road - 11), Vector3(4, 1.2, road + 6)],
+			["fence", Vector3(17, 1.7, road - 6), Vector3(22, 0.4, road - 14)],
+			["yard", Vector3(-7, 1.7, -88), Vector3(-12, 0.3, -96)],
 			["house", Vector3(-9, 4, road + 3), Vector3(-19, 1, road - 10)],
 			["living", Vector3(-18.5, 2.5, -80.5), Vector3(-18.5, 0.5, -90)],
 			["kitchen", Vector3(-14.8, 2.6, -81), Vector3(-12, 0.3, -90)],
