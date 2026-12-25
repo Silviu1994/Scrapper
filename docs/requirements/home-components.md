@@ -18,11 +18,11 @@ The kit for every house in the [neighborhood](neighborhood.md). Build the pieces
 
 | Material | Goes to | State |
 | --- | --- | --- |
-| Steel | Shredder | Exists |
-| Wood | Wood burner | Exists |
-| Ceramic | Rubble bin | Exists |
-| Fabric | Wood burner | New |
-| Glass | Rubble bin | New |
+| Steel | Recycler | Exists |
+| Wood | Burner | Exists |
+| Ceramic | Burner | Exists |
+| Fabric | Burner | New |
+| Glass | Burner | New |
 
 Today each waste station accepts exactly one material (`ScrapLine.WASTE_STATIONS`). It has to accept a list.
 

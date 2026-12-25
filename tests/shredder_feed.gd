@@ -23,8 +23,7 @@ func feed_wall(spec: Dictionary, mode: String) -> void:
 	state.set_physics_process(false)
 	var town: ScrapTown = game.town
 	var crawler: Node3D = town.crawler
-	var grinder := crawler.get_node("Shredder") as ProcessingStation
-	var smelter := crawler.get_node("Smelter") as Station
+	var grinder := crawler.get_node("Recycler") as ProcessingStation
 	var approach := machine_approach(grinder)
 	var ramp := crawler.to_global(Vector3(0, -1.06, -5.2))
 	var loose_point := crawler.to_global(Vector3(0, -0.65, -7.3))
@@ -72,7 +71,7 @@ func feed_wall(spec: Dictionary, mode: String) -> void:
 		and absf(long_axis.dot(grinder.global_basis.x.normalized())) > 0.999,
 		mode + " aligns the full-size 3 m sheet lengthwise on startup: " + str(loaded))
 	check(uses_roller_cut(grinder, visual), mode + " clips every visible feed surface at the roller plane")
-	var aisle := machine_approach(smelter)
+	var aisle := crawler.to_global(Vector3(0, 0.01, 2.14))
 	check(await walk_ramp(ramp, aisle) and line.shredding == WALL,
 		mode + " walks up the ramp while the full sheet occupies the feed bed")
 	check(await walk_to(Vector2(ramp.x, ramp.z)) and await walk_to(Vector2(approach.x, approach.z))
@@ -96,17 +95,17 @@ func feed_wall(spec: Dictionary, mode: String) -> void:
 	var before := int(state.refined.metal)
 	line.advance(10.0)
 	await process_frame
-	check(line.shredding.is_empty() and line.output == 40 and not is_instance_valid(visual),
-		mode + " clears the physical feed and pays exactly 40 scrap")
-	look(machine_target(grinder))
-	press_e()
-	check(line.shreds == 40 and line.output == 0, mode + " collects the complete batch outside")
-	check(await walk_ramp(ramp, aisle), mode + " carries the batch up the ramp to the smelter")
-	look(machine_target(smelter))
-	press_e()
+	check(line.shredding.is_empty() and line.pending == 2 and not is_instance_valid(visual),
+		mode + " clears the physical feed and sends 40 scrap straight to the furnace")
 	line.advance(30.0)
 	check(state.refined.metal == before + 2 and line.pending == 0 and line.scrap_remainder == 0
-		and line.shreds == 0 and not line.pick_up(WALL), mode + " smelts two ingots from the sheet once")
+		and not line.pick_up(WALL), mode + " smelts two ingots from the sheet once")
+	look(grinder.to_global(Vector3(-0.49, -0.75, -1.25)))
+	player.global_position = grinder.to_global(Vector3(-0.49, 0, -2.6))
+	player.global_position.y = 0.02
+	look(grinder.to_global(Vector3(-0.49, -0.75, -1.30)))
+	press_e()
+	check(tool.target == grinder and line.held_iron == 2, mode + " takes the ingots from the same machine")
 
 func walk_ramp(base: Vector3, aisle: Vector3) -> bool:
 	return (await walk_to(Vector2(base.x, base.z)) and await walk_to(Vector2(aisle.x, aisle.z))

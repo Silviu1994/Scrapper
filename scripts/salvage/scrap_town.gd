@@ -17,7 +17,7 @@ var hand: Node3D
 var device := preload("res://scripts/salvage/device_carry.gd").new()
 var component_rack := WorkshopRack.new()
 var iron_rack := WorkshopRack.new()
-var shredder: ProcessingStation
+var recycler: ProcessingStation
 var inlet: Node3D
 var feed_load: Node3D
 
@@ -30,10 +30,9 @@ func setup(model: ScrapLine, base: Node3D, tool: Node3D, station: ProcessingStat
 	component_rack.setup(model, false, tool)
 	crawler.add_child(iron_rack)
 	iron_rack.setup(model, true, tool)
-	shredder = station
+	recycler = station
 	inlet = station.inlet
-	_add_waste_station("Wood burner", -4.4, 0.54)
-	_add_waste_station("Rubble bin", -6.8, 0.47)
+	_add_waste_station("Burner", -4.4, 0.54)
 	add_child(Bench.new())
 	for id: String in line.catalog:
 		_spawn(id)
@@ -45,7 +44,7 @@ func setup(model: ScrapLine, base: Node3D, tool: Node3D, station: ProcessingStat
 func _add_waste_station(title: String, ramp_offset: float, half_height: float) -> void:
 	var waste := WasteStation.new()
 	crawler.add_child(waste)
-	# Across the ramp from the Shredder, inside the editor's reserved strip.
+	# Across the ramp from the Recycler, inside the editor's reserved strip.
 	waste.position = Vector3(-3.28, half_height - crawler.global_position.y, ramp_offset)
 	waste.rotation.y = PI / 2
 	waste.setup(title)
@@ -348,7 +347,7 @@ func _load_hopper(part: ScrapComponent) -> void:
 	feed_load.show()
 	part.bundle.reparent(inlet, false)
 	part.bundle.hide()
-	shredder.stage_load(feed_load, fallback_bounds)
+	recycler.stage_load(feed_load, fallback_bounds)
 
 func _install_part(id: String) -> void:
 	var part := parts[id]
@@ -364,7 +363,7 @@ func _finish(id: String) -> void:
 	part.bundle.reparent(part, false)
 	part.bundle.show()
 	cue.emit("pickup")
-	notice.emit("Shredder   /   %d ready to collect" % line.output)
+	notice.emit("Smelting   /   %d queued   ·   %d scrap saved" % [line.pending, line.scrap_remainder])
 
 func use_machine(title: String) -> bool:
 	if line.held_device:
@@ -379,56 +378,40 @@ func use_machine(title: String) -> bool:
 		_stow(parts[id])
 		cue.emit("deposit")
 		notice.emit("%s %s" % [String(parts[id].data.material).capitalize(),
-			"burned" if title == "Wood burner" else "discarded"])
+			"discarded" if parts[id].data.material == "ceramic" else "burned"])
 		return true
 	if not waste.is_empty():
 		notice.emit("Take this load to the " + waste)
 		return false
-	if title == iron_rack.title or (title == "Smelter" and (line.held_iron or not line.shreds)):
-		var rack := title == iron_rack.title
-		var storing := line.held_iron > 0
-		var moved := line.put_iron(rack) if storing else line.take_iron(rack)
-		if not moved:
-			if rack:
-				notice.emit(iron_rack.prompt())
-			elif not line.hands_full():
-				if line.pending:
-					notice.emit("Smelting in progress")
-				elif line.scrap_remainder:
-					notice.emit("Add %d more scrap for an ingot" % (ScrapLine.SCRAP_PER_INGOT - line.scrap_remainder))
-				else:
-					notice.emit("Collect scrap from the Shredder")
+	if title == "Recycler" and line.held:
+		if line.is_valuable(line.held):
+			notice.emit("Keep intact   /   Workbench or rack")
 			return false
-		cue.emit("deposit" if storing else "pickup")
-		notice.emit("")
+		if not line.deposit():
+			notice.emit("Recycler busy   /   Keep holding the part")
+			return false
+		_load_hopper(parts[line.shredding])
+		notice.emit("Shredding   /   " + line.catalog[line.shredding].title)
+		cue.emit("deposit")
 		return true
-	if line.held_iron:
-		notice.emit("Store at the iron rack or return to Smelter")
+	if title != iron_rack.title and title != "Recycler":
 		return false
-	if title == "Shredder":
-		if line.held:
-			if line.is_valuable(line.held):
-				notice.emit("Keep intact   /   Workbench or rack")
-				return false
-			if not line.deposit():
-				notice.emit("Shredder busy   /   Keep holding the part")
-				return false
-			_load_hopper(parts[line.shredding])
-			notice.emit("Shredding   /   " + line.catalog[line.shredding].title)
-		elif line.collect():
-			notice.emit("%d scrap in hand   /   E at Smelter" % line.shreds)
-		else:
-			notice.emit("Shredder busy" if line.shredding else "Bring a salvage load")
-			return false
-	elif title == "Smelter":
-		if not line.feed():
-			notice.emit("Collect scrap from the Shredder")
-			return false
-		if line.pending:
-			notice.emit("Smelting   /   %d queued   ·   %d scrap saved" % [line.pending, line.scrap_remainder])
-		else:
-			notice.emit("Saved %d of %d scrap" % [line.scrap_remainder, ScrapLine.SCRAP_PER_INGOT])
-	else:
+	var rack := title == iron_rack.title
+	var storing := line.held_iron > 0
+	var moved := line.put_iron(rack) if storing else line.take_iron(rack)
+	if not moved:
+		if rack:
+			notice.emit(iron_rack.prompt())
+		elif not line.hands_full():
+			if line.shredding:
+				notice.emit("Shredding in progress")
+			elif line.pending:
+				notice.emit("Smelting in progress")
+			elif line.scrap_remainder:
+				notice.emit("Add %d more scrap for an ingot" % (ScrapLine.SCRAP_PER_INGOT - line.scrap_remainder))
+			else:
+				notice.emit("Bring a salvage load")
 		return false
-	cue.emit("deposit")
+	cue.emit("deposit" if storing else "pickup")
+	notice.emit("")
 	return true

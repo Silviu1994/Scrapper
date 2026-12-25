@@ -22,7 +22,8 @@ project root:
 | Family house, editor, outside and inside | `--house-only` |
 | Objects on top of other objects | `--stacking-only` |
 | Library components and open appliances | `--components-only` |
-| Wall sheet in the Shredder | `--shredder-only` |
+| Recycler: loading, furnace and ingots | `--recycler-only` |
+| Wall sheet in the Recycler | `--shredder-only` |
 
 The images are saved under `%APPDATA%\Godot\app_userdata\Scrap Town - The First Block\`. The script prints each path.
 Open the images and check scale, gaps, floating or overlapping parts, readable fasteners, and whether the mood fits

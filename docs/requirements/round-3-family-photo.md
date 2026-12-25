@@ -22,12 +22,12 @@
 5. A pale rectangle stays on the wallpaper where it hung, and stays on that panel when it is carried away.
 6. **Keep:** the workshop has one empty hook by the bunk, near the two postcards. E hangs the photo there. E with empty
    hands takes it back.
-7. **Burn:** the Wood burner takes it like other wood.
+7. **Burn:** the Burner takes it like other wood.
 8. **Leave:** G sets it down anywhere. It stays where it was put.
 
 ## Rules
 
-- The photo gives no scrap, isn't a crafting part, and the Shredder and Rubble bin refuse it.
+- The photo gives no scrap, isn't a crafting part, and the Recycler refuses it.
 - It exists once. It is on the wall, in hand, on the ground, on the hook or burned, and never in two places.
 - Nothing in the interface explains the family. The name shown when aiming is only "Family photo".
 - My Plot resets salvage each session, so the photo is back on the wall after a reload. Keeping it for good needs the saved
@@ -45,7 +45,7 @@ Height marks, calendar, shoe, plates, Sol notice, more photos, other families, s
 
 ## Done when
 
-- [ ] A new check covers taking it down, the blocked lining, hanging and taking back, burning, and refusal at the Shredder.
+- [ ] A new check covers taking it down, the blocked lining, hanging and taking back, burning, and refusal at the Recycler.
 - [ ] Every suite in `verify.ps1` passes.
 - [ ] Screenshots show the photo from the doorway and up close, the pale rectangle, and the photo in the workshop.
 

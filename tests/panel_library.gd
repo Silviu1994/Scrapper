@@ -94,7 +94,7 @@ func _check_library_mount(custom: Resource, entries: Array[Dictionary]) -> void:
 	var line := ScrapLine.new()
 	line.catalog = mounts
 	line.held = "probe/test_mount"
-	check(not line.deposit(), "The Shredder refuses an intact component with a new ID")
+	check(not line.deposit(), "The Recycler refuses an intact component with a new ID")
 	var panel: ScrapComponent = preload("res://scenes/salvage/scrap_component.tscn").instantiate()
 	root.add_child(panel)
 	panel.build("probe/top", top, line)

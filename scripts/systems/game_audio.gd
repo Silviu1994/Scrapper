@@ -29,9 +29,9 @@ func setup(inventory: GameState, hand_tool: SalvageTool) -> void:
 	cutter.volume_db = -16.0
 	add_child(cutter)
 
-func attach_line(shredder: Node3D, smelter: Node3D) -> void:
-	grinders = _spatial(shredder, "shred", -15)
-	furnace = _spatial(smelter, "melt", -16)
+func attach_line(recycler: Node3D) -> void:
+	grinders = _spatial(recycler, "shred", -15)
+	furnace = _spatial(recycler, "melt", -16)
 
 func _spatial(parent: Node3D, id: String, level: float) -> AudioStreamPlayer3D:
 	var source := AudioStreamPlayer3D.new()

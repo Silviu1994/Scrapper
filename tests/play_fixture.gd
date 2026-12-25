@@ -110,18 +110,15 @@ func select_key(code: Key) -> void:
 func process_load(id: String, ingots: int, remainder := 0) -> bool:
 	var before := state.refined.metal
 	var scrap := ingots * ScrapLine.SCRAP_PER_INGOT + remainder - line.scrap_remainder
-	if line.held != id or not use_machine("Shredder") or line.shredding != id or line.held:
+	if line.held != id or not use_machine("Recycler") or line.shredding != id or line.held:
 		return false
 	line.advance(10)
-	if line.output != scrap or state.refined.metal != before:
+	if line.pending > ingots or (scrap and line.shredding):
 		return false
-	if scrap:
-		if not use_machine("Shredder") or line.shreds != scrap or not use_machine("Smelter") or line.pending != ingots:
-			return false
-		line.advance(30)
+	line.advance(30)
 	return (state.refined.metal == before + ingots
 		and line.scrap_remainder == remainder
-		and line.held.is_empty() and not line.shreds and not line.output and not line.pending
+		and line.held.is_empty() and not line.pending
 		and not line.accept_component(id))
 
 func look(point: Vector3) -> void:
@@ -177,14 +174,14 @@ func walk_to(goal: Vector2) -> bool:
 	return false
 
 static func machine_approach(machine: Station) -> Vector3:
-	if machine.title == "Shredder":
+	if machine.title == "Recycler":
 		var approach := machine.to_global(Vector3(1.7, 0, -1.7))
 		approach.y = 0.02
 		return approach
 	return machine.get_parent_node_3d().to_global(Vector3(0, 0.01, machine.position.z))
 
 static func machine_target(machine: Station) -> Vector3:
-	return machine.to_global(Vector3(1.7, -0.24, -0.7)) if machine.title == "Shredder" else machine.global_position
+	return machine.to_global(Vector3(1.7, -0.24, -0.7)) if machine.title == "Recycler" else machine.global_position
 
 func use_machine(title: String) -> bool:
 	var machine := game.get_node("Crawler/" + title) as Station

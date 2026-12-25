@@ -90,10 +90,10 @@ func _iron_rack(game: Node) -> void:
 	var eyes := player.eyes.transform
 	line.pending = 7
 	line.advance(10.0)
-	var smelter := crawler.get_node("Smelter") as Station
-	var approach := crawler.to_global(Vector3(0, 0.02, smelter.position.z))
+	var recycler := crawler.get_node("Recycler") as Station
+	var approach := PlayFixture.machine_approach(recycler)
 	player.global_position = approach
-	await _aim(player, smelter.global_position)
+	await _aim(player, PlayFixture.machine_target(recycler))
 	_use(player)
 	_check(line.held_iron == 5 and line.ready_iron == 2 and line.hands_full(),
 		"collect five of seven smelted ingots with E")
@@ -108,10 +108,10 @@ func _iron_rack(game: Node) -> void:
 	_use(player)
 	_check(line.racked_iron == 0 and line.held_iron == 5, "retrieve the same batch from the rack")
 	player.global_position = approach
-	await _aim(player, smelter.global_position)
+	await _aim(player, PlayFixture.machine_target(recycler))
 	_use(player)
 	_check(line.ready_iron == 7 and not line.hands_full() and game.state.refined.metal == 7,
-		"return ingots to the Smelter without duplicating Metal")
+		"return ingots to the Recycler without duplicating Metal")
 	player.global_transform = start
 	player.eyes.transform = eyes
 	player.velocity = Vector3.ZERO
@@ -396,12 +396,12 @@ func _crafting(game: Node) -> void:
 	if not town.pick_up(motor):
 		_check(false, "collect the washer motor for crafting")
 		return
-	var shredder := town.crawler.get_node("Shredder") as Station
-	player.global_position = PlayFixture.machine_approach(shredder)
-	await _aim(player, PlayFixture.machine_target(shredder))
+	var recycler := town.crawler.get_node("Recycler") as Station
+	player.global_position = PlayFixture.machine_approach(recycler)
+	await _aim(player, PlayFixture.machine_target(recycler))
 	_use(player)
-	_check(player.tool.target == shredder and line.held == id and line.shredding.is_empty()
-		and town.hand.is_ancestor_of(motor.shell), "Shredder rejects the intact motor")
+	_check(player.tool.target == recycler and line.held == id and line.shredding.is_empty()
+		and town.hand.is_ancestor_of(motor.shell), "Recycler rejects the intact motor")
 	player.global_position = town.crawler.to_global(Vector3(0, 0.02, 9.25))
 	await _aim(player, town.crawler.to_global(Vector3(-1.94, 1.35, 9.25)))
 	await _capture("unit_preview")

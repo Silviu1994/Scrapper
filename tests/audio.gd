@@ -80,15 +80,13 @@ func run() -> void:
 	tool.stop()
 	check(await peak(0.1) == 0.0 and not sound.cutter.playing, "Plasma stops on release")
 	select_key(KEY_1)
-	check(strip(wall) and use_machine("Shredder"), "Deliver a wall sheet for the processing sounds")
+	check(strip(wall) and use_machine("Recycler"), "Deliver a wall sheet for the processing sounds")
 	await create_timer(0.48).timeout
-	check(await peak() > 0.001 and sound.grinders.playing and not sound.furnace.playing, "Shredder rollers mix during processing")
+	check(await peak() > 0.001 and sound.grinders.playing and not sound.furnace.playing, "Recycler rollers mix during processing")
 	line.advance(3)
-	player.global_position = machine_approach(game.get_node("Crawler/Smelter") as Station)
-	check(use_machine("Shredder") and use_machine("Smelter"), "Transfer shredded metal")
 	await create_timer(0.48).timeout
 	check(await peak() > 0.001 and not sound.grinders.playing
-		and sound.furnace.playing, "Smelter replaces the shredder sound")
+		and sound.furnace.playing, "The furnace takes over from the rollers without a second delivery")
 	line.advance(10)
 	check(await peak(0.16) == 0 and not sound.furnace.playing, "Processing loops stop when idle")
 	sound.cue("upgrade")

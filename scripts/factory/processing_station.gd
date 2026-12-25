@@ -18,13 +18,11 @@ const FEED_ENAMEL := preload("res://data/materials/shredder_enamel.gdshader")
 var inlet: Node3D
 var line: ScrapLine
 var rollers: Array[Node3D] = []
-var tray: Node3D
 var iron_output: Array[Node3D] = []
 var embers := CPUParticles3D.new()
 var glow := StandardMaterial3D.new()
 var firelight: OmniLight3D
 var gauge: MeshInstance3D
-var shredder := false
 var heat := 0.0
 var feed_start := 0.0
 var feed_end := 0.0
@@ -36,47 +34,15 @@ func setup_line(caption: String, source: ScrapLine) -> void:
 	line = source
 	title = caption
 	name = caption
-	shredder = title == "Shredder"
-	if shredder:
-		_shredder()
-	else:
-		Geo.hitbox(self, Vector3(1.05, 2.1, 0.81))
-		_cabinet()
-		_kiln()
+	_shredder()
+	_furnace()
 	_sparks()
-	# The surrounding cabinet already shadows this recessed machinery.
+	# The surrounding housing already shadows this recessed machinery.
 	for mesh: GeometryInstance3D in find_children("*", "GeometryInstance3D", true, false):
 		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	line.state.inventory_changed.connect(_refresh_line)
 	_refresh_line()
 	_process(0.0)
-
-func _cabinet() -> void:
-	var frame := Geo.group(self, Vector3.ZERO, "Housing")
-	Geo.box(frame, Vector3(0.57, 2.1, 0.79), Vector3(-0.2, 0, 0), Geo.DARK)
-	Finish.plate(frame, Vector3(1, 0.65, 0.8), Vector3(0, -0.725, 0), Finish.CREAM, 0.028)
-	Finish.plate(frame, Vector3(1.04, 0.18, 0.81), Vector3(0, -0.94, 0), Finish.IRON, 0.025)
-	Finish.plate(frame, Vector3(1.04, 0.12, 0.81), Vector3(0, 0.95, 0), Sol.ORANGE, 0.019)
-	Geo.box(frame, Vector3(1, 0.36, 0.8), Vector3(0, 0.71, 0), Geo.RUBBER)
-	Finish.plate(frame, Vector3(0.028, 0.172, 0.787), Vector3(0.505, 0.79, 0), Finish.CREAM, 0.013)
-	Geo.box(frame, Vector3(1, 0.16, 0.8), Vector3(0, -0.32, 0), Geo.RUBBER)
-	for side: int in [-1, 1]:
-		Finish.plate(frame, Vector3(0.43, 0.78, 0.06), Vector3(0.3, 0.15, side * 0.37), Finish.CREAM, 0.013)
-		Geo.box(frame, Vector3(0.035, 0.72, 0.025), Vector3(0.51, 0.15, side * 0.37), Finish.STEEL)
-		for y: float in [-0.3, 0.61, 0.79]:
-			Geo.drum(frame, 0.016, 0.032, Vector3(0.51, y, side * 0.364), Geo.STEEL, AXLE, 6)
-		# The ramp approach exposes the inspection covers in profile.
-		Finish.plate(frame, Vector3(0.54, 0.935, 0.034), Vector3(-0.20, 0.063, side * 0.403), Finish.CREAM, 0.016)
-		for i in 6:
-			Geo.box(frame, Vector3(0.388, 0.033, 0.018), Vector3(-0.20, 0.401 - 0.065 * i, side * 0.419), Sol.INK)
-			Geo.box(frame, Vector3(0.402, 0.016, 0.04), Vector3(-0.20, 0.418 - 0.065 * i, side * 0.424), Finish.STEEL, false, Vector3(side * 20, 0, 0))
-	for i in 7:
-		Geo.box(frame, Vector3(0.02, 0.13, 0.05), Vector3(0.52, 0.95, (i - 3) * 0.104), Geo.DARK, false, Vector3(30, 0, 0))
-	Geo.label(frame, "02  SMELTER", Vector3(0.524, 0.79, 0), 0.094, Sol.INK, 90)
-	readout = Geo.label(frame, "", Vector3(0.512, 0.62, 0), 0.085, Geo.PAINT, 90)
-	Geo.box(frame, Vector3(0.02, 0.04, 0.64), Vector3(0.51, -0.32, 0), Geo.STEEL)
-	Geo.batch_static(frame)
-	gauge = Geo.box(self, Vector3(0.02, 0.04, 0.64), Vector3(0.52, -0.32, 0), "ffb74f", false, Vector3.ZERO, true)
 
 func _shredder() -> void:
 	var frame := Geo.group(self, Vector3.ZERO, "Housing")
@@ -93,18 +59,20 @@ func _shredder() -> void:
 		_shredder_hitbox(Vector3(1.08, FEED_HEIGHT, 0.24), Vector3(-0.48, (FEED_FLOOR + top) * 0.5, z))
 		Finish.plate(frame, Vector3(1.08, FEED_HEIGHT, 0.24), Vector3(-0.48, (FEED_FLOOR + top) * 0.5, z), Finish.CREAM, 0.026)
 		Geo.box(frame, Vector3(0.12, FEED_HEIGHT, 0.235), Vector3(0.035, (FEED_FLOOR + top) * 0.5, z), Sol.ORANGE)
-		for i in 6:
-			Geo.box(frame, Vector3(0.45, 0.035, 0.035), Vector3(-0.47, 0.20 + i * 0.075, side * 1.046), Geo.STEEL)
+		# The furnace door takes the ribs' place on the ramp side.
+		if side > 0:
+			for i in 6:
+				Geo.box(frame, Vector3(0.45, 0.035, 0.035), Vector3(-0.47, 0.20 + i * 0.075, side * 1.046), Geo.STEEL)
 		for i in 4:
 			Geo.box(frame, Vector3(0.045, 0.045, 0.13), Vector3(0.104, -0.116 + i * 0.28, z), Sol.INK, false, Vector3(36, 0, 0))
-	Geo.label(frame, "01  SHREDDER", Vector3(0.131, top + 0.18, 0), 0.15, Sol.INK, 90)
+	Geo.label(frame, "RECYCLER", Vector3(0.131, top + 0.18, 0), 0.15, Sol.INK, 90)
 	var badge := Geo.group(frame, Vector3(-0.55, top + 0.13, -1.044), "SideBadge")
 	badge.rotation.y = PI
 	Sol.badge(badge, Vector3.ZERO, 0.245)
 	Geo.box(frame, Vector3(0.035, 0.07, 0.80), Vector3(0.066, -0.45, 0), Geo.RUBBER)
 	gauge = Geo.box(self, Vector3(0.02, 0.04, 0.64), Vector3(0.091, -0.45, 0), "7cfcd7", false, Vector3.ZERO, true)
 	_loading_bed(frame)
-	_shredder_tray(frame)
+	_ingot_port(frame)
 	Geo.batch_static(frame)
 	inlet = Geo.group(self, Vector3.ZERO, "Feed")
 	_cutters()
@@ -157,18 +125,12 @@ func _cutters() -> void:
 				Geo.box(roll, Vector3(0.042, 0.034, 0.087), tooth, Finish.STEEL, false, Vector3(0, 0, rad_to_deg(angle)))
 		Geo.batch_static(roll)
 
-func _shredder_tray(frame: Node3D) -> void:
+func _ingot_port(frame: Node3D) -> void:
 	var port := Vector3(-0.49, -0.68, -1.055)
 	_shredder_hitbox(Vector3(0.72, 0.30, 0.16), port)
 	Geo.box(frame, Vector3(0.70, 0.31, 0.035), port + Vector3(0, 0.04, 0.011), Geo.RUBBER)
-	Geo.box(frame, Vector3(0.73, 0.095, 0.14), port + Vector3(0, -0.12, -0.025), Sol.ORANGE)
 	Finish.plate(frame, Vector3(0.56, 0.16, 0.030), port + Vector3(0, 0.28, -0.024), Finish.CREAM, 0.012)
 	readout = Geo.label(frame, "", port + Vector3(0, 0.28, -0.044), 0.087, Sol.INK, 180)
-	tray = Geo.group(self, port + Vector3(0, -0.056, -0.055), "MetalFlakes")
-	for i in 13:
-		var offset := Vector3((i - 6) * 0.041, (i % 3) * 0.032, 0)
-		Geo.box(tray, Vector3(0.07, 0.08, 0.052), offset, Geo.PAINT if i % 2 else Geo.EDGE, false, Vector3(i * 35, 0, 0))
-	Geo.batch_static(tray)
 
 # The disposable feed visual stays at the part's real size if it fits the bed.
 func stage_load(visual: Node3D, fallback_bounds := AABB()) -> void:
@@ -240,41 +202,38 @@ func _feed_material(source: Material, plane: Vector4, materials: Dictionary) -> 
 	materials[source] = clipped
 	return clipped
 
-func _kiln() -> void:
-	var door := Geo.group(self, Vector3(0.3, 0.14, 0), "Crucible")
-	Geo.drum(door, 0.34, 0.40, Vector3.ZERO, Finish.STEEL, AXLE, 48)
-	Geo.drum(door, 0.302, 0.415, Vector3.ZERO, Geo.RUBBER, AXLE, 48)
+# The furnace sits in the ramp side of the housing and drops bars below.
+func _furnace() -> void:
+	var door := Geo.group(self, Vector3(-0.49, 0.30, -1.05), "Crucible")
+	# Modelled facing +X, then turned to face the ramp.
+	door.rotation.y = PI / 2
+	Geo.drum(door, 0.34, 0.10, Vector3.ZERO, Finish.STEEL, AXLE, 48)
+	Geo.drum(door, 0.302, 0.115, Vector3.ZERO, Geo.RUBBER, AXLE, 48)
 	glow.albedo_color = Color("49271d")
 	glow.emission_enabled = true
 	glow.emission = Color("ff671e")
-	var window := Geo.drum(door, 0.238, 0.025, Vector3(0.21, 0, 0), RUST, AXLE, 48)
+	var window := Geo.drum(door, 0.238, 0.025, Vector3(0.06, 0, 0), RUST, AXLE, 48)
 	window.material_override = glow
 	for i in 8:
-		var pos := Vector3(0.22, 0.275, 0).rotated(Vector3.RIGHT, i * TAU / 8)
+		var pos := Vector3(0.07, 0.275, 0).rotated(Vector3.RIGHT, i * TAU / 8)
 		Geo.drum(door, 0.022, 0.033, pos, Geo.EDGE, AXLE, 6)
 	for i in 4:
-		Geo.box(door, Vector3(0.036, 0.029, 0.485), Vector3(0.238, (i - 1.5) * 0.101, 0), Geo.DARK)
-		Geo.box(door, Vector3(0.046, 0.048, 0.59), Vector3(0.21, -0.64 - i * 0.087, 0), Geo.RUBBER)
+		Geo.box(door, Vector3(0.036, 0.029, 0.485), Vector3(0.088, (i - 1.5) * 0.101, 0), Geo.DARK)
 	Geo.batch_static(door)
-	# Stage the next handful of finished bars at the mouth of the kiln.
-	var output := Geo.group(self, Vector3(0.555, -0.778, 0), "IronTray")
-	# The tray protrudes from the cabinet. Aiming at the bars up close
-	# should collect them even when the floor is behind the tray.
-	var tray_hit := CollisionShape3D.new()
-	var tray_shape := BoxShape3D.new()
-	tray_shape.size = Vector3(0.225, 0.346, 0.69)
-	tray_hit.shape = tray_shape
-	tray_hit.position = Vector3(0.6375, -0.651, 0)
-	add_child(tray_hit)
-	output.rotation.y = PI / 2
+	# Stage the next handful of finished bars below the door. The tray protrudes,
+	# so aiming at the bars up close should collect them.
+	var mouth := Vector3(-0.49, -0.80, -1.25)
+	_shredder_hitbox(Vector3(0.69, 0.30, 0.34), mouth + Vector3(0, 0.08, 0))
+	var output := Geo.group(self, mouth, "IronTray")
 	Geo.box(output, Vector3(0.69, 0.046, 0.39), Vector3(0, -0.023, 0), Geo.DARK)
-	Geo.box(output, Vector3(0.69, 0.022, 0.022), Vector3(0, -0.014, 0.19), Geo.ORANGE)
+	Geo.box(output, Vector3(0.69, 0.022, 0.022), Vector3(0, -0.014, -0.19), Geo.ORANGE)
 	for i in ScrapLine.SETTINGS.iron_batch:
-		var bar := Geo.group(output, Vector3((i % 2 - 0.5) * 0.32, floorf(i / 2.0) * 0.10, 0.08), "Ingot")
+		var bar := Geo.group(output, Vector3((i % 2 - 0.5) * 0.32, floorf(i / 2.0) * 0.10, -0.04), "Ingot")
 		preload("res://scripts/factory/workshop_rack_art.gd").ingot(bar)
 		iron_output.append(bar)
+	gauge = Geo.box(self, Vector3(0.64, 0.035, 0.02), Vector3(-0.49, -0.085, -1.066), "ffb74f", false, Vector3.ZERO, true)
 	firelight = OmniLight3D.new()
-	firelight.position = Vector3(0.70, 0.14, 0)
+	firelight.position = Vector3(-0.49, 0.30, -1.40)
 	firelight.light_color = Color("ff772d")
 	firelight.omni_range = 1.8
 	add_child(firelight)
@@ -284,12 +243,12 @@ func _sparks() -> void:
 	embers.amount = 18
 	embers.lifetime = 0.38
 	embers.local_coords = true
-	embers.position = Vector3(CUT_PLANE_X + 0.20, FEED_FLOOR + 0.09, 0) if shredder else Vector3(0.55, 0.2, 0)
+	embers.position = Vector3(CUT_PLANE_X + 0.20, FEED_FLOOR + 0.09, 0)
 	embers.direction = Vector3(0.3, 1, 0)
 	embers.spread = 58
 	embers.initial_velocity_min = 0.6
 	embers.initial_velocity_max = 1.5
-	embers.gravity = Vector3.DOWN * 5 if shredder else Vector3.UP
+	embers.gravity = Vector3.DOWN * 5
 	embers.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var chip := BoxMesh.new()
 	chip.size = Vector3(0.014, 0.03, 0.014)
@@ -298,33 +257,26 @@ func _sparks() -> void:
 	add_child(embers)
 
 func _refresh_line() -> void:
-	if shredder:
-		tray.visible = line.output > 0
-		readout.text = "OUT   %02d" % line.output
-		embers.emitting = not line.shredding.is_empty()
-	else:
-		readout.text = "OUT   %02d" % line.ready_iron
-		for i in iron_output.size():
-			iron_output[i].visible = i < line.ready_iron
-		embers.emitting = line.pending > 0
+	readout.text = "IRON   %02d" % line.ready_iron
+	for i in iron_output.size():
+		iron_output[i].visible = i < line.ready_iron
+	embers.emitting = not line.shredding.is_empty()
 	set_process(true)
 
 func _process(delta: float) -> void:
-	var fraction := line.shred_fraction if shredder else line.melt_fraction
-	gauge.visible = fraction > 0
-	gauge.scale.z = maxf(0.001, fraction)
-	gauge.position.z = (1.0 - fraction) * 0.32
-	if shredder:
-		inlet.position.x = lerpf(feed_start, feed_end, fraction)
-		var distance := (feed_start - feed_end) * fraction
-		for i in rollers.size() - 2:
-			rollers[i].rotation.z = distance / 0.065
-		rollers[-2].rotation.z = distance / 0.155
-		rollers[-1].rotation.z = -distance / 0.155
-		set_process(not line.shredding.is_empty())
-	else:
-		heat = move_toward(heat, 1.0 if line.pending > 0 else 0.0, delta * 2.3)
-		glow.emission_energy_multiplier = heat * (1.1 + 1.1 * fraction)
-		firelight.light_energy = heat * (0.65 + 0.4 * fraction)
-		firelight.visible = heat > 0
-		set_process(line.pending > 0 or heat > 0)
+	var fraction := line.shred_fraction
+	inlet.position.x = lerpf(feed_start, feed_end, fraction)
+	var distance := (feed_start - feed_end) * fraction
+	for i in rollers.size() - 2:
+		rollers[i].rotation.z = distance / 0.065
+	rollers[-2].rotation.z = distance / 0.155
+	rollers[-1].rotation.z = -distance / 0.155
+	# The bar under the furnace door fills as the next ingot melts.
+	gauge.visible = line.melt_fraction > 0
+	gauge.scale.x = maxf(0.001, line.melt_fraction)
+	gauge.position.x = -0.49 + (1.0 - line.melt_fraction) * 0.32
+	heat = move_toward(heat, 1.0 if line.pending > 0 else 0.0, delta * 2.3)
+	glow.emission_energy_multiplier = heat * (1.1 + 1.1 * line.melt_fraction)
+	firelight.light_energy = heat * (0.65 + 0.4 * line.melt_fraction)
+	firelight.visible = heat > 0
+	set_process(not line.shredding.is_empty() or line.pending > 0 or heat > 0)

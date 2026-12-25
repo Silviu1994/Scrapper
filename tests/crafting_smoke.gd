@@ -62,7 +62,7 @@ func _aim_rack(x: float) -> void:
 
 func _rack_board() -> void:
 	var id := washer + "/board"
-	check(strip(id) and not line.deposit(), "Take the washer motherboard and protect it from the Shredder")
+	check(strip(id) and not line.deposit(), "Take the washer motherboard and protect it from the Recycler")
 	_aim_rack(0.235)
 	press_e()
 	var board: ScrapComponent = parts[id]

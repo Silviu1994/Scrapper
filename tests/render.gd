@@ -345,8 +345,7 @@ func _factory() -> void:
 	await physics_frame
 	var pilot: FirstPersonController = game.player
 	var crawler := game.get_node("Crawler") as Node3D
-	var mill := crawler.get_node("Shredder") as Node3D
-	var kiln := crawler.get_node("Smelter") as Node3D
+	var mill := crawler.get_node("Recycler") as Node3D
 	var town: ScrapTown = game.town
 	await _unfasten(town, WASHER + "/rear")
 	town.pick_up(town.parts[WASHER + "/rear"])
@@ -360,13 +359,14 @@ func _factory() -> void:
 	await create_timer(0.7).timeout
 	await capture("processing")
 	game.state.line.advance(4)
-	await capture("output")
-	pilot.tool.interact()
-	pilot.global_position = crawler.to_global(Vector3(0, 0.01, kiln.position.z))
-	_aim(pilot, kiln.global_position)
-	pilot.tool.interact()
 	await create_timer(0.65).timeout
 	await capture("furnace")
+	game.state.line.advance(10)
+	pilot.global_position = mill.to_global(Vector3(-0.49, 0, -2.5))
+	pilot.global_position.y = 0.02
+	_aim(pilot, mill.to_global(Vector3(-0.49, -0.45, -1.1)))
+	await create_timer(0.2).timeout
+	await capture("output")
 	game.set_paused(true)
 	await capture("pause")
 	game.set_paused(false)
@@ -394,11 +394,11 @@ func _shredder_wall() -> bool:
 			push_error("Cannot release the wall sheet for the shredder render")
 			game.free()
 			return false
-	if not town.pick_up(sheet) or not town.use_machine("Shredder"):
+	if not town.pick_up(sheet) or not town.use_machine("Recycler"):
 		push_error("Cannot feed the wall sheet for the shredder render")
 		game.free()
 		return false
-	var mill := town.shredder
+	var mill := town.recycler
 	var camera := Camera3D.new()
 	game.add_child(camera)
 	camera.fov = 56
@@ -463,6 +463,10 @@ func run() -> void:
 	var options := OS.get_cmdline_user_args()
 	if "--mini-oven-clearance-only" in options:
 		await _mini_oven_clearance()
+		quit()
+		return
+	if "--recycler-only" in options:
+		await _factory()
 		quit()
 		return
 	if "--shredder-only" in options:
@@ -757,9 +761,7 @@ func _plot() -> void:
 	camera.make_current()
 	camera.look_at_from_position(Vector3(4, 39, -123), Vector3(4, 0, -74))
 	await capture("empty_overview")
-	var bin := game.get_node("Crawler/Rubble bin") as Node3D
-	var burner := game.get_node("Crawler/Wood burner") as Node3D
-	var center := (bin.global_position + burner.global_position) * 0.5
+	var center := (game.get_node("Crawler/Burner") as Node3D).global_position
 	camera.look_at_from_position(center + Vector3(4.0, 2.3, -3.0), center)
 	await capture("waste_stations")
 	game.free()

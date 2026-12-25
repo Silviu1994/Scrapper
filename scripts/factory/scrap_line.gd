@@ -6,7 +6,7 @@ signal smelted(amount: int)
 
 const SETTINGS: LineSettings = preload("res://data/line.tres")
 const Slots := preload("res://scripts/factory/workshop_slots.gd")
-const WASTE_STATIONS := {"Wood burner": ["wood", "fabric"], "Rubble bin": ["ceramic"]}
+const WASTE_STATIONS := {"Burner": ["wood", "fabric", "ceramic"]}
 static var SCRAP_PER_INGOT: int:
 	get: return SETTINGS.scrap_per_ingot
 
@@ -32,10 +32,8 @@ var device_flips: Dictionary = {}
 var crafted: Dictionary = {}
 var shredding := ""
 var shred_fraction := 0.0
-# Output, carried shreds and the unfilled portion of the next ingot are
-# measured in scrap. Only complete ingots enter the timed melting queue.
-var output := 0
-var shreds := 0
+# Shredded scrap goes straight to the furnace. The unfilled portion of the next
+# ingot is kept in scrap; only complete ingots enter the timed melting queue.
 var scrap_remainder := 0
 var pending := 0
 var melt_fraction := 0.0
@@ -266,47 +264,13 @@ func dispose_waste(station: String) -> bool:
 func is_valuable(id: String) -> bool:
 	return catalog.has(id) and Slots.accepts(catalog[id])
 
-func take_output(limit: int) -> int:
-	var amount := mini(output, limit)
-	if held_iron > 0 or amount <= 0:
-		return 0
-	output -= amount
-	shreds += amount
-	state.inventory_changed.emit()
-	return amount
-
-func accept_shreds(amount: int) -> bool:
-	if held_iron > 0 or amount <= 0 or amount > shreds:
-		return false
-	shreds -= amount
-	var available := scrap_remainder + amount
-	@warning_ignore("integer_division")
-	pending += available / SCRAP_PER_INGOT
-	scrap_remainder = available % SCRAP_PER_INGOT
-	state.inventory_changed.emit()
-	return true
-
 func deposit() -> bool:
 	return accept_component(held)
-
-func collect() -> bool:
-	return held_device == "" and take_output(output) > 0
-
-func feed() -> bool:
-	return held_device == "" and accept_shreds(shreds)
 
 func advance(delta: float) -> void:
 	if delta <= 0 or not is_finite(delta):
 		return
-	if shredding != "":
-		shred_fraction += delta * shred_rate
-		if shred_fraction >= 1.0 - 1e-9:
-			var id := shredding
-			shredding = ""
-			shred_fraction = 0.0
-			output += scrap_for(catalog[id])
-			state.inventory_changed.emit()
-			shredded.emit(id)
+	# Melt first: a load shredded in this step starts melting in the next one.
 	if pending > 0:
 		var work := melt_fraction + delta * melt_rate
 		var count := floori(minf(pending, work + 1e-9))
@@ -316,3 +280,15 @@ func advance(delta: float) -> void:
 			state.refined.metal += count
 			state.inventory_changed.emit()
 			smelted.emit(count)
+	if shredding != "":
+		shred_fraction += delta * shred_rate
+		if shred_fraction >= 1.0 - 1e-9:
+			var id := shredding
+			shredding = ""
+			shred_fraction = 0.0
+			var available := scrap_remainder + scrap_for(catalog[id])
+			@warning_ignore("integer_division")
+			pending += available / SCRAP_PER_INGOT
+			scrap_remainder = available % SCRAP_PER_INGOT
+			state.inventory_changed.emit()
+			shredded.emit(id)

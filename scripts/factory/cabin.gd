@@ -172,10 +172,7 @@ static func _entry(crawler: Node3D) -> void:
 	# The back of the nameplate faces players carrying a load up the ramp.
 	Finish.plate(crawler, Vector3(3.04, 0.34, 0.081), Vector3(0, 2.77, 0.32), Finish.CREAM, 0.035)
 	Geo.label(crawler, "S U N F I N C H", Vector3(0, 2.77, 0.367), 0.15, Sol.INK)
-	Geo.label(crawler, "02  SMELTER", Vector3(0.58, 2.77, 0.272), 0.163, Sol.INK, 180)
 	Geo.label(crawler, "WORKBENCH", Vector3(-0.77, 2.77, 0.272), 0.163, Sol.INK, 180)
-	Geo.box(crawler, Vector3(0.018, 0.2, 0.012), Vector3(-0.117, 2.77, 0.273), Sol.ORANGE)
 	for side in [-1, 1]:
 		Geo.box(crawler, Vector3(0.048, 0.1, 0.046), Vector3(1.24 * side, 2.975, 0.3), Geo.DARK)
 		Geo.box(crawler, Vector3(0.051, 0.305, 0.084), Vector3(1.476 * side, 2.77, 0.32), AMBER, false, Vector3.ZERO, true)
-		Geo.box(crawler, Vector3(0.046, 0.14, 0.012), Vector3(1.323, 2.77 + side * 0.045, 0.272), Sol.ORANGE, false, Vector3(0, 0, side * 45))

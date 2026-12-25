@@ -87,7 +87,7 @@ func purchase(id: String) -> bool:
 			line.dropped.erase(source)
 			line.racked_parts.erase(source)
 	refined.metal -= item.metal
-	# Spend stock at the Smelter first, then draw from the rack if needed.
+	# Spend stock at the Recycler first, then draw from the rack if needed.
 	line.racked_iron = mini(line.racked_iron, refined.metal)
 	purchased.append(id)
 	for source in inputs:

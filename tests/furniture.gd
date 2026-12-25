@@ -1,6 +1,6 @@
 extends "res://tests/play_fixture.gd"
 
-# Home pieces: a wood layer for the Wood burner over Sol steel for the Shredder.
+# Home pieces: a wood layer for the Burner over Sol steel for the Recycler.
 const TABLE := "device_1"
 const TOP := TABLE + "/top"
 const LEGS := TABLE + "/legs"
@@ -57,10 +57,9 @@ func _take_apart() -> void:
 	check(LEGS in line.ready and game.town.pick_up(legs) and line.held == LEGS and process_load(LEGS, 0, 10),
 		"The legs give 10 scrap, once")
 	check(game.town.pick_up(top) and line.held == TOP, "Take the wood top")
-	check(not game.town.use_machine("Shredder") and not game.town.use_machine("Rubble bin") and line.held == TOP,
-		"Only the Wood burner takes it")
-	game.use_station(game.get_node("Crawler/Wood burner"))
-	check(line.held.is_empty() and line.output == 0 and not game.town.pick_up(top), "Burning wood pays nothing")
+	check(not game.town.use_machine("Recycler") and line.held == TOP, "Only the Burner takes it")
+	game.use_station(game.get_node("Crawler/Burner"))
+	check(line.held.is_empty() and not line.pending and not game.town.pick_up(top), "Burning wood pays nothing")
 
 # Walk around the table until the screw is in view.
 func _reach(index: int) -> bool:
@@ -105,15 +104,15 @@ func _stage_one(key: String) -> void:
 	check(layout.save(slot).is_empty(), "Save the " + key)
 	await restore()
 
-# Fabric lifts off by hand and only the Wood burner takes it.
+# Fabric lifts off by hand and only the Burner takes it.
 func _burn_fabric(id: String) -> void:
 	var part: ScrapComponent = parts[id]
 	check(part.data.material == "fabric" and part.bolts.is_empty() and sight(id), "Aim at the " + part.data.title)
 	press_e()
-	check(line.held == id and not game.town.use_machine("Shredder") and not game.town.use_machine("Rubble bin")
+	check(line.held == id and not game.town.use_machine("Recycler")
 		and line.held == id, "Fabric stays in hand at the wrong station")
-	game.use_station(game.get_node("Crawler/Wood burner"))
-	check(line.held.is_empty() and line.output == 0 and not game.town.pick_up(part), "Fabric burns once and pays nothing")
+	game.use_station(game.get_node("Crawler/Burner"))
+	check(line.held.is_empty() and not line.pending and not game.town.pick_up(part), "Fabric burns once and pays nothing")
 
 # Screws go in from behind, through the posts, and every one can be reached standing.
 func _unscrew_back(id: String, count: int, frame: String) -> void:
@@ -124,7 +123,7 @@ func _unscrew_back(id: String, count: int, frame: String) -> void:
 		check(sight(id, i), "Reach %s screw %d while standing" % [part.data.title.to_lower(), i + 1])
 		turn_bolt(10)
 	check(id in line.ready and game.town.pick_up(part) and line.held == id, "Take the " + part.data.title.to_lower())
-	game.use_station(game.get_node("Crawler/Wood burner"))
+	game.use_station(game.get_node("Crawler/Burner"))
 	check(line.held.is_empty(), "The wood burns")
 
 func _take_frame(id: String, scrap: int) -> void:
@@ -145,7 +144,7 @@ func _unscrew_seat(id: String) -> void:
 		check(sight(id, i), "Reach seat screw %d while standing" % (i + 1))
 		turn_bolt(10)
 	check(id in line.ready and game.town.pick_up(seat) and line.held == id, "Lift the seat out")
-	game.use_station(game.get_node("Crawler/Wood burner"))
+	game.use_station(game.get_node("Crawler/Burner"))
 	check(line.held.is_empty() and not line.pending, "The seat burns and pays nothing")
 
 func _chair() -> void:

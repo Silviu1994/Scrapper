@@ -177,7 +177,7 @@ func scan(delta: float) -> void:
 
 func interact() -> void:
 	if town.line.held_iron and not target is Station:
-		notice.emit("Store at the iron rack or return to Smelter")
+		notice.emit("Store at the iron rack or return to Recycler")
 	elif town.line.held_device:
 		drop()
 	elif target is Station:
@@ -249,7 +249,7 @@ func drop() -> bool:
 	if not can_process() or not _carrying():
 		return false
 	if town.line.held_iron:
-		notice.emit("Store at the iron rack or return to Smelter")
+		notice.emit("Store at the iron rack or return to Recycler")
 		return false
 	var point := _find_drop_point(_camera_hit(reach))
 	if point.is_finite() and town.drop_at(point, _shelf.shelf_id, _shelf.turn):

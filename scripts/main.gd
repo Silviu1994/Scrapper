@@ -35,14 +35,13 @@ func _ready() -> void:
 	state.line.catalog = plot.catalog()
 	state.purchased.assign(["wrench", "powered", "radio"])
 	sites.prepare()
-	var shredder := _processing_station("Shredder", Vector3(3.2, -0.03, -4.4), PI / 2)
-	var smelter := _processing_station("Smelter", Vector3(2.15, 1.05, 2.14), PI)
+	var recycler := _processing_station("Recycler", Vector3(3.2, -0.03, -4.4), PI / 2)
 	var bench := preload("res://scripts/factory/workbench.gd").new()
 	$Crawler.add_child(bench)
 	bench.position = Vector3(-2.15, 1.05, 1.43)
 	bench.setup("Workbench")
 	player.tool.town = town
-	town.setup(state.line, $Crawler, player.tool, shredder)
+	town.setup(state.line, $Crawler, player.tool, recycler)
 	_apply_upgrades()
 	player.tool.station_used.connect(use_station)
 	player.tool.focus_changed.connect(hud.focus)
@@ -66,7 +65,7 @@ func _ready() -> void:
 	town.cue.connect(sounds.cue)
 	state.upgrade_purchased.connect(_apply_upgrades)
 	sounds.setup(state, player.tool)
-	sounds.attach_line(shredder, smelter)
+	sounds.attach_line(recycler)
 	state.upgrade_purchased.connect(func(_id: String): sounds.cue("upgrade"))
 	set_paused(false)
 
@@ -133,11 +132,11 @@ func use_station(station: Station) -> void:
 	if station.title == "Workbench":
 		if state.line.held and not state.line.is_valuable(state.line.held):
 			var destination := state.line.waste_destination(state.line.held)
-			hud.notify("Take this load to the " + destination if destination else "Take scrap to the Shredder")
+			hud.notify("Take this load to the " + destination if destination else "Take scrap to the Recycler")
 			return
 		sounds.cue("open")
 		show_station("Upgrades")
-	elif station.title in ["Shredder", "Smelter"]:
+	elif station.title == "Recycler":
 		town.use_machine(station.title)
 
 func show_station(title: String) -> void:

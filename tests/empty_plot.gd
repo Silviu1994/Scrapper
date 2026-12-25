@@ -10,8 +10,11 @@ func run() -> void:
 	check(game.plot.items.is_empty() and game.plot.floor_devices.is_empty() and game.plot.storage.is_empty()
 		and line.catalog.is_empty() and parts.is_empty(), "A first visit has nothing to salvage on the plot")
 	check(game.plot.recipes.keys() == CATALOG, "The editor offers steel frames, the Family house, the seven appliances, the table and roads")
-	check(game.town.shredder != null and game.town.crawler.has_node("Workbench") and game.radio != null
+	check(game.town.recycler != null and game.town.crawler.has_node("Workbench") and game.radio != null
 		and state.purchased == ["wrench", "powered", "radio"], "The workshop and tools are in place")
+	check(not game.town.crawler.has_node("Smelter") and not game.town.crawler.has_node("Shredder")
+		and not game.town.crawler.has_node("Rubble bin") and game.town.crawler.has_node("Recycler")
+		and game.town.crawler.has_node("Burner"), "One Recycler and one Burner do the four old jobs")
 	_library()
 	_outdated()
 	await _mounted_sheets()
@@ -58,15 +61,15 @@ func _mounted_sheets() -> void:
 		check(game.town.pick_up(part) and line.held == id and game.town.drop_at(Vector3(0, 0.3, -62)),
 			"Take the " + part.data.title.to_lower())
 
-# Nothing on the plot is ceramic yet. Relabel a loose panel to keep the Rubble bin working.
+# Nothing on the plot is ceramic yet. Relabel a loose panel to keep the Burner taking it.
 func _waste() -> void:
 	check(appliances().save(slot).is_empty(), "Stage the appliances")
 	await restore()
 	var id := device_id("dryer") + "/rear"
 	check(strip(id), "Take the dryer panel")
 	line.catalog[id].material = "ceramic"
-	check(ScrapLine.scrap_for(line.catalog[id]) == 0 and not game.town.use_machine("Shredder")
-		and not game.town.use_machine("Wood burner") and line.held == id, "Only the rubble bin takes ceramic")
-	game.use_station(game.get_node("Crawler/Rubble bin"))
-	check(line.held.is_empty() and line.output == 0 and not parts[id].visible and not game.town.pick_up(parts[id]),
-		"The rubble bin clears the load without paying scrap")
+	check(ScrapLine.scrap_for(line.catalog[id]) == 0 and not game.town.use_machine("Recycler")
+		and line.held == id, "The Recycler refuses ceramic")
+	game.use_station(game.get_node("Crawler/Burner"))
+	check(line.held.is_empty() and not line.pending and not line.scrap_remainder and not parts[id].visible and not game.town.pick_up(parts[id]),
+		"The burner clears ceramic without paying scrap")

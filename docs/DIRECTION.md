@@ -27,10 +27,10 @@ the human layer first and leaves a corporate box.
 Sol made the steel skeleton of everything. People added the warm layer on top. Each material always comes off the
 same way, so players learn to read an object by looking at it.
 
-- **Steel:** wrench or cutter, then Shredder and Smelter. Frames, legs, boxes, wall studs.
-- **Wood:** screwdriver, then Wood burner. Lining, floors, doors, table tops.
-- **Fabric:** by hand, then Wood burner. Cushions, mattresses, curtains.
-- **Ceramic and glass:** by hand once freed, then Rubble bin. Sinks, shower tray, window panes.
+- **Steel:** wrench or cutter, then the Recycler. Frames, legs, boxes, wall studs.
+- **Wood:** screwdriver, then Burner. Lining, floors, doors, table tops.
+- **Fabric:** by hand, then Burner. Cushions, mattresses, curtains.
+- **Ceramic and glass:** by hand once freed, then Burner. Sinks, shower tray, window panes.
 - **Electronics and motors:** stay whole for the rack.
 
 Furniture comes apart in 2 to 4 loads. Appliances are the puzzles.
@@ -53,7 +53,7 @@ Furniture comes apart in 2 to 4 loads. Appliances are the puzzles.
 ## Proposed: the Marins, the first family
 
 - A photo of two parents and a girl in front of this house, newly built.
-- Pencil height marks on a wall panel that stop at age 9. The player carries that panel to the Shredder.
+- Pencil height marks on a wall panel that stop at age 9. The player carries that panel to the Recycler.
 - Three plates in the dishwasher. One small shoe behind the washer.
 - A calendar with a birthday circled, four days after the evacuation.
 - A Sol notice on the door: "Thank you for your service. Please leave appliances connected."

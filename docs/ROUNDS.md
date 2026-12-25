@@ -50,7 +50,7 @@ Build only what a requirements file asks for. If its status is still waiting or 
 
 - "Wreck salvage I" costs 20 iron, a motor and a motherboard, and does nothing now that there are no wrecks. Remove it or
   give it a new job? The same goes for tool 3, the powered cutter: only its plasma mode (5) has something to cut.
-- Only the table top gives wood, and nothing gives ceramic. Keep the Rubble bin for later?
+- Only the table top gives wood, and nothing gives ceramic.
 - Which part is the most fun: taking things apart, hauling, or building up the workshop?
 - Should ceramic and glass ever give something back? (Wood and fabric: see the parked idea.)
 - Do shadows cost too much? One house view went from 259 to 303 draw calls. Frame rate is unmeasured.

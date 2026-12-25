@@ -18,7 +18,7 @@ Each tile shows a recovered part at its own scale. The metal rings around the em
 
 The washer is a **1 × 1 × 1 appliance-unit cube**, with each side measuring 1 m. Component dimensions below use appliance units, in **width × depth × height**, before rotation. For mounting and shelving, the smaller component unit remains 5 cm (0.05 appliance units). Sizes are nominal bodies; hardware and clearances can extend beyond them.
 
-**Intact** components are recovered whole, stored or used in crafting. Metal loads such as the drum go to the Shredder and have a scrap yield. Mounting brackets remain on the appliance frame.
+**Intact** components are recovered whole, stored or used in crafting. Metal loads such as the drum go to the Recycler and have a scrap yield. Mounting brackets remain on the appliance frame.
 
 ## Component definitions
 
@@ -33,10 +33,10 @@ The washer is a **1 × 1 × 1 appliance-unit cube**, with each side measuring 1 
 | Magnetron | Microwave generation; microwave | 0.15 × 0.20 × 0.15 | 2 bolts, 0.10 apart | Intact | Shared definition exists |
 | Compressor | Refrigerator rear bay | 0.40 × 0.40 × 0.30 | 4 bolts, 0.30 × 0.20 spacing | Intact | Shared |
 | Leg frame | Holds a table top; dining table | Set by each recipe | 4 screws from below, through corner tabs | 10 scrap | Shared by furniture |
-| Wood top | Table top; dining table | Set by each recipe | None, free once the legs are off | Wood burner | Shared by furniture |
-| Seat pad | Chair seat | Set by each recipe | 4 screws from the sides, through the frame rails | Wood burner (fabric) | Shared by furniture |
-| Cushion | Mattress and bedding; bed | Set by each recipe | None, lifts off by hand | Wood burner (fabric) | Shared by furniture |
-| Wood board | Chair back and headboard | Set by each recipe | Screws from behind, through the back posts | Wood burner | Shared by furniture |
+| Wood top | Table top; dining table | Set by each recipe | None, free once the legs are off | Burner | Shared by furniture |
+| Seat pad | Chair seat | Set by each recipe | 4 screws from the sides, through the frame rails | Burner (fabric) | Shared by furniture |
+| Cushion | Mattress and bedding; bed | Set by each recipe | None, lifts off by hand | Burner (fabric) | Shared by furniture |
+| Wood board | Chair back and headboard | Set by each recipe | Screws from behind, through the back posts | Burner | Shared by furniture |
 | Tube frame | Holds a chair or bed together | Set by each recipe | None, free once everything on it is off | 10 or 15 scrap, set by the recipe | Shared by furniture |
 
 Spacing is in appliance units between fastener centres on the service face. See the [device standard](DEVICE_STANDARD.md#mounting-points) for mounting patterns and hardware. Dimensions, mounting and recovery should remain consistent when a component is reused; the appliance determines where it sits and which cover protects it.
@@ -59,7 +59,7 @@ See the [washer, dryer and dishwasher service routes](DEVICE_STANDARD.md#washer-
 
 ## Adding or changing a component
 
-1. Set `recovery` on the component resource. Use `"intact"` for storage and crafting or `"scrap"` for a metal load. Set `scrap_yield` for an exact payout. The historical `scrap` field is an ingot weight grade. The recovery field controls Shredder access even when the module and mount have new IDs.
+1. Set `recovery` on the component resource. Use `"intact"` for storage and crafting or `"scrap"` for a metal load. Set `scrap_yield` for an exact payout. The historical `scrap` field is an ingot weight grade. The recovery field controls Recycler access even when the module and mount have new IDs.
 2. Register the resource in `standard_components.tres`. Choose a stable module ID and supply its visual in `device_module_art.gd`. Enter dimensions in 5 cm units in Godot X, Y, Z order (width, height, depth). The shared compressor has its own cylindrical housing with four connected bolt sleeves.
 3. For each appliance, document its location, access cover, removal path and any dimensions or clearance that need validation.
 4. Keep component and part IDs stable. Plan how existing saves, stored components and crafting recipes map to any replacement before implementing it; never duplicate recovered parts or payouts.
