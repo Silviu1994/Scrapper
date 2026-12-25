@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="BuildingBlueprint" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/salvage/building_blueprint.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+width = 2
+depth = 4
+floors = 2
+title = "Mill"
+bay_number = "05"
+paint = "33777a"

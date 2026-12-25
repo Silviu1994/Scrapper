@@ -1,0 +1,113 @@
+[gd_resource type="Resource" script_class="ModularObject" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/salvage/modular_object.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/salvage/house_bathroom_art.gd" id="2"]
+
+[resource]
+script = ExtResource("1")
+title = "Small house bathroom"
+map_symbol = "building"
+art = ExtResource("2")
+parts = Array[Dictionary]([{
+"key": "sink_tap",
+"title": "Steel sink tap",
+"kind": "part",
+"material": "metal",
+"scrap": 1,
+"scrap_yield": 5,
+"center": Vector3(-0.5, 1.045, -2.52),
+"size": Vector3(0.21, 0.21, 0.23),
+"freestanding": true
+}, {
+"key": "sink_basin",
+"title": "Ceramic washbasin",
+"kind": "part",
+"material": "ceramic",
+"center": Vector3(-0.5, 0.84, -2.405),
+"size": Vector3(0.72, 0.20, 0.47),
+"requires": ["sink_tap"],
+"freestanding": true
+}, {
+"key": "sink_bracket",
+"title": "Washbasin mount and trap",
+"kind": "part",
+"material": "metal",
+"scrap": 1,
+"scrap_yield": 5,
+"center": Vector3(-0.5, 0.56, -2.495),
+"size": Vector3(0.53, 0.36, 0.29),
+"requires": ["sink_basin"],
+"connection": "bolt",
+"points": PackedVector2Array(-0.195, 0.105, 0.195, 0.105)
+}, {
+"key": "sink_liner",
+"title": "Wood lining behind washbasin",
+"kind": "panel",
+"material": "wood",
+"center": Vector3(-0.5, 1.5, -2.68),
+"size": Vector3(0.99, 2.64, 0.07),
+"requires": ["sink_bracket"],
+"connection": "screw"
+}, {
+"key": "sink_pipe",
+"title": "Steel sink supply pipes",
+"kind": "part",
+"material": "metal",
+"scrap": 1,
+"scrap_yield": 10,
+"center": Vector3(-0.5, 1.04, -2.89),
+"size": Vector3(0.98, 1.37, 0.10),
+"requires": ["sink_liner"],
+"connection": "bolt",
+"points": PackedVector2Array(-0.22, 0.48, 0.23, -0.02)
+}, {
+"key": "flush_fitting",
+"title": "Steel flush fitting",
+"kind": "part",
+"material": "metal",
+"scrap": 1,
+"scrap_yield": 5,
+"center": Vector3(0.64, 0.88, -2.385),
+"size": Vector3(0.13, 0.07, 0.07),
+"freestanding": true
+}, {
+"key": "toilet_cistern",
+"title": "Ceramic cistern",
+"kind": "part",
+"material": "ceramic",
+"center": Vector3(0.5, 0.685, -2.52),
+"size": Vector3(0.45, 0.45, 0.24),
+"requires": ["flush_fitting"],
+"freestanding": true
+}, {
+"key": "toilet_bowl",
+"title": "Ceramic toilet bowl",
+"kind": "part",
+"material": "ceramic",
+"center": Vector3(0.5, 0.23, -2.21),
+"size": Vector3(0.43, 0.46, 0.83),
+"requires": ["toilet_cistern"],
+"connection": "bolt",
+"points": PackedVector2Array(0, -0.15)
+}, {
+"key": "toilet_liner",
+"title": "Wood lining behind toilet",
+"kind": "panel",
+"material": "wood",
+"center": Vector3(0.5, 1.5, -2.68),
+"size": Vector3(0.99, 2.64, 0.07),
+"requires": ["toilet_bowl"],
+"connection": "screw"
+}, {
+"key": "toilet_pipe",
+"title": "Steel toilet supply pipe",
+"kind": "part",
+"material": "metal",
+"scrap": 1,
+"scrap_yield": 5,
+"center": Vector3(0.5, 1.04, -2.89),
+"size": Vector3(0.98, 1.37, 0.10),
+"requires": ["toilet_liner"],
+"connection": "bolt",
+"points": PackedVector2Array(-0.22, 0.48, 0.23, -0.02)
+}])

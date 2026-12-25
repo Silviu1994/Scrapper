@@ -1,0 +1,82 @@
+[gd_resource type="Resource" script_class="ModularObject" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/salvage/modular_object.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/salvage/dumpster_art.gd" id="2"]
+
+[resource]
+script = ExtResource("1")
+title = "Dumpster"
+map_symbol = "dumpster"
+art = ExtResource("2")
+release_radius = 1.85
+parts = Array[Dictionary]([{
+"key": "lid_l",
+"title": "Left lid",
+"kind": "part",
+"center": Vector3(-0.54, 1.216, 0),
+"size": Vector3(1.068, 1.36, 0.072),
+"rotation": Vector3(-90, 0, 0),
+"connection": "bolt",
+"points": PackedVector2Array(-0.336, 0.518, 0.336, 0.518),
+"scrap": 1
+}, {
+"key": "lid_r",
+"title": "Right lid",
+"kind": "part",
+"center": Vector3(0.54, 1.216, 0),
+"size": Vector3(1.068, 1.36, 0.072),
+"rotation": Vector3(-90, 0, 0),
+"connection": "bolt",
+"points": PackedVector2Array(-0.336, 0.518, 0.336, 0.518),
+"scrap": 1
+}, {
+"key": "front",
+"title": "Front panel",
+"kind": "panel",
+"center": Vector3(0, 0.72, 0.6175),
+"size": Vector3(2.08, 0.92, 0.075),
+"requires": ["lid_l", "lid_r"],
+"connection": "screw",
+"scrap": 3
+}, {
+"key": "rear",
+"title": "Rear panel",
+"kind": "panel",
+"center": Vector3(0, 0.72, -0.6175),
+"size": Vector3(2.08, 0.92, 0.075),
+"rotation": Vector3(0, 180, 0),
+"requires": ["lid_l", "lid_r"],
+"connection": "screw",
+"scrap": 3
+}, {
+"key": "left",
+"title": "Left panel",
+"kind": "panel",
+"center": Vector3(-1, 0.72, 0),
+"size": Vector3(1.16, 0.92, 0.08),
+"rotation": Vector3(0, -90, 0),
+"requires": ["lid_l"],
+"connection": "screw",
+"scrap": 2
+}, {
+"key": "right",
+"title": "Right panel",
+"kind": "panel",
+"center": Vector3(1, 0.72, 0),
+"size": Vector3(1.16, 0.92, 0.08),
+"rotation": Vector3(0, 90, 0),
+"requires": ["lid_r"],
+"connection": "screw",
+"scrap": 2
+}, {
+"key": "base",
+"title": "Wheel base",
+"kind": "part",
+"center": Vector3(0, 0.13, 0),
+"size": Vector3(2.08, 1.31, 0.26),
+"rotation": Vector3(-90, 0, 0),
+"requires": ["front", "rear", "left", "right"],
+"connection": "bolt",
+"points": PackedVector2Array(-0.77, 0, 0.77, 0),
+"scrap": 3
+}])

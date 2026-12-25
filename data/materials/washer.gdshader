@@ -1,0 +1,65 @@
+shader_type spatial;
+
+uniform sampler2D wear : repeat_enable, filter_linear_mipmap_anisotropic;
+uniform vec3 tint : source_color;
+uniform vec3 half_size;
+uniform vec3 center;
+uniform bool steel;
+uniform bool pressed;
+uniform bool cylindrical;
+uniform bool small_part;
+uniform float opening_y;
+uniform float opening;
+varying vec3 local;
+varying vec3 face_normal;
+
+void vertex() {
+	local = VERTEX - center;
+	face_normal = NORMAL;
+}
+
+void fragment() {
+	// Distance to the second nearest box plane gives a continuous scuffed rim.
+	vec3 d = half_size - abs(local);
+	float edge = min(max(d.x, d.y), max(d.z, min(d.x, d.y)));
+	float radial = length(local.xy - vec2(0.0, opening_y));
+	if (opening > 0.0) {
+		edge = min(abs(radial - opening), abs(length(local.xy) - half_size.x + 0.004));
+	}
+	// Axial housings use a circular rim instead of the box silhouette.
+	if (cylindrical) {
+		edge = max(d.y, half_size.x - length(local.xz));
+	}
+	vec2 p = local.xy + local.z * vec2(0.61, 0.84) + half_size.xy;
+	float grain = texture(wear, p * 2.4).r - 0.5;
+	float stain = texture(wear, p * 0.8).r - 0.5;
+	float brush = texture(wear, p * vec2(1.7, 16.0)).r - 0.5;
+	float scale = steel ? 0.005 : 0.006;
+	if (small_part) {
+		scale = min(scale, max(0.00055, max(half_size.x, half_size.y) * 0.034));
+	}
+	float chips = grain * 1.4 + stain * 0.95 + brush * 0.55;
+	float border = 1.0 - smoothstep(0.0, scale * 4.0, edge);
+	float damage = chips + border * 0.41 - 0.43;
+	float rust = smoothstep(-0.035, 0.025, damage);
+	float raw = smoothstep(0.07, 0.12, damage);
+	vec3 base = tint * (1.0 + grain * 0.4 + stain * 0.49 + brush * (steel ? 0.25 : 0.08));
+	base *= 1.0 - border * 0.17;
+	// Three stamped channels with a dark upper edge and a rolled lower lip.
+	if (pressed && face_normal.z > 0.9) {
+		vec2 q = local.xy;
+		q.x -= clamp(round(q.x / 0.19), -1.0, 1.0) * 0.19;
+		q.y -= clamp(q.y, -0.126, 0.126);
+		float groove = length(q) - 0.033;
+		float slope = 1.0 - smoothstep(0.0, 0.009, abs(groove));
+		base *= 1.0 - 0.1 * (1.0 - smoothstep(-0.006, 0.0, groove))
+			- slope * (0.12 + 0.29 * dot(q / max(length(q), 0.001), vec2(-0.6, 0.8)));
+	}
+	base = mix(base, vec3(0.42, 0.205, 0.09) + stain * 0.28, rust);
+	base = mix(base, vec3(0.23, 0.135, 0.085), raw);
+	float bevel = 1.0 - smoothstep(0.0, min(0.003, scale * 0.7), edge);
+	ALBEDO = base + (1.0 - rust) * bevel * 0.095;
+	METALLIC = mix(steel ? 0.42 : 0.055, 0.14, rust);
+	ROUGHNESS = clamp((steel ? 0.39 : 0.54) + stain * 0.45 + rust * 0.22 - bevel * 0.1, 0.22, 0.92);
+	SPECULAR = 0.4;
+}

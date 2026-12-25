@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="BuildingBlueprint" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/salvage/building_blueprint.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/salvage/shutter_hall.gd" id="2"]
+
+[sub_resource type="Resource" id="Hall"]
+script = ExtResource("2")
+bay_size = Vector3(4.5, 2.85, 3.3)
+shutter_width = 2.4
+glazing_width = 1.84
+fitting_height = 1.66
+stack_heights = Vector2(1.72, 0.53)
+machine_title = "Generator"
+machine_z = -0.75
+panel_inset = 0.085
+release_radius = 1.32
+
+[resource]
+script = ExtResource("1")
+width = 2
+depth = 2
+floors = 1
+title = "Metal Shack"
+paint = "49777b"
+bay_number = "01"
+hall = SubResource("Hall")
+wall_fittings = {"front_l": "window", "front_r": "vent"}

@@ -1,0 +1,59 @@
+[gd_resource type="Resource" script_class="ModularObject" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/salvage/modular_object.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/salvage/compressor_art.gd" id="2"]
+
+[resource]
+script = ExtResource("1")
+title = "Air compressor"
+map_symbol = "compressor"
+art = ExtResource("2")
+parts = Array[Dictionary]([{
+"key": "guard",
+"title": "Belt guard",
+"kind": "panel",
+"center": Vector3(0, 1.158, 0.302),
+"size": Vector3(1.45, 0.484, 0.112),
+"connection": "screw",
+"scrap": 1
+}, {
+"key": "head",
+"title": "Compressor head",
+"kind": "part",
+"center": Vector3(0.36, 1.156, 0),
+"size": Vector3(0.7, 0.48, 0.492),
+"requires": ["guard"],
+"connection": "bolt",
+"points": PackedVector2Array(-0.22, -0.162, 0.22, -0.162),
+"scrap": 2
+}, {
+"key": "motor",
+"title": "Electric motor",
+"kind": "motor",
+"center": Vector3(-0.36, 1.156, 0),
+"size": Vector3(0.7, 0.48, 0.492),
+"requires": ["guard"],
+"connection": "bolt",
+"points": PackedVector2Array(-0.22, -0.162, 0.22, -0.162),
+"scrap": 2
+}, {
+"key": "tank",
+"title": "Air tank",
+"kind": "part",
+"center": Vector3(0, 0.58, 0),
+"size": Vector3(2, 0.672, 0.638),
+"requires": ["head", "motor"],
+"connection": "bolt",
+"points": PackedVector2Array(-0.569, -0.015, 0.569, -0.015),
+"scrap": 5
+}, {
+"key": "base",
+"title": "Wheeled base",
+"kind": "part",
+"center": Vector3(0, 0.122, 0),
+"size": Vector3(1.79, 0.244, 0.69),
+"requires": ["tank"],
+"connection": "bolt",
+"points": PackedVector2Array(-0.54, 0.032, 0.54, 0.032),
+"scrap": 3
+}])

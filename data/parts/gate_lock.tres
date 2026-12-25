@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="PartDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/salvage/part_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Gate lock"
+kind = "latch"
+connection = "seized"
+size = Vector3(0.84, 0.68, 0.23)
+paint = "117475"
+durability = 30.0
+tier = 1
+yield_items = Dictionary[String, int]({"scrap": 2})

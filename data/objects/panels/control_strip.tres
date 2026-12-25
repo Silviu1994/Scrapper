@@ -1,0 +1,7 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/salvage/component_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+definition = {"title": "Control panel", "kind": "panel", "size": Vector3(1, 0.1, 0.03), "connection": "screw", "scrap": 1, "points": PackedVector2Array(-0.435,0,0.435,0)}

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="BuildingRecipes" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/salvage/building_recipes.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+board_counts = {"machine": 1}
+composition = {
+"beam": Vector2i(3, 0),
+"door": Vector2i(4, 0),
+"machine": Vector2i(6, 2),
+"roof": Vector2i(5, 0),
+"wall": Vector2i(3, 0)
+}

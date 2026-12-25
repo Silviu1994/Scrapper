@@ -1,0 +1,40 @@
+[gd_resource type="Resource" script_class="ModularObject" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/salvage/modular_object.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/salvage/utility_art.gd" id="2"]
+
+[resource]
+script = ExtResource("1")
+title = "Utility line"
+map_symbol = "utility"
+art = ExtResource("2")
+parts = Array[Dictionary]([{
+"key": "cable",
+"title": "Overhead cable",
+"kind": "cable",
+"center": Vector3(0, 2.56, 0.3),
+"size": Vector3(10.64, 0.54, 0.16),
+"connection": "bolt",
+"points": PackedVector2Array(-5.192, 0, -4.808, 0, 4.808, 0, 5.192, 0),
+"scrap": 3
+}, {
+"key": "pole_l",
+"title": "Utility pole 01",
+"kind": "part",
+"requires": ["cable"],
+"center": Vector3(-5, 2.14, 0),
+"size": Vector3(0.64, 4.28, 0.44),
+"connection": "bolt",
+"points": PackedVector2Array(-0.2, -1.78, 0.2, -1.78),
+"scrap": 4
+}, {
+"key": "pole_r",
+"title": "Utility pole 02",
+"kind": "part",
+"requires": ["cable"],
+"center": Vector3(5, 2.14, 0),
+"size": Vector3(0.64, 4.28, 0.44),
+"connection": "bolt",
+"points": PackedVector2Array(-0.2, -1.78, 0.2, -1.78),
+"scrap": 4
+}])

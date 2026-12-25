@@ -1,0 +1,66 @@
+extends ModularObject
+
+const Library := preload("res://data/objects/standard_components.tres")
+const PanelLibrary := preload("res://data/objects/standard_panels.tres")
+const ModuleArt := preload("res://scripts/salvage/device_module_art.gd")
+
+# Resolve once, so placement, previews, physics and salvage see the same sizes.
+@export var assembly: Array[Dictionary]:
+	set(value):
+		assembly = value
+		parts = []
+		for entry: Dictionary in assembly:
+			var part := entry.duplicate(true)
+			if entry.has("panel"):
+				part = PanelLibrary.panel(entry.panel)
+				part.merge(entry, true)
+				if not entry.has("scrap_yield"):
+					part.scrap_yield = PanelLibrary.scrap_for(part)
+			if entry.has("module"):
+				part.merge(Library.component(entry.module), true)
+			parts.append(part)
+		# The final entry is the supporting frame. A new component always
+		# locks it, even if a designer adds that component to an existing recipe.
+		var supported: Array[String] = []
+		for i in range(parts.size() - 1):
+			supported.append(parts[i].key)
+		parts.back().requires = supported
+
+# A variant shares the service points of an existing appliance. Replace only
+# the changed entries before expanding modules and building the frame lock.
+@export var variant: Dictionary:
+	set(value):
+		variant = value
+		if value.is_empty():
+			return
+		var entries: Array[Dictionary] = []
+		for source: Dictionary in value.template.assembly:
+			var changes: Variant = value.parts.get(source.key, {})
+			if changes == null:
+				continue
+			var entry := source.duplicate(true)
+			entry.merge(changes, true)
+			entries.append(entry)
+		assembly = entries
+
+func mount(catalog: Dictionary, instance_id: String, origin: Vector3, yaw: float, hall := "") -> void:
+	super.mount(catalog, instance_id, origin, yaw, hall)
+	var prefix := _prefix(instance_id)
+	var frame: Dictionary = catalog[prefix + parts.back().key]
+	var frame_pose := Transform3D(frame.basis, frame.center)
+	frame.brackets = []
+	for entry: Dictionary in parts:
+		var spec: Dictionary = catalog[prefix + entry.key]
+		if spec.bolts > 0:
+			spec.hardware = Library.hardware[entry.connection]
+		if entry.has("module"):
+			spec.module = entry.module
+			spec.art = ModuleArt
+			# The bracket stays under the frame node when the load is packed.
+			var pose := frame_pose.affine_inverse() * Transform3D(spec.basis, spec.center)
+			var seat: float = -spec.size.z * 0.5
+			if spec.module == "drum":
+				frame.cradle = art.drum_cradle(pose.origin, spec.size, frame.size.y * 0.5)
+				seat = spec.size.z * 0.5 - ModuleArt.DRUM_EAR_DEPTH
+			frame.brackets.append({"module": spec.module, "pose": pose.translated_local(Vector3.BACK * seat),
+				"points": spec.points})

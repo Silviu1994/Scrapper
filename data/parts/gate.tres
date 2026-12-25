@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="PartDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/salvage/part_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Exit gate"
+kind = "gate"
+connection = "weld"
+size = Vector3(12, 3.8, 0.32)
+paint = "ad4422"
+durability = 70.0
+tier = 2
+yield_items = Dictionary[String, int]({"scrap": 14})

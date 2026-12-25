@@ -1,0 +1,67 @@
+# Generic component library
+
+This is the design reference for reusable salvage components. Appliances select components from this library instead of giving the same component a different identity for each machine. The [appliance catalog](APPLIANCE_CATALOG.md) shows which appliances yield them. Each component has an individual reusable resource in [data/objects/components](../data/objects/components/). This document combines implemented definitions with proposed appliance uses.
+
+## Sol components
+
+![Top row shows motherboard, motor, pump and drum. Bottom row shows heating element, transformer, magnetron and compressor.](appliances/sol_components.png)
+
+Each tile shows a recovered part at its own scale. The metal rings around the empty bolt holes travel with the part. The support brackets stay on the appliance frame.
+
+| Washer behind the front panel | Dishwasher behind the rear cover |
+| --- | --- |
+| ![Board, drum and pump](appliances/sol_bay_washer.png) | ![Heater, motor and pump](appliances/sol_bay_dishwasher.png) |
+| **Microwave with lid and rear cover removed** | **Refrigerator behind the rear cover** |
+| ![Transformer above the magnetron](appliances/sol_bay_microwave.png) | ![Compressor on its four mounts](appliances/sol_bay_refrigerator.png) |
+
+## Size and recovery
+
+The washer is a **1 × 1 × 1 appliance-unit cube**, with each side measuring 1 m. Component dimensions below use appliance units, in **width × depth × height**, before rotation. For mounting and shelving, the smaller component unit remains 5 cm (0.05 appliance units). Sizes are nominal bodies; hardware and clearances can extend beyond them.
+
+**Intact** components are recovered whole, stored or used in crafting. Metal loads such as the drum go to the Shredder and have a scrap yield. Mounting brackets remain on the appliance frame.
+
+## Component definitions
+
+| Generic component | Role and planned uses | Size (appliance units) | Mounting | Recovery | Status |
+| --- | --- | --- | --- | --- | --- |
+| Motherboard | Controls in all seven modular appliances | 0.30 × 0.05 × 0.20 | 2 screws, 0.25 apart | Intact | Shared |
+| Electric motor | Drives moving machinery; washer, dryer and dishwasher | 0.30 × 0.30 × 0.25 | 4 bolts, 0.20 × 0.15 spacing | Intact | Shared definition exists |
+| Pump | Moves fluid; washer and dishwasher | 0.20 × 0.20 × 0.20 | 2 bolts, 0.15 apart | Intact | `generic_pump` shared by both machines |
+| Heating element | Provides heat; washer, dryer, dishwasher and both ovens | 0.50 × 0.25 × 0.15 | 2 bolts, 0.40 apart | Intact | Shared by all five machines |
+| Drum | Rotating drum; washer and dryer | 0.60 × 0.60 × 0.60 | 4 bolts, 0.50 × 0.50 spacing | 10 scrap | Shared definition exists; metal load |
+| Transformer | Power conversion; microwave | 0.20 × 0.20 × 0.20 | 2 bolts, 0.15 apart | Intact | Shared definition exists |
+| Magnetron | Microwave generation; microwave | 0.15 × 0.20 × 0.15 | 2 bolts, 0.10 apart | Intact | Shared definition exists |
+| Compressor | Refrigerator rear bay | 0.40 × 0.40 × 0.30 | 4 bolts, 0.30 × 0.20 spacing | Intact | Shared |
+
+Spacing is in appliance units between fastener centres on the service face. See the [device standard](DEVICE_STANDARD.md#mounting-points) for mounting patterns and hardware. Dimensions, mounting and recovery should remain consistent when a component is reused; the appliance determines where it sits and which cover protects it.
+
+## Appliance selections
+
+All seven machines below are playable. The dryer uses a heating element and has no pump.
+
+| Appliance | Intact components | Other shared components |
+| --- | --- | --- |
+| Washing machine | Motherboard, electric motor, pump, heating element | Drum: 10 scrap |
+| Dryer | Motherboard, electric motor, heating element | Drum: 10 scrap |
+| Dishwasher | Motherboard, electric motor, pump, heating element | — |
+| Electric oven | Motherboard, heating element | — |
+| Countertop oven | Motherboard, heating element | — |
+| Microwave | Motherboard, transformer, magnetron | — |
+| Refrigerator | Motherboard, compressor | — |
+
+See the [washer, dryer and dishwasher service routes](DEVICE_STANDARD.md#washer-pump-and-heater) and [microwave and refrigerator redesign](APPLIANCE_REDESIGN.md) for access and teardown. Panels, doors, frames and liners are appliance loads rather than generic components in this table; their yields are recorded in the [appliance catalog](APPLIANCE_CATALOG.md).
+
+## Adding or changing a component
+
+1. Set `recovery` on the component resource. Use `"intact"` for storage and crafting or `"scrap"` for a metal load. Set `scrap_yield` for an exact payout. The historical `scrap` field is an ingot weight grade. The recovery field controls Shredder access even when the module and mount have new IDs.
+2. Register the resource in `standard_components.tres`. Choose a stable module ID and supply its visual in `device_module_art.gd`. Enter dimensions in 5 cm units in Godot X, Y, Z order (width, height, depth). The shared compressor has its own cylindrical housing with four connected bolt sleeves.
+3. For each appliance, document its location, access cover, removal path and any dimensions or clearance that need validation.
+4. Keep component and part IDs stable. Plan how existing saves, stored components and crafting recipes map to any replacement before implementing it; never duplicate recovered parts or payouts.
+
+The [component catalog](../data/objects/standard_components.tres) maps stable IDs to the individual resources in `data/objects/components/`. When creating an appliance, add an assembly entry with a unique local `key`, the desired `module` ID, its `center`, optional `rotation` and its `requires` access covers. For example:
+
+```gdscript
+{"key": "pump", "module": "generic_pump", "center": Vector3(-0.2, 0.16, 0.25), "requires": ["front"]}
+```
+
+The appliance expands the component resource into its dimensions, fasteners, recovery and shared visual; do not copy those definitions into the appliance. Use `generic_pump` for new generic pumps and `compressor` for the reusable compressor. The washer and dishwasher reference `generic_pump` under the local key `pump`. Older machines already in progress retain their original parts, including the dryer’s `heat_pump`.

@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="ModularObject" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/salvage/modular_object.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/salvage/street_art.gd" id="2"]
+
+[resource]
+script = ExtResource("1")
+title = "Road sign"
+map_symbol = "sign"
+art = ExtResource("2")
+parts = Array[Dictionary]([{
+"key": "face",
+"title": "Sign plate",
+"kind": "panel",
+"center": Vector3(0, 2.14, 0.186),
+"size": Vector3(1.56, 0.92, 0.072),
+"connection": "screw",
+"scrap": 2
+}, {
+"key": "post",
+"title": "Sign post",
+"kind": "part",
+"center": Vector3(0, 1.29, 0),
+"size": Vector3(0.6, 2.58, 0.30),
+"requires": ["face"],
+"connection": "bolt",
+"points": PackedVector2Array(-0.184, -1.139, 0.184, -1.139),
+"scrap": 2
+}])

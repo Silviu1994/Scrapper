@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="SiteDefinition" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/sites/site_definition.gd" id="1"]
+[ext_resource type="Resource" path="res://data/parts/battery.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+site_id = "block"
+title = "The First Block"
+plate = ExtResource("2")
+structure_scrap = Dictionary[String, int]({
+"CarCab": 6,
+"CarHood": 3,
+"CarBed": 5,
+"CarWheel": 2,
+"CarFrame": 8,
+"Fence": 5
+})

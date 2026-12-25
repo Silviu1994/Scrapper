@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="BuildingBlueprint" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/salvage/building_blueprint.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/salvage/shutter_hall.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/salvage/sol_hall.gd" id="3"]
+
+[sub_resource type="Resource" id="Hall"]
+script = ExtResource("2")
+bay_size = Vector3(2.8, 3.35, 2.9333333)
+shutter_width = 4.2
+upper_bolt_first = true
+clerestories = true
+machine_title = "Shop compressor"
+machine_model = "compressor"
+art = ExtResource("3")
+custom_shell_kinds = PackedStringArray("door", "wall", "beam")
+shutter_paint = "ce500e"
+
+[resource]
+script = ExtResource("1")
+width = 4
+depth = 3
+floors = 1
+title = "Workshop"
+paint = "c9ac89"
+bay_number = "02"
+hall = SubResource("Hall")

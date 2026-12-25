@@ -1,0 +1,20 @@
+[gd_resource type="Resource" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/salvage/appliance.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/salvage/appliance_art.gd" id="2"]
+[ext_resource type="Resource" path="res://data/objects/washing_machine.tres" id="3"]
+
+[resource]
+script = ExtResource("1")
+title = "Dryer"
+map_symbol = "dryer"
+art = ExtResource("2")
+panel_inset = 0.04
+variant = {
+"template": ExtResource("3"),
+"parts": {
+"door": {"title": "Dryer door", "points": PackedVector2Array(0.29, 0.10, 0.29, -0.10)},
+"pump": null,
+"base": {"title": "Dryer frame"}
+}
+}

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Planetary Salvager Project Manager"
+  short_description: "Plan game changes, assign specialists and verify results"
+  default_prompt: "Use $salvager-dev to give me a project status update and recommend the next playtest."

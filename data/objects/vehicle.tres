@@ -1,0 +1,140 @@
+[gd_resource type="Resource" script_class="ModularObject" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/salvage/modular_object.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/salvage/vehicle_art.gd" id="2"]
+
+[resource]
+script = ExtResource("1")
+title = "Vehicle"
+map_symbol = "vehicle"
+art = ExtResource("2")
+parts = Array[Dictionary]([{
+"key": "door_l",
+"title": "Left cab door",
+"kind": "part",
+"support": "CarCab",
+"center": Vector3(1.16, 1.905, 0.29),
+"size": Vector3(1.26, 1.31, 0.14),
+"rotation": Vector3(0, 90, 0),
+"connection": "bolt",
+"points": PackedVector2Array(-0.515, -0.15, -0.515, -0.53),
+"scrap": 2
+}, {
+"key": "door_r",
+"title": "Right cab door",
+"kind": "part",
+"support": "CarCab",
+"center": Vector3(-1.16, 1.905, 0.29),
+"size": Vector3(1.26, 1.31, 0.14),
+"rotation": Vector3(0, -90, 0),
+"connection": "bolt",
+"points": PackedVector2Array(0.515, -0.15, 0.515, -0.53),
+"scrap": 2
+}, {
+"key": "hood",
+"title": "Hood",
+"kind": "panel",
+"support": "CarHood",
+"center": Vector3(0, 1.58, 1.865),
+"size": Vector3(2.24, 0.66, 1.17),
+"points": PackedVector2Array(-1.115, 0.235, 1.115, 0.235, 1.115, -0.235, -1.115, -0.235),
+"connection": "screw",
+"scrap": 2
+}, {
+"key": "fender_l",
+"title": "Left fender",
+"kind": "panel",
+"support": "CarHood",
+"center": Vector3(1.18, 1.5, 1.815),
+"size": Vector3(1.07, 0.66, 0.12),
+"rotation": Vector3(0, 90, 0),
+"connection": "screw",
+"scrap": 1
+}, {
+"key": "fender_r",
+"title": "Right fender",
+"kind": "panel",
+"support": "CarHood",
+"center": Vector3(-1.18, 1.5, 1.815),
+"size": Vector3(1.07, 0.66, 0.12),
+"rotation": Vector3(0, -90, 0),
+"connection": "screw",
+"scrap": 1
+}, {
+"key": "control",
+"title": "Control board",
+"kind": "board",
+"support": "CarHood",
+"center": Vector3(-0.635, 1.555, 2.17),
+"size": Vector3(0.75, 0.49, 0.1),
+"connection": "screw",
+"requires": ["hood"],
+"points": PackedVector2Array(-0.283, 0, 0.283, 0),
+"electronics": 2
+}, {
+"key": "radiator",
+"title": "Radiator",
+"kind": "part",
+"support": "CarHood",
+"center": Vector3(0.41, 1.54, 2.185),
+"size": Vector3(1.22, 0.56, 0.13),
+"connection": "bolt",
+"requires": ["hood"],
+"points": PackedVector2Array(-0.521, 0, 0.521, 0),
+"scrap": 2
+}, {
+"key": "engine",
+"title": "Engine block",
+"kind": "part",
+"support": "CarHood",
+"center": Vector3(0, 1.54, 1.725),
+"size": Vector3(2.04, 0.56, 0.79),
+"connection": "bolt",
+"requires": ["control", "radiator"],
+"points": PackedVector2Array(-0.854, -0.166, 0.854, -0.166),
+"scrap": 4
+}, {
+"key": "wheel_1",
+"title": "Rear left wheel",
+"kind": "part",
+"support": "CarFrame",
+"center": Vector3(1.13, 0.55, -1.55),
+"size": Vector3(1.1, 1.1, 0.56),
+"rotation": Vector3(0, 90, 0),
+"connection": "bolt",
+"points": PackedVector2Array(-0.132, 0.132, 0.132, 0.132, 0.132, -0.132, -0.132, -0.132),
+"scrap": 2
+}, {
+"key": "wheel_2",
+"title": "Rear right wheel",
+"kind": "part",
+"support": "CarFrame",
+"center": Vector3(-1.13, 0.55, -1.55),
+"size": Vector3(1.1, 1.1, 0.56),
+"rotation": Vector3(0, -90, 0),
+"connection": "bolt",
+"points": PackedVector2Array(-0.132, 0.132, 0.132, 0.132, 0.132, -0.132, -0.132, -0.132),
+"scrap": 2
+}, {
+"key": "wheel_3",
+"title": "Front left wheel",
+"kind": "part",
+"support": "CarFrame",
+"center": Vector3(1.13, 0.55, 1.55),
+"size": Vector3(1.1, 1.1, 0.56),
+"rotation": Vector3(0, 90, 0),
+"connection": "bolt",
+"points": PackedVector2Array(-0.132, 0.132, 0.132, 0.132, 0.132, -0.132, -0.132, -0.132),
+"scrap": 2
+}, {
+"key": "wheel_4",
+"title": "Front right wheel",
+"kind": "part",
+"support": "CarFrame",
+"center": Vector3(-1.13, 0.55, 1.55),
+"size": Vector3(1.1, 1.1, 0.56),
+"rotation": Vector3(0, -90, 0),
+"connection": "bolt",
+"points": PackedVector2Array(-0.132, 0.132, 0.132, 0.132, 0.132, -0.132, -0.132, -0.132),
+"scrap": 2
+}])

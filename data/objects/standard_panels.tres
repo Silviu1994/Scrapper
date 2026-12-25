@@ -1,0 +1,16 @@
+[gd_resource type="Resource" load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://scripts/salvage/panel_library.gd" id="1"]
+[ext_resource type="Resource" path="res://data/objects/panels/washer_top.tres" id="2"]
+[ext_resource type="Resource" path="res://data/objects/panels/washer_front.tres" id="3"]
+
+[ext_resource type="Resource" path="res://data/objects/panels/small_sheet.tres" id="4"]
+[ext_resource type="Resource" path="res://data/objects/panels/full_sheet.tres" id="5"]
+[ext_resource type="Resource" path="res://data/objects/panels/tall_sheet.tres" id="6"]
+[ext_resource type="Resource" path="res://data/objects/panels/control_strip.tres" id="7"]
+[ext_resource type="Resource" path="res://data/objects/panels/microwave_front.tres" id="8"]
+
+[resource]
+script = ExtResource("1")
+panels = {"washer_top": ExtResource("2"), "washer_front": ExtResource("3"),
+"small_sheet": ExtResource("4"), "full_sheet": ExtResource("5"), "tall_sheet": ExtResource("6"), "control_strip": ExtResource("7"), "microwave_front": ExtResource("8")}

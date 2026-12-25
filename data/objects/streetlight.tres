@@ -1,0 +1,49 @@
+[gd_resource type="Resource" script_class="ModularObject" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/salvage/modular_object.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/salvage/street_art.gd" id="2"]
+
+[resource]
+script = ExtResource("1")
+title = "Streetlight"
+map_symbol = "streetlight"
+art = ExtResource("2")
+parts = Array[Dictionary]([{
+"key": "lamp",
+"title": "Lamp arm",
+"kind": "part",
+"center": Vector3(0.905, 3.2, 0.45),
+"size": Vector3(2.21, 1.48, 0.5),
+"connection": "bolt",
+"points": PackedVector2Array(-0.905, -0.57, -0.905, -0.27),
+"scrap": 3
+}, {
+"key": "cover",
+"title": "Service cover",
+"kind": "panel",
+"center": Vector3(0, 1.23, 0.431),
+"size": Vector3(0.72, 0.52, 0.056),
+"connection": "screw",
+"scrap": 1
+}, {
+"key": "board",
+"title": "Lamp board",
+"powers": "lamp",
+"kind": "board",
+"center": Vector3(0, 1.23, 0.244),
+"size": Vector3(0.6, 0.37, 0.082),
+"requires": ["cover"],
+"connection": "screw",
+"points": PackedVector2Array(-0.211, 0, 0.211, 0),
+"electronics": 2
+}, {
+"key": "post",
+"title": "Lamp post",
+"kind": "part",
+"center": Vector3(0, 1.605, 0),
+"size": Vector3(0.72, 3.21, 0.4),
+"requires": ["lamp", "board"],
+"connection": "bolt",
+"points": PackedVector2Array(-0.237, -1.439, 0.237, -1.439),
+"scrap": 4
+}])

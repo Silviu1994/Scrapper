@@ -1,0 +1,69 @@
+[gd_resource type="Resource" script_class="ModularObject" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/salvage/modular_object.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/salvage/cabinet_art.gd" id="2"]
+
+[resource]
+script = ExtResource("1")
+title = "Electrical cabinet"
+map_symbol = "cabinet"
+art = ExtResource("2")
+parts = Array[Dictionary]([{
+"key": "front",
+"title": "Cabinet panel",
+"kind": "panel",
+"center": Vector3(0, 1.055, 0.34),
+"size": Vector3(1.47, 1.49, 0.064),
+"connection": "screw",
+"scrap": 2
+}, {
+"key": "board_a",
+"title": "Motherboard A",
+"kind": "board",
+"center": Vector3(0, 1.48, 0.2),
+"size": Vector3(1.126, 0.367, 0.073),
+"requires": ["front"],
+"connection": "screw",
+"points": PackedVector2Array(-0.478, 0, 0.478, 0),
+"electronics": 2
+}, {
+"key": "board_b",
+"title": "Motherboard B",
+"kind": "board",
+"center": Vector3(0, 1.055, 0.2),
+"size": Vector3(1.126, 0.367, 0.073),
+"requires": ["front"],
+"connection": "screw",
+"points": PackedVector2Array(-0.478, 0, 0.478, 0),
+"electronics": 2
+}, {
+"key": "board_c",
+"title": "Motherboard C",
+"kind": "board",
+"center": Vector3(0, 0.63, 0.2),
+"size": Vector3(1.126, 0.367, 0.073),
+"requires": ["front"],
+"connection": "screw",
+"points": PackedVector2Array(-0.478, 0, 0.478, 0),
+"electronics": 2
+}, {
+"key": "shell",
+"title": "Cabinet shell",
+"kind": "part",
+"center": Vector3(0, 1.03, -0.125),
+"size": Vector3(1.49, 1.56, 0.5),
+"requires": ["board_a", "board_b", "board_c"],
+"connection": "bolt",
+"points": PackedVector2Array(-0.53, -0.675, 0.53, -0.675),
+"scrap": 4
+}, {
+"key": "base",
+"title": "Cabinet plinth",
+"kind": "part",
+"center": Vector3(0, 0.125, 0),
+"size": Vector3(1.55, 0.25, 0.75),
+"requires": ["shell"],
+"connection": "bolt",
+"points": PackedVector2Array(-0.53, 0, 0.53, 0),
+"scrap": 2
+}])

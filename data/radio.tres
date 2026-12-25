@@ -1,0 +1,17 @@
+[gd_resource type="Resource" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/factory/radio_settings.gd" id="1"]
+[ext_resource type="AudioStreamOggVorbis" path="res://audio/radio/frontier.ogg" id="2"]
+[ext_resource type="AudioStreamOggVorbis" path="res://audio/radio/orbit.ogg" id="3"]
+
+[resource]
+script = ExtResource("1")
+stations = PackedStringArray("Frontier FM", "Orbit AM")
+tracks = Array[AudioStreamOggVorbis]([ExtResource("2"), ExtResource("3")])
+ranges = PackedFloat32Array(12, 24, 40, 48, 56)
+gains_db = PackedFloat32Array(-20, -14, -9, -5, -2)
+clear_distance = 5.0
+blocked_loss_db = 9.0
+blocked_cutoff_hz = 1150.0
+far_cutoff_hz = 2000.0
+near_cutoff_hz = 12000.0

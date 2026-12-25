@@ -1,0 +1,226 @@
+class_name Geo
+extends RefCounted
+
+const DARK := "302f2c"
+const RUBBER := "282523"
+const STEEL := "535957"
+const EDGE := "86847c"
+const PAINT := "e1d6be"
+const ORANGE := "d5832b"
+const ENAMEL := preload("res://data/materials/paint.gdshader")
+const WEAR := preload("res://data/materials/wear.png")
+const LIGHT := "a2f9ff"
+static var _materials: Dictionary = {}
+static var _rounded_meshes: Dictionary = {}
+static var _batch_materials: Dictionary[bool, ShaderMaterial] = {}
+static var _batch_meshes: Dictionary[Vector2i, PrimitiveMesh] = {}
+
+static func _batch_material(box_face: bool) -> ShaderMaterial:
+	if not _batch_materials.has(box_face):
+		var finish := ShaderMaterial.new()
+		finish.shader = ENAMEL
+		finish.set_shader_parameter("wear", WEAR)
+		finish.set_shader_parameter("box_face", box_face)
+		finish.set_shader_parameter("use_instance_finish", true)
+		_batch_materials[box_face] = finish
+	return _batch_materials[box_face]
+
+# All batches of a given shape can share the same vertex and index buffers.
+# The instance transform supplies dimensions and the local pose.
+static func _batch_mesh(shape: Vector2i) -> PrimitiveMesh:
+	if not _batch_meshes.has(shape):
+		if shape.x == 0:
+			_batch_meshes[shape] = BoxMesh.new()
+		else:
+			var unit := CylinderMesh.new()
+			unit.radial_segments = shape.x
+			unit.rings = 0
+			unit.bottom_radius = 1.0
+			unit.top_radius = shape.y / 10000.0
+			unit.height = 1.0
+			_batch_meshes[shape] = unit
+	return _batch_meshes[shape]
+
+# Keep each movable part, its joints and its colliders independent. Only combine
+# anonymous static primitives that share a parent and the same drawing rules.
+static func batch_static(root: Node3D) -> void:
+	var groups := {}
+	var shell := root.get_parent() is RigidBody3D
+	for child in root.get_children():
+		if not child is MeshInstance3D or child.get_child_count() > 0:
+			continue
+		if not child.visible or child.material_overlay or child.visibility_range_end or child.visibility_range_begin:
+			continue
+		if child.name != &"MeshInstance3D" and not String(child.name).begins_with("@"):
+			continue
+		var shape := Vector2i.ZERO
+		if child.mesh is CylinderMesh:
+			var cylinder: CylinderMesh = child.mesh
+			shape = Vector2i(cylinder.radial_segments, roundi(10000 * cylinder.top_radius / cylinder.bottom_radius))
+		elif not child.mesh is BoxMesh:
+			continue
+		var finish: Material = child.material_override
+		var painted: bool = finish is ShaderMaterial and finish.shader == ENAMEL
+		if painted:
+			finish = _batch_material(child.mesh is BoxMesh)
+		# Group small fittings separately so distant shells can drop that detail.
+		var extent: Vector3 = child.get_aabb().size
+		var detail := shell and extent[extent.max_axis_index()] < 0.21
+		var key := [finish, shape, painted, detail, child.cast_shadow, child.layers]
+		if not groups.has(key):
+			groups[key] = []
+		groups[key].append(child)
+	for key: Array in groups:
+		var nodes: Array = groups[key]
+		if nodes.size() < 2:
+			continue
+		var batch := MultiMesh.new()
+		batch.transform_format = MultiMesh.TRANSFORM_3D
+		batch.use_custom_data = key[2]
+		batch.mesh = _batch_mesh(key[1])
+		batch.instance_count = nodes.size()
+		for i in nodes.size():
+			var node: MeshInstance3D = nodes[i]
+			var pose := node.transform
+			if node.mesh is CylinderMesh:
+				var r: float = node.mesh.bottom_radius
+				pose.basis *= Basis.from_scale(Vector3(r, node.mesh.height, r))
+			else:
+				pose.basis *= Basis.from_scale(node.mesh.size)
+			batch.set_instance_transform(i, pose)
+			if batch.use_custom_data:
+				var finish := node.material_override as ShaderMaterial
+				batch.set_instance_custom_data(i, finish.get_shader_parameter("paint"))
+			node.free()
+		var group_node := MultiMeshInstance3D.new()
+		group_node.multimesh = batch
+		group_node.material_override = key[0]
+		group_node.cast_shadow = key[4]
+		group_node.layers = key[5]
+		if key[3]:
+			group_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			group_node.visibility_range_end = 12.0
+			group_node.visibility_range_end_margin = 1.0
+		root.add_child(group_node)
+
+static func material(hex: String, lit := false, box_face := false) -> Material:
+	var key := hex + str(lit) + str(box_face)
+	if not _materials.has(key):
+		if lit:
+			var mat := StandardMaterial3D.new()
+			mat.albedo_color = Color(hex)
+			mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			_materials[key] = mat
+		else:
+			var finish := ShaderMaterial.new()
+			finish.shader = ENAMEL
+			finish.set_shader_parameter("wear", WEAR)
+			# The alpha channel encodes the opaque material family in both the
+			# uniform and MultiMesh paths. Compatibility expects sRGB tint.
+			var paint := Color(hex)
+			paint.a = 0.0
+			if hex in [STEEL, EDGE, "64777e", "587381", "b6b9ae", "9cb3b8", "abb5b3", "c8cbc2"]:
+				paint.a = 1.0 / 3.0
+			elif hex == RUBBER:
+				paint.a = 2.0 / 3.0
+			elif hex in ["193645", "133547"]:
+				paint.a = 1.0
+			finish.set_shader_parameter("paint", paint)
+			finish.set_shader_parameter("box_face", box_face)
+			_materials[key] = finish
+	return _materials[key]
+
+static func lamp(parent: Node3D, pos: Vector3, tint: String, energy: float, reach: float) -> void:
+	var light := OmniLight3D.new()
+	light.position = pos
+	light.light_color = Color(tint)
+	light.light_energy = energy
+	light.omni_range = reach
+	light.omni_attenuation = 1.65
+	light.light_specular = 0.45
+	parent.add_child(light)
+
+static func group(parent: Node, pos: Vector3, title: String) -> Node3D:
+	var root := Node3D.new()
+	root.name = title
+	parent.add_child(root)
+	root.position = pos
+	return root
+
+static func solid(parent: Node3D, size: Vector3, pos: Vector3, rot := Vector3.ZERO) -> StaticBody3D:
+	var body := StaticBody3D.new()
+	parent.add_child(body)
+	body.position = pos
+	body.rotation_degrees = rot
+	hitbox(body, size)
+	return body
+
+static func hitbox(body: CollisionObject3D, size: Vector3) -> void:
+	var shape := BoxShape3D.new()
+	shape.size = size
+	var collider := CollisionShape3D.new()
+	collider.shape = shape
+	body.add_child(collider)
+
+static func mesh_node(parent: Node3D, mesh: Mesh, pos: Vector3, color: String, rot: Vector3, lit: bool) -> MeshInstance3D:
+	var node := MeshInstance3D.new()
+	node.mesh = mesh
+	node.material_override = material(color, lit, mesh is BoxMesh)
+	parent.add_child(node)
+	node.position = pos
+	node.rotation_degrees = rot
+	return node
+
+static func box(parent: Node3D, size: Vector3, pos: Vector3, color: String, collision := false, rot := Vector3.ZERO, lit := false) -> MeshInstance3D:
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	if collision:
+		solid(parent, size, pos, rot)
+	return mesh_node(parent, mesh, pos, color, rot, lit)
+
+# Reserve actual curved silhouettes for close-up housings. Remap the six
+# vertices along each edge into two quarter rounds and a flat centre.
+static func rounded_box(parent: Node3D, size: Vector3, pos: Vector3, color: String, radius: float) -> MeshInstance3D:
+	var key := Vector4(size.x, size.y, size.z, radius)
+	if not _rounded_meshes.has(key):
+		var cube := BoxMesh.new()
+		cube.subdivide_width = 4
+		cube.subdivide_height = 4
+		cube.subdivide_depth = 4
+		var arrays := cube.get_mesh_arrays()
+		var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+		var core := size * 0.5 - Vector3.ONE * radius
+		for i in vertices.size():
+			var point := vertices[i]
+			var rim := ((point.abs() - Vector3.ONE * 0.1) / 0.4).max(Vector3.ZERO)
+			normals[i] = (point.sign() * rim).normalized()
+			vertices[i] = point.sign() * core + normals[i] * radius
+		arrays[Mesh.ARRAY_VERTEX] = vertices
+		arrays[Mesh.ARRAY_NORMAL] = normals
+		arrays[Mesh.ARRAY_TANGENT] = null
+		var surface := ArrayMesh.new()
+		surface.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		_rounded_meshes[key] = surface
+	return mesh_node(parent, _rounded_meshes[key], pos, color, Vector3.ZERO, false)
+
+static func drum(parent: Node3D, radius: float, length: float, pos: Vector3, color: String, rot := Vector3.ZERO, sides := 20, taper := 1.0) -> MeshInstance3D:
+	var mesh := CylinderMesh.new()
+	mesh.radial_segments = sides
+	mesh.rings = 0
+	mesh.top_radius = radius * taper
+	mesh.bottom_radius = radius
+	mesh.height = length
+	return mesh_node(parent, mesh, pos, color, rot, false)
+
+static func label(parent: Node3D, caption: String, pos: Vector3, height: float, color := "ffffff", yaw := 0.0) -> Label3D:
+	var node := Label3D.new()
+	node.text = caption
+	node.font_size = 64
+	node.pixel_size = height / 64.0
+	node.modulate = Color(color)
+	node.outline_size = 0
+	node.rotation_degrees.y = yaw
+	parent.add_child(node)
+	node.position = pos
+	return node

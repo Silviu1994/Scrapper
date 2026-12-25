@@ -1,0 +1,24 @@
+[gd_resource type="Resource" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/salvage/appliance.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/salvage/kitchen_art.gd" id="2"]
+[ext_resource type="Resource" path="res://data/objects/washing_machine.tres" id="3"]
+
+[resource]
+script = ExtResource("1")
+title = "Dishwasher"
+map_symbol = "dishwasher"
+art = ExtResource("2")
+panel_inset = 0.04
+variant = {
+"template": ExtResource("3"),
+"parts": {
+"door": {"title": "Dishwasher door", "center": Vector3(0, 0.4, 0.455), "size": Vector3(0.95, 0.68, 0.09), "points": PackedVector2Array(-0.36, -0.28, 0.36, -0.28)},
+"front": null,
+"drum": null,
+"motor": {"center": Vector3(0.20, 0.20, -0.30)},
+"pump": {"center": Vector3(-0.20, 0.20, -0.35), "rotation": Vector3(0, 180, 0), "requires": ["rear"]},
+"heating_element": {"center": Vector3(0, 0.50, -0.325), "rotation": Vector3(0, 180, 0), "requires": ["rear"]},
+"base": {"title": "Dishwasher frame"}
+}
+}

@@ -1,0 +1,68 @@
+[gd_resource type="Resource" script_class="ModularObject" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/salvage/modular_object.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/salvage/fan_art.gd" id="2"]
+
+[resource]
+script = ExtResource("1")
+title = "Industrial fan"
+map_symbol = "fan"
+art = ExtResource("2")
+parts = Array[Dictionary]([{
+"key": "grille",
+"title": "Fan grille",
+"kind": "panel",
+"center": Vector3(0, 1.35, 0.415),
+"size": Vector3(1.28, 1.28, 0.048),
+"points": PackedVector2Array(-0.406, 0.406, 0.406, 0.406, 0.406, -0.406, -0.406, -0.406),
+"connection": "screw",
+"scrap": 1
+}, {
+"key": "blades",
+"title": "Fan blades",
+"kind": "part",
+"center": Vector3(0, 1.35, 0.277),
+"size": Vector3(1.124, 1.124, 0.09),
+"requires": ["grille"],
+"connection": "bolt",
+"points": PackedVector2Array(-0.117, 0, 0.117, 0),
+"scrap": 2
+}, {
+"key": "motor",
+"title": "Fan motor",
+"kind": "motor",
+"center": Vector3(0, 1.35, 0.092),
+"size": Vector3(0.466, 0.466, 0.174),
+"requires": ["blades"],
+"connection": "bolt",
+"points": PackedVector2Array(0, -0.145, 0, 0.145),
+"scrap": 2
+}, {
+"key": "cover",
+"title": "Control cover",
+"kind": "panel",
+"center": Vector3(0, 0.422, 0.176),
+"size": Vector3(0.716, 0.38, 0.052),
+"connection": "screw",
+"scrap": 1
+}, {
+"key": "board",
+"title": "Fan board",
+"kind": "board",
+"center": Vector3(0, 0.422, 0.034),
+"size": Vector3(0.64, 0.266, 0.058),
+"requires": ["cover"],
+"connection": "screw",
+"points": PackedVector2Array(-0.234, 0, 0.234, 0),
+"electronics": 2
+}, {
+"key": "stand",
+"title": "Fan stand",
+"kind": "part",
+"center": Vector3(0, 0.78, -0.2),
+"size": Vector3(0.74, 1.56, 0.41),
+"requires": ["motor", "board"],
+"connection": "bolt",
+"points": PackedVector2Array(-0.262, -0.675, 0.262, -0.675),
+"scrap": 3
+}])

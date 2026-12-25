@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="BuildingBlueprint" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/salvage/building_blueprint.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/salvage/shutter_hall.gd" id="2"]
+
+[sub_resource type="Resource" id="Hall"]
+script = ExtResource("2")
+bay_size = Vector3(4.2, 2.65, 3)
+shutter_width = 3.4
+shutter_paint = "9b4327"
+upper_bolt_first = true
+machine_title = "Cooling unit"
+machine_model = "cooler"
+machine_z = -0.75
+
+[resource]
+script = ExtResource("1")
+width = 2
+depth = 2
+floors = 1
+title = "Storage"
+paint = "ac733a"
+bay_number = "03"
+hall = SubResource("Hall")

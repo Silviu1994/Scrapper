@@ -1,0 +1,39 @@
+extends RefCounted
+
+const KEYS := ["microwave", "washer", "fridge", "dryer", "dishwasher", "oven", "countertop_oven"]
+const RETIRED := ["computer", "fan", "cabinet", "generator"]
+const TOWN := preload("res://scripts/salvage/town_layout.gd")
+const FLOOR := {
+	"microwave": TOWN.MICROWAVE, "washer": TOWN.WASHER, "fridge": TOWN.FRIDGE,
+	"dryer": TOWN.DRYER, "dishwasher": TOWN.DISHWASHER, "oven": TOWN.OVEN,
+	"countertop_oven": TOWN.COUNTERTOP_OVEN,
+}
+
+static func recipe(key: String) -> ModularObject:
+	return FLOOR[key]
+
+# The floor footprint follows the cabinet dimensions, without service clearance.
+static func bounds(key: String) -> AABB:
+	var device := recipe(key)
+	var box := AABB()
+	for part: Dictionary in device.parts:
+		var rotation: Vector3 = part.get("rotation", Vector3.ZERO)
+		var pose := Transform3D(Basis.from_euler(rotation * (PI / 180)), part.center)
+		box = box.merge(pose * AABB(-part.size * 0.5, part.size))
+	var depth := 0.5 if key == "microwave" else (0.66 if key == "countertop_oven" else 1.0)
+	box.position.x = -0.5
+	box.position.z = -depth * 0.5
+	box.size.x = 1.0
+	box.size.z = depth
+	return AABB(Vector3(box.position.x, 0, box.position.z), Vector3(box.size.x, box.end.y, box.size.z))
+
+static func draw_footprint(parent: Node3D, box: AABB, edge: Material) -> void:
+	var center := box.get_center()
+	for side: int in [-1, 1]:
+		var x := center.x + side * box.size.x / 2
+		var z := center.z + side * box.size.z / 2
+		Geo.box(parent, Vector3(0.026, 0.02, box.size.z), Vector3(x, 0.034, center.z), "ffffff").material_override = edge
+		Geo.box(parent, Vector3(box.size.x, 0.02, 0.026), Vector3(center.x, 0.034, z), "ffffff").material_override = edge
+		var arrow := Geo.box(parent, Vector3(0.19, 0.02, 0.04), Vector3(center.x + side * 0.075, 0.034, box.end.z + 0.08), "ffffff")
+		arrow.rotation.y = side * PI / 5
+		arrow.material_override = edge

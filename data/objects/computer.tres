@@ -1,0 +1,61 @@
+[gd_resource type="Resource" script_class="ModularObject" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/salvage/modular_object.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/salvage/computer_art.gd" id="2"]
+
+[resource]
+script = ExtResource("1")
+title = "Industrial computer"
+map_symbol = "computer"
+art = ExtResource("2")
+parts = Array[Dictionary]([{
+"key": "side",
+"title": "Access panel",
+"kind": "panel",
+"center": Vector3(-0.321, 0.6875, -0.02),
+"size": Vector3(0.86, 1.165, 0.058),
+"rotation": Vector3(0, -90, 0),
+"connection": "screw",
+"scrap": 1
+}, {
+"key": "board",
+"title": "PC motherboard",
+"kind": "board",
+"center": Vector3(-0.194, 0.526, -0.02),
+"size": Vector3(0.761, 0.684, 0.048),
+"rotation": Vector3(0, -90, 0),
+"requires": ["side"],
+"connection": "screw",
+"points": PackedVector2Array(-0.292, 0.245, 0.292, -0.245),
+"electronics": 2
+}, {
+"key": "power",
+"title": "Power supply",
+"kind": "part",
+"center": Vector3(-0.199, 1.078, -0.02),
+"size": Vector3(0.761, 0.294, 0.058),
+"rotation": Vector3(0, -90, 0),
+"requires": ["side"],
+"connection": "bolt",
+"points": PackedVector2Array(-0.292, 0, 0.292, 0),
+"scrap": 2
+}, {
+"key": "drive",
+"title": "Disk drive",
+"kind": "part",
+"center": Vector3(0, 1.105, 0.486),
+"size": Vector3(0.62, 0.254, 0.062),
+"connection": "screw",
+"points": PackedVector2Array(-0.231, 0, 0.231, 0),
+"scrap": 1
+}, {
+"key": "chassis",
+"title": "Computer chassis",
+"kind": "part",
+"center": Vector3(0.09, 0.675, -0.0125),
+"size": Vector3(0.52, 1.35, 0.935),
+"requires": ["board", "power", "drive"],
+"connection": "bolt",
+"points": PackedVector2Array(-0.17, -0.505, 0.17, -0.505),
+"scrap": 3
+}])

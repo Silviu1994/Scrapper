@@ -1,0 +1,25 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/salvage/appliance.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/salvage/service_art.gd" id="2"]
+
+[resource]
+script = ExtResource("1")
+title = "Refrigerator"
+map_symbol = "refrigerator"
+art = ExtResource("2")
+panel_inset = 0.04
+assembly = Array[Dictionary]([
+{"key":"top", "panel":"full_sheet", "center":Vector3(0,1.985,0), "rotation":Vector3(-90,0,0), "edge_screws":true},
+{"key":"rear", "panel":"tall_sheet", "title":"Rear panel", "size":Vector3(1,1.91,0.03), "center":Vector3(0,1.015,-0.485), "rotation":Vector3(0,180,0)},
+{"key":"left", "panel":"tall_sheet", "title":"Left panel", "size":Vector3(0.89,1.91,0.03), "center":Vector3(-0.485,1.015,-0.025), "rotation":Vector3(0,-90,0)},
+{"key":"right", "panel":"tall_sheet", "title":"Right panel", "size":Vector3(0.89,1.91,0.03), "center":Vector3(0.485,1.015,-0.025), "rotation":Vector3(0,90,0)},
+{"key":"freezer", "title":"Freezer door", "kind":"part", "center":Vector3(0,1.69,0.46), "size":Vector3(1,0.56,0.08), "points":PackedVector2Array(0.45,0.2,0.45,-0.2), "connection":"bolt", "scrap":2, "scrap_yield":5},
+{"key":"door", "title":"Fridge door", "kind":"part", "center":Vector3(0,0.685,0.46), "size":Vector3(1,1.25,0.08), "points":PackedVector2Array(0.45,0.52,0.45,-0.52), "connection":"bolt", "scrap":2, "scrap_yield":10},
+{"key":"console", "panel":"control_strip", "center":Vector3(0,1.36,0.445)},
+{"key":"board", "module":"motherboard", "center":Vector3(0,1.94,0), "rotation":Vector3(-90,0,0), "requires":["top"]},
+{"key":"compressor", "module":"compressor", "center":Vector3(0,0.25,-0.25), "rotation":Vector3(0,180,0), "requires":["rear"]},
+{"key":"freezer_liner", "title":"Freezer liner", "kind":"part", "center":Vector3(0,1.675,0.005), "size":Vector3(0.85,0.39,0.79), "connection":"bolt", "points":PackedVector2Array(-0.39,0.158,0.39,0.158,-0.39,-0.158,0.39,-0.158), "requires":["freezer"], "scrap":1, "scrap_yield":5},
+{"key":"fridge_liner", "title":"Fridge liner", "kind":"part", "center":Vector3(0,0.68,0.19), "size":Vector3(0.85,1.12,0.42), "connection":"bolt", "points":PackedVector2Array(-0.39,0.52,0.39,0.52,-0.39,-0.52,0.39,-0.52), "requires":["door"], "scrap":1, "scrap_yield":5},
+{"key":"shell", "kind":"part", "title":"Refrigerator frame", "center":Vector3(0,0.03,0), "size":Vector3(1,0.06,1), "freestanding":true, "scrap":4, "scrap_yield":15}
+])

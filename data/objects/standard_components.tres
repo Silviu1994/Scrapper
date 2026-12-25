@@ -1,0 +1,33 @@
+[gd_resource type="Resource" load_steps=12 format=3]
+
+[ext_resource type="Script" path="res://scripts/salvage/component_library.gd" id="1"]
+[ext_resource type="Resource" path="res://data/objects/components/motherboard.tres" id="2"]
+[ext_resource type="Resource" path="res://data/objects/components/motor.tres" id="3"]
+[ext_resource type="Resource" path="res://data/objects/components/pump.tres" id="4"]
+[ext_resource type="Resource" path="res://data/objects/components/drum.tres" id="5"]
+[ext_resource type="Resource" path="res://data/objects/components/heat_pump.tres" id="6"]
+[ext_resource type="Resource" path="res://data/objects/components/heating_element.tres" id="7"]
+[ext_resource type="Resource" path="res://data/objects/components/transformer.tres" id="8"]
+[ext_resource type="Resource" path="res://data/objects/components/magnetron.tres" id="9"]
+
+[ext_resource type="Resource" path="res://data/objects/components/generic_pump.tres" id="10"]
+[ext_resource type="Resource" path="res://data/objects/components/compressor.tres" id="11"]
+
+[resource]
+script = ExtResource("1")
+hardware = {
+"screw": {"diameter": 0.02, "height": 0.01, "target": 0.05},
+"bolt": {"diameter": 0.04, "height": 0.02, "target": 0.07}
+}
+components = {
+"motherboard": ExtResource("2"),
+"motor": ExtResource("3"),
+"pump": ExtResource("4"),
+"drum": ExtResource("5"),
+"heat_pump": ExtResource("6"),
+"heating_element": ExtResource("7"),
+"transformer": ExtResource("8"),
+"magnetron": ExtResource("9"),
+"generic_pump": ExtResource("10"),
+"compressor": ExtResource("11")
+}

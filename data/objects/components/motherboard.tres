@@ -1,0 +1,7 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/salvage/component_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+definition = {"title": "Motherboard", "kind": "board", "recovery": "intact", "units": Vector3i(6, 4, 1), "connection": "screw", "spacing": Vector2(0.25, 0), "electronics": 2}
