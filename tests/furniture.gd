@@ -22,6 +22,7 @@ func run() -> void:
 	await _television()
 	await _water_heater()
 	await _chest_freezer()
+	await _air_conditioner()
 	await _shower()
 	_bathroom_room()
 	await _wardrobe()
@@ -531,6 +532,36 @@ func _water_heater() -> void:
 	_take_screwed(front, 10)
 	_take_screwed(TABLE + "/back", 10)
 	_take_frame(tank, 15)
+
+# Outer sheets, then the fan and motor, the board, the compressor, the coil and the frame.
+func _air_conditioner() -> void:
+	check(Devices.bounds("air_conditioner").is_equal_approx(AABB(Vector3(-0.5, 0, -0.25), Vector3(1, 0.76, 0.5))),
+		"The air conditioner takes up 1 by 0.5 m and is 0.76 m high")
+	await _stage_one("air_conditioner")
+	var at := TABLE + "/"
+	var chassis := at + "chassis"
+	check(line.blocker(at + "fan") == "Remove Front grille first" and line.blocker(at + "motor") == "Remove Fan blade first"
+		and line.blocker(at + "board") == "Remove Top lid first"
+		and line.blocker(at + "compressor") == "Remove Service cover first" and not line.blocker(at + "coil").is_empty(),
+		"Each part waits for what covers it")
+	_take_screwed(at + "grille", 10)
+	_take_screwed(at + "fan", 5)
+	_take_intact(at + "motor")
+	_take_screwed(at + "cover", 5)
+	_take_intact(at + "compressor")
+	check(line.blocker(at + "coil") == "Remove Top lid first", "The lid sits over the coil")
+	_take_screwed(at + "top", 5)
+	_take_intact(at + "board")
+	_take_screwed(at + "coil", 10)
+	check(not line.blocker(chassis).is_empty(), "The frame stays until the last panel is off")
+	_take_screwed(at + "left", 5)
+	_take_frame(chassis, 15)
+
+func _take_intact(id: String) -> void:
+	_unfasten_reached(id)
+	check(game.town.pick_up(parts[id]) and line.held == id and ScrapLine.Slots.accepts(parts[id].data)
+		and game.town.drop_at(Vector3(-15 + line.dropped.size(), 0.3, -62)),
+		"The %s comes out whole" % parts[id].data.title.to_lower())
 
 # Three ways in: the lid from the top, the panel at the front, the cover at the back.
 func _chest_freezer() -> void:

@@ -505,6 +505,8 @@ func run() -> void:
 		return
 	if "--chest-freezer-only" in options:
 		await _chest_freezer()
+	if "--air-conditioner-only" in options:
+		await _air_conditioner()
 		quit()
 		return
 	if "--water-heater-only" in options:
@@ -928,6 +930,41 @@ func _water_heater() -> void:
 			away += 1
 			await physics_frame
 		await capture("heater_" + step[1])
+	game.free()
+	await process_frame
+
+# The air conditioner from both ends, then opened, then as a bare frame.
+func _air_conditioner() -> void:
+	var layout := Fixture.PlotLayout.new()
+	layout.floor_devices["device_1"] = {"key": "air_conditioner", "x": 0, "z": -700, "turn": 0}
+	var game := _open(layout)
+	await physics_frame
+	await physics_frame
+	game.hud.timer = 0
+	game.hud.hide()
+	var town: ScrapTown = game.town
+	game.player.set_physics_process(false)
+	game.player.global_position = Vector3(6, 0.01, -66)
+	var camera := Camera3D.new()
+	game.add_child(camera)
+	camera.fov = 36.0
+	camera.make_current()
+	var middle := Vector3(0, 0.38, -70)
+	var views := {"front": Vector3(1.1, 0.7, 1.9), "back": Vector3(-1.3, 0.8, -1.8), "top": Vector3(0.3, 1.7, 0.9)}
+	var away := 0
+	for step: Array in [[[], "whole"], [["grille", "cover", "top"], "open"],
+			[["fan", "motor", "compressor", "board"], "half"], [["coil", "left"], "bare"]]:
+		for key: String in step[0]:
+			var part: ScrapComponent = town.parts["device_1/" + key]
+			for i in part.bolts.size():
+				town.turn(part, i, 10)
+			town.pick_up(part)
+			town.drop_at(Vector3(-14 + away * 2, 0, -58))
+			away += 1
+			await physics_frame
+		for view: String in views:
+			camera.look_at_from_position(middle + views[view], middle)
+			await capture("aircon_%s_%s" % [step[1], view])
 	game.free()
 	await process_frame
 
