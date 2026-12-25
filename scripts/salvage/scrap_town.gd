@@ -7,6 +7,7 @@ signal notice(message: String)
 const Storage := preload("res://scripts/salvage/storage_layout.gd")
 var shelf_loads: Dictionary[String, String] = {}
 const COMPONENT := preload("res://scenes/salvage/scrap_component.tscn")
+const Bench := preload("res://scripts/factory/service_bench.gd")
 const WasteStation := preload("res://scripts/factory/waste_station.gd")
 var parts: Dictionary[String, ScrapComponent] = {}
 var line: ScrapLine
@@ -33,6 +34,7 @@ func setup(model: ScrapLine, base: Node3D, tool: Node3D, station: ProcessingStat
 	inlet = station.inlet
 	_add_waste_station("Wood burner", -4.4, 0.54)
 	_add_waste_station("Rubble bin", -6.8, 0.47)
+	add_child(Bench.new())
 	for id: String in line.catalog:
 		_spawn(id)
 	if line.held_device:
@@ -299,13 +301,17 @@ func _rest_on_shelf(id: String, shelf: String) -> void:
 
 func drop_at(point: Vector3, shelf_id := "", turn := Basis.IDENTITY) -> bool:
 	var on_shelf := not shelf_id.is_empty()
-	if on_shelf and (not parts.has(shelf_id) or shelf_id in line.bolts or not ScrapLine.valid_drop(point) or parts[shelf_id].packed
+	# The bench never comes apart, so a load does not have to lock anything.
+	var on_bench := shelf_id == Bench.ID
+	if on_bench and not ScrapLine.valid_drop(point):
+		return false
+	if on_shelf and not on_bench and (not parts.has(shelf_id) or shelf_id in line.bolts or not ScrapLine.valid_drop(point) or parts[shelf_id].packed
 			or not (parts[shelf_id].data.kind == "shelf" or ScrapLine.device_part(parts[shelf_id].data))):
 		return false
 	if line.held_device:
 		if not on_shelf and not device.clear_position(get_world_3d().direct_space_state, point, player.eyes.global_position, player.tool.reach):
 			return false
-		if on_shelf:
+		if on_shelf and not on_bench:
 			for member in device.members:
 				_rest_on_shelf(member.id, shelf_id)
 		device.set_down(self, point if on_shelf else device.rest(point))
@@ -315,7 +321,7 @@ func drop_at(point: Vector3, shelf_id := "", turn := Basis.IDENTITY) -> bool:
 	var id := line.held
 	if not line.drop_at(point):
 		return false
-	if on_shelf:
+	if on_shelf and not on_bench:
 		_rest_on_shelf(id, shelf_id)
 	_release(parts[id], point, turn, on_shelf)
 	cue.emit("detach")

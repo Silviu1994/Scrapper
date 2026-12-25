@@ -18,6 +18,7 @@ project root:
 | Appliances | `--sol-only` |
 | Appliance lids, front, back and opened | `--board-mounts-only` |
 | Dining table, standing and turned over | `--furniture-only` |
+| Service bench in the yard | `--bench-only` |
 | Objects on top of other objects | `--stacking-only` |
 | Library components and open appliances | `--components-only` |
 | Wall sheet in the Shredder | `--shredder-only` |

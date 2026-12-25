@@ -77,21 +77,22 @@ func aim(town: ScrapTown, eyes: Camera3D, reach: float, hit: Dictionary) -> Vect
 		hint = "Shelf   /   Clear more space"
 	return _finish(town, pose, bounds, whole, "shelf   /   R Rotate   /   %s grid" % ("1 U" if loose else "10 cm"))
 
-# Any flat top works as a bench: an appliance or a table.
+# The service bench, or the flat top of an appliance or a table.
 func _on_object(town: ScrapTown, eyes: Camera3D, reach: float, hit: Dictionary, bounds: AABB, facing: Basis, whole: bool) -> Vector3:
-	var base := hit.collider as ScrapComponent
-	shelf_id = base.id
+	var base := hit.collider as CollisionObject3D
+	var part := base as ScrapComponent
+	shelf_id = part.id if part else Surface.Bench.ID
 	var spot := Surface.place(base, hit.position, facing, bounds, DEVICE_GRID if whole else COMPONENT_GRID)
 	var pose := Transform3D(facing, spot.point)
-	if base.id in town.line.bolts:
-		hint = base.data.title + "   /   Loose, find a firm surface"
+	if part and part.id in town.line.bolts:
+		hint = part.data.title + "   /   Loose, find a firm surface"
 	elif not spot.fits:
 		hint = "Too big for this surface   /   R Rotate"
 	elif not ScrapLine.valid_drop(spot.point) or eyes.global_position.distance_to(hit.position) > reach:
 		hint = "Move closer"
 	elif not _clear(base, pose, bounds):
 		hint = "Clear more space on top"
-	return _finish(town, pose, bounds, whole, base.data.object_title.to_lower() + "   /   R Rotate")
+	return _finish(town, pose, bounds, whole, (part.data.object_title.to_lower() if part else Surface.Bench.TITLE) + "   /   R Rotate")
 
 func _finish(town: ScrapTown, pose: Transform3D, bounds: AABB, whole: bool, place: String) -> Vector3:
 	var point := pose.origin
@@ -111,7 +112,7 @@ func _finish(town: ScrapTown, pose: Transform3D, bounds: AABB, whole: bool, plac
 		return point
 	return Vector3.INF
 
-func _clear(shelf: ScrapComponent, pose: Transform3D, bounds: AABB) -> bool:
+func _clear(shelf: CollisionObject3D, pose: Transform3D, bounds: AABB) -> bool:
 	# Check the actual load, including its height. Leave a millimetre at each
 	# face for contact with uprights or the adjoining appliance.
 	var shape := BoxShape3D.new()

@@ -16,6 +16,8 @@ is kept, move it to Done as one line.
   are really built.
 - **Round 4: clean lids.** Every appliance lid is held by two screws in its front rim and two in its back rim, going into
   steel tabs on the frame. Nothing is screwed in from above.
+- **Round 5: a service bench.** A fixed steel bench near the ramp, 0.6 m high, with room to walk all the way around. Set
+  objects and loose parts on it to take them apart at a good height.
 
 ## Next
 

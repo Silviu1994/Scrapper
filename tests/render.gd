@@ -487,6 +487,10 @@ func run() -> void:
 		await _plot()
 		quit()
 		return
+	if "--bench-only" in options:
+		await _bench()
+		quit()
+		return
 	if "--stacking-only" in options:
 		await _stacking()
 		quit()
@@ -506,6 +510,64 @@ func run() -> void:
 		await _appliances()
 		await _factory()
 	quit()
+
+# The service bench from the player start, empty, and with a table and an appliance on it.
+func _bench() -> void:
+	var layout := Fixture.PlotLayout.new()
+	layout.floor_devices["device_1"] = {"key": "dining_table", "x": -80, "z": -800, "turn": 2}
+	layout.floor_devices["device_2"] = {"key": "washer", "x": -50, "z": -800, "turn": 2}
+	var game := _open(layout)
+	await physics_frame
+	await physics_frame
+	game.hud.timer = 0
+	var town: ScrapTown = game.town
+	var pilot: FirstPersonController = game.player
+	pilot.set_physics_process(false)
+	var bench: Node3D = town.get_node("ServiceBench")
+	var surface := bench.global_position + Vector3.UP * 0.6
+	await capture("bench_arrival")
+	var camera := Camera3D.new()
+	game.add_child(camera)
+	camera.fov = 45.0
+	camera.make_current()
+	game.hud.hide()
+	camera.look_at_from_position(surface + Vector3(1.6, 1.3, -2.6), surface + Vector3.DOWN * 0.25)
+	await capture("bench_empty")
+	camera.look_at_from_position(surface + Vector3(-7.0, 4.5, 6.0), surface + Vector3(2.5, 0, 0))
+	await capture("bench_yard")
+	game.hud.show()
+	pilot.eyes.make_current()
+	town.pick_up_device(town.parts["device_1/legs"])
+	pilot.tool.turn_over()
+	pilot.global_position = Vector3(surface.x, 0.01, surface.z - 1.6)
+	await physics_frame
+	await physics_frame
+	_aim(pilot, surface)
+	await capture("bench_preview")
+	pilot.tool.interact()
+	await physics_frame
+	await physics_frame
+	var legs := town.parts["device_1/legs"]
+	pilot.global_position.z = surface.z - 1.0
+	_aim(pilot, legs.bolts[0].global_position)
+	await capture("bench_table")
+	town.pick_up_device(legs)
+	pilot.global_position = Vector3(4, 0.01, -81.4)
+	_aim(pilot, Vector3(4, 0.3, -80))
+	town.drop_at(Vector3(4, 0, -80))
+	town.pick_up_device(town.parts["device_2/top"])
+	pilot.global_position.x = surface.x
+	pilot.global_position.z = surface.z - 1.6
+	await physics_frame
+	await physics_frame
+	_aim(pilot, surface)
+	pilot.tool.interact()
+	await physics_frame
+	await physics_frame
+	_aim(pilot, surface + Vector3.UP * 0.4)
+	await capture("bench_washer")
+	game.free()
+	await process_frame
 
 # A table used as a bench, and the preview over a washer.
 func _stacking() -> void:

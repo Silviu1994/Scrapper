@@ -42,7 +42,7 @@ follow their roles or delegate to a team.
   `docs/COMPONENT_LIBRARY.md`. The seven appliances and the dining table are built from it and listed in `device_catalog.gd`.
 - `ScrapLine` owns parts and materials, `GameState` balances and upgrades, `ScrapTown` the physical bodies,
   `PlotLayout` the My Plot layout and what can be placed. The UI only reads state.
-- Any flat object top can hold a load (`support_surface.gd`). Nothing comes off an object while something rests on it.
+- `ServiceBench` is a fixed bench in the yard, not salvage. Any flat object top can hold a load too (`support_surface.gd`). Nothing comes off an object while something rests on it.
   Furniture can be turned over while carried (`undone_from_below`).
 - `BuildingBlueprint` builds steel frames with fittings.
 - `material` on a part is `metal`, `wood` or `ceramic`. Wood goes to the burner, ceramic to the rubble bin. The

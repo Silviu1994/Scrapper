@@ -1,15 +1,22 @@
 extends RefCounted
 
-# The flat top of an object standing on the plot, used like a bench.
+# The flat top of the service bench, or of any object standing on the plot.
+const Bench := preload("res://scripts/factory/service_bench.gd")
 const FACE_TOLERANCE := 0.03
 const SMALLEST := 0.4
 const GAP := 0.001
 const EPSILON := 0.0001
 
-static func top_of(part: ScrapComponent) -> AABB:
+static func top_of(body: CollisionObject3D) -> AABB:
+	if body is Bench:
+		return body.top()
+	var part := body as ScrapComponent
 	return part.global_transform * AABB(-part.data.size * 0.5, part.data.size)
 
 static func under(hit: Dictionary) -> bool:
+	if hit.get("collider") is Bench:
+		# Aiming at the edge of the bench also means its top.
+		return hit.normal.y > -0.5
 	var part := hit.get("collider") as ScrapComponent
 	if not part or part.packed or not ScrapLine.device_part(part.data) or hit.normal.y < 0.99:
 		return false
@@ -18,8 +25,8 @@ static func under(hit: Dictionary) -> bool:
 
 # Where the load goes, before checking for room. A load wider than the surface
 # hangs over evenly enough that the whole surface stays beneath it.
-static func place(part: ScrapComponent, hit: Vector3, facing: Basis, bounds: AABB, grid: float) -> Dictionary:
-	var top := top_of(part)
+static func place(body: CollisionObject3D, hit: Vector3, facing: Basis, bounds: AABB, grid: float) -> Dictionary:
+	var top := top_of(body)
 	var box := Transform3D(facing, Vector3.ZERO) * bounds
 	var point := Vector3(0, top.end.y + GAP - box.position.y, 0)
 	var fits := true
