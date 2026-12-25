@@ -95,6 +95,15 @@ func _board_mounts() -> void:
 	camera.make_current()
 	var heights := {"washer": 0.93, "dryer": 0.93, "dishwasher": 0.93,
 		"oven": 0.93, "countertop_oven": 0.60, "microwave": 0.43, "fridge": 1.94}
+	# The clean top, then the rim screws at the back.
+	for symbol: String in heights:
+		var lid: ScrapComponent = town.parts[Fixture.device_id(symbol) + "/top"]
+		var door: ScrapComponent = town.parts[Fixture.device_id(symbol) + "/door"]
+		var pose := Transform3D(door.global_basis, lid.global_position)
+		camera.look_at_from_position(pose * Vector3(-1.0, 0.75, 1.7), pose.origin)
+		await capture("lid_front_" + symbol)
+		camera.look_at_from_position(pose * Vector3(1.0, 0.55, -1.5), pose.origin)
+		await capture("lid_back_" + symbol)
 	var index := 0
 	for symbol: String in heights:
 		if not _remove_for_review(town, Fixture.device_id(symbol) + "/top", index):

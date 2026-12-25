@@ -8,9 +8,19 @@ const Drives := preload("res://scripts/salvage/sol_drive_art.gd")
 const Electronics := preload("res://scripts/salvage/sol_electronics.gd")
 const DRUM_EAR_DEPTH := 0.05
 
+# Steel angles standing on the frame posts, just inside the rim of a lid.
+static func lid_tabs(root: Node3D, spec: Dictionary) -> void:
+	for tab: Dictionary in spec.get("lid_tabs", []):
+		var out: Vector3 = tab.out
+		var height: float = tab.height - 0.008
+		Geo.box(root, Vector3(0.04, height, 0.003), tab.rim - out * 0.008, ALLOY)
+		Geo.box(root, Vector3(0.04, 0.003, 0.11), tab.rim - out * 0.0615 + Vector3.DOWN * height * 0.5, ALLOY)
+		Geo.drum(root, 0.007, 0.001, tab.rim - out * 0.0062, INK, AXIS, 12)
+
 # The steel channels and empty threaded holes live on the frame. The same
 # local pattern locates the feet of each module and the removable heads.
 static func brackets(root: Node3D, spec: Dictionary) -> void:
+	lid_tabs(root, spec)
 	if spec.map_symbol == "microwave":
 		# One channel across the full width of the service tray.
 		Geo.box(root, Vector3(0.96, 0.022, 0.042), Vector3(0, 0.20, 0), Geo.STEEL)
@@ -195,4 +205,3 @@ static func _coil() -> ArrayMesh:
 				for index: int in [end - 18, end - 1, end, end - 18, end, end - 17]:
 					tube.add_index(index)
 	return tube.commit()
-

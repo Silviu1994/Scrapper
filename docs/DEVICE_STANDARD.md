@@ -38,6 +38,8 @@ The assembled models share chipped cream enamel, steel trim, charcoal guards and
 
 ![Full-size oven with four burners and two wire racks](appliances/sol_oven.png)
 
+**Lids.** Every lid is a folded tray with a clean top. Two screws go through its front rim and two through its back rim, into steel tabs on the frame.
+
 ## Washing machine
 
 The washer has a **1 × 1 × 1 m cubic outer envelope**: 1 × 1 × 1 appliance units. Individual panels and the internal frame fit inside that envelope, so their dimensions can be slightly smaller. This cube is the reference for appliance sizes.
@@ -126,7 +128,7 @@ Remove the four rear screws and lift off the panel. The heater sits above the mo
 
 ![Refrigerator with the two doors off and four bolts on each liner.](appliances/refrigerator_01_freezer_liner.png)
 
-The **two doors** come off independently. Four bolts hold each liner, and its shelves travel with it. Remove the top cover to reach the motherboard. Remove the rear cover for the compressor. The top has two screws on the front edge and two on the back edge.
+The **two doors** come off independently. Four bolts hold each liner, and its shelves travel with it. Remove the top cover to reach the motherboard. Remove the rear cover for the compressor. 
 
 ## Microwave
 
@@ -206,7 +208,7 @@ These dimensions guide later designs. Older devices retain their individual reci
 
 1. Start with the [washer](../data/objects/washing_machine.tres) or [microwave](../data/objects/microwave.tres). Define the footprint and sketch the steel frame and service openings first.
 2. Select the individually reusable modules from the [component library](COMPONENT_LIBRARY.md); the [catalog](../data/objects/standard_components.tres) maps their stable IDs to resources. Enter `units` as a `Vector3i` in Godot's **width, height, depth** order. For example, the motherboard uses `Vector3i(6, 4, 1)`. The library converts to metres. The service face points along local +Z. Turning a part −90° around X moves that face to the top.
-3. Give each placement a stable local key. For example, both appliances use `board` for their instance of `motherboard`. A cover comes before any part that requires its removal. Keep door hinges and panel screws on the accessible side.
+3. Give each placement a stable local key. For example, both appliances use `board` for their instance of `motherboard`. A cover comes before any part that requires its removal. Keep door hinges and panel screws on the accessible side. Lids set `edge_screws`, so nothing is screwed in from above.
 4. Put the steel frame last in the removal order. The [appliance recipe](../scripts/salvage/appliance.gd) collects every preceding key into the frame lock and projects the module points onto the frame. The [module renderer](../scripts/salvage/device_module_art.gd) draws the shared parts and brackets. The [housing renderer](../scripts/salvage/appliance_art.gd) draws each appliance's exterior.
 5. Check the preview after a quarter turn, aim at the actual fasteners from standing height, remove a cover, recover the module and inspect the empty mounts. Confirm the frame stays locked while anything remains attached.
 

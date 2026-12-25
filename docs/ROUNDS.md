@@ -14,6 +14,8 @@ is kept, move it to Done as one line.
   Its screws are underneath, so the player turns it over with T while carrying it. Whole objects and loose parts can
   be set on any flat top, and nothing comes off an object that carries a load. New `appliance` skill for how things
   are really built.
+- **Round 4: clean lids.** Every appliance lid is held by two screws in its front rim and two in its back rim, going into
+  steel tabs on the frame. Nothing is screwed in from above.
 
 ## Next
 
@@ -41,8 +43,6 @@ Build only what a requirements file asks for. If its status is still waiting or 
 
 - "Wreck salvage I" costs 20 iron, a motor and a motherboard, and does nothing now that there are no wrecks. Remove it or
   give it a new job? The same goes for tool 3, the powered cutter: only its plasma mode (5) has something to cut.
-- The washer, dryer, dishwasher, ovens and microwave have screws on top of their lids. Move them to the back or under the
-  edge, as on the refrigerator?
 - Only the table top gives wood, and nothing gives ceramic. Keep the Rubble bin for later?
 - Which part is the most fun: taking things apart, hauling, or building up the workshop?
 - Should ceramic and glass ever give something back? (Wood and fabric: see the parked idea.)

@@ -333,6 +333,8 @@ func _component_card(mid: Vector2, part: ScrapComponent) -> void:
 		label = "%d/%d %s  ·  %s" % [removed, part.bolts.size(), "ends cut" if steel else noun,
 			"Intact" if valuable else label]
 		prompt = "Aim at a fastener"
+		if part.data.get("edge_screws", false):
+			prompt = "Screws in the front and back rim"
 		if part.data.kind == "wall":
 			prompt = "Four bolts on the outside"
 		if part.data.kind == "road":

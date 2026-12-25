@@ -16,6 +16,7 @@ project root:
 | Empty plot, editor, pause menu, waste stations | `--plot-only` |
 | Workshop | `--sol-workshop-only` |
 | Appliances | `--sol-only` |
+| Appliance lids, front, back and opened | `--board-mounts-only` |
 | Dining table, standing and turned over | `--furniture-only` |
 | Objects on top of other objects | `--stacking-only` |
 | Library components and open appliances | `--components-only` |

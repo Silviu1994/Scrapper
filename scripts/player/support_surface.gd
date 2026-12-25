@@ -3,8 +3,7 @@ extends RefCounted
 # The flat top of an object standing on the plot, used like a bench.
 const FACE_TOLERANCE := 0.03
 const SMALLEST := 0.4
-# Rest on the heads of the screws in a lid, not inside them.
-const SCREW_GAP := 0.014
+const GAP := 0.001
 const EPSILON := 0.0001
 
 static func top_of(part: ScrapComponent) -> AABB:
@@ -22,9 +21,7 @@ static func under(hit: Dictionary) -> bool:
 static func place(part: ScrapComponent, hit: Vector3, facing: Basis, bounds: AABB, grid: float) -> Dictionary:
 	var top := top_of(part)
 	var box := Transform3D(facing, Vector3.ZERO) * bounds
-	var raised := part.bolts.any(func(head: Node3D) -> bool:
-		return head.visible and head.global_position.y > top.end.y - 0.005)
-	var point := Vector3(0, top.end.y + (SCREW_GAP if raised else 0.001) - box.position.y, 0)
+	var point := Vector3(0, top.end.y + GAP - box.position.y, 0)
 	var fits := true
 	for axis: int in [Vector3.AXIS_X, Vector3.AXIS_Z]:
 		var middle := top.get_center()[axis]

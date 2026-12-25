@@ -60,7 +60,8 @@ Sizes, hardware and mounting patterns are in `docs/DEVICE_STANDARD.md`, shared p
 - Recipe in `data/objects/*.tres` with the `appliance.gd` script. Covers come before what they protect. The last entry is locked by all the others.
 - Register it in `device_catalog.gd`. Furniture also goes in `FURNITURE`.
 - A part's fasteners sit on its local +Z face. Use `rotation` to point that face where the screws are, `seat_depth` to sink
-  them behind it (table legs), and `edge_screws` for screws along the front and back edges of a lid (refrigerator).
+  them behind it (table legs), and `edge_screws` for a lid: two screws in its front rim, two in its back rim. The frame gets the steel tabs they go
+  into, but its posts must reach the underside of the lid.
 - Set `undone_from_below` on the recipe when the object has to be turned over first.
 
 ## 6. Check it

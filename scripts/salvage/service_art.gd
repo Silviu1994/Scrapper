@@ -2,6 +2,7 @@ extends RefCounted
 
 const Sol := preload("res://scripts/salvage/washer_casing.gd")
 const Finish := Sol.Finish
+const Modules := preload("res://scripts/salvage/device_module_art.gd")
 const IVORY := "e8dfc7"
 const INK := "34332f"
 const COOL := "99babb"
@@ -35,6 +36,7 @@ static func frame_sections(symbol: String) -> Array[AABB]:
 static func _frame(root: Node3D, spec: Dictionary) -> void:
 	var fridge: bool = spec.map_symbol == "refrigerator"
 	Sol.plinth(root, spec.size)
+	Modules.lid_tabs(root, spec)
 	for section in frame_sections(spec.map_symbol):
 		Geo.box(root,section.size,section.get_center(),ALLOY)
 	if not fridge:

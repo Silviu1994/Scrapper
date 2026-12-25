@@ -64,6 +64,13 @@ func mount(catalog: Dictionary, instance_id: String, origin: Vector3, yaw: float
 				var local := frame_pose.affine_inverse() * Transform3D(spec.basis, spec.center)
 				frame.holes = Array(spec.points).map(func(point: Vector2) -> Vector3:
 					return local * Vector3(point.x, point.y, ScrapComponent.seat_plane(spec)))
+		if spec.get("edge_screws", false):
+			# The lid is a folded tray. Its rim screws go into tabs on the frame.
+			var local := frame_pose.affine_inverse() * Transform3D(spec.basis, spec.center)
+			frame.lid_tabs = Array(spec.points).map(func(point: Vector2) -> Dictionary:
+				var side := signf(point.y)
+				return {"rim": local * Vector3(point.x, side * spec.size.y * 0.5, 0),
+					"out": local.basis * Vector3(0, side, 0), "height": spec.size.z})
 		if entry.has("units"):
 			spec.module = entry.module
 			spec.art = ModuleArt

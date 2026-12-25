@@ -11,7 +11,7 @@ art = ExtResource("2")
 panel_inset = 0.04
 assembly = Array[Dictionary]([{
 "key": "top", "panel": "washer_top",
-"center": Vector3(0, 0.98, -0.01), "rotation": Vector3(-90, 0, 0)
+"center": Vector3(0, 0.98, -0.01), "rotation": Vector3(-90, 0, 0), "edge_screws": true
 }, {
 "key": "rear", "title": "Rear panel", "kind": "panel",
 "center": Vector3(0, 0.508, -0.487), "size": Vector3(0.94, 0.90, 0.026),

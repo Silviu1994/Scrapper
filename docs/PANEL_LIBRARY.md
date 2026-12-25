@@ -1,6 +1,6 @@
 # Reusable appliance panels
 
-The [panel catalog](../data/objects/standard_panels.tres) supplies seven definitions. The washer, dryer, dishwasher and electric oven share `washer_top`. The electric oven also uses `full_sheet` for the rear and sides. The countertop oven uses `small_sheet` for its flat top, rear and sides and `control_strip` for its controls. The washer and dryer also share `washer_front`. The microwave uses `small_sheet` and `microwave_front`. The refrigerator uses `full_sheet`, `tall_sheet` and the two-screw `control_strip`. Its top sets `edge_screws` for access from the ground.
+The [panel catalog](../data/objects/standard_panels.tres) supplies seven definitions. The washer, dryer, dishwasher and electric oven share `washer_top`. The electric oven also uses `full_sheet` for the rear and sides. The countertop oven uses `small_sheet` for its flat top, rear and sides and `control_strip` for its controls. The washer and dryer also share `washer_front`. The microwave uses `small_sheet` and `microwave_front`. The refrigerator uses `full_sheet`, `tall_sheet` and the two-screw `control_strip`. Every appliance lid sets `edge_screws`: its screws go through the front and back rim into tabs on the frame, so the top stays clean.
 
 ![A resized solid top, an offset rectangular cutout and the generic compressor with four connected mounts.](appliances/library_review.png)
 

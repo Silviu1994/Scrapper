@@ -10,7 +10,7 @@ map_symbol = "microwave"
 art = ExtResource("2")
 panel_inset = 0.04
 assembly = Array[Dictionary]([
-{"key":"top", "panel":"small_sheet", "title":"Top panel", "center":Vector3(0,0.485,0), "rotation":Vector3(-90,0,0)},
+{"key":"top", "panel":"small_sheet", "title":"Top panel", "center":Vector3(0,0.485,0), "rotation":Vector3(-90,0,0), "edge_screws":true},
 {"key":"rear", "panel":"small_sheet", "title":"Rear panel", "size":Vector3(1,0.42,0.03), "center":Vector3(0,0.26,-0.235), "rotation":Vector3(0,180,0)},
 {"key":"left", "panel":"small_sheet", "title":"Left panel", "size":Vector3(0.4,0.42,0.03), "center":Vector3(-0.485,0.26,-0.02), "rotation":Vector3(0,-90,0)},
 {"key":"right", "panel":"small_sheet", "title":"Right panel", "size":Vector3(0.4,0.42,0.03), "center":Vector3(0.485,0.26,-0.02), "rotation":Vector3(0,90,0)},

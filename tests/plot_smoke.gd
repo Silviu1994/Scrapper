@@ -273,7 +273,13 @@ func _device_size(catalog: Dictionary) -> Vector3:
 func _unfasten(player: FirstPersonController, part: ScrapComponent, expected := "screwdriver") -> bool:
 	var mount := part.global_transform
 	var line := player.tool.town.line
+	var rim: bool = part.data.get("edge_screws", false)
+	var stand := player.global_position
 	for i in part.bolts.size():
+		if rim:
+			# Lid screws face the front and the back. Walk around for them.
+			var spot := part.bolts[i].global_position + part.bolts[i].global_basis.z * 1.3
+			player.global_position = Vector3(spot.x, stand.y, spot.z)
 		await _aim(player, part.bolts[i].global_position)
 		var tool := player.tool
 		tool.scan(0)
@@ -286,6 +292,9 @@ func _unfasten(player: FirstPersonController, part: ScrapComponent, expected := 
 		tool.trigger = true
 		tool.scan(2.0)
 		tool.stop()
+	if rim:
+		player.global_position = stand
+		await _aim(player, part.global_position)
 	return (part.id in line.ready and not part.packed and part.freeze
 		and part.global_transform.is_equal_approx(mount) and player.tool.target == part
 		and part.shell.global_basis.get_scale().is_equal_approx(Vector3.ONE))
