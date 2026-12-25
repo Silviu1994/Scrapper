@@ -35,6 +35,8 @@ static func build(root: Node3D, spec: Dictionary) -> void:
 				Geo.drum(root, 0.009, 0.002, Vector3(hole.x, hole.y, -size.z * 0.5), Sol.INK, Vector3(90, 0, 0), 12)
 		"chair_seat":
 			_seat(root, size)
+		"sofa_seat", "sofa_back":
+			_sofa_cushions(root, size, spec.key == "sofa_seat")
 		"mattress":
 			_cloth(root, size, Vector3.ZERO, MATTRESS, 0.045)
 			for side: int in [-1, 1]:
@@ -65,7 +67,7 @@ static func build(root: Node3D, spec: Dictionary) -> void:
 					Geo.drum(root, 0.025, 0.009, Vector3(x, size.y * 0.5 - 0.004, z), Geo.RUBBER)
 		"chair_back", "headboard":
 			_wood(root, size, Vector3.ZERO, 0.012)
-		"chair_frame", "bed_frame":
+		"chair_frame", "bed_frame", "sofa_frame":
 			_frame(root, spec)
 		_:
 			_wood(root, size, Vector3.ZERO, 0.012, true)
@@ -97,6 +99,8 @@ static func collision(spec: Dictionary) -> Array[AABB]:
 
 # Legs and posts first, then the rails and slats.
 static func frame_sections(spec: Dictionary) -> Array[AABB]:
+	if spec.key == "sofa_frame":
+		return _sofa_sections(spec.size)
 	var sections: Array[AABB] = []
 	var size: Vector3 = spec.size
 	var floor_y := -size.y * 0.5
@@ -120,6 +124,41 @@ static func frame_sections(spec: Dictionary) -> Array[AABB]:
 			sections.append(_centered(Vector3(0, floor_y + deck - 0.01, -0.75 + i * 0.25), Vector3(size.x - tube * 2, 0.02, 0.09)))
 	return sections
 
+# The front posts carry the arm rails, the back posts the backrest.
+static func _sofa_sections(size: Vector3) -> Array[AABB]:
+	var sections: Array[AABB] = []
+	var floor_y := -size.y * 0.5
+	var x := (size.x - BED_TUBE) * 0.5
+	var z := (size.z - BED_TUBE) * 0.5
+	var across := size.x - BED_TUBE * 2
+	var along := size.z - BED_TUBE * 2
+	for side: int in [-1, 1]:
+		sections.append(_centered(Vector3(side * x, 0, -z), Vector3(BED_TUBE, size.y, BED_TUBE)))
+		sections.append(_centered(Vector3(side * x, floor_y + 0.29, z), Vector3(BED_TUBE, 0.58, BED_TUBE)))
+	for side: int in [-1, 1]:
+		sections.append(_centered(Vector3(0, floor_y + 0.25, side * z), Vector3(across, 0.06, BED_TUBE * 0.8)))
+		sections.append(_centered(Vector3(side * x, floor_y + 0.55, 0), Vector3(BED_TUBE, 0.06, along)))
+	for side: int in [-1, 1]:
+		sections.append(_centered(Vector3(side * x, floor_y + 0.25, 0), Vector3(BED_TUBE * 0.8, 0.06, along)))
+	for height: float in [0.5, 0.77]:
+		sections.append(_centered(Vector3(0, floor_y + height, -z), Vector3(across, 0.06, BED_TUBE * 0.8)))
+	for i in 9:
+		sections.append(_centered(Vector3(-0.8 + i * 0.2, floor_y + 0.27, 0), Vector3(0.09, 0.02, along)))
+	return sections
+
+# Two cushions side by side make one load.
+static func _sofa_cushions(root: Node3D, size: Vector3, seat: bool) -> void:
+	var width := size.x * 0.5 - 0.006
+	for side: int in [-1, 1]:
+		var at := Vector3(side * (size.x - width) * 0.5, 0, 0)
+		_cloth(root, Vector3(width, size.y, size.z), at, TWILL, 0.05)
+		# Piping round the face people see.
+		var face := Vector3(0, size.y * 0.5 - 0.004, 0) if seat else Vector3(0, 0, size.z * 0.5 - 0.004)
+		var run := size.z if seat else size.y
+		for edge: int in [-1, 1]:
+			var rise := Vector3(0, 0, edge * (run * 0.5 - 0.045)) if seat else Vector3(0, edge * (run * 0.5 - 0.045), 0)
+			Geo.box(root, Vector3(width - 0.09, 0.006, 0.006), at + face + rise, PIPING)
+
 static func _frame(root: Node3D, spec: Dictionary) -> void:
 	var size: Vector3 = spec.size
 	var floor_y := -size.y * 0.5
@@ -139,7 +178,9 @@ static func _frame(root: Node3D, spec: Dictionary) -> void:
 	# And where the seat screws went through the side rails.
 	for tab: Dictionary in spec.get("lid_tabs", []):
 		Geo.drum(root, 0.009, 0.002, tab.rim, Sol.INK, Vector3(0, 0, 90), 12)
-	Sol.tag(root, Vector3(0, floor_y + (0.29 if bed else 0.39), size.z * 0.5 - 0.003), 0.12, "B1" if bed else "C1")
+	var sofa: bool = spec.key == "sofa_frame"
+	var tag_height := 0.29 if bed else (0.25 if sofa else 0.39)
+	Sol.tag(root, Vector3(0, floor_y + tag_height, size.z * 0.5 - 0.003), 0.12, "B1" if bed else ("S1" if sofa else "C1"))
 
 # The part lies on its side so its rim screws face left and right. Draw it flat.
 static func _seat(root: Node3D, part: Vector3) -> void:

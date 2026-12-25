@@ -53,7 +53,9 @@ func press_e() -> void:
 static func appliances() -> PlotLayout:
 	var layout := PlotLayout.new()
 	for i in Devices.KEYS.size():
-		var device := {"key": Devices.KEYS[i], "x": -200 + i * 50, "z": -760, "turn": 2}
+		# Ten fit across the plot. The rest start a second row nearer the ramp.
+		@warning_ignore("integer_division")
+		var device := {"key": Devices.KEYS[i], "x": -200 + i % 10 * 50, "z": -760 + i / 10 * 40, "turn": 2}
 		assert(layout.floor_problem(device).is_empty())
 		layout.floor_devices[device_id(Devices.KEYS[i])] = device
 	return layout

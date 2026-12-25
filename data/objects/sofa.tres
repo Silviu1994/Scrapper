@@ -1,0 +1,15 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/salvage/appliance.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/salvage/home_furniture_art.gd" id="2"]
+
+[resource]
+script = ExtResource("1")
+title = "Sofa"
+map_symbol = "furniture"
+art = ExtResource("2")
+assembly = Array[Dictionary]([
+{"key":"sofa_back", "module":"cushion", "title":"Back cushions", "center":Vector3(0,0.5,-0.3), "size":Vector3(1.76,0.44,0.17)},
+{"key":"sofa_seat", "module":"cushion", "title":"Seat cushions", "center":Vector3(0,0.36,0.1225), "size":Vector3(1.76,0.16,0.655)},
+{"key":"sofa_frame", "module":"tube_frame", "title":"Sofa frame", "center":Vector3(0,0.4,0), "size":Vector3(1.9,0.8,0.9), "scrap_yield":15}
+])

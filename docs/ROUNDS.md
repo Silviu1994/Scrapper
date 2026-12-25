@@ -24,6 +24,8 @@ is kept, move it to Done as one line.
   back screwed from behind. The single bed has bedding and a mattress that lift off and a screwed headboard. Fabric is
   a new material that burns like wood.
 - **Two machines instead of four.** One Burner for wood, fabric and ceramic. One Recycler that shreds and smelts, so scrap is no longer carried up the ramp.
+- **Round 7: a sofa and a low table.** Sofa cushions lift off in two loads and leave a steel frame. The low table is
+  turned over like the dining table, and things can be set on it.
 
 ## Next
 

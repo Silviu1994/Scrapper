@@ -13,6 +13,8 @@ func run() -> void:
 	await _carry_whole()
 	await _chair()
 	await _bed()
+	await _low_table()
+	await _sofa()
 	finish()
 
 func _stage() -> void:
@@ -170,4 +172,53 @@ func _bed() -> void:
 	_burn_fabric(mattress.id)
 	check(line.blocker(frame) == "Remove Headboard first", "The headboard is still on the frame")
 	_unscrew_back(TABLE + "/headboard", 4, frame)
+	_take_frame(frame, 15)
+
+func _low_table() -> void:
+	check(Devices.bounds("low_table").is_equal_approx(AABB(Vector3(-0.5, 0, -0.3), Vector3(1, 0.4, 0.6))),
+		"The low table takes up 1 by 0.6 m and is 0.4 m high")
+	await _stage_one("low_table")
+	check(line.blocker(LEGS) == "Turn it over first" and line.blocker(TOP) == "Turn it over first",
+		"Nothing comes off the low table while it stands on its legs")
+	await _turn_over(Vector3(0, 0, -66))
+	check(line.blocker(TOP) == "Remove Table legs first", "Its legs come off before the top")
+	for i in 4:
+		check(_reach(i), "Reach low table screw %d while standing" % (i + 1))
+		turn_bolt(10)
+	_take_frame(LEGS, 10)
+	line.advance(30)
+	check(game.town.pick_up(parts[TOP]), "Take the low top")
+	game.use_station(game.get_node("Crawler/Burner"))
+	check(line.held.is_empty(), "The low top burns")
+	await _set_on_low_table()
+
+# Things can be set on it, and nothing then comes off it.
+func _set_on_low_table() -> void:
+	var layout := PlotLayout.new()
+	layout.floor_devices[TABLE] = {"key": "low_table", "x": 0, "z": -700, "turn": 0}
+	layout.floor_devices["device_2"] = {"key": "microwave", "x": 20, "z": -700, "turn": 0}
+	check(layout.save(slot).is_empty(), "Stage a microwave beside the low table")
+	await restore()
+	check(game.town.pick_up_device(parts["device_2/shell"]), "Carry the microwave")
+	var top: ScrapComponent = parts[TOP]
+	var over := top.global_position + Vector3.UP * 0.025
+	player.global_position = Vector3(over.x, 0.01, over.z + 1.3)
+	await physics_frame
+	await physics_frame
+	look(over)
+	press_e()
+	await physics_frame
+	await physics_frame
+	check(line.held_device.is_empty() and line.load_blocker(TOP) == "Take the load off the top first"
+		and not game.town.pick_up_device(parts[LEGS]), "The microwave rests on the low table")
+
+func _sofa() -> void:
+	check(Devices.bounds("sofa").is_equal_approx(AABB(Vector3(-0.95, 0, -0.45), Vector3(1.9, 0.8, 0.9))),
+		"The sofa takes up 1.9 by 0.9 m and is 0.8 m high")
+	await _stage_one("sofa")
+	var frame := TABLE + "/sofa_frame"
+	check(line.blocker(frame) == "Remove Back cushions first", "The sofa frame comes off last")
+	_burn_fabric(TABLE + "/sofa_back")
+	check(line.blocker(frame) == "Remove Seat cushions first", "The seat cushions are still on it")
+	_burn_fabric(TABLE + "/sofa_seat")
 	_take_frame(frame, 15)

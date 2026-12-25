@@ -506,6 +506,7 @@ func run() -> void:
 	if "--furniture-only" in options:
 		await _furniture()
 		await _chair_and_bed()
+		await _sofa_and_low_table()
 		quit()
 		return
 	if "--appliances-only" in options:
@@ -635,6 +636,40 @@ func _stacking() -> void:
 	camera.make_current()
 	camera.look_at_from_position(Vector3(-0.6, 1.7, -66.4), Vector3(1.0, 0.6, -70))
 	await capture("stack")
+	game.free()
+	await process_frame
+
+# The sofa with the low table in front, whole and as bare frames.
+func _sofa_and_low_table() -> void:
+	var layout := Fixture.PlotLayout.new()
+	layout.floor_devices["device_1"] = {"key": "sofa", "x": 0, "z": -710, "turn": 0}
+	layout.floor_devices["device_2"] = {"key": "low_table", "x": 0, "z": -699, "turn": 0}
+	var game := _open(layout)
+	await physics_frame
+	await physics_frame
+	game.hud.timer = 0
+	game.hud.hide()
+	var town: ScrapTown = game.town
+	game.player.set_physics_process(false)
+	game.player.global_position = Vector3(6, 0.01, -66)
+	var camera := Camera3D.new()
+	game.add_child(camera)
+	camera.fov = 40.0
+	camera.make_current()
+	var middle := Vector3(0, 0.35, -70.4)
+	var views := {"front": Vector3(2.2, 1.7, 2.9), "back": Vector3(-2.6, 1.4, -2.6)}
+	for view: String in views:
+		camera.look_at_from_position(middle + views[view], middle)
+		await capture("lounge_" + view)
+	var away := 0
+	for id: String in ["device_1/sofa_back", "device_1/sofa_seat"]:
+		town.pick_up(town.parts[id])
+		town.drop_at(Vector3(-12 + away * 3, 0, -60))
+		away += 1
+	await physics_frame
+	for view: String in views:
+		camera.look_at_from_position(middle + views[view], middle)
+		await capture("lounge_bare_" + view)
 	game.free()
 	await process_frame
 
