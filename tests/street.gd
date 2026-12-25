@@ -25,6 +25,7 @@ func _street() -> void:
 		facing = facing and signf(at.basis.z.z) == signf(road - at.origin.z)
 	check(facing, "The front door faces the road")
 	_furnished(plot)
+	_grass(plot)
 	_hung()
 	check(not FileAccess.file_exists(slot), "Nothing is saved until the player changes the street")
 	check(parts.size() == line.catalog.size() and parts.size() > 200
@@ -32,6 +33,24 @@ func _street() -> void:
 		"The house and its furniture can be taken apart: %d parts" % parts.size())
 	var tiles := game.get_node("Road").find_children("*", "CollisionObject3D", true, false)
 	check(game.has_node("Road") and tiles.is_empty(), "The road is flat ground with nothing to trip on")
+
+# Dry patches grow around the house and nowhere the player walks on a floor or a road.
+func _grass(plot: PlotLayout) -> void:
+	var grass := game.get_node("Grass")
+	check(grass.find_children("*", "CollisionObject3D", true, false).is_empty(), "Grass blocks nothing")
+	var bare: Array[Rect2i] = [plot.reserved]
+	for item: Dictionary in plot.items:
+		bare.append(plot.bounds(item))
+	var blades := 0
+	var clear := true
+	for batch: MultiMeshInstance3D in grass.get_children():
+		for i in batch.multimesh.instance_count:
+			var at := batch.multimesh.get_instance_transform(i).origin
+			var cell := Vector2i(((Vector2(at.x, at.z) - plot.corner()) / PlotLayout.CELL).floor())
+			clear = clear and not bare.any(func(area: Rect2i) -> bool: return area.has_point(cell))
+			blades += 1
+	check(blades > 500 and grass.get_child_count() == 2, "Grass grows around the house in two batches, dirt and blades: %d pieces" % blades)
+	check(clear, "No grass on the road, the drive, in the house or in the workshop area")
 
 # Everything stands inside the lining, clear of everything else, with water where it is needed.
 func _furnished(plot: PlotLayout) -> void:

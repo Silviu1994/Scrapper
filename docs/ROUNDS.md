@@ -35,6 +35,7 @@ is kept, move it to Done as one line.
   bathroom and two bedrooms.
 - **A fitted kitchen.** Base cupboards, drawers, sink unit, tall cupboard and four wall cupboards, which hold the wall
   behind them until they are down.
+- **Grass.** Dry patches grow around the houses: scenery, with nothing to take or bump into.
 - **A room library.** The Family house is put together from four rooms: living room, kitchen, bathroom and two
   bedrooms. Placing rooms in the F6 editor is not built.
 
@@ -42,7 +43,7 @@ is kept, move it to Done as one line.
 
 **Goal: a neighborhood.** [Map and rounds](requirements/neighborhood.md)
 
-- **Grass** (next), then fences.
+- **Fences** (next).
 - **The shower** in the bathroom, once it is committed. [Requirements](requirements/family-house-rooms.md)
 - **Pipes, round 2: take them** (agreed). [Requirements](requirements/pipes.md)
 - **Finish and furnish it.** [Home components](requirements/home-components.md)
