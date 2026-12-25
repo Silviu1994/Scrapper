@@ -60,7 +60,7 @@ func _shelves(game: Node, frame: Transform3D) -> void:
 	var player: FirstPersonController = game.player
 	var town: ScrapTown = game.town
 	var line := town.line
-	var rack := frame.origin + Vector3(7, 0, 4)
+	var rack := frame.origin + Vector3(9, 0, 4) # Clear of the fence across the road.
 	player.global_position = frame * Vector3(-1, 0.02, 0.25)
 	_key(KEY_F)
 	_key(KEY_1)
