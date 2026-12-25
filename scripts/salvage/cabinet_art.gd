@@ -9,6 +9,9 @@ const POST := 0.04
 const RAIL := 0.032
 # Shelf heights from the middle of the bookshelf.
 const SHELVES := [-0.75, -0.25, 0.25, 0.75]
+# The TV cabinet's steel tabs: their outer face is where the screw heads sit.
+const TAB_FACE := 0.696
+const TAB := 0.006
 
 static func build(root: Node3D, spec: Dictionary) -> void:
 	var size: Vector3 = spec.size
@@ -17,6 +20,15 @@ static func build(root: Node3D, spec: Dictionary) -> void:
 			_doors(root, size)
 		"wardrobe_box":
 			_wardrobe(root, size)
+		"tv_doors":
+			_tv_doors(root, size)
+		"tv_top":
+			# Turned so its end screws face left and right. Draw it flat, grain along the front.
+			var board := Geo.group(root, Vector3.ZERO, "Board")
+			board.basis = Basis(Vector3.UP, Vector3.RIGHT, Vector3.FORWARD)
+			Home._wood(board, Vector3(size.y, size.x, size.z), Vector3.ZERO, 0.012)
+		"tv_box":
+			_tv_box(root, size)
 		"counter_top":
 			Home._wood(root, size, Vector3.ZERO, 0.012)
 		"sink_top":
@@ -66,6 +78,41 @@ static func _doors(root: Node3D, size: Vector3) -> void:
 		Geo.box(root, Vector3(0.2, 0.022, 0.02), Vector3(0, side * 0.05, size.z * 0.5 + 0.008), CHROME)
 		for height: float in [-0.75, 0.75]:
 			Geo.box(root, Vector3(0.09, 0.04, 0.004), Vector3(height, side * (size.y * 0.5 - 0.022), size.z * 0.5 + 0.002), CHROME)
+
+# Two doors in one load, turned like the wardrobe's: local X is up.
+static func _tv_doors(root: Node3D, size: Vector3) -> void:
+	var width := size.y * 0.5 - 0.003
+	for side: int in [-1, 1]:
+		Home._wood(root, Vector3(size.x, width, size.z), Vector3(0, side * (width * 0.5 + 0.003), 0), 0.008)
+		Geo.box(root, Vector3(0.12, 0.022, 0.018), Vector3(0, side * 0.05, size.z * 0.5 + 0.007), CHROME)
+
+# A low steel box on feet, open at the front and top. The tabs on its sides take the screws.
+static func _tv_box(root: Node3D, size: Vector3) -> void:
+	var half := size * 0.5
+	var floor_y := -half.y + 0.05
+	var height := size.y - 0.05
+	var middle := floor_y + height * 0.5
+	for side: int in [-1, 1]:
+		Sol.plate(root, Vector3(WALL, height, size.z), Vector3(side * (half.x - WALL * 0.5), middle, 0), Sol.CREAM, 0.006)
+		Sol.plate(root, Vector3(size.x - WALL * 2, 0.03, WALL), Vector3(0, half.y - 0.015, side * (half.z - WALL * 0.5)), Sol.IRON, 0.004)
+		for end: int in [-1, 1]:
+			Geo.box(root, Vector3(0.05, 0.05, 0.05), Vector3(side * (half.x - 0.06), -half.y + 0.025, end * (half.z - 0.06)), Geo.RUBBER)
+		var x := side * (TAB_FACE - TAB * 0.5)
+		# Two tabs rise past each end of the top, two reach forward past each door.
+		for z: float in [-0.18, 0.18]:
+			# The box sits 15 mm behind the middle of the cabinet.
+			var at := z + 0.015
+			Sol.plate(root, Vector3(TAB, 0.08, 0.05), Vector3(x, half.y, at), Sol.STEEL, 0.001)
+			Geo.drum(root, 0.009, 0.002, Vector3(side * TAB_FACE, half.y + 0.02, at), Sol.INK, Vector3(0, 0, 90), 12)
+		for y: float in [-0.11, 0.11]:
+			# The doors' middle is 25 mm above the box's.
+			var at := y + 0.025
+			Sol.plate(root, Vector3(TAB, 0.05, 0.05), Vector3(x, at, half.z + 0.015), Sol.STEEL, 0.001)
+			Geo.drum(root, 0.009, 0.002, Vector3(side * TAB_FACE, at, half.z + 0.015), Sol.INK, Vector3(0, 0, 90), 12)
+	Sol.plate(root, Vector3(size.x - WALL * 2, 0.03, size.z), Vector3(0, floor_y + 0.015, 0), Sol.IRON, 0.004)
+	Sol.plate(root, Vector3(size.x - WALL * 2, height - 0.03, 0.012), Vector3(0, middle, -half.z + 0.006), Sol.STEEL, 0.002)
+	Sol.plate(root, Vector3(WALL, height - 0.06, size.z - 0.02), Vector3(0, middle, -0.01), Sol.CREAM, 0.004)
+	Sol.tag(root, Vector3(0, half.y - 0.015, half.z - 0.002), 0.09, "V1")
 
 # An open steel box with a hat shelf and a hanging rail.
 static func _wardrobe(root: Node3D, size: Vector3) -> void:

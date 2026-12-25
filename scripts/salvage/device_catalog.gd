@@ -1,7 +1,7 @@
 extends RefCounted
 
-const KEYS := ["microwave", "washer", "fridge", "dryer", "dishwasher", "oven", "countertop_oven", "dining_table", "chair", "bed", "low_table", "sofa", "toilet", "sink", "television", "shower", "wardrobe", "counter", "sink_counter", "bookshelf", "water_heater"]
-const FURNITURE := ["dining_table", "chair", "bed", "low_table", "sofa", "toilet", "sink", "shower", "wardrobe", "counter", "sink_counter", "bookshelf"]
+const KEYS := ["microwave", "washer", "fridge", "dryer", "dishwasher", "oven", "countertop_oven", "dining_table", "chair", "bed", "low_table", "sofa", "toilet", "sink", "television", "shower", "wardrobe", "counter", "sink_counter", "bookshelf", "water_heater", "tv_cabinet"]
+const FURNITURE := ["dining_table", "chair", "bed", "low_table", "sofa", "toilet", "sink", "shower", "wardrobe", "counter", "sink_counter", "bookshelf", "tv_cabinet"]
 const FLOOR := {
 	"microwave": preload("res://data/objects/microwave.tres"),
 	"washer": preload("res://data/objects/washing_machine.tres"),
@@ -24,6 +24,7 @@ const FLOOR := {
 	"sink_counter": preload("res://data/objects/sink_counter.tres"),
 	"bookshelf": preload("res://data/objects/bookshelf.tres"),
 	"water_heater": preload("res://data/objects/water_heater.tres"),
+	"tv_cabinet": preload("res://data/objects/tv_cabinet.tres"),
 }
 
 static func recipe(key: String) -> ModularObject:

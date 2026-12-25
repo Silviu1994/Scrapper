@@ -507,6 +507,10 @@ func run() -> void:
 		await _water_heater()
 		quit()
 		return
+	if "--tv-cabinet-only" in options:
+		await _tv_cabinet()
+		quit()
+		return
 	if "--television-only" in options:
 		await _television()
 		quit()
@@ -710,6 +714,49 @@ func _storage() -> void:
 		for view: String in views:
 			camera.look_at_from_position(views[view], Vector3(0, 0.8, -70))
 			await capture("storage_%s_%s" % [step[0], view])
+	game.free()
+	await process_frame
+
+# The television on its cabinet, then the cabinet alone, half open and bare.
+func _tv_cabinet() -> void:
+	var layout := Fixture.PlotLayout.new()
+	layout.floor_devices["device_1"] = {"key": "tv_cabinet", "x": 0, "z": -700, "turn": 0}
+	layout.floor_devices["device_2"] = {"key": "television", "x": 20, "z": -700, "turn": 0}
+	var game := _open(layout)
+	await physics_frame
+	await physics_frame
+	game.hud.timer = 0
+	game.hud.hide()
+	var town: ScrapTown = game.town
+	game.player.set_physics_process(false)
+	game.player.global_position = Vector3(6, 0.01, -66)
+	var camera := Camera3D.new()
+	game.add_child(camera)
+	camera.fov = 45.0
+	camera.make_current()
+	var views := {"front": Vector3(0.7, 1.5, -67.6), "side": Vector3(-2.3, 1.3, -69.2), "back": Vector3(-1.2, 1.4, -72.2)}
+	town.pick_up_device(town.parts["device_2/case"])
+	var set_down := town.drop_at(Vector3(0, 0.5, -70), "device_1/tv_top")
+	print("television set on cabinet: ", set_down)
+	await physics_frame
+	var away := 0
+	for step: Array in [["with_tv", []], ["whole", []], ["open", ["device_1/tv_doors"]], ["bare", ["device_1/tv_top"]]]:
+		if step[0] == "whole":
+			town.pick_up_device(town.parts["device_2/case"])
+			game.player.global_position = Vector3(8, 0.01, -60.6)
+			game.player.eyes.look_at(Vector3(8, 0, -62))
+			print("television put away: ", town.drop_at(Vector3(8, 0, -62)))
+		for id: String in step[1]:
+			var part: ScrapComponent = town.parts[id]
+			for i in part.bolts.size():
+				town.turn(part, i, 10)
+			town.pick_up(part)
+			town.drop_at(Vector3(-14 + away * 2, 0, -58))
+			away += 1
+		await physics_frame
+		for view: String in views:
+			camera.look_at_from_position(views[view], Vector3(0, 0.5 if step[0] == "with_tv" else 0.25, -70))
+			await capture("tv_cabinet_%s_%s" % [step[0], view])
 	game.free()
 	await process_frame
 

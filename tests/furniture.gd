@@ -25,6 +25,7 @@ func run() -> void:
 	await _counter()
 	await _sink_counter()
 	await _bookshelf()
+	await _tv_cabinet()
 	await _kitchen()
 	finish()
 
@@ -422,6 +423,42 @@ func _bookshelf() -> void:
 	_side_screws(shelves, 0.38)
 	_burn_wood(shelves)
 	_take_frame(frame, 10)
+
+# Doors and top off in either order, then the box. The television stands on it.
+func _tv_cabinet() -> void:
+	check(Devices.bounds("tv_cabinet").is_equal_approx(AABB(Vector3(-0.7, 0, -0.25), Vector3(1.4, 0.5, 0.5))),
+		"The TV cabinet takes up 1.4 by 0.5 m and is 0.5 m high")
+	await _stage_one("tv_cabinet")
+	var doors := TABLE + "/tv_doors"
+	var top := TABLE + "/tv_top"
+	var box := TABLE + "/tv_box"
+	check(line.blocker(box) == "Remove Cabinet doors first", "Doors and top before the box")
+	_side_screws(doors, 0.65)
+	_burn_wood(doors)
+	check(line.blocker(box) == "Remove Cabinet top first", "The top is still on")
+	_side_screws(top, 0.65)
+	_burn_wood(top)
+	_take_frame(box, 10)
+	var layout := PlotLayout.new()
+	layout.floor_devices[TABLE] = {"key": "tv_cabinet", "x": 0, "z": -700, "turn": 0}
+	layout.floor_devices["device_2"] = {"key": "television", "x": 20, "z": -700, "turn": 0}
+	check(layout.save(slot).is_empty(), "Stage a television beside the TV cabinet")
+	await restore()
+	check(game.town.pick_up_device(parts["device_2/case"]), "Carry the television to the cabinet")
+	var over: Vector3 = parts[top].global_position + Vector3.UP * 0.02
+	player.global_position = Vector3(over.x, 0.01, over.z + 1.3)
+	await physics_frame
+	await physics_frame
+	look(over)
+	press_e()
+	await physics_frame
+	await physics_frame
+	check(line.held_device.is_empty() and absf(parts["device_2/case"].global_position.y - 0.85) < 0.02,
+		"The television stands on the TV cabinet")
+	check([doors, top, box].all(func(id: String) -> bool: return not game.town.pick_up(parts[id]))
+		and line.load_blocker(top) == "Take the load off the top first"
+		and line.load_blocker(doors) == "Take the load off the top first"
+		and not game.town.pick_up_device(parts[box]), "Nothing comes off the cabinet under the television")
 
 # Cover, what is behind it, the two jacket halves, then the tank.
 func _water_heater() -> void:
