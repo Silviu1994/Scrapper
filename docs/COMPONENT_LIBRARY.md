@@ -24,10 +24,10 @@ The washer is a **1 × 1 × 1 appliance-unit cube**, with each side measuring 1 
 
 | Generic component | Role and planned uses | Size (appliance units) | Mounting | Recovery | Status |
 | --- | --- | --- | --- | --- | --- |
-| Motherboard | Controls in all seven modular appliances | 0.30 × 0.05 × 0.20 | 2 screws, 0.25 apart | Intact | Shared |
+| Motherboard | Controls in all nine appliances | 0.30 × 0.05 × 0.20 | 2 screws, 0.25 apart | Intact | Shared |
 | Electric motor | Drives moving machinery; washer, dryer and dishwasher | 0.30 × 0.30 × 0.25 | 4 bolts, 0.20 × 0.15 spacing | Intact | Shared definition exists |
 | Pump | Moves fluid; washer and dishwasher | 0.20 × 0.20 × 0.20 | 2 bolts, 0.15 apart | Intact | `generic_pump` shared by both machines |
-| Heating element | Provides heat; washer, dryer, dishwasher and both ovens | 0.50 × 0.25 × 0.15 | 2 bolts, 0.40 apart | Intact | Shared by all five machines |
+| Heating element | Provides heat; washer, dryer, dishwasher, both ovens and water heater | 0.50 × 0.25 × 0.15 | 2 bolts, 0.40 apart | Intact | Shared by all six machines |
 | Drum | Rotating drum; washer and dryer | 0.60 × 0.60 × 0.60 | 4 bolts, 0.50 × 0.50 spacing | 10 scrap | Shared definition exists; metal load |
 | Transformer | Power conversion; microwave | 0.20 × 0.20 × 0.20 | 2 bolts, 0.15 apart | Intact | Shared definition exists |
 | Magnetron | Microwave generation; microwave | 0.15 × 0.20 × 0.15 | 2 bolts, 0.10 apart | Intact | Shared definition exists |
@@ -48,7 +48,7 @@ Spacing is in appliance units between fastener centres on the service face. See 
 
 ## Appliance selections
 
-All seven machines below are playable. The dryer uses a heating element and has no pump.
+All nine appliances below are playable. The dryer uses a heating element and has no pump.
 
 | Appliance | Intact components | Other shared components |
 | --- | --- | --- |
@@ -59,6 +59,8 @@ All seven machines below are playable. The dryer uses a heating element and has 
 | Countertop oven | Motherboard, heating element | — |
 | Microwave | Motherboard, transformer, magnetron | — |
 | Refrigerator | Motherboard, compressor | — |
+| Television | Motherboard | — |
+| Water heater | Motherboard, heating element | — |
 
 See the [washer, dryer and dishwasher service routes](DEVICE_STANDARD.md#washer-pump-and-heater) and [microwave and refrigerator redesign](APPLIANCE_REDESIGN.md) for access and teardown. Panels, doors, frames and liners are appliance loads rather than generic components in this table; their yields are recorded in the [appliance catalog](APPLIANCE_CATALOG.md).
 

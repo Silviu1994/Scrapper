@@ -33,6 +33,8 @@ The washer is a **1 × 1 × 1 unit cube**. One appliance unit is its nominal 1 m
 | Countertop oven | 1 × 0.5 × 0.66 | Flat lid without burners |
 | Microwave | 1 × 0.5 × 0.5 | Current |
 | Refrigerator | 1 × 1 × 2 | Current |
+| Television | 1 × 0.4 × 0.7 | Current |
+| Water heater | 0.6 × 0.6 × 1.7 | Current; taller than the player |
 
 
 
@@ -147,9 +149,30 @@ The [countertop oven](../data/objects/countertop_oven.tres) uses the same sheet 
 | Frame and bottom | 1 × 1 footprint | 15 scrap |
 | **Total** | **12 parts** | **115 scrap** |
 
+### Television
+
+| Part | Face (m) | Held by | Recovery |
+| --- | --- | --- | --- |
+| Back | 0.96 × 0.64 | 4 screws | 5 scrap |
+| Motherboard, behind the back | Shared module | 2 screws | Intact |
+| Case with the screen | 1 × 0.7 | Free once the rest is off | 10 scrap |
+| **Total** | **3 parts** | | **15 scrap** |
+
+### Water heater
+
+| Part | Face (m) | Held by | Recovery |
+| --- | --- | --- | --- |
+| Service cover | 0.52 × 0.56 | 2 screws | 5 scrap |
+| Motherboard (thermostat), behind the cover | Shared module | 2 screws | Intact |
+| Heating element, behind the cover | Shared module | 2 bolts | Intact |
+| Front jacket, after those three | 0.6 × 1.6 | 4 screws | 10 scrap |
+| Back jacket, after the front | 0.6 × 1.6 | 4 screws | 10 scrap |
+| Tank and base | 0.6 × 0.6 footprint | Free once the rest is off | 15 scrap |
+| **Total** | **6 parts** | | **40 scrap** |
+
 ## Shared pump and heating element
 
-The washer and dishwasher share the same pump. The dryer has no pump. All three use the oven's heating element. These parts stay intact and leave metal totals unchanged.
+The washer and dishwasher share the same pump. The dryer has no pump. All three use the oven's heating element, and so does the water heater. These parts stay intact and leave metal totals unchanged.
 
 | Appliance | Intact components | Removable parts |
 | --- | --- | ---: |
@@ -158,6 +181,7 @@ The washer and dishwasher share the same pump. The dryer has no pump. All three 
 | Dishwasher | Motherboard, electric motor, pump, heating element | 11 |
 | Electric oven | Motherboard, heating element | 9 |
 | Countertop oven | Motherboard, heating element | 9 |
+| Water heater | Motherboard, heating element | 6 |
 
 See the [washer](DEVICE_STANDARD.md#washer-pump-and-heater), [dryer](DEVICE_STANDARD.md#dryer) and [dishwasher](DEVICE_STANDARD.md#dishwasher-and-electric-oven) service routes. Started machines in older First Block saves retain their previous parts.
 
