@@ -41,6 +41,11 @@ func build(key: String, spec: Dictionary, line: ScrapLine) -> void:
 		shape.disabled = true
 		for section: AABB in spec.art.collision(spec):
 			_section(section.size, section.get_center())
+	elif spec.art.has_method("part_sections"):
+		# Hollow parts: solid only where the art says there is steel.
+		shape.disabled = true
+		for section: AABB in spec.art.part_sections(spec):
+			_section(section.size, section.get_center())
 	elif spec.has("brackets"):
 		# The television case is as big as the set. Only its walls are solid.
 		shape.disabled = spec.map_symbol == "television"

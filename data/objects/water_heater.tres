@@ -1,0 +1,18 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/salvage/appliance.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/salvage/water_heater_art.gd" id="2"]
+
+[resource]
+script = ExtResource("1")
+title = "Water heater"
+map_symbol = "water_heater"
+art = ExtResource("2")
+assembly = Array[Dictionary]([
+{"key":"cover", "kind":"part", "title":"Service cover", "center":Vector3(0,0.48,0.29), "size":Vector3(0.52,0.56,0.02), "connection":"screw", "points":PackedVector2Array(0,0.25,0,-0.25), "scrap":1, "scrap_yield":5},
+{"key":"board", "module":"motherboard", "title":"Thermostat board", "center":Vector3(0,0.62,0.245), "requires":["cover"]},
+{"key":"element", "module":"heating_element", "center":Vector3(0,0.36,0.145), "requires":["cover"]},
+{"key":"front", "kind":"part", "title":"Front jacket", "center":Vector3(0,0.9,0.15), "size":Vector3(0.6,1.6,0.3), "connection":"screw", "points":PackedVector2Array(-0.27,0.7,0.27,0.7,0.27,-0.7,-0.27,-0.7), "requires":["cover","board","element"], "scrap":1, "scrap_yield":10},
+{"key":"back", "kind":"part", "title":"Back jacket", "center":Vector3(0,0.9,-0.15), "size":Vector3(0.6,1.6,0.3), "rotation":Vector3(0,180,0), "connection":"screw", "points":PackedVector2Array(-0.27,0.7,0.27,0.7,0.27,-0.7,-0.27,-0.7), "requires":["front"], "scrap":1, "scrap_yield":10},
+{"key":"tank", "kind":"part", "title":"Water tank", "center":Vector3(0,0.85,0), "size":Vector3(0.6,1.7,0.6), "freestanding":true, "scrap":2, "scrap_yield":15}
+])

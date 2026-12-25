@@ -18,6 +18,7 @@ func run() -> void:
 	await _toilet()
 	await _sink()
 	await _television()
+	await _water_heater()
 	finish()
 
 func _stage() -> void:
@@ -310,3 +311,33 @@ func _stack_television() -> void:
 	await physics_frame
 	check(line.held_device.is_empty() and line.load_blocker(TOP) == "Take the load off the top first"
 		and absf(parts["device_2/case"].global_position.y - 0.75) < 0.02, "The television stands on the low table")
+
+# Cover, what is behind it, the two jacket halves, then the tank.
+func _water_heater() -> void:
+	check(Devices.bounds("water_heater").is_equal_approx(AABB(Vector3(-0.3, 0, -0.3), Vector3(0.6, 1.7, 0.6))),
+		"The water heater takes up 0.6 by 0.6 m and is 1.7 m high")
+	await _stage_one("water_heater")
+	var front := TABLE + "/front"
+	var tank := TABLE + "/tank"
+	check(line.blocker(TABLE + "/element") == "Remove Service cover first"
+		and line.blocker(TABLE + "/board") == "Remove Service cover first" and not line.blocker(front).is_empty()
+		and line.blocker(TABLE + "/back") == "Remove Front jacket first", "The cover comes off first, the back jacket after the front")
+	_take_screwed(TABLE + "/cover", 5)
+	for id: String in [TABLE + "/board", TABLE + "/element"]:
+		_unfasten_reached(id)
+		check(game.town.pick_up(parts[id]) and line.held == id and ScrapLine.Slots.accepts(parts[id].data)
+			and game.town.drop_at(Vector3(-15 + line.dropped.size(), 0.3, -62)),
+			"The %s comes out whole" % parts[id].data.title.to_lower())
+	_take_screwed(front, 10)
+	_take_screwed(TABLE + "/back", 10)
+	_take_frame(tank, 15)
+
+func _unfasten_reached(id: String) -> void:
+	for i in parts[id].bolts.size():
+		check(sight(id, i), "Reach %s fastener %d while standing" % [parts[id].data.title.to_lower(), i + 1])
+		turn_bolt(10)
+
+func _take_screwed(id: String, scrap: int) -> void:
+	_unfasten_reached(id)
+	_take_frame(id, scrap)
+	line.advance(30)
