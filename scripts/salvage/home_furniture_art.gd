@@ -19,6 +19,8 @@ const PILLOW := "ddd8c6"
 const TUBE := 0.045
 const BED_TUBE := 0.06
 static var _cloths := {}
+const CERAMIC := "e4e2da"
+const CHROME := "bfc7cb"
 static var _glass: StandardMaterial3D
 
 static func build(root: Node3D, spec: Dictionary) -> void:
@@ -35,6 +37,12 @@ static func build(root: Node3D, spec: Dictionary) -> void:
 				Geo.drum(root, 0.009, 0.002, Vector3(hole.x, hole.y, -size.z * 0.5), Sol.INK, Vector3(90, 0, 0), 12)
 		"chair_seat":
 			_seat(root, size)
+		"bowl":
+			_toilet(root)
+		"tap":
+			_tap(root)
+		"basin":
+			_basin(root, size)
 		"sofa_seat", "sofa_back":
 			_sofa_cushions(root, size, spec.key == "sofa_seat")
 		"mattress":
@@ -67,7 +75,7 @@ static func build(root: Node3D, spec: Dictionary) -> void:
 					Geo.drum(root, 0.025, 0.009, Vector3(x, size.y * 0.5 - 0.004, z), Geo.RUBBER)
 		"chair_back", "headboard":
 			_wood(root, size, Vector3.ZERO, 0.012)
-		"chair_frame", "bed_frame", "sofa_frame":
+		"chair_frame", "bed_frame", "sofa_frame", "sink_stand":
 			_frame(root, spec)
 		_:
 			_wood(root, size, Vector3.ZERO, 0.012, true)
@@ -90,6 +98,8 @@ static func leg_sections(spec: Dictionary) -> Array[AABB]:
 	return sections
 
 static func collision(spec: Dictionary) -> Array[AABB]:
+	if spec.key == "tap":
+		return tap_sections()
 	if spec.key != "legs":
 		return frame_sections(spec)
 	var sections: Array[AABB] = []
@@ -101,6 +111,8 @@ static func collision(spec: Dictionary) -> Array[AABB]:
 static func frame_sections(spec: Dictionary) -> Array[AABB]:
 	if spec.key == "sofa_frame":
 		return _sofa_sections(spec.size)
+	if spec.key == "sink_stand":
+		return _stand_sections(spec.size)
 	var sections: Array[AABB] = []
 	var size: Vector3 = spec.size
 	var floor_y := -size.y * 0.5
@@ -122,6 +134,91 @@ static func frame_sections(spec: Dictionary) -> Array[AABB]:
 	if bed:
 		for i in 7:
 			sections.append(_centered(Vector3(0, floor_y + deck - 0.01, -0.75 + i * 0.25), Vector3(size.x - tube * 2, 0.02, 0.09)))
+	return sections
+
+# Base plate, column and spout. Local Z is up and -Y is the front.
+static func tap_sections() -> Array[AABB]:
+	return [_centered(Vector3(0, 0, -0.034), Vector3(0.18, 0.06, 0.012)),
+		_centered(Vector3(0, 0, -0.003), Vector3(0.036, 0.036, 0.07)),
+		_centered(Vector3(0, -0.05, 0.026), Vector3(0.028, 0.09, 0.024))]
+
+static func _tap(root: Node3D) -> void:
+	for section in tap_sections():
+		Geo.rounded_box(root, section.size, section.get_center(), CHROME, 0.004)
+	Geo.box(root, Vector3(0.07, 0.014, 0.008), Vector3(0, 0.004, 0.036), Sol.ORANGE)
+
+# A closed surface through rings listed as [height, half width, half depth, forward].
+# Power 2 gives an oval, higher powers a rounded rectangle. Y is up.
+static func _loft(root: Node3D, rings: Array, power: float, color: String) -> void:
+	const SIDES := 32
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for ring: Array in rings:
+		for i in SIDES:
+			var turn := Vector2.from_angle(TAU * i / SIDES)
+			var at := Vector3(signf(turn.x) * pow(absf(turn.x), 2.0 / power) * ring[1], ring[0],
+				signf(turn.y) * pow(absf(turn.y), 2.0 / power) * ring[2] + (ring[3] if ring.size() > 3 else 0.0))
+			surface.set_uv(Vector2(at.x, at.z))
+			surface.add_vertex(at)
+	for row in rings.size() - 1:
+		for i in SIDES:
+			var a := row * SIDES + i
+			var b := row * SIDES + (i + 1) % SIDES
+			for index: int in [a, b, b + SIDES, a, b + SIDES, a + SIDES]:
+				surface.add_index(index)
+	surface.generate_normals()
+	Geo.mesh_node(root, surface.commit(), Vector3.ZERO, color, Vector3.ZERO, false)
+
+# All one casting: foot, waist, oval bowl and water, seat, tank and lid.
+static func _toilet(root: Node3D) -> void:
+	# Heights below are measured from 0.21 m above the floor.
+	var base := Geo.group(root, Vector3(0, -0.19, 0), "Base")
+	_loft(base, [[-0.21, 0.0, 0.0, -0.04], [-0.21, 0.11, 0.185, -0.04], [-0.185, 0.115, 0.19, -0.04],
+		[-0.15, 0.095, 0.165, -0.04], [-0.06, 0.085, 0.14, -0.025], [0.02, 0.115, 0.17, 0.02],
+		[0.09, 0.163, 0.215, 0.085], [0.15, 0.186, 0.24, 0.105], [0.195, 0.19, 0.245, 0.105],
+		[0.21, 0.175, 0.228, 0.105], [0.21, 0.138, 0.18, 0.115], [0.195, 0.125, 0.165, 0.115],
+		[0.14, 0.1, 0.13, 0.11], [0.09, 0.05, 0.06, 0.1], [0.09, 0.0, 0.0, 0.1]], 2.2, CERAMIC)
+	_loft(base, [[0.02, 0.0, 0.0, -0.18], [0.02, 0.07, 0.07, -0.18], [0.11, 0.11, 0.09, -0.23],
+		[0.17, 0.168, 0.11, -0.238], [0.2, 0.17, 0.112, -0.238], [0.21, 0.16, 0.102, -0.238],
+		[0.21, 0.0, 0.0, -0.238]], 3.5, CERAMIC)
+	_loft(base, [[0.148, 0.105, 0.138, 0.11], [0.149, 0.0, 0.0, 0.11]], 2.2, "7f9aa0")
+	# The seat ring and its hinge.
+	_loft(base, [[0.205, 0.125, 0.165, 0.115], [0.205, 0.186, 0.236, 0.105], [0.224, 0.19, 0.24, 0.105],
+		[0.235, 0.174, 0.224, 0.107], [0.235, 0.14, 0.182, 0.113], [0.224, 0.125, 0.165, 0.115],
+		[0.205, 0.125, 0.165, 0.115]], 2.2, CERAMIC)
+	Geo.rounded_box(base, Vector3(0.25, 0.03, 0.064), Vector3(0, 0.22, -0.12), CERAMIC, 0.012)
+	# Tank and lid.
+	_loft(base, [[0.2, 0.0, 0.0, -0.255], [0.2, 0.178, 0.078, -0.255], [0.23, 0.19, 0.087, -0.255],
+		[0.54, 0.2, 0.095, -0.255], [0.54, 0.0, 0.0, -0.255]], 4.0, CERAMIC)
+	_loft(base, [[0.54, 0.0, 0.0, -0.255], [0.54, 0.192, 0.087, -0.255], [0.557, 0.2, 0.095, -0.255],
+		[0.575, 0.2, 0.095, -0.255], [0.586, 0.19, 0.086, -0.255], [0.59, 0.17, 0.07, -0.255],
+		[0.59, 0.0, 0.0, -0.255]], 4.0, CERAMIC)
+
+# Four walls round a floor, with a wide deck at the back for the tap.
+static func _basin(root: Node3D, size: Vector3) -> void:
+	var half := size * 0.5
+	Geo.rounded_box(root, Vector3(size.x, 0.04, size.z), Vector3(0, -half.y + 0.02, 0), CERAMIC, 0.015)
+	Geo.rounded_box(root, Vector3(size.x, size.y, 0.14), Vector3(0, 0, -half.z + 0.07), CERAMIC, 0.015)
+	Geo.rounded_box(root, Vector3(size.x, size.y, 0.04), Vector3(0, 0, half.z - 0.02), CERAMIC, 0.015)
+	for side: int in [-1, 1]:
+		Geo.rounded_box(root, Vector3(0.05, size.y, size.z - 0.14), Vector3(side * (half.x - 0.025), 0, 0.05), CERAMIC, 0.015)
+	Geo.drum(root, 0.022, 0.004, Vector3(0, -half.y + 0.041, 0.05), CHROME)
+	for side: int in [-1, 1]:
+		Geo.drum(root, 0.011, 0.002, Vector3(side * 0.065, half.y + 0.001, -0.17), Sol.INK)
+
+static func _stand_sections(size: Vector3) -> Array[AABB]:
+	var sections: Array[AABB] = []
+	var floor_y := -size.y * 0.5
+	var x := (size.x - TUBE) * 0.5
+	var z := (size.z - TUBE) * 0.5
+	for side: int in [-1, 1]:
+		for end: int in [-1, 1]:
+			sections.append(_centered(Vector3(side * x, 0, end * z), Vector3(TUBE, size.y, TUBE)))
+	# Rails under the basin, and a low pair that stiffens the legs.
+	for height: float in [size.y - 0.025, 0.18]:
+		for side: int in [-1, 1]:
+			sections.append(_centered(Vector3(0, floor_y + height, side * z), Vector3(size.x - TUBE * 2, 0.05, TUBE * 0.8)))
+			sections.append(_centered(Vector3(side * x, floor_y + height, 0), Vector3(TUBE * 0.8, 0.05, size.z - TUBE * 2)))
 	return sections
 
 # The front posts carry the arm rails, the back posts the backrest.
@@ -179,8 +276,10 @@ static func _frame(root: Node3D, spec: Dictionary) -> void:
 	for tab: Dictionary in spec.get("lid_tabs", []):
 		Geo.drum(root, 0.009, 0.002, tab.rim, Sol.INK, Vector3(0, 0, 90), 12)
 	var sofa: bool = spec.key == "sofa_frame"
-	var tag_height := 0.29 if bed else (0.25 if sofa else 0.39)
-	Sol.tag(root, Vector3(0, floor_y + tag_height, size.z * 0.5 - 0.003), 0.12, "B1" if bed else ("S1" if sofa else "C1"))
+	var stand: bool = spec.key == "sink_stand"
+	var tag_height := 0.29 if bed else (0.25 if sofa else (size.y - 0.025 if stand else 0.39))
+	Sol.tag(root, Vector3(0, floor_y + tag_height, size.z * 0.5 - 0.003), 0.12,
+		"B1" if bed else ("S1" if sofa else ("W1" if stand else "C1")))
 
 # The part lies on its side so its rim screws face left and right. Draw it flat.
 static func _seat(root: Node3D, part: Vector3) -> void:

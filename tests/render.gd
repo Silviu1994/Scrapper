@@ -507,6 +507,7 @@ func run() -> void:
 		await _furniture()
 		await _chair_and_bed()
 		await _sofa_and_low_table()
+		await _bathroom()
 		quit()
 		return
 	if "--appliances-only" in options:
@@ -636,6 +637,41 @@ func _stacking() -> void:
 	camera.make_current()
 	camera.look_at_from_position(Vector3(-0.6, 1.7, -66.4), Vector3(1.0, 0.6, -70))
 	await capture("stack")
+	game.free()
+	await process_frame
+
+# Toilet and sink whole, then opened up to their screws, then the last load of each.
+func _bathroom() -> void:
+	var layout := Fixture.PlotLayout.new()
+	layout.floor_devices["device_1"] = {"key": "toilet", "x": -6, "z": -700, "turn": 0}
+	layout.floor_devices["device_2"] = {"key": "sink", "x": 6, "z": -700, "turn": 0}
+	var game := _open(layout)
+	await physics_frame
+	await physics_frame
+	game.hud.timer = 0
+	game.hud.hide()
+	var town: ScrapTown = game.town
+	game.player.set_physics_process(false)
+	game.player.global_position = Vector3(6, 0.01, -66)
+	var camera := Camera3D.new()
+	game.add_child(camera)
+	camera.fov = 36.0
+	camera.make_current()
+	var middle := Vector3(0, 0.45, -70)
+	var views := {"front": Vector3(1.2, 1.1, 2.0), "top": Vector3(-1.0, 1.5, 0.7), "side": Vector3(-2.4, -0.2, 0.3)}
+	var away := 0
+	for step: Array in [["whole", []], ["bare", ["device_2/tap", "device_2/basin"]]]:
+		for id: String in step[1]:
+			var part: ScrapComponent = town.parts[id]
+			for i in part.bolts.size():
+				town.turn(part, i, 10)
+			town.pick_up(part)
+			town.drop_at(Vector3(-12 + away * 2, 0, -60))
+			away += 1
+		await physics_frame
+		for view: String in views:
+			camera.look_at_from_position(middle + views[view], middle)
+			await capture("bath_%s_%s" % [step[0], view])
 	game.free()
 	await process_frame
 

@@ -15,6 +15,8 @@ func run() -> void:
 	await _bed()
 	await _low_table()
 	await _sofa()
+	await _toilet()
+	await _sink()
 	finish()
 
 func _stage() -> void:
@@ -222,3 +224,44 @@ func _sofa() -> void:
 	check(line.blocker(frame) == "Remove Seat cushions first", "The seat cushions are still on it")
 	_burn_fabric(TABLE + "/sofa_seat")
 	_take_frame(frame, 15)
+
+# Ceramic lifts off by hand, pays nothing and only the Burner takes it.
+func _discard(id: String) -> void:
+	var part: ScrapComponent = parts[id]
+	check(part.data.material == "ceramic" and sight(id), "Aim at the " + part.data.title.to_lower())
+	press_e()
+	check(line.held == id and not game.town.use_machine("Recycler") and line.held == id,
+		"The Recycler refuses the " + part.data.title.to_lower())
+	game.use_station(game.get_node("Crawler/Burner"))
+	check(line.held.is_empty() and not line.pending and not game.town.pick_up(part),
+		"The %s is discarded once and pays nothing" % part.data.title.to_lower())
+
+func _unscrew(id: String) -> void:
+	var part: ScrapComponent = parts[id]
+	check(part.bolts.size() == 2, "Two fasteners hold the " + part.data.title.to_lower())
+	for i in 2:
+		check(sight(id, i), "Reach %s fastener %d while standing" % [part.data.title.to_lower(), i + 1])
+		turn_bolt(10)
+	check(id in line.ready, "The %s is free" % part.data.title.to_lower())
+
+func _toilet() -> void:
+	check(Devices.bounds("toilet").is_equal_approx(AABB(Vector3(-0.2, 0, -0.35), Vector3(0.4, 0.8, 0.7))),
+		"The toilet takes up 0.4 by 0.7 m and is 0.8 m high")
+	await _stage_one("toilet")
+	var toilet: ScrapComponent = parts[TABLE + "/bowl"]
+	check(parts.size() == 1 and toilet.bolts.is_empty(), "The toilet is one ceramic piece")
+	_discard(toilet.id)
+
+func _sink() -> void:
+	check(Devices.bounds("sink").is_equal_approx(AABB(Vector3(-0.3, 0, -0.25), Vector3(0.6, 0.9, 0.5))),
+		"The sink takes up 0.6 by 0.5 m and is 0.9 m high")
+	await _stage_one("sink")
+	var tap := TABLE + "/tap"
+	var basin := TABLE + "/basin"
+	var stand := TABLE + "/sink_stand"
+	check(line.blocker(basin) == "Remove Tap first" and line.blocker(stand) == "Remove Tap first", "Tap, basin, then stand")
+	_unscrew(tap)
+	_take_frame(tap, 5)
+	line.advance(30)
+	_discard(basin)
+	_take_frame(stand, 10)

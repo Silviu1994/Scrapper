@@ -5,8 +5,8 @@ const Slots := preload("res://scripts/factory/workshop_slots.gd")
 
 const PLATE_BOLT_SEAT := 0.024
 const PLATE_BOLT_RADIUS := 0.058
-# Furniture frames. Their art gives the collision, so the space inside stays open.
-const OPEN_FRAMES := ["leg_frame", "tube_frame"]
+# Frames and the tap. Their art gives the collision, so screws inside stay in reach.
+const OPEN_FRAMES := ["leg_frame", "tube_frame", "tap"]
 
 # One body per component, frozen while mounted. Small shapes on the same
 # body make the protruding heads accessible even from a steep angle.
@@ -87,7 +87,7 @@ func build(key: String, spec: Dictionary, line: ScrapLine) -> void:
 			mesh.visibility_range_end_margin = 1.0
 		# Wall sheets keep daylight out of the room. Only their thin trim is skipped.
 		var flush_trim: bool = spec.has("footprint") and spec.kind == "wall" and extent.z < 0.1
-		if spec.get("module", "") in OPEN_FRAMES:
+		if spec.get("module", "") in OPEN_FRAMES or spec.get("material", "") == "ceramic":
 			continue
 		if spec.get("ground", false) or flush_trim or extent.x * extent.y + extent.x * extent.z + extent.y * extent.z < 0.4:
 			mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

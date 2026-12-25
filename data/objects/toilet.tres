@@ -1,0 +1,13 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/salvage/appliance.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/salvage/home_furniture_art.gd" id="2"]
+
+[resource]
+script = ExtResource("1")
+title = "Toilet"
+map_symbol = "furniture"
+art = ExtResource("2")
+assembly = Array[Dictionary]([
+{"key":"bowl", "module":"ceramic_piece", "title":"Toilet", "center":Vector3(0,0.4,0), "size":Vector3(0.4,0.8,0.7)}
+])
