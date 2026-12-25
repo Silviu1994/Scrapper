@@ -243,7 +243,7 @@ func turn_over() -> void:
 	if town.device.turn_over(town):
 		_find_drop_point(_camera_hit(reach), true)
 	else:
-		notice.emit("Appliances stay upright")
+		notice.emit("This one stays upright")
 
 func drop() -> bool:
 	if not can_process() or not _carrying():

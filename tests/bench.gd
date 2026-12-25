@@ -2,7 +2,7 @@ extends "res://tests/play_fixture.gd"
 
 # The bench in the yard: open on every side, and everything on it can be taken apart.
 const Bench := preload("res://scripts/factory/service_bench.gd")
-const SMALL := ["washer", "dryer", "dishwasher", "oven", "countertop_oven", "microwave", "dining_table"]
+const SMALL := ["washer", "dryer", "dishwasher", "oven", "countertop_oven", "microwave", "dining_table", "chair"]
 var bench: Bench
 
 func run() -> void:

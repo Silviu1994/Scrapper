@@ -373,12 +373,13 @@ func use_machine(title: String) -> bool:
 	if ScrapLine.WASTE_STATIONS.has(title):
 		var id := line.held
 		if not parts.has(id) or not line.dispose_waste(title):
-			notice.emit("Bring %s waste" % ScrapLine.WASTE_STATIONS[title])
+			notice.emit("Bring %s waste" % " or ".join(ScrapLine.WASTE_STATIONS[title]))
 			return false
 		parts[id].bundle.reparent(parts[id], false)
 		_stow(parts[id])
 		cue.emit("deposit")
-		notice.emit("Wood burned" if title == "Wood burner" else "Ceramic discarded")
+		notice.emit("%s %s" % [String(parts[id].data.material).capitalize(),
+			"burned" if title == "Wood burner" else "discarded"])
 		return true
 	if not waste.is_empty():
 		notice.emit("Take this load to the " + waste)

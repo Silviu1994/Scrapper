@@ -28,6 +28,8 @@ const ModuleArt := preload("res://scripts/salvage/device_module_art.gd")
 
 ## The fasteners sit underneath, so the player turns the whole object over first.
 @export var undone_from_below := false
+## Screws through the back posts leave holes in the frame.
+@export var holes_in_frame := false
 
 # A variant shares the service points of an existing appliance. Replace only
 # the changed entries before expanding modules and building the frame lock.
@@ -59,17 +61,19 @@ func mount(catalog: Dictionary, instance_id: String, origin: Vector3, yaw: float
 			spec.hardware = Library.hardware[entry.connection]
 		if undone_from_below:
 			spec.underside = true
-			if spec.bolts > 0:
-				# The empty holes show on the piece the screws went into.
-				var local := frame_pose.affine_inverse() * Transform3D(spec.basis, spec.center)
-				frame.holes = Array(spec.points).map(func(point: Vector2) -> Vector3:
-					return local * Vector3(point.x, point.y, ScrapComponent.seat_plane(spec)))
+		if spec.bolts > 0 and (undone_from_below or holes_in_frame) and not entry.has("edge_screws"):
+			# The empty holes show on the piece the screws went into.
+			var local := frame_pose.affine_inverse() * Transform3D(spec.basis, spec.center)
+			frame.holes = Array(spec.points).map(func(point: Vector2) -> Vector3:
+				return local * Vector3(point.x, point.y, ScrapComponent.seat_plane(spec)))
 		if spec.get("edge_screws", false):
-			# The lid is a folded tray. Its rim screws go into tabs on the frame.
+			# Rim screws go through a lid into tabs on the frame, or through the
+			# frame's side rails into a seat. "rim" is where the heads sit.
+			spec.rim = entry.get("rim", spec.size.y * 0.5)
 			var local := frame_pose.affine_inverse() * Transform3D(spec.basis, spec.center)
 			frame.lid_tabs = Array(spec.points).map(func(point: Vector2) -> Dictionary:
 				var side := signf(point.y)
-				return {"rim": local * Vector3(point.x, side * spec.size.y * 0.5, 0),
+				return {"rim": local * Vector3(point.x, side * spec.rim, 0),
 					"out": local.basis * Vector3(0, side, 0), "height": spec.size.z})
 		if entry.has("units"):
 			spec.module = entry.module

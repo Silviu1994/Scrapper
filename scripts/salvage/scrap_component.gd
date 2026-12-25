@@ -5,6 +5,8 @@ const Slots := preload("res://scripts/factory/workshop_slots.gd")
 
 const PLATE_BOLT_SEAT := 0.024
 const PLATE_BOLT_RADIUS := 0.058
+# Furniture frames. Their art gives the collision, so the space inside stays open.
+const OPEN_FRAMES := ["leg_frame", "tube_frame"]
 
 # One body per component, frozen while mounted. Small shapes on the same
 # body make the protruding heads accessible even from a steep angle.
@@ -34,10 +36,10 @@ func build(key: String, spec: Dictionary, line: ScrapLine) -> void:
 	var box := BoxShape3D.new()
 	box.size = size
 	shape.shape = box
-	if spec.get("module", "") == "leg_frame":
+	if spec.get("module", "") in OPEN_FRAMES:
 		# Leave the space between the legs open.
 		shape.disabled = true
-		for section: AABB in spec.art.leg_collision(spec):
+		for section: AABB in spec.art.collision(spec):
 			_section(section.size, section.get_center())
 	elif spec.has("brackets"):
 		_frame_collision(spec.map_symbol)
@@ -85,7 +87,7 @@ func build(key: String, spec: Dictionary, line: ScrapLine) -> void:
 			mesh.visibility_range_end_margin = 1.0
 		# Wall sheets keep daylight out of the room. Only their thin trim is skipped.
 		var flush_trim: bool = spec.has("footprint") and spec.kind == "wall" and extent.z < 0.1
-		if spec.get("module", "") == "leg_frame":
+		if spec.get("module", "") in OPEN_FRAMES:
 			continue
 		if spec.get("ground", false) or flush_trim or extent.x * extent.y + extent.x * extent.z + extent.y * extent.z < 0.4:
 			mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -140,7 +142,7 @@ func _module_joint(point: Vector3, screw: bool, hardware: Dictionary) -> void:
 	var normal := Vector3.BACK
 	if data.get("edge_screws", false):
 		normal = Vector3.UP * signf(point.y)
-		point = Vector3(point.x, normal.y * data.size.y * 0.5, 0)
+		point = Vector3(point.x, normal.y * data.rim, 0)
 	# Library components already include the threaded seat on their sleeve.
 	if not data.has("module"):
 		Geo.drum(shell, diameter * 0.63, 0.003, point + normal * 0.0015, Geo.DARK, axis if normal.z else Vector3.ZERO, 12)
@@ -227,7 +229,7 @@ func update_bolt(index: int, amount: float) -> void:
 		if data.get("edge_screws", false):
 			var side := signf(head.position.y)
 			head.basis = Basis(Vector3.RIGHT, -side * PI / 2) * Basis(Vector3.BACK, amount * TAU * 2.0)
-			head.position.y = side * (data.size.y * 0.5 + 0.003 + height * (0.5 + amount * 0.75))
+			head.position.y = side * (data.rim + 0.003 + height * (0.5 + amount * 0.75))
 			sockets[index].position = head.position
 			return
 		head.position.z = seat_plane(data) + 0.003 + height * (0.5 + amount * 0.75)

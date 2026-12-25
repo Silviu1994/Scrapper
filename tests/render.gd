@@ -501,6 +501,7 @@ func run() -> void:
 		return
 	if "--furniture-only" in options:
 		await _furniture()
+		await _chair_and_bed()
 		quit()
 		return
 	if "--appliances-only" in options:
@@ -630,6 +631,52 @@ func _stacking() -> void:
 	camera.make_current()
 	camera.look_at_from_position(Vector3(-0.6, 1.7, -66.4), Vector3(1.0, 0.6, -70))
 	await capture("stack")
+	game.free()
+	await process_frame
+
+# The chair and bed whole, half taken apart and as bare frames.
+func _chair_and_bed() -> void:
+	var layout := Fixture.PlotLayout.new()
+	layout.floor_devices["device_1"] = {"key": "chair", "x": -9, "z": -700, "turn": 0}
+	layout.floor_devices["device_2"] = {"key": "bed", "x": 9, "z": -700, "turn": 0}
+	var game := _open(layout)
+	await physics_frame
+	await physics_frame
+	game.hud.timer = 0
+	var town: ScrapTown = game.town
+	var pilot: FirstPersonController = game.player
+	pilot.set_physics_process(false)
+	pilot.global_position = Vector3(0, 0.01, -67.8)
+	_aim(pilot, town.parts["device_2/bedding"].global_position)
+	await capture("furniture_hand")
+	game.hud.hide()
+	var camera := Camera3D.new()
+	game.add_child(camera)
+	camera.fov = 40.0
+	camera.make_current()
+	var views := {"front": Vector3(1.9, 2.0, 3.2), "back": Vector3(-2.2, 1.6, -3.4)}
+	var close := Vector3(-0.9, 0, -70)
+	for view: String in views:
+		camera.look_at_from_position(Vector3(0, 0, -70) + views[view], Vector3(0, 0.45, -70))
+		await capture("furniture_" + view)
+	camera.look_at_from_position(close + Vector3(1.1, 0.95, 0.75), close + Vector3.UP * 0.42)
+	await capture("furniture_chair")
+	var away := 0
+	for step: Array in [["half", ["device_1/chair_seat", "device_2/bedding", "device_2/mattress"]],
+			["frames", ["device_1/chair_back", "device_2/headboard"]]]:
+		for id: String in step[1]:
+			var part: ScrapComponent = town.parts[id]
+			for i in part.bolts.size():
+				town.turn(part, i, 10)
+			town.pick_up(part)
+			town.drop_at(Vector3(-12 + away * 3, 0, -60))
+			away += 1
+		await physics_frame
+		for view: String in views:
+			camera.look_at_from_position(Vector3(0, 0, -70) + views[view], Vector3(0, 0.45, -70))
+			await capture("furniture_%s_%s" % [step[0], view])
+		camera.look_at_from_position(close + Vector3(1.1, 0.95, 0.75), close + Vector3.UP * 0.42)
+		await capture("furniture_%s_chair" % step[0])
 	game.free()
 	await process_frame
 

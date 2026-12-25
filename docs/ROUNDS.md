@@ -20,6 +20,9 @@ is kept, move it to Done as one line.
   objects and loose parts on it to take them apart at a good height.
 - **Round 5: the empty Family house.** Buildings menu: a 12 x 6 m steel shell with roof, front door and four windows,
   81 loads. Built from existing parts only; missing ones are in [house components](requirements/house-components.md).
+- **Round 6: a chair and a bed.** The chair has a seat screwed through the side rails of an open steel frame and a wood
+  back screwed from behind. The single bed has bedding and a mattress that lift off and a screwed headboard. Fabric is
+  a new material that burns like wood.
 
 ## Next
 

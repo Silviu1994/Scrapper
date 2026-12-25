@@ -1,7 +1,7 @@
 extends RefCounted
 
-const KEYS := ["microwave", "washer", "fridge", "dryer", "dishwasher", "oven", "countertop_oven", "dining_table"]
-const FURNITURE := ["dining_table"]
+const KEYS := ["microwave", "washer", "fridge", "dryer", "dishwasher", "oven", "countertop_oven", "dining_table", "chair", "bed"]
+const FURNITURE := ["dining_table", "chair", "bed"]
 const FLOOR := {
 	"microwave": preload("res://data/objects/microwave.tres"),
 	"washer": preload("res://data/objects/washing_machine.tres"),
@@ -11,6 +11,8 @@ const FLOOR := {
 	"oven": preload("res://data/objects/electric_oven.tres"),
 	"countertop_oven": preload("res://data/objects/countertop_oven.tres"),
 	"dining_table": preload("res://data/objects/dining_table.tres"),
+	"chair": preload("res://data/objects/chair.tres"),
+	"bed": preload("res://data/objects/bed.tres"),
 }
 
 static func recipe(key: String) -> ModularObject:

@@ -11,6 +11,8 @@ func run() -> void:
 	await _take_apart()
 	await _stage()
 	await _carry_whole()
+	await _chair()
+	await _bed()
 	finish()
 
 func _stage() -> void:
@@ -96,3 +98,77 @@ func _carry_whole() -> void:
 		and parts[TOP].global_position.is_equal_approx(goal + Vector3(0, 0.725, 0))
 		and parts[LEGS].global_position.is_equal_approx(goal + Vector3(0, 0.35, 0)), "Turn it back and set it down on its legs")
 	check(line.progress(LEGS, 0) == 1 and line.blocker(LEGS) == "Turn it over first", "It keeps its loose screw")
+
+func _stage_one(key: String) -> void:
+	var layout := PlotLayout.new()
+	layout.floor_devices[TABLE] = {"key": key, "x": 0, "z": -700, "turn": 0}
+	check(layout.save(slot).is_empty(), "Save the " + key)
+	await restore()
+
+# Fabric lifts off by hand and only the Wood burner takes it.
+func _burn_fabric(id: String) -> void:
+	var part: ScrapComponent = parts[id]
+	check(part.data.material == "fabric" and part.bolts.is_empty() and sight(id), "Aim at the " + part.data.title)
+	press_e()
+	check(line.held == id and not game.town.use_machine("Shredder") and not game.town.use_machine("Rubble bin")
+		and line.held == id, "Fabric stays in hand at the wrong station")
+	game.use_station(game.get_node("Crawler/Wood burner"))
+	check(line.held.is_empty() and line.output == 0 and not game.town.pick_up(part), "Fabric burns once and pays nothing")
+
+# Screws go in from behind, through the posts, and every one can be reached standing.
+func _unscrew_back(id: String, count: int, frame: String) -> void:
+	var part: ScrapComponent = parts[id]
+	check(part.bolts.size() == count and part.bolts.all(func(screw: Node3D) -> bool: return screw.global_basis.z.z < -0.9)
+		and parts[frame].data.holes.size() == count, "%d screws behind the %s" % [count, part.data.title.to_lower()])
+	for i in count:
+		check(sight(id, i), "Reach %s screw %d while standing" % [part.data.title.to_lower(), i + 1])
+		turn_bolt(10)
+	check(id in line.ready and game.town.pick_up(part) and line.held == id, "Take the " + part.data.title.to_lower())
+	game.use_station(game.get_node("Crawler/Wood burner"))
+	check(line.held.is_empty(), "The wood burns")
+
+func _take_frame(id: String, scrap: int) -> void:
+	var part: ScrapComponent = parts[id]
+	check(game.town.pick_up(part) and line.held == id and ScrapLine.scrap_for(part.data) == scrap
+		and line.accept_component(id), "The %s gives %d scrap" % [part.data.title.to_lower(), scrap])
+	check(not game.town.pick_up(part), "Only once")
+
+# Two screws through each side rail, reachable with the chair on its legs.
+func _unscrew_seat(id: String) -> void:
+	var seat: ScrapComponent = parts[id]
+	var screws := seat.bolts.map(func(screw: Node3D) -> Vector3: return screw.global_position - seat.global_position)
+	check(screws.size() == 4 and screws.filter(func(at: Vector3) -> bool: return at.x > 0.25).size() == 2
+		and screws.filter(func(at: Vector3) -> bool: return at.x < -0.25).size() == 2
+		and screws.all(func(at: Vector3) -> bool: return absf(at.y) < 0.001), "Two screws on each side of the seat")
+	check(not game.town.pick_up(seat), "The seat stays while it is screwed down")
+	for i in 4:
+		check(sight(id, i), "Reach seat screw %d while standing" % (i + 1))
+		turn_bolt(10)
+	check(id in line.ready and game.town.pick_up(seat) and line.held == id, "Lift the seat out")
+	game.use_station(game.get_node("Crawler/Wood burner"))
+	check(line.held.is_empty() and not line.pending, "The seat burns and pays nothing")
+
+func _chair() -> void:
+	check(Devices.bounds("chair").is_equal_approx(AABB(Vector3(-0.25, 0, -0.25), Vector3(0.5, 0.9, 0.5))),
+		"The chair takes up 0.5 by 0.5 m and is 0.9 m high")
+	await _stage_one("chair")
+	var frame := TABLE + "/chair_frame"
+	check(line.blocker(frame) == "Remove Seat first", "The frame comes off last")
+	_unscrew_seat(TABLE + "/chair_seat")
+	check(line.blocker(frame) == "Remove Chair back first", "The back is still on the frame")
+	_unscrew_back(TABLE + "/chair_back", 2, frame)
+	_take_frame(frame, 10)
+
+func _bed() -> void:
+	check(Devices.bounds("bed").is_equal_approx(AABB(Vector3(-0.5, 0, -1.05), Vector3(1, 0.9, 2.1))),
+		"The bed takes up 1 by 2.1 m")
+	await _stage_one("bed")
+	var frame := TABLE + "/bed_frame"
+	var mattress: ScrapComponent = parts[TABLE + "/mattress"]
+	check(not game.town.pick_up(mattress) and line.blocker(mattress.id) == "Remove Bedding first",
+		"The bedding comes off before the mattress")
+	_burn_fabric(TABLE + "/bedding")
+	_burn_fabric(mattress.id)
+	check(line.blocker(frame) == "Remove Headboard first", "The headboard is still on the frame")
+	_unscrew_back(TABLE + "/headboard", 4, frame)
+	_take_frame(frame, 15)

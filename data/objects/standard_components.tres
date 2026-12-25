@@ -1,4 +1,4 @@
-[gd_resource type="Resource" load_steps=14 format=3]
+[gd_resource type="Resource" load_steps=18 format=3]
 
 [ext_resource type="Script" path="res://scripts/salvage/component_library.gd" id="1"]
 [ext_resource type="Resource" path="res://data/objects/components/motherboard.tres" id="2"]
@@ -14,6 +14,10 @@
 [ext_resource type="Resource" path="res://data/objects/components/compressor.tres" id="11"]
 [ext_resource type="Resource" path="res://data/objects/components/leg_frame.tres" id="12"]
 [ext_resource type="Resource" path="res://data/objects/components/wood_top.tres" id="13"]
+[ext_resource type="Resource" path="res://data/objects/components/cushion.tres" id="14"]
+[ext_resource type="Resource" path="res://data/objects/components/wood_board.tres" id="15"]
+[ext_resource type="Resource" path="res://data/objects/components/tube_frame.tres" id="16"]
+[ext_resource type="Resource" path="res://data/objects/components/seat_pad.tres" id="17"]
 
 [resource]
 script = ExtResource("1")
@@ -33,5 +37,9 @@ components = {
 "generic_pump": ExtResource("10"),
 "compressor": ExtResource("11"),
 "leg_frame": ExtResource("12"),
-"wood_top": ExtResource("13")
+"wood_top": ExtResource("13"),
+"cushion": ExtResource("14"),
+"wood_board": ExtResource("15"),
+"tube_frame": ExtResource("16"),
+"seat_pad": ExtResource("17")
 }

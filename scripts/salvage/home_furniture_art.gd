@@ -12,7 +12,13 @@ const TWILL := "696f54"
 const PIPING := "a2a283"
 static var _wood_horizontal: ShaderMaterial
 static var _wood_vertical: ShaderMaterial
-static var _fabric: StandardMaterial3D
+const MATTRESS := "c9c3ae"
+const BLANKET := "8a5f52"
+const PILLOW := "ddd8c6"
+# Chair and bed frames: square tube, the back posts or headboard at local -Z.
+const TUBE := 0.045
+const BED_TUBE := 0.06
+static var _cloths := {}
 static var _glass: StandardMaterial3D
 
 static func build(root: Node3D, spec: Dictionary) -> void:
@@ -28,15 +34,19 @@ static func build(root: Node3D, spec: Dictionary) -> void:
 			for hole: Vector3 in spec.get("holes", []):
 				Geo.drum(root, 0.009, 0.002, Vector3(hole.x, hole.y, -size.z * 0.5), Sol.INK, Vector3(90, 0, 0), 12)
 		"chair_seat":
-			var cushion := Geo.rounded_box(root, size, Vector3.ZERO, TWILL, 0.038)
-			if not _fabric:
-				_fabric = StandardMaterial3D.new()
-				_fabric.albedo_color = Color(TWILL)
-				_fabric.roughness = 0.98
-			cushion.material_override = _fabric
+			_seat(root, size)
+		"mattress":
+			_cloth(root, size, Vector3.ZERO, MATTRESS, 0.045)
 			for side: int in [-1, 1]:
-				Geo.box(root, Vector3(size.x - 0.07, 0.005, 0.004), Vector3(0, -0.02, side * (size.z * 0.5 - 0.004)), PIPING)
-				Geo.box(root, Vector3(0.004, 0.005, size.z - 0.07), Vector3(side * (size.x * 0.5 - 0.004), -0.02, 0), PIPING)
+				Geo.box(root, Vector3(0.005, 0.008, size.z - 0.1), Vector3(side * (size.x * 0.5 - 0.0015), 0, 0), TWILL)
+				Geo.box(root, Vector3(size.x - 0.1, 0.008, 0.005), Vector3(0, 0, side * (size.z * 0.5 - 0.0015)), TWILL)
+		"bedding":
+			# The load is the pillow and the blanket turned down below it.
+			var floor_y := -size.y * 0.5
+			var length := size.z * 0.7
+			_cloth(root, Vector3(size.x, 0.035, length), Vector3(0, floor_y + 0.0175, (size.z - length) * 0.5), BLANKET, 0.015)
+			_cloth(root, Vector3(size.x, 0.02, 0.16), Vector3(0, floor_y + 0.038, size.z * 0.5 - length + 0.08), PILLOW, 0.008)
+			_cloth(root, Vector3(0.62, size.y, 0.36), Vector3(0, 0, -size.z * 0.5 + 0.22), PILLOW, 0.045)
 		"side_glass":
 			var pane := Geo.rounded_box(root, size, Vector3.ZERO, "647e72", 0.008)
 			if not _glass:
@@ -53,8 +63,10 @@ static func build(root: Node3D, spec: Dictionary) -> void:
 			for x: float in [-0.16, 0.16]:
 				for z: float in [-0.16, 0.16]:
 					Geo.drum(root, 0.025, 0.009, Vector3(x, size.y * 0.5 - 0.004, z), Geo.RUBBER)
-		"chair_back":
-			_wood(root, size, Vector3.ZERO, 0.022)
+		"chair_back", "headboard":
+			_wood(root, size, Vector3.ZERO, 0.012)
+		"chair_frame", "bed_frame":
+			_frame(root, spec)
 		_:
 			_wood(root, size, Vector3.ZERO, 0.012, true)
 
@@ -75,11 +87,77 @@ static func leg_sections(spec: Dictionary) -> Array[AABB]:
 		sections.append(_centered(Vector3(point.x, (size.y - TAB.y) * 0.5, point.y), TAB))
 	return sections
 
-static func leg_collision(spec: Dictionary) -> Array[AABB]:
+static func collision(spec: Dictionary) -> Array[AABB]:
+	if spec.key != "legs":
+		return frame_sections(spec)
 	var sections: Array[AABB] = []
 	for section in leg_sections(spec):
 		sections.append(Transform3D(STANDING, Vector3.ZERO) * section)
 	return sections
+
+# Legs and posts first, then the rails and slats.
+static func frame_sections(spec: Dictionary) -> Array[AABB]:
+	var sections: Array[AABB] = []
+	var size: Vector3 = spec.size
+	var floor_y := -size.y * 0.5
+	var bed: bool = spec.key == "bed_frame"
+	var tube := BED_TUBE if bed else TUBE
+	var x := (size.x - tube) * 0.5
+	var z := (size.z - tube) * 0.5
+	# The back pair holds the backrest or headboard. The front pair stops under the load.
+	var front := 0.36 if bed else 0.47
+	var deck := 0.32 if bed else 0.415
+	var side_rail := deck - 0.03 if bed else 0.44
+	var side_width := tube * 0.8 if bed else tube
+	for side: int in [-1, 1]:
+		sections.append(_centered(Vector3(side * x, 0, -z), Vector3(tube, size.y, tube)))
+		sections.append(_centered(Vector3(side * x, floor_y + front * 0.5, z), Vector3(tube, front, tube)))
+	for side: int in [-1, 1]:
+		sections.append(_centered(Vector3(side * x, floor_y + side_rail, 0), Vector3(side_width, 0.06, size.z - tube * 2)))
+		sections.append(_centered(Vector3(0, floor_y + deck - 0.03, side * z), Vector3(size.x - tube * 2, 0.06, tube * 0.8)))
+	if bed:
+		for i in 7:
+			sections.append(_centered(Vector3(0, floor_y + deck - 0.01, -0.75 + i * 0.25), Vector3(size.x - tube * 2, 0.02, 0.09)))
+	return sections
+
+static func _frame(root: Node3D, spec: Dictionary) -> void:
+	var size: Vector3 = spec.size
+	var floor_y := -size.y * 0.5
+	var bed: bool = spec.key == "bed_frame"
+	var sections := frame_sections(spec)
+	for i in sections.size():
+		var center := sections[i].get_center()
+		var tint := Sol.IRON if i < 4 else (Sol.CREAM if i < 8 else Sol.STEEL)
+		Sol.plate(root, sections[i].size, center, tint, 0.008 if i < 8 else 0.002)
+		if i < 4:
+			var tube := sections[i].size.x
+			Geo.box(root, Vector3(tube + 0.008, 0.03, tube + 0.008), Vector3(center.x, floor_y + 0.015, center.z), Geo.RUBBER)
+			Geo.box(root, Vector3(tube + 0.004, 0.02, tube + 0.004), Vector3(center.x, floor_y + 0.12, center.z), Sol.ORANGE)
+	# Empty holes on the back of the posts, seen once the screws are out.
+	for hole: Vector3 in spec.get("holes", []):
+		Geo.drum(root, 0.009, 0.002, Vector3(hole.x, hole.y, -size.z * 0.5), Sol.INK, Vector3(90, 0, 0), 12)
+	# And where the seat screws went through the side rails.
+	for tab: Dictionary in spec.get("lid_tabs", []):
+		Geo.drum(root, 0.009, 0.002, tab.rim, Sol.INK, Vector3(0, 0, 90), 12)
+	Sol.tag(root, Vector3(0, floor_y + (0.29 if bed else 0.39), size.z * 0.5 - 0.003), 0.12, "B1" if bed else "C1")
+
+# The part lies on its side so its rim screws face left and right. Draw it flat.
+static func _seat(root: Node3D, part: Vector3) -> void:
+	var pad := Geo.group(root, Vector3.ZERO, "Seat")
+	pad.basis = Basis(Vector3.UP, Vector3.BACK, Vector3.RIGHT)
+	var size := Vector3(part.y, part.z, part.x)
+	_cloth(pad, size, Vector3.ZERO, TWILL, 0.025)
+	for side: int in [-1, 1]:
+		Geo.box(pad, Vector3(size.x - 0.07, 0.005, 0.004), Vector3(0, 0.018, side * (size.z * 0.5 - 0.002)), PIPING)
+		Geo.box(pad, Vector3(0.004, 0.005, size.z - 0.07), Vector3(side * (size.x * 0.5 - 0.002), 0.018, 0), PIPING)
+
+static func _cloth(root: Node3D, size: Vector3, center: Vector3, color: String, radius: float) -> void:
+	if not _cloths.has(color):
+		var material := StandardMaterial3D.new()
+		material.albedo_color = Color(color)
+		material.roughness = 0.98
+		_cloths[color] = material
+	Geo.rounded_box(root, size, center, color, radius).material_override = _cloths[color]
 
 static func _centered(at: Vector3, size: Vector3) -> AABB:
 	return AABB(at - size * 0.5, size)

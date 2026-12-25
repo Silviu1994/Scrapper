@@ -333,8 +333,12 @@ func _component_card(mid: Vector2, part: ScrapComponent) -> void:
 		label = "%d/%d %s  ·  %s" % [removed, part.bolts.size(), "ends cut" if steel else noun,
 			"Intact" if valuable else label]
 		prompt = "Aim at a fastener"
+		if part.bolts.is_empty():
+			label = String(part.data.material).capitalize() if not waste.is_empty() else "%d scrap" % ScrapLine.scrap_for(part.data)
+			prompt = "[ E ]   Lift it off"
 		if part.data.get("edge_screws", false):
-			prompt = "Screws in the front and back rim"
+			prompt = ("Screws through both side rails" if part.data.rim > part.data.size.y * 0.5
+				else "Screws in the front and back rim")
 		if part.data.kind == "wall":
 			prompt = "Four bolts on the outside"
 		if part.data.kind == "road":
@@ -398,10 +402,10 @@ func _machine_card(mid: Vector2, title: String) -> void:
 	var action := "Bring scrap from the Shredder"
 	var waste := line.waste_destination(line.held)
 	if ScrapLine.WASTE_STATIONS.has(title):
-		var material: String = ScrapLine.WASTE_STATIONS[title]
+		var materials: Array = ScrapLine.WASTE_STATIONS[title]
 		active = false
-		status = "%s only" % material.capitalize()
-		action = "[ E ]   Dispose of load" if waste == title else "Bring %s waste" % material
+		status = "%s only" % " and ".join(materials).capitalize()
+		action = "[ E ]   Dispose of load" if waste == title else "Bring %s waste" % " or ".join(materials)
 	elif not waste.is_empty():
 		active = false
 		status = "Waste in hand"

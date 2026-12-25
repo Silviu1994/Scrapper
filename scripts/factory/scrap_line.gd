@@ -6,7 +6,7 @@ signal smelted(amount: int)
 
 const SETTINGS: LineSettings = preload("res://data/line.tres")
 const Slots := preload("res://scripts/factory/workshop_slots.gd")
-const WASTE_STATIONS := {"Wood burner": "wood", "Rubble bin": "ceramic"}
+const WASTE_STATIONS := {"Wood burner": ["wood", "fabric"], "Rubble bin": ["ceramic"]}
 static var SCRAP_PER_INGOT: int:
 	get: return SETTINGS.scrap_per_ingot
 
@@ -251,8 +251,10 @@ func accept_component(id: String) -> bool:
 
 func waste_destination(id: String) -> String:
 	var spec: Dictionary = catalog.get(id, {})
-	var station: Variant = WASTE_STATIONS.find_key(spec.get("material", "metal"))
-	return "" if station == null else String(station)
+	for station: String in WASTE_STATIONS:
+		if spec.get("material", "metal") in WASTE_STATIONS[station]:
+			return station
+	return ""
 
 func dispose_waste(station: String) -> bool:
 	if held.is_empty() or not WASTE_STATIONS.has(station) or waste_destination(held) != station:

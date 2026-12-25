@@ -39,14 +39,14 @@ follow their roles or delegate to a team.
   `ModularObject.mount()` turns a recipe into catalog entries and `ScrapComponent` builds each body.
 - `requires` decides the order of dismantling. Anything hung on a wall must block that wall until it is taken down.
 - The component library is the base for new objects: `data/objects/components/`, `data/objects/panels/` and
-  `docs/COMPONENT_LIBRARY.md`. The seven appliances and the dining table are built from it and listed in `device_catalog.gd`.
+  `docs/COMPONENT_LIBRARY.md`. The seven appliances and the furniture are built from it and listed in `device_catalog.gd`.
 - `ScrapLine` owns parts and materials, `GameState` balances and upgrades, `ScrapTown` the physical bodies,
   `PlotLayout` the My Plot layout and what can be placed. The UI only reads state.
 - `ServiceBench` is a fixed bench in the yard, not salvage. Any flat object top can hold a load too (`support_surface.gd`). Nothing comes off an object while something rests on it.
   Furniture can be turned over while carried (`undone_from_below`).
 - `BuildingBlueprint` builds steel frames with fittings.
-- `material` on a part is `metal`, `wood` or `ceramic`. Wood goes to the burner, ceramic to the rubble bin. The
-  dining table has a wood top. No object uses ceramic at the moment.
+- `material` on a part is `metal`, `wood`, `fabric` or `ceramic`. Wood and fabric go to the burner, ceramic to the
+  rubble bin. The furniture is a dining table, a chair and a bed. No object uses ceramic at the moment.
 - The plot starts empty. Only the layout is saved. Salvage resets each session.
 
 ## Rules
