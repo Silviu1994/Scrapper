@@ -583,8 +583,8 @@ func _street() -> void:
 			["kitchen", Vector3(-14.8, 2.6, -81), Vector3(-12, 0.3, -90)],
 		["units", Vector3(-15.2, 1.9, -86.2), Vector3(-11, 0.9, -90.2)],
 		["sink", Vector3(-14.5, 1.9, -88.6), Vector3(-10, 0.9, -87.6)],
-			["bathroom", Vector3(-22, 2.6, -84.4), Vector3(-27, 0.3, -85.5)],
-			["bedroom", Vector3(-22, 2.6, -87.5), Vector3(-27, 0.3, -90)],
+			["bathroom", Vector3(-15.3, 2.7, -81.3), Vector3(-10.5, 0.2, -80.8)],
+			["bedroom", Vector3(-22, 2.6, -86.6), Vector3(-27, 0.3, -89.5)],
 			["plan", Vector3(-18.5, 22, -83), Vector3(-18.5, 0, -85.6)]]:
 		if shot[0] == "plan":
 			# Lift the lid to see the whole floor.

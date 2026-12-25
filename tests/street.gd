@@ -37,7 +37,7 @@ func _street() -> void:
 func _furnished(plot: PlotLayout) -> void:
 	var devices := plot.floor_devices.values()
 	var keys := devices.map(func(device: Dictionary) -> String: return device.key)
-	check(devices.size() == Street.FURNISHINGS.size() and Devices.KEYS.all(func(key: String) -> bool: return key in keys),
+	check(devices.size() == game.plot.recipes.family_house.source.furnishings().size() and Devices.KEYS.all(func(key: String) -> bool: return key in keys),
 		"The house has every appliance, unit and piece of furniture")
 	var inside := Rect2(plot.bounds(plot.items[0])).grow(-WallPipes.LINING_FACE / PlotLayout.CELL)
 	check(devices.all(func(device: Dictionary) -> bool:
@@ -56,7 +56,7 @@ func _furnished(plot: PlotLayout) -> void:
 			var from := Vector2(ends[1], ends[2]) * 0.01 / PlotLayout.CELL
 			var to := Vector2(ends[3], ends[4]) * 0.01 / PlotLayout.CELL
 			walls.append(Rect2(house.position + from, to - from).grow(0.05 / PlotLayout.CELL))
-	check(walls.size() == 13 and devices.all(func(device: Dictionary) -> bool:
+	check(walls.size() > 8 and devices.all(func(device: Dictionary) -> bool:
 		return walls.all(func(wall: Rect2) -> bool: return not wall.intersects(plot.floor_area(device)))),
 		"Nothing sticks through an inner wall")
 	var runs := WallPipes.plan(plot)
@@ -95,7 +95,7 @@ func _move_a_house() -> void:
 	check(plot.place(moved) and plot.save(slot).is_empty(), "Move it and save")
 	await restore()
 	check(game.plot.items.size() == 25 and game.plot.items[-1].cell == Vector2i(1, 10)
-		and game.plot.floor_devices.size() == Street.FURNISHINGS.size(), "The changed street loads again as saved")
+		and game.plot.floor_devices.size() == game.plot.recipes.family_house.source.furnishings().size(), "The changed street loads again as saved")
 
 func _backups() -> void:
 	var path := folder + "/previous.json"

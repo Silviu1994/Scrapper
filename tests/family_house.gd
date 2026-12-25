@@ -6,6 +6,7 @@ const DOOR := "plot_000_door_front_8"
 var at: Transform3D
 
 func run() -> void:
+	_library()
 	_place()
 	await restore()
 	at = game.plot.pose(0)
@@ -14,6 +15,18 @@ func run() -> void:
 	await _door()
 	await _take_apart()
 	finish()
+
+# Library rooms go into any house as they are.
+func _library() -> void:
+	var bedroom: Room = load("res://data/rooms/bedroom.tres")
+	var living: Room = load("res://data/rooms/living_room.tres")
+	var small := HousePlan.new()
+	small.rooms = [{"room": bedroom, "at": Vector2i(0, 0)}, {"room": bedroom, "at": Vector2i(0, 6)},
+			{"room": living, "at": Vector2i(6, 0)}] as Array[Dictionary]
+	var doors := small.fittings.values().filter(func(kind: String) -> bool: return kind.begins_with("door"))
+	check(small.validation_error().is_empty() and Vector2i(small.width, small.depth) == Vector2i(2, 2)
+		and doors.size() == 2 and small.furnishings().size() == 2 + living.furnishings.size(),
+		"Three of the rooms make a smaller house")
 
 func _place() -> void:
 	var layout := PlotLayout.new()
@@ -30,11 +43,11 @@ func _saved() -> void:
 	var fittings: Dictionary = game.plot.items[0].fittings
 	var windows := fittings.keys().filter(func(key: String) -> bool: return fittings[key] == "window_panel")
 	windows.sort()
-	check(windows.size() == 12, "Twelve windows after reloading: %d" % windows.size())
+	check(windows.size() == 11, "Eleven windows after reloading: %d" % windows.size())
 	var fasteners := 0
 	for spec: Dictionary in line.catalog.values():
 		fasteners += spec.bolts
-	check(parts.size() == 253 and fasteners == 614, "253 loads and 614 fasteners: got %d and %d" % [parts.size(), fasteners])
+	check(parts.size() == 255 and fasteners == 618, "255 loads and 618 fasteners: got %d and %d" % [parts.size(), fasteners])
 	_lining()
 	_rooms()
 
@@ -99,14 +112,15 @@ func _door() -> void:
 	# Stand just outside the leaf's swing.
 	check(await _open(DOOR, Vector2(0, 8.8)), "The front door opens")
 	check(await _walk_house([Vector2(0, 4), Vector2(0, 2)]), "Walk into the living room")
-	for room: Array in [["600_280_600_410", -2.55, -1.6, "back bedroom"], ["600_455_600_588", -0.8, -1.6, "bathroom"],
-			["600_790_600_920", 2.55, -1.6, "front bedroom"], ["1200_790_1200_920", 2.55, 1.6, "kitchen"]]:
+	# Door, its distance from the middle of the house towards the front, and which side it is on.
+	for room: Array in [["600_835_600_965", 3.0, -1.6, "front bedroom"], ["600_235_600_365", -3.0, -1.6, "back bedroom"],
+			["1200_660_1200_790", 1.25, 1.6, "kitchen"], ["1200_985_1200_1115", 4.5, 1.6, "bathroom"]]:
 		var z: float = room[1]
 		var side: float = room[2]
 		var near := Vector2(3.0 * signf(side) - side, z)
 		var beyond := Vector2(3.0 * signf(side) + side * 0.8, z)
-		check(await _walk_house([Vector2(0, z), near]) and await _open("plot_000_inner_%s" % room[0], near)
-			and await _walk_house([beyond, near, Vector2(0, z)]), "Walk into the %s and out" % room[3])
+		check(await _walk_house([Vector2(near.x, 0), near]) and await _open("plot_000_inner_%s" % room[0], near)
+			and await _walk_house([beyond, near, Vector2(near.x, 0)]), "Walk into the %s and out" % room[3])
 	check(await _walk_house([Vector2(0, 4), Vector2(0, 7.5)]), "Walk back out")
 
 func _take_apart() -> void:

@@ -1,0 +1,132 @@
+class_name HousePlan
+extends BuildingBlueprint
+
+## A house put together from library rooms. The rooms decide the size, the outer walls,
+## the roof and the walls between them.
+const DOOR := 130 # Centimetres of wall an inner door takes.
+const POST := 12 # An inner wall stops this far from the middle of a post,
+const EDGE := 17 # this far from the outer frame,
+const JOIN := 5 # and this far from the middle of a wall it runs into.
+## {"room": Room, "at": Vector2i}: metres from the rear left corner.
+@export var rooms: Array[Dictionary]:
+	set(value):
+		rooms = value
+		_assemble()
+
+# Furniture of all rooms as [key, metres from the middle of the house, quarter turns].
+func furnishings() -> Array:
+	var half := Vector2(width, depth) * SPACING * 0.5
+	var result := []
+	for entry: Dictionary in rooms:
+		var room: Room = entry.room
+		var middle := Vector2(entry.at) + Vector2(room.size) * 0.5 - half
+		for row: Array in room.furnishings:
+			result.append([row[0], middle + row[1], row[2]])
+	return result
+
+func _assemble() -> void:
+	var span := Vector2i.ZERO
+	for entry: Dictionary in rooms:
+		span = span.max(entry.at + entry.room.size)
+	assert(span.x % SPACING == 0 and span.y % SPACING == 0, "A house is made of whole frame bays")
+	width = span.x / SPACING
+	depth = span.y / SPACING
+	fittings = {LINING: "wood"}
+	for x in span.x:
+		for z in depth * BuildingModules.ROOF_ROWS:
+			fittings["roof:%d:%d" % [x, z]] = "plate"
+		fittings["front:%d:0" % x] = "panel"
+		fittings["rear:%d:0" % x] = "panel"
+	for z in span.y:
+		fittings["left:%d:0" % z] = "panel"
+		fittings["right:%d:0" % z] = "panel"
+	for entry: Dictionary in rooms:
+		_outer(entry.room, entry.at, span)
+	_inner(span)
+
+# Which outer wall of the house this side of a room is, or nothing.
+static func _outside(side: String, at: Vector2i, size: Vector2i, span: Vector2i) -> bool:
+	match side:
+		"rear": return at.y == 0
+		"front": return at.y + size.y == span.y
+		"left": return at.x == 0
+	return at.x + size.x == span.x
+
+func _outer(room: Room, at: Vector2i, span: Vector2i) -> void:
+	for side: String in ["front", "rear", "left", "right"]:
+		if not _outside(side, at, room.size, span):
+			continue
+		var start := at.x if side in ["front", "rear"] else at.y
+		for metre: int in room.windows.get(side, []):
+			fittings["%s:%d:0" % [side, start + metre]] = "window_panel"
+		for metre: int in room.cupboards.get(side, []):
+			fittings["hung:%s:%d" % [side, start + metre]] = "cupboard"
+	if room.front_door >= 0:
+		assert(_outside("front", at, room.size, span), "A front door needs the front wall")
+		fittings["front:%d:0" % (at.x + room.front_door)] = "single_door"
+		fittings.erase("front:%d:0" % (at.x + room.front_door + 1))
+
+# A wall stands wherever two rooms meet. Walls running front to back go through.
+func _inner(span: Vector2i) -> void:
+	var lines := {} # Vector2i(axis, centimetres across) to [from, to] stretches.
+	var doors := {} # The same key to [from, sign].
+	for entry: Dictionary in rooms:
+		var room: Room = entry.room
+		var low: Vector2i = entry.at * 100
+		var high: Vector2i = (entry.at + room.size) * 100
+		for side: String in ["left", "right", "rear", "front"]:
+			if _outside(side, entry.at, room.size, span):
+				assert(side != room.door_side, "An inner door needs an inner wall")
+				continue
+			var axis := 0 if side in ["left", "right"] else 1
+			var first := side in ["left", "rear"]
+			var key := Vector2i(axis, (low if first else high)[axis])
+			lines[key] = lines.get(key, []) + [Vector2i(low[1 - axis], high[1 - axis])]
+			if side == room.door_side:
+				doors[key] = doors.get(key, []) + [[low[1 - axis] + roundi(room.door_at * 100), "+" if first else "-"]]
+	var bay := SPACING * 100
+	for key: Vector2i in lines:
+		var axis := key.x
+		var across := key.y
+		var end := span[1 - axis] * 100
+		var stretches: Array = lines[key]
+		stretches.sort()
+		var merged: Array[Vector2i] = []
+		for stretch: Vector2i in stretches:
+			if merged and stretch.x <= merged[-1].y:
+				merged[-1].y = maxi(merged[-1].y, stretch.y)
+			else:
+				merged.append(stretch)
+		var cuts: Array = [] # [from, to, door sign or ""]
+		for door: Array in doors.get(key, []):
+			cuts.append([door[0], door[0] + DOOR, door[1]])
+		if across % bay == 0:
+			for post in range(bay, end, bay):
+				cuts.append([post - POST, post + POST, ""])
+		cuts.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+		var face := "+" if across * 2 <= span[axis] * 100 else "-"
+		for stretch: Vector2i in merged:
+			var from := stretch.x
+			var to := stretch.y
+			if from == 0:
+				from = EDGE
+			elif axis == 1 and lines.has(Vector2i(0, from)):
+				from += JOIN
+			if to == end:
+				to -= EDGE
+			elif axis == 1 and lines.has(Vector2i(0, to)):
+				to -= JOIN
+			for cut: Array in cuts:
+				if cut[1] <= from or cut[0] >= to:
+					continue
+				_wall_piece(axis, across, from, cut[0], "wall" + face)
+				if cut[2]:
+					_wall_piece(axis, across, cut[0], cut[1], "door" + cut[2])
+				from = cut[1]
+			_wall_piece(axis, across, from, to, "wall" + face)
+
+func _wall_piece(axis: int, across: int, from: int, to: int, kind: String) -> void:
+	if to - from < 10:
+		return
+	var slot := "inner:%d:%d:%d:%d" % ([across, from, across, to] if axis == 0 else [from, across, to, across])
+	fittings[slot] = kind

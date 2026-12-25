@@ -35,6 +35,8 @@ is kept, move it to Done as one line.
   bathroom and two bedrooms.
 - **A fitted kitchen.** Base cupboards, drawers, sink unit, tall cupboard and four wall cupboards, which hold the wall
   behind them until they are down.
+- **A room library.** The Family house is put together from four rooms: living room, kitchen, bathroom and two
+  bedrooms. Placing rooms in the F6 editor is not built.
 
 ## Next
 
