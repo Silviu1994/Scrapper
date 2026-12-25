@@ -25,6 +25,8 @@ follow their roles or delegate to a team.
 ## Commands (PowerShell, from the project root)
 
 - All checks: `.\tests\verify.ps1`
+- Checks for what you changed: `.\tests\verify.ps1 -Changed`. `tests/affected.ps1` picks the suites from the
+  uncommitted files and runs all of them when unsure
 - Some checks: `.\tests\verify.ps1 -Suite plot_smoke,save_smoke`
 - Play: `.\Play.cmd`. It opens My Plot, the only scene
 - Screenshots: use the `look` skill
@@ -51,7 +53,8 @@ follow their roles or delegate to a team.
 ## Rules
 
 - One small, playable change at a time. Never mix a cleanup with a feature.
-- Run the affected suites before and after a change, and all of them before calling it done. Add a check for new behavior.
+- While working, run `-Changed` before and after a change. Run all suites before each commit. Add a check for new
+  behavior.
 - Look at a screenshot of every visual change yourself before showing it.
 - Never touch the player's own files in `user://`. Tests use their own temporary paths.
 - A part must pay out exactly once and always have one owner.

@@ -15,9 +15,9 @@ If that is empty, use the first item under Next in `docs/ROUNDS.md`.
    Run the affected suites so you know what passed before.
 3. **Build.** Read how the nearest similar feature works and follow it. Keep to this one change. If you notice
    something else, mention it at the end instead of fixing it.
-4. **Check.** Add or update a check for the new behavior, then run `.\tests\verify.ps1`. For visual changes, use the
+4. **Check.** Add or update a check for the new behavior, then run `.\tests\verify.ps1 -Changed`. For visual changes, use the
    `look` skill and fix what looks wrong.
 5. **Hand over.** Reply with what changed in the game, where to go and what to try, and what you could not check.
    Then ask: keep, change or drop?
-6. **Close.** On keep, update `docs/ROUNDS.md` and commit with a short message. On drop, list the files that would
+6. **Close.** On keep, update `docs/ROUNDS.md`, run `.\tests\verify.ps1` and commit with a short message. On drop, list the files that would
    be reverted and confirm before undoing them.

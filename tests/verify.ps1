@@ -1,12 +1,26 @@
 # Run from any directory. With no arguments, run every suite.
+# -Changed runs only the suites that the uncommitted files need (see affected.ps1).
 param(
     [ValidatePattern('^(audio|empty_plot|furniture|stacking|lids|bench|family_house|plot_smoke|crafting_smoke|panel_library|countertop_clearance|shredder_feed)$')]
-    [string[]] $Suite
+    [string[]] $Suite,
+    [switch] $Changed
 )
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
-if (-not $Suite) {
+& (Join-Path $PSScriptRoot 'affected_check.ps1')
+if ($Changed) {
+    if ($Suite) { throw 'Use -Changed or -Suite, not both.' }
+    $status = @(git -C $root -c core.quotepath=false status --porcelain --untracked-files=all --no-renames)
+    if ($LASTEXITCODE -ne 0) { throw 'Could not ask Git what changed.' }
+    $files = @($status | ForEach-Object { $_.Substring(3).Trim('"') })
+    $chosen = @()
+    if ($files) { $chosen = @(& (Join-Path $PSScriptRoot 'affected.ps1') -Files $files) }
+    if ($chosen -contains 'all') { Write-Host 'Changed files need every suite.' }
+    elseif ($chosen) { $Suite = $chosen; Write-Host "Changed files need: $($chosen -join ', ')" }
+    else { Write-Host 'No changed file needs a suite.' }
+}
+if (-not $Suite -and (-not $Changed -or $chosen -contains 'all')) {
     $Suite = 'audio', 'empty_plot', 'furniture', 'stacking', 'lids', 'bench', 'family_house', 'plot_smoke', 'crafting_smoke', 'panel_library', 'countertop_clearance', 'shredder_feed'
 }
 $engine = $env:GODOT4
