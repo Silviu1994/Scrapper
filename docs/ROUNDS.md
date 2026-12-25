@@ -36,6 +36,8 @@ is kept, move it to Done as one line.
 - **A water heater.** A tall tank in a two-piece jacket. A low cover hides the motherboard and heating element.
 - **A ready-made kitchen.** A 6 × 6 m lined room in the editor, with 5 m of units on the back wall, a table and four chairs.
 - **A TV cabinet.** A low steel box with two wood doors and a wood top. The television stands on it.
+- **Bedroom furniture.** A double bed with two pillows and a middle leg, and a chest of drawers: the drawers lift out
+  together, the wood top is screwed on, and the steel box comes last.
 
 ## Next
 

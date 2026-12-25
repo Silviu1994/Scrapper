@@ -13,6 +13,7 @@ func run() -> void:
 	await _carry_whole()
 	await _chair()
 	await _bed()
+	await _double_bed()
 	await _low_table()
 	await _sofa()
 	await _toilet()
@@ -22,6 +23,7 @@ func run() -> void:
 	await _shower()
 	_bathroom_room()
 	await _wardrobe()
+	await _chest_of_drawers()
 	await _counter()
 	await _sink_counter()
 	await _bookshelf()
@@ -185,6 +187,39 @@ func _bed() -> void:
 	check(line.blocker(frame) == "Remove Headboard first", "The headboard is still on the frame")
 	_unscrew_back(TABLE + "/headboard", 4, frame)
 	_take_frame(frame, 15)
+
+# The single bed's design, wider: two pillows and a middle leg.
+func _double_bed() -> void:
+	check(Devices.bounds("double_bed").is_equal_approx(AABB(Vector3(-0.8, 0, -1.05), Vector3(1.6, 0.9, 2.1))),
+		"The double bed takes up 1.6 by 2.1 m")
+	await _stage_one("double_bed")
+	var frame := TABLE + "/bed_frame"
+	var middle_leg := AABB(Vector3(-0.03, -0.45, -0.03), Vector3(0.06, 0.24, 0.06))
+	check(Devices.recipe("double_bed").art.frame_sections(parts[frame].data).any(
+		func(section: AABB) -> bool: return section.is_equal_approx(middle_leg)), "A middle leg holds up the wide bed")
+	_burn_fabric(TABLE + "/bedding")
+	_burn_fabric(TABLE + "/mattress")
+	check(line.blocker(frame) == "Remove Headboard first", "The double headboard is still on the frame")
+	_unscrew_back(TABLE + "/headboard", 4, frame)
+	_take_frame(frame, 15)
+
+# Drawers lift out by hand and the top is screwed on; the steel box comes last.
+func _chest_of_drawers() -> void:
+	check(Devices.bounds("chest_of_drawers").is_equal_approx(AABB(Vector3(-0.5, 0, -0.25), Vector3(1, 0.9, 0.5))),
+		"The chest of drawers takes up 1 by 0.5 m and is 0.9 m high")
+	await _stage_one("chest_of_drawers")
+	var drawers := TABLE + "/drawers"
+	var top := TABLE + "/chest_top"
+	var box := TABLE + "/chest_box"
+	check([drawers, top, box].all(func(id: String) -> bool: return not parts[id].shell.find_children("*", "MeshInstance3D", true, false).is_empty()),
+		"Drawers, top and box are all drawn")
+	check(line.blocker(box) == "Remove Drawers first", "Drawers and top before the box")
+	check(parts[drawers].bolts.is_empty() and sight(drawers), "Aim at the drawers, no screws on them")
+	_burn_wood(drawers)
+	check(line.blocker(box) == "Remove Chest top first", "The top is still on")
+	_four_screws(top)
+	_burn_wood(top)
+	_take_frame(box, 10)
 
 func _low_table() -> void:
 	check(Devices.bounds("low_table").is_equal_approx(AABB(Vector3(-0.5, 0, -0.3), Vector3(1, 0.4, 0.6))),

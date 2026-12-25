@@ -521,6 +521,7 @@ func run() -> void:
 		await _sofa_and_low_table()
 		await _bathroom()
 		await _storage()
+		await _bedroom()
 		await _ready_kitchen()
 		quit()
 		return
@@ -651,6 +652,50 @@ func _stacking() -> void:
 	camera.make_current()
 	camera.look_at_from_position(Vector3(-0.6, 1.7, -66.4), Vector3(1.0, 0.6, -70))
 	await capture("stack")
+	game.free()
+	await process_frame
+
+# The double bed beside the single one and the chest, whole, half open and bare.
+func _bedroom() -> void:
+	var layout := Fixture.PlotLayout.new()
+	layout.floor_devices["device_1"] = {"key": "double_bed", "x": -9, "z": -700, "turn": 0}
+	layout.floor_devices["device_2"] = {"key": "chest_of_drawers", "x": 10, "z": -700, "turn": 0}
+	layout.floor_devices["device_3"] = {"key": "bed", "x": -26, "z": -700, "turn": 0}
+	var game := _open(layout)
+	await physics_frame
+	await physics_frame
+	game.hud.timer = 0
+	game.hud.hide()
+	var town: ScrapTown = game.town
+	game.player.set_physics_process(false)
+	game.player.global_position = Vector3(8, 0.01, -64)
+	var camera := Camera3D.new()
+	game.add_child(camera)
+	camera.fov = 40.0
+	camera.make_current()
+	var bed := Vector3(-0.9, 0.45, -70)
+	var chest := Vector3(1.0, 0.45, -70)
+	camera.look_at_from_position(Vector3(1.6, 2.8, -64.8), Vector3(-0.7, 0.3, -70))
+	await capture("bedroom_whole")
+	var away := 0
+	for step: Array in [["whole", []], ["open", ["device_1/bedding", "device_1/mattress", "device_2/drawers"]],
+			["bare", ["device_1/headboard", "device_2/chest_top"]]]:
+		for id: String in step[1]:
+			var part: ScrapComponent = town.parts[id]
+			for i in part.bolts.size():
+				town.turn(part, i, 10)
+			town.pick_up(part)
+			town.drop_at(Vector3(-14 + away * 3, 0, -58))
+			away += 1
+		await physics_frame
+		camera.look_at_from_position(bed + Vector3(1.9, 1.8, 3.0), bed)
+		await capture("bedroom_bed_" + step[0])
+		camera.look_at_from_position(chest + Vector3(0.7, 0.9, 1.7), chest)
+		await capture("bedroom_chest_" + step[0])
+	camera.look_at_from_position(bed + Vector3(-2.2, 1.4, -3.0), bed)
+	await capture("bedroom_bed_back")
+	camera.look_at_from_position(Vector3(8, 1.6, -55.5), Vector3(-10, 0.2, -58))
+	await capture("bedroom_loads")
 	game.free()
 	await process_frame
 

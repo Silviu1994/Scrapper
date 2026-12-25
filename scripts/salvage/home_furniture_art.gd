@@ -56,7 +56,10 @@ static func build(root: Node3D, spec: Dictionary) -> void:
 			var length := size.z * 0.7
 			_cloth(root, Vector3(size.x, 0.035, length), Vector3(0, floor_y + 0.0175, (size.z - length) * 0.5), BLANKET, 0.015)
 			_cloth(root, Vector3(size.x, 0.02, 0.16), Vector3(0, floor_y + 0.038, size.z * 0.5 - length + 0.08), PILLOW, 0.008)
-			_cloth(root, Vector3(0.62, size.y, 0.36), Vector3(0, 0, -size.z * 0.5 + 0.22), PILLOW, 0.045)
+			# A double bed has two pillows side by side.
+			var pillows := [-0.37, 0.37] if size.x > 1.2 else [0.0]
+			for x: float in pillows:
+				_cloth(root, Vector3(0.62, size.y, 0.36), Vector3(x, 0, -size.z * 0.5 + 0.22), PILLOW, 0.045)
 		"screen":
 			_screen(root)
 		"shower_pipe":
@@ -135,6 +138,10 @@ static func frame_sections(spec: Dictionary) -> Array[AABB]:
 	if bed:
 		for i in 7:
 			sections.append(_centered(Vector3(0, floor_y + deck - 0.01, -0.75 + i * 0.25), Vector3(size.x - tube * 2, 0.02, 0.09)))
+	# A wide bed would sag: a beam under the slats, standing on a middle leg.
+	if bed and size.x > 1.2:
+		sections.append(_centered(Vector3(0, floor_y + deck - 0.05, 0), Vector3(tube * 0.8, 0.06, size.z - tube * 2)))
+		sections.append(_centered(Vector3(0, floor_y + (deck - 0.08) * 0.5, 0), Vector3(tube, deck - 0.08, tube)))
 	return sections
 
 # Base plate, column and spout. Local Z is up and -Y is the front.

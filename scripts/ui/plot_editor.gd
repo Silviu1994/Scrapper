@@ -58,8 +58,11 @@ func setup(model: PlotLayout, font: Font, heavy: Font, start: Vector3) -> void:
 		tab.add_theme_font_size_override("font_size", 16)
 		tab.toggle_mode = true
 		_tabs.append(tab)
+	# Two columns keep a long list above the controls.
 	for index in longest:
-		var row := _button(Rect2(SIDEBAR, 190 + index * 41, 454, 37), "", _select_row.bind(index))
+		@warning_ignore("integer_division")
+		var rect := Rect2(SIDEBAR + index % 2 * 231, 190 + index / 2 * 41, 223, 37)
+		var row := _button(rect, "", _select_row.bind(index))
 		row.toggle_mode = true
 		row.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		_rows.append(row)

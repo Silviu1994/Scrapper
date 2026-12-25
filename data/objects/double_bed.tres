@@ -1,0 +1,17 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/salvage/appliance.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/salvage/home_furniture_art.gd" id="2"]
+
+[resource]
+script = ExtResource("1")
+title = "Double bed"
+map_symbol = "furniture"
+art = ExtResource("2")
+holes_in_frame = true
+assembly = Array[Dictionary]([
+{"key":"bedding", "module":"cushion", "title":"Bedding", "center":Vector3(0,0.53,0.0175), "size":Vector3(1.52,0.1,1.92)},
+{"key":"mattress", "module":"cushion", "title":"Mattress", "center":Vector3(0,0.4,0.0175), "size":Vector3(1.54,0.16,1.935), "requires":["bedding"]},
+{"key":"headboard", "module":"wood_board", "title":"Headboard", "center":Vector3(0,0.66,-0.975), "size":Vector3(1.6,0.4,0.03), "rotation":Vector3(0,180,0), "points":PackedVector2Array(-0.77,0.13,0.77,0.13,0.77,-0.13,-0.77,-0.13), "seat_depth":-0.06},
+{"key":"bed_frame", "module":"tube_frame", "title":"Bed frame", "center":Vector3(0,0.45,0), "size":Vector3(1.6,0.9,2.1), "scrap_yield":15}
+])
