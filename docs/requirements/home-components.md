@@ -32,7 +32,9 @@ Sizes are W × H × D in metres. Loads are in the order they come off; loads joi
 | TV cabinet | 1.4 × 0.5 × 0.5 | Wood doors and wood top, steel cabinet | 8 screws | 10 |
 | Bookshelf | 0.8 × 1.8 × 0.3 | Wood shelves, steel frame | 4 screws | 10 |
 | Bed | 1 × 0.9 × 2.1 | Bedding then mattress, and wood headboard; steel frame last | 4 screws | 15 |
+| Double bed | 1.6 × 0.9 × 2.1 | Bedding then mattress, and wood headboard; steel frame last | 4 screws | 15 |
 | Wardrobe | 1 × 2 × 0.6 | Wood doors, steel box | 4 screws | 15 |
+| Chest of drawers | 1 × 0.9 × 0.5 | Wood drawers (all three together) and wood top, steel chest | 4 screws | 10 |
 | Kitchen counter | 1 × 1 × 1 | Wood top, steel cabinet | 4 screws | 15 |
 | Sink counter | 1 × 1.1 × 1 | Steel tap, ceramic basin, wood top, steel cabinet | 2 bolts, 4 screws | 20 |
 | Sink | 0.6 × 0.9 × 0.5 | Steel tap, ceramic basin, steel stand | 2 bolts | 15 |
@@ -64,7 +66,6 @@ The television is listed with the appliances in the game, not under Furniture.
 | Piece | Size | Loads, in order |
 | --- | --- | --- |
 | Wall cupboard | 1 × 0.6 × 0.4 | Wood doors, steel box |
-| Double bed | 1.6 × 0.9 × 2.1 | As the single bed |
 | Desk | 1.2 × 0.75 × 0.6 | Wood top, steel legs |
 
 The bathroom is 2 × 2 m. Check that sink, toilet and shower leave room to stand and work. If the washer and dryer don't fit,
@@ -72,9 +73,9 @@ put them in the kitchen.
 
 ## Shared designs
 
-- One **box**: kitchen counter, sink counter, wardrobe, TV cabinet, and later the wall cupboard.
+- One **box**: kitchen counter, sink counter, wardrobe, TV cabinet, chest of drawers, and later the wall cupboard.
 - One **leg frame**: dining table, low table, and later the desk. It is `leg_frame` in the component library, and the top is `wood_top`. A recipe gives each its size.
-- One **tube frame**: chair, bed, sofa, sink and bookshelf.
+- One **tube frame**: chair, both beds, sofa, sink and bookshelf.
 - One **wood panel** look: lining, doors, floors and tops.
 
 ## Later
