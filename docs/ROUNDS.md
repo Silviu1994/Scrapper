@@ -33,6 +33,7 @@ is kept, move it to Done as one line.
 - **Shower.** A glass screen, a steel pipe and head, and a ceramic tray. Glass is a new material that the Burner takes.
 - **Storage and kitchen.** A wardrobe, a kitchen counter, a sink counter and a bookshelf.
 - **A television.** A deep set with a screen: four screws open the back, the motherboard comes out whole, then the case.
+- **A water heater.** A tall tank in a two-piece jacket. A low cover hides the motherboard and heating element.
 
 ## Next
 

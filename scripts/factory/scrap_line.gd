@@ -71,7 +71,7 @@ static func device_part(spec: Dictionary) -> bool:
 	if spec.get("storage", false):
 		return false
 	return spec.has("hardware") or spec.get("map_symbol", "") in ["washer", "dryer", "dishwasher", "oven", "countertop_oven", "microwave",
-		"refrigerator", "furniture", "television"]
+		"refrigerator", "furniture", "television", "water_heater"]
 
 # Applied to metal loads only. Intake still protects intact valuables.
 static func scrap_for(spec: Dictionary) -> int:

@@ -14,6 +14,7 @@ The table lists the current playable recipes. Totals assume a fresh appliance. I
 | Countertop oven | Current | Motherboard, heating element | Lid, sides, door and controls 5 each, rear 10, frame 15 | 50 |
 | Refrigerator | Current | Motherboard, compressor | Panels 75, doors 15, liners 10, frame 15 | 115 |
 | Television | Current | Motherboard | Back 5, case 10 | 15 |
+| Water heater | Current | Motherboard, heating element | Cover 5, two jacket halves 10 each, tank 15 | 40 |
 
 Each named intact component appears once per appliance. Twenty scrap makes one iron ingot and unused scrap carries over. See the [device construction standard](DEVICE_STANDARD.md) for assembly and service details.
 
