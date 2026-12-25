@@ -28,6 +28,7 @@ Sizes are W × H × D in metres. Loads are in the order they come off; loads joi
 | Chair | 0.5 × 0.9 × 0.5 | Fabric seat and wood back, steel frame | 6 screws | 10 |
 | Low table | 1 × 0.4 × 0.6 | Turned over: steel legs, wood top | 4 screws | 10 |
 | Sofa | 1.9 × 0.8 × 0.9 | Back cushions and seat cushions, steel frame | None | 15 |
+| Armchair | 0.8 × 0.8 × 0.8 | Back cushion and seat cushion, steel frame | None | 10 |
 | Television | 1 × 0.7 × 0.4 | Steel back, motherboard (kept whole), steel case | 6 screws | 15 |
 | TV cabinet | 1.4 × 0.5 × 0.5 | Wood doors and wood top, steel cabinet | 8 screws | 10 |
 | Bookshelf | 0.8 × 1.8 × 0.3 | Wood shelves, steel frame | 4 screws | 10 |
@@ -75,9 +76,9 @@ put them in the kitchen.
 
 - One **box**: kitchen counter, sink counter, wardrobe, TV cabinet, chest of drawers, and later the wall cupboard.
 - One **leg frame**: dining table, low table, and later the desk. It is `leg_frame` in the component library, and the top is `wood_top`. A recipe gives each its size.
-- One **tube frame**: chair, both beds, sofa, sink and bookshelf.
+- One **tube frame**: chair, both beds, sofa, armchair, sink and bookshelf.
 - One **wood panel** look: lining, doors, floors and tops.
 
 ## Later
 
-Curtains, rugs, armchair, bedside table, mirror, towel rail, radiator, toy box, plates, kettle.
+Curtains, rugs, bedside table, mirror, towel rail, radiator, toy box, plates, kettle.

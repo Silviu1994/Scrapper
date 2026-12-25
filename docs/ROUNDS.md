@@ -38,6 +38,7 @@ is kept, move it to Done as one line.
 - **A TV cabinet.** A low steel box with two wood doors and a wood top. The television stands on it.
 - **Bedroom furniture.** A double bed with two pillows and a middle leg, and a chest of drawers: the drawers lift out
   together, the wood top is screwed on, and the steel box comes last.
+- **An armchair.** A seat cushion and a back cushion lift off and leave a small steel frame.
 
 ## Next
 
