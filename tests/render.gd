@@ -653,6 +653,7 @@ func _bathroom() -> void:
 	var layout := Fixture.PlotLayout.new()
 	layout.floor_devices["device_1"] = {"key": "toilet", "x": -6, "z": -700, "turn": 0}
 	layout.floor_devices["device_2"] = {"key": "sink", "x": 6, "z": -700, "turn": 0}
+	layout.floor_devices["device_3"] = {"key": "shower", "x": 0, "z": -718, "turn": 0}
 	var game := _open(layout)
 	await physics_frame
 	await physics_frame
@@ -665,10 +666,10 @@ func _bathroom() -> void:
 	game.add_child(camera)
 	camera.fov = 36.0
 	camera.make_current()
-	var middle := Vector3(0, 0.45, -70)
-	var views := {"front": Vector3(1.2, 1.1, 2.0), "top": Vector3(-1.0, 1.5, 0.7), "side": Vector3(-2.4, -0.2, 0.3)}
+	var middle := Vector3(0, 0.8, -70.6)
+	var views := {"front": Vector3(1.8, 1.4, 4.2), "top": Vector3(-2.4, 2.4, 2.4), "side": Vector3(-4.6, 0.2, -0.4)}
 	var away := 0
-	for step: Array in [["whole", []], ["bare", ["device_2/tap", "device_2/basin"]]]:
+	for step: Array in [["whole", []], ["bare", ["device_2/tap", "device_2/basin", "device_3/screen"]]]:
 		for id: String in step[1]:
 			var part: ScrapComponent = town.parts[id]
 			for i in part.bolts.size():
@@ -680,6 +681,8 @@ func _bathroom() -> void:
 		for view: String in views:
 			camera.look_at_from_position(middle + views[view], middle)
 			await capture("bath_%s_%s" % [step[0], view])
+		camera.look_at_from_position(Vector3(-2.3, 1.9, -68.6), Vector3(0, 1.05, -71.8))
+		await capture("bath_%s_shower" % step[0])
 	game.free()
 	await process_frame
 

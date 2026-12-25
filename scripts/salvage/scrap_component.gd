@@ -5,8 +5,8 @@ const Slots := preload("res://scripts/factory/workshop_slots.gd")
 
 const PLATE_BOLT_SEAT := 0.024
 const PLATE_BOLT_RADIUS := 0.058
-# Frames and the tap. Their art gives the collision, so screws inside stay in reach.
-const OPEN_FRAMES := ["leg_frame", "tube_frame", "tap"]
+# Frames, pipes and screens. Their art gives the collision, so what is inside stays in reach.
+const OPEN_FRAMES := ["leg_frame", "tube_frame", "tap", "glass_screen", "shower_pipe"]
 
 # One body per component, frozen while mounted. Small shapes on the same
 # body make the protruding heads accessible even from a steep angle.

@@ -1,7 +1,7 @@
 extends "res://tests/play_fixture.gd"
 
 # My Plot starts empty and offers only what is built from the component library.
-const CATALOG := ["frame", "family_house", "washer", "dryer", "dishwasher", "oven", "countertop_oven", "fridge", "microwave", "television", "water_heater", "dining_table", "chair", "bed", "low_table", "sofa", "toilet", "sink", "road"]
+const CATALOG := ["frame", "family_house", "washer", "dryer", "dishwasher", "oven", "countertop_oven", "fridge", "microwave", "television", "water_heater", "dining_table", "chair", "bed", "low_table", "sofa", "toilet", "sink", "shower", "road"]
 const PANEL := "plot_000_wall_front_2"
 const PLATE := "plot_000_roof_3_1"
 
@@ -24,7 +24,7 @@ func run() -> void:
 
 func _catalog() -> void:
 	var layout := PlotLayout.new()
-	var current := ["microwave", "washer", "fridge", "dryer", "dishwasher", "oven", "countertop_oven", "dining_table", "chair", "bed", "low_table", "sofa", "toilet", "sink", "television", "water_heater"]
+	var current := ["microwave", "washer", "fridge", "dryer", "dishwasher", "oven", "countertop_oven", "dining_table", "chair", "bed", "low_table", "sofa", "toilet", "sink", "television", "shower", "water_heater"]
 	check(layout.Devices.KEYS == current and layout.Devices.FLOOR.size() == current.size()
 		and layout.Devices.FLOOR.has_all(current), "F6 offers only the nine appliances and the furniture")
 	check(layout.recipes.has_all(current), "B editor offers the same objects")

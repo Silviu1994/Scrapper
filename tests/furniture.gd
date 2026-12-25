@@ -19,6 +19,8 @@ func run() -> void:
 	await _sink()
 	await _television()
 	await _water_heater()
+	await _shower()
+	_bathroom_room()
 	finish()
 
 func _stage() -> void:
@@ -227,10 +229,10 @@ func _sofa() -> void:
 	_burn_fabric(TABLE + "/sofa_seat")
 	_take_frame(frame, 15)
 
-# Ceramic lifts off by hand, pays nothing and only the Burner takes it.
+# Ceramic and glass lift off by hand, pay nothing and only the Burner takes it.
 func _discard(id: String) -> void:
 	var part: ScrapComponent = parts[id]
-	check(part.data.material == "ceramic" and sight(id), "Aim at the " + part.data.title.to_lower())
+	check(part.data.material in ["ceramic", "glass"] and sight(id), "Aim at the " + part.data.title.to_lower())
 	press_e()
 	check(line.held == id and not game.town.use_machine("Recycler") and line.held == id,
 		"The Recycler refuses the " + part.data.title.to_lower())
@@ -311,6 +313,38 @@ func _stack_television() -> void:
 	await physics_frame
 	check(line.held_device.is_empty() and line.load_blocker(TOP) == "Take the load off the top first"
 		and absf(parts["device_2/case"].global_position.y - 0.75) < 0.02, "The television stands on the low table")
+
+# Glass screen, then the pipe, then the tray.
+func _shower() -> void:
+	check(Devices.bounds("shower").is_equal_approx(AABB(Vector3(-0.5, 0, -0.5), Vector3(1, 2.1, 1))),
+		"The shower takes up 1 by 1 m and is 2.1 m high")
+	await _stage_one("shower")
+	var screen := TABLE + "/screen"
+	var pipe := TABLE + "/shower_pipe"
+	var tray := TABLE + "/tray"
+	check(line.blocker(pipe, 0) == "Remove Glass screen first" and line.blocker(tray) == "Remove Glass screen first",
+		"Screen, pipe, then tray")
+	check(parts[screen].data.material == "glass", "The screen is glass")
+	_discard(screen)
+	_unscrew(pipe)
+	_take_frame(pipe, 5)
+	line.advance(30)
+	_discard(tray)
+
+# A 2 by 2 m bathroom holds all three, with a 0.8 m square left to stand in.
+func _bathroom_room() -> void:
+	var layout := PlotLayout.new()
+	var standing := Rect2(-0.9, -69.9, 0.8, 0.8)
+	var clear := true
+	for piece: Array in [["shower", -5, -705, 0], ["toilet", 5, -706, 0], ["sink", 5, -693, 2]]:
+		var item := {"key": piece[0], "x": piece[1], "z": piece[2], "turn": piece[3]}
+		var problem := layout.floor_problem(item)
+		check(problem.is_empty(), "The %s fits in the bathroom %s" % [piece[0], problem])
+		layout.floor_devices["device_%d" % (layout.floor_devices.size() + 1)] = item
+		var box := layout.floor_pose(item) * Devices.bounds(piece[0])
+		var taken := Rect2(box.position.x, box.position.z, box.size.x, box.size.z)
+		clear = clear and not taken.intersects(standing) and Rect2(-1, -71, 2, 2).grow(0.001).encloses(taken)
+	check(clear, "All three stay inside 2 by 2 m and leave room to stand")
 
 # Cover, what is behind it, the two jacket halves, then the tank.
 func _water_heater() -> void:

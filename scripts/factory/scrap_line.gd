@@ -6,7 +6,7 @@ signal smelted(amount: int)
 
 const SETTINGS: LineSettings = preload("res://data/line.tres")
 const Slots := preload("res://scripts/factory/workshop_slots.gd")
-const WASTE_STATIONS := {"Burner": ["wood", "fabric", "ceramic"]}
+const WASTE_STATIONS := {"Burner": ["wood", "fabric", "ceramic", "glass"]}
 static var SCRAP_PER_INGOT: int:
 	get: return SETTINGS.scrap_per_ingot
 
