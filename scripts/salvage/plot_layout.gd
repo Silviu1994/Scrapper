@@ -1,15 +1,13 @@
 extends RefCounted
 
-const LIB := preload("res://scripts/salvage/town_layout.gd")
 const Storage := preload("res://scripts/salvage/storage_layout.gd")
 const Devices := preload("res://scripts/salvage/device_catalog.gd")
 const Stairs := preload("res://scripts/salvage/frame_stairs.gd")
-const Bathroom := preload("res://data/objects/house_bathroom.tres")
 const SNAP := 0.1
 const CELL := BuildingModules.CELL
 const PATH := "user://custom_plot.json"
-const VERSION := 7
-const OLDEST := 6
+# Raise this when the format or the catalog changes. Older plans are set aside.
+const VERSION := 8
 
 # A centered grid leaves 2.5 m of walking space along each fence.
 var grid := Vector2i(21, 15)
@@ -27,22 +25,8 @@ func _init() -> void:
 	var frame := BuildingBlueprint.new()
 	frame.title = "Steel frame"
 	_add("frame", "Buildings", frame)
-	recipes["small_house"] = {"title": "Small house", "group": "Buildings", "size": Vector2i.ONE, "source": frame}
-	_add("motor", "Equipment", LIB.MOTOR)
-	_add("pump", "Equipment", LIB.PUMP)
-	_add("compressor", "Equipment", LIB.COMPRESSOR)
-	_add("dumpster", "Equipment", LIB.DUMPSTER)
-	_add("washer", "Appliances", LIB.WASHER)
-	_add("dryer", "Appliances", LIB.DRYER)
-	_add("dishwasher", "Appliances", LIB.DISHWASHER)
-	_add("oven", "Appliances", LIB.OVEN)
-	_add("countertop_oven", "Appliances", LIB.COUNTERTOP_OVEN)
-	_add("fridge", "Appliances", LIB.FRIDGE)
-	_add("microwave", "Appliances", LIB.MICROWAVE)
-	_add("desk", "Objects", LIB.DESK)
-	_add("shelving", "Objects", LIB.SHELVING)
-	_add("locker", "Objects", LIB.LOCKER)
-	_add("toolbox", "Objects", LIB.TOOLBOX)
+	for key: String in ["washer", "dryer", "dishwasher", "oven", "countertop_oven", "fridge", "microwave"]:
+		_add(key, "Appliances", Devices.recipe(key))
 	_add("road", "Ground", preload("res://data/objects/road_plate.tres"))
 
 func _add(key: String, group: String, source: Resource) -> void:
@@ -54,7 +38,7 @@ func _add(key: String, group: String, source: Resource) -> void:
 
 func bounds(item: Dictionary) -> Rect2i:
 	var size: Vector2i = item.size
-	if item.key in ["frame", "small_house"]:
+	if item.key == "frame":
 		size *= int(BuildingModules.FRAME_CELL / CELL)
 	return Rect2i(item.cell, size if item.turn % 2 == 0 else Vector2i(size.y, size.x))
 
@@ -70,8 +54,7 @@ func problem(item: Dictionary, restoring := false) -> String:
 	var area := bounds(item)
 	if not Rect2i(Vector2i.ZERO, grid).encloses(area):
 		return "Keep the whole item inside the plot."
-	# Existing layouts predate the final tile of factory clearance.
-	if area.intersects(reserved.grow_side(SIDE_RIGHT, -1) if restoring and item.key != "frame" else reserved):
+	if area.intersects(reserved):
 		return "Keep the factory and ramp clear."
 	if not restoring:
 		if _overlaps_storage(Rect2(area)):
@@ -116,11 +99,6 @@ func _remember() -> void:
 
 func place(item: Dictionary) -> bool:
 	var placed := item.duplicate()
-	if placed.key == "small_house":
-		placed.key = "frame"
-		placed.size = Vector2i.ONE
-		placed.fittings = _house_fittings()
-		placed.bathroom = true
 	if not problem(placed).is_empty():
 		return false
 	_remember()
@@ -128,19 +106,6 @@ func place(item: Dictionary) -> bool:
 		placed.fittings = {}
 	items.append(placed)
 	return true
-
-func _house_fittings() -> Dictionary:
-	var result := {}
-	for edge: String in ["front", "rear", "left", "right"]:
-		for i in 6:
-			if edge == "front" and i == 2:
-				result["front:2:0"] = "single_door"
-			elif edge != "front" or i != 3:
-				result["%s:%d:0" % [edge, i]] = "panel"
-	for i in 6:
-		for row in 2:
-			result["roof:%d:%d" % [i, row]] = "plate"
-	return result
 
 func erase(cell: Vector2i) -> bool:
 	for index in items.size():
@@ -161,7 +126,7 @@ func undo() -> void:
 		items = _history.pop_back()
 
 func corner() -> Vector2:
-	return LIB.BLOCK.BOUNDS.get_center() - Vector2(grid) * CELL * 0.5
+	return SiteManager.YARD.BOUNDS.get_center() - Vector2(grid) * CELL * 0.5
 
 func pose(index: int) -> Transform3D:
 	var area := bounds(items[index])
@@ -252,18 +217,6 @@ func mount(parts: Dictionary, index: int) -> void:
 	var id := "plot_%03d" % index
 	var yaw: float = -item.turn * PI / 2
 	recipe.mount(parts, id, transform.origin, yaw)
-	if item.get("bathroom", false):
-		Bathroom.mount(parts, id, transform.origin, yaw)
-		# The rear wall and its rails support the service cavity.
-		var supports := {
-			"wall_rear_2": ["sink_pipe"], "wall_rear_3": ["toilet_pipe"],
-			"rail_x_0_0_0": ["sink_pipe", "toilet_pipe"], "rail_x_0_1_0": ["sink_pipe", "toilet_pipe"],
-		}
-		for key: String in supports:
-			var support := "%s_%s" % [id, key]
-			if parts.has(support):
-				for pipe: String in supports[key]:
-					parts[support].requires.append(id + "/" + pipe)
 	if item.key == "frame" and not storage.is_empty():
 		Storage.link_walls(parts, storage)
 
@@ -280,7 +233,7 @@ func read(path: String) -> bool:
 	if path.is_empty() or not FileAccess.file_exists(path):
 		return true
 	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
-	if data is Dictionary and data.get("version") is float and data.version < OLDEST:
+	if data is Dictionary and data.get("version") is float and data.version < VERSION:
 		# Set the old plan aside and start with an empty plot.
 		if DirAccess.rename_absolute(path, path + ".old") == OK:
 			read_error = "Old layout set aside. Starting with an empty plot."
@@ -305,7 +258,7 @@ func _decode(data: Variant) -> bool:
 		return false
 	# JSON decodes numbers as floats. Array membership tests use strict types.
 	var version: Variant = data.get("version")
-	if typeof(version) not in [TYPE_INT, TYPE_FLOAT] or version < OLDEST or version > VERSION or version != int(version):
+	if typeof(version) not in [TYPE_INT, TYPE_FLOAT] or version != VERSION:
 		return false
 	for row: Variant in data.items:
 		if not row is Array or row.size() < 6 or not row[0] is String:
@@ -318,11 +271,7 @@ func _decode(data: Variant) -> bool:
 		if not problem(item, true).is_empty():
 			return false
 		if item.key == "frame":
-			if row.size() == 8 and item.size == Vector2i.ONE and row[7] is bool and row[7]:
-				item.bathroom = true
-			elif row.size() != 7:
-				return false
-			if not row[6] is Dictionary:
+			if row.size() != 7 or not row[6] is Dictionary:
 				return false
 			item.fittings = row[6]
 			for slot: String in item.fittings:
@@ -377,8 +326,6 @@ func save(path: String) -> String:
 		var row := [item.key, item.cell.x, item.cell.y, item.turn, item.size.x, item.size.y]
 		if item.key == "frame":
 			row.append(item.fittings)
-			if item.get("bathroom", false):
-				row.append(true)
 		rows.append(row)
 	var json := JSON.stringify({"version": VERSION, "items": rows, "floor_devices": floor_devices, "storage": storage})
 	var temp := path + ".tmp"

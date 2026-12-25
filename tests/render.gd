@@ -1,6 +1,9 @@
 extends SceneTree
 
 # Optional render smoke test. Frames go to the project's user data directory.
+const Fixture := preload("res://tests/play_fixture.gd")
+const WASHER := "device_2"
+
 func _initialize() -> void:
 	if "--offscreen" in OS.get_cmdline_user_args():
 		process_frame.connect(RenderingServer.force_draw.bind(false))
@@ -13,6 +16,19 @@ func capture(label: String) -> void:
 	print(file)
 	root.get_texture().get_image().save_png(file)
 
+# Load My Plot from a temporary layout. The player's own plan is never touched.
+func _open(layout: RefCounted) -> Node:
+	var path := "user://render-%d.json" % Time.get_ticks_usec()
+	var error: String = layout.save(path)
+	if error:
+		push_error(error)
+	var game := preload("res://scenes/plot.tscn").instantiate()
+	game.interactive = false
+	game.plot_path = path
+	root.add_child(game)
+	DirAccess.remove_absolute(path)
+	return game
+
 func _aim(player: FirstPersonController, point: Vector3) -> void:
 	var delta := point - player.eyes.global_position
 	player.rotation.y = atan2(-delta.x, -delta.z)
@@ -20,9 +36,7 @@ func _aim(player: FirstPersonController, point: Vector3) -> void:
 	player.tool.scan(0)
 
 func _sol_appliances() -> void:
-	var game := preload("res://scenes/first_block.tscn").instantiate()
-	game.interactive = false
-	root.add_child(game)
+	var game := _open(Fixture.appliances())
 	await physics_frame
 	await physics_frame
 	game.hud.hide()
@@ -40,16 +54,16 @@ func _sol_appliances() -> void:
 		"oven": [Vector3(-1.21, 2.15, 3.35), 0.50],
 		"countertop_oven": [Vector3(-0.88, 0.88, 2.05), 0.29],
 		"microwave": [Vector3(-0.74, 0.73, 1.88), 0.24],
-		"refrigerator": [Vector3(-1.85, 2.05, 5.65), 0.97],
+		"fridge": [Vector3(-1.85, 2.05, 5.65), 0.97],
 	}
 	for symbol: String in views:
-		var door: ScrapComponent = town.parts[symbol + "_01/door"]
+		var door: ScrapComponent = town.parts[Fixture.device_id(symbol) + "/door"]
 		var pose := Transform3D(door.global_basis, door.data.origin)
 		var eye: Vector3 = views[symbol][0]
 		camera.look_at_from_position(pose * eye, pose * Vector3(0, views[symbol][1], 0))
 		await capture("sol_" + symbol)
-	var washer: ScrapComponent = town.parts["washer_01/door"]
-	var dryer: ScrapComponent = town.parts["dryer_01/door"]
+	var washer: ScrapComponent = town.parts["device_2/door"]
+	var dryer: ScrapComponent = town.parts["device_4/door"]
 	var center: Vector3 = washer.data.origin.lerp(dryer.data.origin, 0.5)
 	camera.look_at_from_position(center + washer.global_basis * Vector3(-0.68, 1.54, 4.38), center + Vector3.UP * 0.49)
 	await capture("sol_laundry")
@@ -63,16 +77,14 @@ func _remove_for_review(town: ScrapTown, id: String, slot: int) -> bool:
 	for i in part.bolts.size():
 		if not town.turn(part, i, 2.0):
 			return false
-	if not town.pick_up(part) or not town.drop_at(Vector3(-2, 0.6, -80 + slot * 1.2)):
+	if not town.pick_up(part) or not town.drop_at(Vector3(25, 0.6, -80 + slot * 1.2)):
 		return false
 	return part.packed and part.bundle.is_ancestor_of(part.shell) and town.line.detached(id)
 
 # Remove only the lid through the normal salvage path, then inspect each
 # mounted board and its frame-owned tray from above the appliance.
 func _board_mounts() -> void:
-	var game := preload("res://scenes/first_block.tscn").instantiate()
-	game.interactive = false
-	root.add_child(game)
+	var game := _open(Fixture.appliances())
 	await physics_frame
 	await physics_frame
 	game.hud.hide()
@@ -82,14 +94,14 @@ func _board_mounts() -> void:
 	camera.fov = 40.0
 	camera.make_current()
 	var heights := {"washer": 0.93, "dryer": 0.93, "dishwasher": 0.93,
-		"oven": 0.93, "countertop_oven": 0.60, "microwave": 0.43, "refrigerator": 1.94}
+		"oven": 0.93, "countertop_oven": 0.60, "microwave": 0.43, "fridge": 1.94}
 	var index := 0
 	for symbol: String in heights:
-		if not _remove_for_review(town, symbol + "_01/top", index):
+		if not _remove_for_review(town, Fixture.device_id(symbol) + "/top", index):
 			push_error("Cannot remove " + symbol + " lid")
 			quit(1)
 			return
-		var door: ScrapComponent = town.parts[symbol + "_01/door"]
+		var door: ScrapComponent = town.parts[Fixture.device_id(symbol) + "/door"]
 		var pose := Transform3D(door.global_basis, door.data.origin)
 		var height: float = heights[symbol]
 		camera.look_at_from_position(pose * Vector3(1.0, height + 1.65, 1.35),
@@ -100,20 +112,18 @@ func _board_mounts() -> void:
 	await process_frame
 
 func _mini_oven_clearance() -> void:
-	var game := preload("res://scenes/first_block.tscn").instantiate()
-	game.interactive = false
-	root.add_child(game)
+	var game := _open(Fixture.appliances())
 	await physics_frame
 	await physics_frame
 	game.hud.hide()
 	var town: ScrapTown = game.town
 	for i in 3:
 		var cover: String = ["top", "rear", "right"][i]
-		if not _remove_for_review(town, "countertop_oven_01/" + cover, i):
+		if not _remove_for_review(town, "device_7/" + cover, i):
 			push_error("Cannot remove mini oven " + cover)
 			quit(1)
 			return
-	var door: ScrapComponent = town.parts["countertop_oven_01/door"]
+	var door: ScrapComponent = town.parts["device_7/door"]
 	var pose := Transform3D(door.global_basis, door.data.origin)
 	var camera := Camera3D.new()
 	game.add_child(camera)
@@ -127,9 +137,7 @@ func _mini_oven_clearance() -> void:
 	await process_frame
 
 func _components() -> void:
-	var game := preload("res://scenes/first_block.tscn").instantiate()
-	game.interactive = false
-	root.add_child(game)
+	var game := _open(Fixture.appliances())
 	await physics_frame
 	await physics_frame
 	game.hud.hide()
@@ -137,8 +145,8 @@ func _components() -> void:
 	var camera := Camera3D.new()
 	game.add_child(camera)
 	camera.make_current()
-	var covers := ["washer_01/console", "washer_01/door", "washer_01/front", "dishwasher_01/rear",
-		"refrigerator_01/rear", "microwave_01/top", "microwave_01/rear"]
+	var covers := ["device_2/console", "device_2/top", "device_2/door", "device_2/front", "device_5/rear",
+		"device_3/rear", "device_1/top", "device_1/rear"]
 	for i in covers.size():
 		if not _remove_for_review(town, covers[i], i):
 			push_error("Cannot remove " + covers[i])
@@ -146,10 +154,10 @@ func _components() -> void:
 			return
 	# Pose each camera relative to the removed cover's original service face.
 	var bays := {
-		"washer_01/front": [Vector3(-0.25, 0.66, 1.83), Vector3(0, 0.51, 0.29), 42.0],
-		"dishwasher_01/rear": [Vector3(0, 0.51, 1.24), Vector3(0, 0.35, 0.35), 43.0],
-		"refrigerator_01/rear": [Vector3(0.13, 0.45, 1.3), Vector3(0, 0.25, 0.28), 30.0],
-		"microwave_01/rear": [Vector3(-0.49, 0.84, 0.96), Vector3(-0.31, 0.26, 0.07), 34.0],
+		"device_2/front": [Vector3(-0.25, 0.66, 1.83), Vector3(0, 0.51, 0.29), 42.0],
+		"device_5/rear": [Vector3(0, 0.51, 1.24), Vector3(0, 0.35, 0.35), 43.0],
+		"device_3/rear": [Vector3(0.13, 0.45, 1.3), Vector3(0, 0.25, 0.28), 30.0],
+		"device_1/rear": [Vector3(-0.49, 0.84, 0.96), Vector3(-0.31, 0.26, 0.07), 34.0],
 	}
 	for id: String in bays:
 		var data: Dictionary = town.parts[id].data
@@ -158,7 +166,7 @@ func _components() -> void:
 		var target: Vector3 = bays[id][1]
 		camera.fov = bays[id][2]
 		camera.look_at_from_position(pose * eye, pose * target)
-		await capture("bay_" + id.get_slice("_", 0))
+		await capture("bay_" + town.parts[id].data.map_symbol)
 
 	# Review at equal image sizes, not equal physical scale. Stage above
 	# the yard so the original sun and sky still light each service face.
@@ -169,8 +177,8 @@ func _components() -> void:
 	matte.albedo_color = Color("737578")
 	matte.roughness = 1.0
 	floor_mesh.material_override = matte
-	var ids := ["washer_01/board", "dishwasher_01/motor", "dishwasher_01/pump", "washer_01/drum",
-		"dishwasher_01/heating_element", "microwave_01/transformer", "microwave_01/magnetron", "refrigerator_01/compressor"]
+	var ids := ["device_2/board", "device_5/motor", "device_5/pump", "device_2/drum",
+		"device_5/heating_element", "device_1/transformer", "device_1/magnetron", "device_3/compressor"]
 	var tile := Vector2i(576, 480)
 	var sheet := Image.create_empty(tile.x * 4, tile.y * 2, false, Image.FORMAT_RGB8)
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
@@ -211,13 +219,11 @@ func _components() -> void:
 	quit()
 
 func _washer() -> void:
-	var game := preload("res://scenes/first_block.tscn").instantiate()
-	game.interactive = false
-	root.add_child(game)
+	var game := _open(Fixture.appliances())
 	var pilot: FirstPersonController = game.player
 	var town: ScrapTown = game.town
-	var fascia: ScrapComponent = town.parts["washer_01/console"]
-	var board: ScrapComponent = town.parts["washer_01/board"]
+	var fascia: ScrapComponent = town.parts["device_2/console"]
+	var board: ScrapComponent = town.parts["device_2/board"]
 	var pose := Transform3D(fascia.basis, fascia.data.origin)
 	await physics_frame
 	await physics_frame
@@ -269,7 +275,7 @@ func _washer() -> void:
 	await capture("component_rack")
 	# Stage the two service views using real release and packing logic.
 	for key: String in ["door", "front", "rear", "top"]:
-		var part: ScrapComponent = town.parts["washer_01/" + key]
+		var part: ScrapComponent = town.parts["device_2/" + key]
 		for i in part.bolts.size():
 			town.turn(part, i, 2.0)
 		town.pick_up(part)
@@ -283,7 +289,7 @@ func _washer() -> void:
 	pilot.global_position = pose * Vector3(0, 0.01, -2.05)
 	_aim(pilot, pose * Vector3(0, 0.60, -0.3))
 	await capture("motor")
-	var motor: ScrapComponent = town.parts["washer_01/motor"]
+	var motor: ScrapComponent = town.parts["device_2/motor"]
 	for i in motor.bolts.size():
 		town.turn(motor, i, 2.0)
 	town.pick_up(motor)
@@ -297,11 +303,7 @@ func _washer() -> void:
 	await process_frame
 
 func _sol_workshop() -> void:
-	var game := preload("res://scenes/first_block.tscn").instantiate()
-	game.interactive = false
-	root.add_child(game)
-	game.state.purchased.append("radio")
-	game._apply_upgrades()
+	var game := _open(Fixture.appliances())
 	await physics_frame
 	await physics_frame
 	game.hud.hide()
@@ -329,17 +331,17 @@ func _sol_workshop() -> void:
 	await process_frame
 
 func _factory() -> void:
-	var game := preload("res://scenes/first_block.tscn").instantiate()
-	game.interactive = false
-	root.add_child(game)
+	var game := _open(Fixture.appliances())
 	await physics_frame
 	await physics_frame
 	var pilot: FirstPersonController = game.player
 	var crawler := game.get_node("Crawler") as Node3D
 	var mill := crawler.get_node("Shredder") as Node3D
 	var kiln := crawler.get_node("Smelter") as Node3D
-	var block: SalvageManager = game.sites.block
-	block.cut(block.parts.Heap01, 1, 100)
+	var town: ScrapTown = game.town
+	await _unfasten(town, WASHER + "/rear")
+	town.pick_up(town.parts[WASHER + "/rear"])
+	game.state.line.scrap_remainder = 10
 	pilot.global_position = crawler.to_global(Vector3(0, -0.5, -1.9))
 	_aim(pilot, crawler.to_global(Vector3(0.15, 1.84, 3.2)))
 	await capture("entry")
@@ -363,9 +365,7 @@ func _factory() -> void:
 	await process_frame
 
 func _shredder_wall() -> bool:
-	var game := preload("res://scenes/plot.tscn").instantiate()
-	game.interactive = false
-	root.add_child(game)
+	var game := _open(Fixture.PlotLayout.new())
 	await physics_frame
 	await physics_frame
 	game.hud.hide()
@@ -406,90 +406,6 @@ func _shredder_wall() -> bool:
 	await process_frame
 	return true
 
-func _deliver(game: Node) -> void:
-	var line: ScrapLine = game.state.line
-	if not line.held:
-		return
-	game.town.use_machine("Shredder")
-	line.advance(5)
-	if line.output:
-		game.town.use_machine("Shredder")
-		game.town.use_machine("Smelter")
-		line.advance(100)
-	game.hud.timer = 0
-
-func _first_block() -> void:
-	var game := preload("res://scenes/first_block.tscn").instantiate()
-	game.interactive = false
-	root.add_child(game)
-	var pilot: FirstPersonController = game.player
-	var block: SalvageManager = game.sites.block
-	await physics_frame
-	await physics_frame
-	await capture("arrival")
-	Input.action_press("block_map")
-	await capture("yard_map")
-	Input.action_release("block_map")
-	var overview := Camera3D.new()
-	game.add_child(overview)
-	overview.make_current()
-	game.hud.hide()
-	overview.position = Vector3(0, 62, -75)
-	overview.look_at(Vector3(0, 0, -75), Vector3.BACK)
-	overview.fov = 52
-	await capture("plan")
-	overview.position = Vector3(6, 39, -123)
-	overview.look_at(Vector3(0, 0, -74))
-	overview.fov = 56
-	await capture("block")
-	pilot.eyes.make_current()
-	game.hud.show()
-	for view in [
-		["vehicles", Vector3(-12, 1.4, -89), Vector3(-16, 1.3, -78)],
-		["scrap", Vector3(-6.48, 0.01, -92), block.parts.Heap01.joint.global_position],
-		["exit", Vector3(0, 0.01, -59), Vector3(0, 1.8, -50)],
-		["lock", Vector3(0, 0.01, -52.55), block.parts.GateLock.joint.global_position]]:
-		pilot.global_position = view[1]
-		_aim(pilot, view[2])
-		await capture(view[0])
-	for id: String in ["Heap01", "Heap02", "Heap03"]:
-		block.cut(block.parts[id], 1, 100)
-		_deliver(game)
-	block.cut(block.parts.Battery01, 1, 100)
-	if game.state.refined.metal != 24 or game.state.line.held != "block/Battery01":
-		push_error("Gate route failed to deliver iron and an intact battery")
-		game.free()
-		quit(1)
-		return
-	var bench := game.get_node("Crawler/Workbench") as Node3D
-	pilot.global_position = bench.to_global(Vector3(2.15, -1.04, 0))
-	_aim(pilot, bench.global_position)
-	pilot.tool.interact()
-	await capture("upgrades")
-	game.show_station("")
-	game.state.purchase("wrench")
-	game.state.purchase("powered")
-	block.cut(block.parts.GateLock, 2, 60)
-	_deliver(game)
-	pilot.global_position = Vector3(0, 0.01, -52.55)
-	_aim(pilot, block.parts.Gate.joint.global_position)
-	pilot.tool.trigger = true
-	await create_timer(0.7).timeout
-	await capture("gate_weld")
-	pilot.tool.scan(5)
-	pilot.tool.stop()
-	pilot.global_position = Vector3(0, 0.01, -56)
-	_aim(pilot, Vector3(0, 1, -45))
-	await capture("gate_open")
-	pilot.global_position = Vector3(0, 0.01, -49)
-	await physics_frame
-	await physics_frame
-	await capture("completed")
-	game.continue_demo()
-	await capture("continue")
-	game.free()
-	await process_frame
-
 func _unfasten(town: ScrapTown, id: String) -> void:
 	var part: ScrapComponent = town.parts[id]
 	for i in part.bolts.size():
@@ -499,24 +415,27 @@ func _unfasten(town: ScrapTown, id: String) -> void:
 			return
 	await create_timer(0.55).timeout
 
-func _appliances(game: Node) -> void:
+func _appliances() -> void:
+	var game := _open(Fixture.appliances())
+	await physics_frame
+	await physics_frame
 	var player: FirstPersonController = game.player
 	var town: ScrapTown = game.town
-	var front: ScrapComponent = town.parts["refrigerator_01/door"]
+	var front: ScrapComponent = town.parts["device_3/door"]
 	var pose := Transform3D(front.basis, front.data.origin)
 	player.global_position = pose * Vector3(1.13, 0.01, 2.45)
 	_aim(player, pose * Vector3(0, 0.94, 0))
 	await capture("fridge")
-	await _unfasten(town, "refrigerator_01/door")
+	await _unfasten(town, "device_3/door")
 	game.hud.timer = 0
 	await capture("fridge_shelves")
 	player.global_position = pose * Vector3(-0.49, 0.01, -2.54)
 	_aim(player, pose * Vector3(0, 0.97, -0.36))
 	await capture("fridge_rear")
-	await _unfasten(town, "refrigerator_01/rear")
+	await _unfasten(town, "device_3/rear")
 	game.hud.timer = 0
 	await capture("fridge_open")
-	front = town.parts["microwave_01/door"]
+	front = town.parts["device_1/door"]
 	pose = Transform3D(front.basis, front.data.origin)
 	player.global_position = pose * Vector3(0.5, 0.01, 1.35)
 	_aim(player, pose * Vector3(0, 0.26, 0.12))
@@ -524,174 +443,10 @@ func _appliances(game: Node) -> void:
 	player.global_position = pose * Vector3(-0.22, 0.01, 0.93)
 	_aim(player, pose * Vector3(0, 0.5, 0))
 	await capture("microwave_top")
-	await _unfasten(town, "microwave_01/top")
+	await _unfasten(town, "device_1/top")
 	game.hud.timer = 0
 	_aim(player, pose * Vector3(0, 0.425, 0))
 	await capture("microwave_open")
-
-func _furniture(game: Node) -> void:
-	var player: FirstPersonController = game.player
-	var town: ScrapTown = game.town
-	var front: ScrapComponent = town.parts["toolbox_01/case"]
-	var pose := Transform3D(front.basis, front.data.origin)
-	player.global_position = pose * Vector3(0.49, 0.01, 1.35)
-	_aim(player, pose * Vector3(0, 0.41, 0.04))
-	await capture("toolbox")
-	await _unfasten(town, "toolbox_01/lid")
-	game.hud.timer = 0
-	_aim(player, pose * Vector3(0, 0.4, 0))
-	await capture("toolbox_open")
-	for shot in [
-		["locker_01/door", "locker", 0.98, 2.4],
-		["shelving_01/middle", "shelving", 0.86, 2.29],
-		["desk_01/drawer", "desk", 0.59, 2.15]
-	]:
-		front = town.parts[shot[0]]
-		pose = Transform3D(front.basis, front.data.origin)
-		player.global_position = pose * Vector3(0.42, 0.01, shot[3])
-		game.hud.timer = 0
-		_aim(player, pose * Vector3(0, shot[2], 0))
-		await capture(shot[1])
-		await _unfasten(town, shot[0])
-		game.hud.timer = 0
-		await capture(shot[1] + "_open")
-
-func _industry(game: Node) -> void:
-	var player: FirstPersonController = game.player
-	var town: ScrapTown = game.town
-	for shot in [
-		["compressor_01/", "compressor", 0.78, 2.4, ["guard"]],
-		["pump_01/", "pump", 0.8, 2.5, ["cover", "impeller", "housing"]],
-		["motor_01/", "drive", 0.7, 2.27, ["shroud"]]
-	]:
-		var front: ScrapComponent = town.parts[shot[0] + shot[4][0]]
-		var pose := Transform3D(front.basis, front.data.origin)
-		player.global_position = pose * Vector3(0.8, 0.01, shot[3])
-		game.hud.timer = 0
-		_aim(player, pose * Vector3(0, shot[2], 0))
-		await capture(shot[1])
-		for key: String in shot[4]:
-			await _unfasten(town, shot[0] + key)
-			game.hud.timer = 0
-			_aim(player, pose * Vector3(0, shot[2], 0))
-			await capture(shot[1] + "_after_" + key)
-
-func _vehicles(game: Node) -> void:
-	var player: FirstPersonController = game.player
-	var town: ScrapTown = game.town
-	for i in 3:
-		var prefix := "vehicle_%02d/" % (i + 1)
-		var center: Vector3 = town.parts[prefix + "hood"].data.origin
-		player.global_position = center + Vector3(2.93, 0.01, 5.29)
-		game.hud.timer = 0
-		_aim(player, center + Vector3(0, 1.52, 0.47))
-		await capture(["pickup", "van", "tanker"][i])
-		if i != 0:
-			continue
-		player.global_position = center + Vector3(0, 0.01, 4.65)
-		for key: String in ["hood", "control", "radiator", "engine"]:
-			await _unfasten(town, prefix + key)
-			game.hud.timer = 0
-			_aim(player, center + Vector3(0, 1.5, 2))
-			await capture("pickup_after_" + key)
-		player.global_position = center + Vector3(4.2, 0.01, 0.75)
-		for key: String in ["", "door_l", "fender_l", "wheel_3"]:
-			if key:
-				await _unfasten(town, prefix + key)
-			game.hud.timer = 0
-			_aim(player, center + Vector3(1.1, 1.36, 0.3))
-			await capture("pickup_after_" + key if key else "pickup_side")
-
-func _object_shot(game: Node, id: String, offset: Vector3, aim: Vector3, title: String) -> void:
-	var part: ScrapComponent = game.town.parts[id]
-	var pose := Transform3D(part.data.basis, part.data.origin)
-	game.player.global_position = pose * offset
-	game.hud.timer = 0
-	_aim(game.player, pose * aim)
-	await capture(title)
-
-func _street(game: Node) -> void:
-	var town: ScrapTown = game.town
-	await capture("street_arrival")
-	for i in [1, 2]:
-		await _object_shot(game, "sign_0%d/face" % i, Vector3(0.35, 0.01, 2.85),
-				Vector3(0, 1.57, 0), "street_sign_%d" % i)
-	var cover := "streetlight_01/cover"
-	await _object_shot(game, cover, Vector3(1.1, 0.01, 3.8), Vector3(0.62, 1.98, 0.15), "street_lamp")
-	await _object_shot(game, cover, Vector3(0.1, 0.01, 1.86), Vector3(0, 1.23, 0.4), "street_cover")
-	await _unfasten(town, cover)
-	await _object_shot(game, cover, Vector3(0.1, 0.01, 1.86), Vector3(0, 1.23, 0.3), "street_board")
-	await _unfasten(town, "streetlight_01/board")
-	await _object_shot(game, cover, Vector3(1.1, 0.01, 3.8), Vector3(0.62, 1.98, 0.15), "street_off")
-	var cable := "utility_01/cable"
-	await _object_shot(game, cable, Vector3(0, 0.01, 7.6), Vector3(0, 2.1, 0), "street_line")
-	await _object_shot(game, cable, Vector3(-5, 0.01, 2.0), Vector3(-5, 2.56, 0.38), "street_clamp")
-	for i in 2:
-		town.turn(town.parts[cable], i, 2)
-	await _object_shot(game, cable, Vector3(-5, 0.01, 2.0), Vector3(-5, 2.56, 0.38), "street_half")
-	await _object_shot(game, cable, Vector3(5, 0.01, 2.6), Vector3(5, 2.56, 0.38), "street_far")
-	for i in [2, 3]:
-		town.turn(town.parts[cable], i, 2)
-	await create_timer(0.75).timeout
-	_aim(game.player, town.parts[cable].global_position)
-	game.hud.timer = 0
-	await capture("street_coil")
-	var gate := "yard_gate_01/gate"
-	await _object_shot(game, gate, Vector3(0, 0.01, 4.65), Vector3(0, 1, 0), "street_gate")
-	await _object_shot(game, gate, Vector3(1.45, 0.01, 1.9), Vector3(1.63, 1, 0.23), "street_latch")
-	await _unfasten(town, "yard_gate_01/latch")
-	await _unfasten(town, gate)
-	await _object_shot(game, gate, Vector3(0, 0.01, 4.65), Vector3(0, 1, 0), "street_open")
-
-func _objects() -> void:
-	var game := preload("res://scenes/first_block.tscn").instantiate()
-	game.interactive = false
-	root.add_child(game)
-	await physics_frame
-	await physics_frame
-	var player: FirstPersonController = game.player
-	var town: ScrapTown = game.town
-	Input.action_press("block_map")
-	await capture("object_map")
-	Input.action_release("block_map")
-	if "--street-only" in OS.get_cmdline_user_args():
-		await _street(game)
-		game.free()
-		return
-	if "--vehicles-only" in OS.get_cmdline_user_args():
-		await _vehicles(game)
-		game.free()
-		return
-	if "--industry-only" in OS.get_cmdline_user_args():
-		await _industry(game)
-		game.free()
-		return
-	if "--furniture-only" in OS.get_cmdline_user_args():
-		await _furniture(game)
-		game.free()
-		return
-	await _appliances(game)
-	if "--appliances-only" in OS.get_cmdline_user_args():
-		game.free()
-		return
-	var front: ScrapComponent = town.parts["dumpster_01/front"]
-	var pose := Transform3D(front.basis, front.data.origin)
-	player.global_position = pose * Vector3(1.48, 0.01, 2.54)
-	_aim(player, pose * Vector3(0, 0.70, 0.14))
-	await capture("dumpster")
-	await _unfasten(town, "dumpster_01/lid_l")
-	game.hud.timer = 0
-	_aim(player, pose * Vector3(0, 0.70, 0.14))
-	await capture("dumpster_half")
-	await _unfasten(town, "dumpster_01/lid_r")
-	await _unfasten(town, "dumpster_01/front")
-	game.hud.timer = 0
-	_aim(player, pose * Vector3(0, 0.70, 0.14))
-	await capture("dumpster_open")
-	await _furniture(game)
-	await _industry(game)
-	await _vehicles(game)
-	await _street(game)
 	game.free()
 	await process_frame
 
@@ -719,14 +474,62 @@ func run() -> void:
 		await _sol_appliances()
 		quit()
 		return
-	for flag: String in ["--objects-only", "--appliances-only", "--furniture-only", "--industry-only", "--vehicles-only", "--street-only"]:
-		if flag in options:
-			await _objects()
-			quit()
-			return
+	if "--plot-only" in options:
+		await _plot()
+		quit()
+		return
+	if "--appliances-only" in options:
+		await _appliances()
+		quit()
+		return
 	await _washer()
-	if "--washer-only" not in OS.get_cmdline_user_args():
-		await _objects()
+	if "--washer-only" not in options:
+		await _plot()
+		await _appliances()
 		await _factory()
-		await _first_block()
 	quit()
+
+# What a new player sees, then the same plot with a fitted frame and every appliance.
+func _plot() -> void:
+	var game := _open(Fixture.PlotLayout.new())
+	await physics_frame
+	await physics_frame
+	game.hud.timer = 0
+	await capture("empty_arrival")
+	game._edit_layout()
+	await capture("empty_editor")
+	game._cancel_edit()
+	game.set_paused(true)
+	await capture("empty_pause")
+	game.set_paused(false)
+	game.hud.hide()
+	var camera := Camera3D.new()
+	game.add_child(camera)
+	camera.fov = 56.0
+	camera.make_current()
+	camera.look_at_from_position(Vector3(4, 39, -123), Vector3(4, 0, -74))
+	await capture("empty_overview")
+	var bin := game.get_node("Crawler/Rubble bin") as Node3D
+	var burner := game.get_node("Crawler/Wood burner") as Node3D
+	var center := (bin.global_position + burner.global_position) * 0.5
+	camera.look_at_from_position(center + Vector3(4.0, 2.3, -3.0), center)
+	await capture("waste_stations")
+	game.free()
+	await process_frame
+	var layout := Fixture.appliances()
+	layout.place({"key": "frame", "cell": Vector2i(1, 10), "turn": 0, "size": Vector2i.ONE})
+	for i in 6:
+		layout.items[0].fittings["rear:%d:0" % i] = "panel"
+		layout.items[0].fittings["left:%d:0" % i] = "panel"
+	game = _open(layout)
+	await physics_frame
+	await physics_frame
+	game.hud.hide()
+	camera = Camera3D.new()
+	game.add_child(camera)
+	camera.fov = 56.0
+	camera.make_current()
+	camera.look_at_from_position(Vector3(-4, 7, -90), Vector3(-6, 0, -73))
+	await capture("library_on_plot")
+	game.free()
+	await process_frame

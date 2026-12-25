@@ -6,12 +6,7 @@ signal notice(message: String)
 signal station_used(station: Station)
 
 @export var reach := 3.0
-var structure_reach := GameState.UPGRADES.powered.structure_reach
-@export var base_damage := 10.0
-var damage_per_second := 10.0
-var tier := 1
 
-var manager: SalvageManager
 var town: ScrapTown
 var state: GameState
 var _shelf := preload("res://scripts/player/shelf_drop.gd").new()
@@ -20,7 +15,6 @@ var shelf_hint: String:
 var mode := "auto"
 var active_tool := "wrench"
 var on_connection := false
-var seam: Node3D
 var target: Node3D
 var bolt_index := -1
 var release_contact := Vector3.INF
@@ -43,13 +37,6 @@ func _ready() -> void:
 	screwdriver.hide()
 	_build_cutter()
 	cutter.hide()
-	seam = Geo.group(self, Vector3.ZERO, "WeldContact")
-	seam.top_level = true
-	seam.hide()
-	for i in 7:
-		var dash := Geo.box(seam, Vector3(0.048, 0.06, 0.012), Vector3((i - 3) * 0.065, 0, 0),
-			"ffce72", false, Vector3(0, 0, 24), true)
-		dash.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	beam = Geo.box(self, Vector3(0.009, 0.009, 1), Vector3.ZERO, "90ffff", false, Vector3.ZERO, true)
 	beam.hide()
 	sparks = CPUParticles3D.new()
@@ -77,10 +64,6 @@ func apply_upgrades(inventory: GameState) -> void:
 	power_kit.visible = "powered" in state.purchased
 	speed_kit.visible = "speed" in state.purchased
 	wrench.grip.visible = speed_kit.visible
-	tier = 2 if power_kit.visible else 1
-	damage_per_second = GameState.UPGRADES.powered.base_damage if tier == 2 else base_damage
-	if speed_kit.visible:
-		damage_per_second *= GameState.UPGRADES.speed.speed_multiplier
 	_equip()
 
 func _carrying() -> bool:
@@ -101,9 +84,7 @@ func select_mode(value: String) -> bool:
 
 func _equip() -> void:
 	var connection := ""
-	if target is SalvagePart:
-		connection = target.definition.connection
-	elif target is ScrapComponent and not town.line.detached(target.id):
+	if target is ScrapComponent and not town.line.detached(target.id):
 		# Keep the correct tool in hand while sweeping across a panel between screws.
 		connection = town.line.connection(target.id, maxi(bolt_index, 0))
 	active_tool = Connections.select(connection, mode, state)
@@ -129,8 +110,7 @@ func _camera_hit(distance: float) -> Dictionary:
 
 func scan(delta: float) -> void:
 	var origin := eyes.global_position
-	var distance := maxf(reach, structure_reach) if tier >= 2 and mode in ["auto", "powered"] and not _carrying() else reach
-	var hit := _camera_hit(distance)
+	var hit := _camera_hit(reach)
 	if town:
 		town.component_rack.aim(hit)
 	if _carrying() and not town.line.held_iron:
@@ -140,9 +120,7 @@ func scan(delta: float) -> void:
 	else:
 		_shelf.sync("")
 	var collider := hit.get("collider") as Node3D
-	var next: Node3D = collider if collider is SalvagePart or collider is Station or collider is ScrapComponent else null
-	if next and origin.distance_to(hit.position) > reach and not (next is SalvagePart and next.definition.kind == "structure"):
-		next = null
+	var next: Node3D = collider if collider is Station or collider is ScrapComponent else null
 	# A disappearing screw head can leave the ray just outside a thin
 	# panel. Keep that contact while the player is still aiming at it.
 	if release_contact.is_finite():
@@ -161,18 +139,10 @@ func scan(delta: float) -> void:
 		var exterior_only: bool = next.data.has("sheet") or next.roof_plate
 		if not exterior_only or next.to_local(origin).z > next.data.size.z * 0.5:
 			index = next.bolt_at(hit.position)
-	on_connection = index >= 0 or (next is SalvagePart and next.on_connection(hit.position))
-	seam.visible = next is SalvagePart and next.definition.kind == "structure" and not _carrying()
-	if seam.visible:
-		on_connection = next.target_weld(hit, seam)
+	on_connection = index >= 0
 	if next != target or index != bolt_index:
-		if target is SalvagePart:
-			target.unhighlight()
 		target = next
 		bolt_index = index
-		if target is SalvagePart:
-			manager = target.get_parent() as SalvageManager
-			target.highlight(tier)
 		focus_changed.emit(target)
 	_equip()
 	var working := trigger and on_connection and not _carrying() and delta > 0
@@ -193,16 +163,6 @@ func scan(delta: float) -> void:
 		elif applied:
 			cutting = active_tool == "plasma"
 			wrenching = not cutting
-	elif working and target is SalvagePart:
-		if speed_kit.visible:
-			rate *= GameState.UPGRADES.speed.speed_multiplier
-		var power := damage_per_second if active_tool == "powered" else base_damage * rate
-		var applied := manager.cut(target, tier, delta * power, mode)
-		wrenching = applied and active_tool != "powered"
-		cutting = applied and active_tool == "powered"
-		if target.removed:
-			seam.hide()
-			_equip()
 	if cutting:
 		sparks.global_position = hit.position + hit.normal * 0.07
 		var end: Vector3 = hit.position
@@ -368,12 +328,9 @@ func clear_focus() -> void:
 	_shelf.sync(town.line.held if town else "")
 	release_contact = Vector3.INF
 	stop()
-	if target is SalvagePart:
-		target.unhighlight()
 	target = null
 	bolt_index = -1
 	on_connection = false
-	seam.hide()
 	focus_changed.emit(null)
 
 func _build_cutter() -> void:

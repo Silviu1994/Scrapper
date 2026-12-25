@@ -1,20 +1,19 @@
 extends SceneTree
 
-const YARD := Rect2(-30, -100, 68, 50)
-const LIMITS := Rect2(-34, -104, 76, 72)
+const PlotLayout := preload("res://scripts/salvage/plot_layout.gd")
+const Devices := preload("res://scripts/salvage/device_catalog.gd")
+const PLOT := preload("res://scenes/plot.tscn")
 const STEP := 1.0 / 60.0
 
 var game: Node
 var player: FirstPersonController
 var tool: SalvageTool
 var state: GameState
-var block: SalvageManager
 var passed := 0
 var failures := 0
 
-var folder := "user://test-first-block-%d-%d" % [OS.get_process_id(), Time.get_ticks_usec()]
-var slot := folder + "/test.json"
-var saves: SaveManager
+var folder := "user://test-plot-%d-%d" % [OS.get_process_id(), Time.get_ticks_usec()]
+var slot := folder + "/plot.json"
 
 var line: ScrapLine
 var parts: Dictionary
@@ -50,25 +49,30 @@ func press_e() -> void:
 	key.pressed = true
 	player.handle_control(key)
 
-func write_slot(data: Dictionary) -> void:
-	var file := FileAccess.open(slot, FileAccess.WRITE)
-	file.store_string(JSON.stringify(data))
-	file.close()
+# The seven appliances in a row, front towards the ramp. IDs follow the catalog order.
+static func appliances() -> PlotLayout:
+	var layout := PlotLayout.new()
+	for i in Devices.KEYS.size():
+		var device := {"key": Devices.KEYS[i], "x": -200 + i * 50, "z": -760, "turn": 2}
+		assert(layout.floor_problem(device).is_empty())
+		layout.floor_devices[device_id(Devices.KEYS[i])] = device
+	return layout
 
-func restore(scene := preload("res://scenes/first_block.tscn"), plot_slot := "") -> void:
+static func device_id(key: String) -> String:
+	return "device_%d" % (Devices.KEYS.find(key) + 1)
+
+# Load My Plot from this test's own layout file. Without one it starts empty.
+func restore() -> void:
 	if game:
 		game.queue_free()
 		await process_frame
-	game = scene.instantiate()
+	game = PLOT.instantiate()
 	game.interactive = false
-	game.save_path = slot
-	game.plot_path = plot_slot
+	game.plot_path = slot
 	root.add_child(game)
 	player = game.player
 	tool = player.tool
 	state = game.state
-	block = game.sites.block
-	saves = game.saves
 	line = state.line
 	parts = game.town.parts
 	player.set_physics_process(false)
@@ -76,11 +80,18 @@ func restore(scene := preload("res://scenes/first_block.tscn"), plot_slot := "")
 	await physics_frame
 	await physics_frame
 
-func read_file(path: String) -> Dictionary:
-	if not FileAccess.file_exists(path):
-		return {}
-	var value: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
-	return value if value is Dictionary else {}
+# Take a part off after everything that covers it, and leave it in the player's hands.
+func strip(id: String) -> bool:
+	for required: String in line.catalog[id].requires:
+		if not line.detached(required) or required in line.ready:
+			if not strip(required) or not game.town.drop_at(Vector3(-15 + line.dropped.size(), 0.3, -62)):
+				return false
+	var part: ScrapComponent = parts[id]
+	if not line.detached(id):
+		for i in part.bolts.size():
+			if not game.town.turn(part, i, 10):
+				return false
+	return game.town.pick_up(part) and line.held == id
 
 func press_escape() -> void:
 	var key := InputEventKey.new()
@@ -200,75 +211,3 @@ func install(id: String) -> bool:
 	root.push_input(click, true)
 	press_escape()
 	return id in state.purchased and button.disabled and not state.purchase(id) and player.can_process()
-
-func detach(id: String) -> bool:
-	for index in line.catalog[id].bolts:
-		if not sight(id, index):
-			printerr("Inaccessible bolt ", id, " ", index)
-			return false
-		turn_bolt(1.0 / line.bolt_rate)
-	return line.detached(id)
-
-func inside(point: Vector3) -> bool:
-	return YARD.has_point(Vector2(point.x, point.z))
-
-func target_joint(id: String) -> bool:
-	var part := block.parts[id]
-	var point := part.global_position + part.global_basis.z * 1.85
-	point.y = 0.01
-	var query := PhysicsShapeQueryParameters3D.new()
-	query.shape = player.get_node("Collider").shape
-	query.collision_mask = player.collision_mask
-	query.transform.origin = point + player.get_node("Collider").position
-	if not inside(point) or not player.get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty():
-		printerr("No standing room at ", point, " for ", id)
-		return false
-	player.global_position = point
-	player.velocity = Vector3.ZERO
-	# Aim at the front face. A deep scrap stack's centre is below its bolt.
-	look(part.to_global(Vector3(0, 0, part.definition.size.z * 0.5)))
-	return tool.target == part and game.hud.target == part and tool.on_connection
-
-func aim_structure(part: SalvagePart) -> bool:
-	# Try ground-level viewpoints around the assembly. Reject any position
-	# where the player's capsule would overlap a wall or another part.
-	var space := player.get_world_3d().direct_space_state
-	var query := PhysicsShapeQueryParameters3D.new()
-	query.shape = player.get_node("Collider").shape
-	query.collision_mask = player.collision_mask
-	var points := [part.global_position]
-	var extent := part.definition.size * 0.48
-	for axis in [Vector3.BACK, Vector3.FORWARD, Vector3.RIGHT, Vector3.LEFT]:
-		points.append(part.to_global(extent * axis))
-		points.append(part.to_global(extent * (axis + Vector3.UP)))
-	for child in part.get_children():
-		if child is CollisionShape3D:
-			points.append(child.global_position)
-	for point: Vector3 in points:
-		for radius: float in [4.5, 6.5, 2.0]:
-			for i in 16:
-				var yaw := TAU * i / 16
-				var pos := point + Vector3.BACK.rotated(Vector3.UP, yaw) * radius
-				pos.y = 0.01
-				query.transform = Transform3D(Basis.IDENTITY, pos + player.get_node("Collider").position)
-				if not LIMITS.has_point(Vector2(pos.x, pos.z)) or not space.intersect_shape(query, 1).is_empty():
-					continue
-				player.global_position = pos
-				player.rotation.y = yaw
-				player.eyes.rotation.x = atan2(point.y - player.eyes.global_position.y, radius)
-				tool.scan(0)
-				if tool.target == part and tool.on_connection:
-					return true
-	return false
-
-func process_held() -> bool:
-	if not line.held:
-		return false
-	if not game.town.use_machine("Shredder"):
-		return false
-	line.advance(5.0)
-	if line.output:
-		if not game.town.use_machine("Shredder") or not game.town.use_machine("Smelter"):
-			return false
-		line.advance(100.0)
-	return line.held == "" and line.shredding == "" and line.pending == 0

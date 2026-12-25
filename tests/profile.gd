@@ -1,5 +1,7 @@
 extends SceneTree
 
+const Fixture := preload("res://tests/play_fixture.gd")
+
 # Run with a graphical renderer and --disable-vsync, without --fixed-fps.
 func _initialize() -> void:
 	# When the desktop throttles presentation, measure rendering separately
@@ -24,67 +26,34 @@ func sample(label: String) -> void:
 	times.sort()
 	print("%s   %.1f FPS   %.2f ms p95   %.0f draw calls/frame" % [label, 120000000.0 / (last - start), times[113] / 1000.0, calls / 120.0])
 
+func open(layout: RefCounted) -> Node:
+	var path := "user://profile-%d.json" % Time.get_ticks_usec()
+	layout.save(path)
+	var game := preload("res://scenes/plot.tscn").instantiate()
+	game.interactive = false
+	game.plot_path = path
+	root.add_child(game)
+	DirAccess.remove_absolute(path)
+	return game
+
 func run() -> void:
-	var demo := preload("res://scenes/first_block.tscn").instantiate()
-	demo.interactive = false
-	root.add_child(demo)
-	await sample("First Block")
-	if "--arrival-only" in OS.get_cmdline_user_args():
-		print("Window ", root.size, "   ", RenderingServer.get_video_adapter_name())
-		demo.free()
-		quit()
-		return
-	var washer: ScrapComponent = demo.town.parts["washer_01/console"]
-	demo.player.position = washer.data.origin + washer.basis * Vector3(0, 0.01, 2.2)
-	var facing: Vector3 = demo.player.rotation
-	demo.player.rotation.y = atan2(washer.basis.z.x, washer.basis.z.z)
-	demo.player.eyes.rotation.x = -0.36
-	await sample("Washer")
-	for id: String in ["dumpster_01/front", "refrigerator_01/door",
-			"microwave_01/door", "toolbox_01/case",
-			"compressor_01/guard", "pump_01/cover", "motor_01/shroud",
-			"vehicle_01/hood", "vehicle_02/hood", "vehicle_03/hood"]:
-		var front: ScrapComponent = demo.town.parts[id]
-		var offset := Vector3(2.93, 0.01, 5.29) if front.data.has("vehicle_index") else Vector3(1.0, 0.01, 2.4)
-		demo.player.position = front.data.origin + front.basis * offset
-		demo.player.eyes.look_at(front.global_position)
-		await sample(front.data.object_title)
-	for shot in [
-		["sign_01/face", Vector3(0.35, 0.01, 2.85)],
-		["streetlight_01/post", Vector3(1.1, 0.01, 3.8)],
-		["utility_01/cable", Vector3(0, 0.01, 7.6)],
-		["yard_gate_01/gate", Vector3(0, 0.01, 4.65)]
-	]:
-		var part: ScrapComponent = demo.town.parts[shot[0]]
-		demo.player.position = part.data.origin + part.basis * Vector3(shot[1])
-		demo.player.eyes.look_at(part.global_position)
-		await sample(part.data.object_title)
-	demo.player.eyes.rotation = Vector3.ZERO
-	demo.player.rotation = facing
-	demo.player.eyes.rotation.x = 0
-	demo.player.position = Vector3(0, 0.01, -59)
-	await sample("Exit gate")
-	var crawler := demo.get_node("Crawler") as Node3D
-	demo.player.global_position = crawler.to_global(Vector3(0, 0.01, 1.5))
-	demo.player.eyes.look_at(demo.get_node("Crawler/Shredder").global_position)
+	var game := open(Fixture.PlotLayout.new())
+	await sample("Empty plot")
+	game.free()
+	await process_frame
+	game = open(Fixture.appliances())
+	await sample("Seven appliances")
+	for key: String in Fixture.Devices.KEYS:
+		var door: ScrapComponent = game.town.parts[Fixture.device_id(key) + "/door"]
+		game.player.position = door.data.origin + door.basis * Vector3(1.0, 0.01, 2.4)
+		game.player.eyes.look_at(door.global_position)
+		await sample(door.data.object_title)
+	var crawler := game.get_node("Crawler") as Node3D
+	game.player.global_position = crawler.to_global(Vector3(0, 0.01, 1.5))
+	game.player.eyes.look_at(crawler.get_node("Shredder").global_position)
 	await sample("Processing aisle")
-	var town: ScrapTown = demo.town
-	for key: String in ["console", "board"]:
-		var part: ScrapComponent = town.parts["washer_01/" + key]
-		for i in part.bolts.size():
-			town.turn(part, i, 2.0)
-		town.pick_up(part)
-		if key == "console":
-			town.drop_at(Vector3(1, 0.1, -70))
-	demo.use_station(crawler.get_node("Workbench"))
+	game.use_station(crawler.get_node("Workbench"))
 	await sample("Workbench crafting")
-	demo.show_station("")
-	town.drop_at(Vector3(2, 0.1, -70))
-	for id: String in ["locker_01/door", "shelving_01/middle", "desk_01/drawer"]:
-		var part: ScrapComponent = town.parts[id]
-		demo.player.position = part.data.origin + part.basis * Vector3(0.42, 0.01, 2.2)
-		demo.player.eyes.look_at(part.global_position)
-		await sample(part.data.object_title)
 	print("Window ", root.size, "   ", RenderingServer.get_video_adapter_name())
-	demo.free()
+	game.free()
 	quit()

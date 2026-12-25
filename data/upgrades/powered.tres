@@ -7,5 +7,4 @@ script = ExtResource("1")
 title = "Powered cutter"
 metal = 20
 ingredients = PackedStringArray("Power unit")
-base_damage = 25.0
-structure_reach = 7.0
+description = "Plasma for structural steel"

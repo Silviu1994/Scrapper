@@ -5,8 +5,8 @@ Both PNGs were generated with the built-in ImageGen tool. Godot imports them loc
 [wear.png](wear.png) supplies the wear mask for painted surfaces and breakup for the dust particles. [quarry.png](quarry.png) supplies color and small-scale variation for soil, rock, concrete and asphalt.
 
 - [Paint](paint.gdshader) uses a satin finish for enamel, brushed highlights for steel and separate responses for glass and rubber. [Geo](../../scripts/systems/geometry.gd) selects these finishes and caches rounded meshes for close-up details. Keep ordinary box geometry for repeated parts that use static batching.
-- [Paving](paving.gdshader) uses world coordinates for the aggregate and local coordinates for concrete joints and asphalt shoulders. The visual slabs and the desert share the parked crawler's position for contact shading. The ground collider belongs to the desert.
-- [Sky](dust_sky.gdshader) provides the daylight gradient, clouds and reflections. [First Block](../../scenes/first_block.tscn) supplies the sun, fill light and haze for both playable scenes.
+- [Paving](paving.gdshader) uses world coordinates for the aggregate and local coordinates for concrete joints. The visual slabs and the desert share the parked crawler's position for contact shading. The ground collider belongs to the desert.
+- [Sky](dust_sky.gdshader) provides the daylight gradient, clouds and reflections. [My Plot](../../scenes/plot.tscn) supplies the sun, fill light and haze.
 
 ## Static geometry
 

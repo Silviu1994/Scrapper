@@ -4,11 +4,10 @@ extends Resource
 const WorkshopSlots := preload("res://scripts/factory/workshop_slots.gd")
 
 ## Immutable object recipe. Every placement expands into ordinary ScrapComponent
-## mounts. Only the namespaced IDs and their progress enter the save.
+## mounts. The namespaced IDs identify each part and its progress.
 @export var title: String
-@export_enum("washer", "dryer", "dishwasher", "oven", "countertop_oven", "dumpster", "refrigerator", "microwave",
-		"locker", "shelving", "desk", "toolbox", "compressor",
-		"pump", "motor", "vehicle", "streetlight", "sign", "utility", "yard_gate", "building", "road") var map_symbol := "washer"
+@export_enum("washer", "dryer", "dishwasher", "oven", "countertop_oven", "refrigerator", "microwave",
+		"building", "road") var map_symbol := "washer"
 @export var art: Script
 @export var parts: Array[Dictionary]
 @export var panel_inset := 0.095
@@ -151,8 +150,3 @@ func mount(catalog: Dictionary, instance_id: String, origin: Vector3, yaw: float
 			spec.opening_y = height
 			if entry.has("paint"):
 				spec.paint = entry.paint
-		if entry.has("powers"):
-			var load_id: String = prefix + entry.powers
-			assert(catalog.has(load_id) and not catalog[load_id].has("power_source"))
-			catalog[id].powers = load_id
-			catalog[load_id].power_source = id

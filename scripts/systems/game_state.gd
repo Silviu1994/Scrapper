@@ -15,7 +15,6 @@ const UPGRADES: Dictionary[String, UpgradeDefinition] = {
 }
 var sound_enabled := true
 var purchased: Array[String] = []
-var block_exited := false
 var refined: Dictionary[String, int] = {"metal": 0}
 var line := ScrapLine.new()
 
@@ -93,8 +92,6 @@ func purchase(id: String) -> bool:
 	purchased.append(id)
 	for source in inputs:
 		component_installed.emit(source)
-		if line.catalog[source].kind == "wreck":
-			line.catalog.erase(source)
 	upgrade_purchased.emit(id)
 	inventory_changed.emit()
 	return true

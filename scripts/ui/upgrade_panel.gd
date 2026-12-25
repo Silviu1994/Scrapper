@@ -104,7 +104,7 @@ func _draw() -> void:
 		y += STEP
 	draw_line(Vector2(-600, 296), Vector2(600, 296), Color("314852"), 2)
 	_label(-600, 334, "Power unit", 18, CYAN, true)
-	_label(-449, 334, "Battery box, motherboard or electronics assembly", 18, WHITE)
+	_label(-449, 334, "Motherboard", 18, WHITE)
 	_label(-600, 366, "Power module", 18, CYAN, true)
 	_label(-449, 366, "Transformer, magnetron, pump or compressor", 18, WHITE)
 

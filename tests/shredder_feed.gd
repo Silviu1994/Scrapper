@@ -1,7 +1,5 @@
 extends "res://tests/play_fixture.gd"
 
-const PLOT := preload("res://scenes/plot.tscn")
-const PlotLayout := preload("res://scripts/salvage/plot_layout.gd")
 const WALL := "plot_000_wall_front_2"
 
 func run() -> void:
@@ -13,14 +11,11 @@ func run() -> void:
 		return
 	layout.items[0].fittings["front:2:0"] = "panel"
 	var model := layout.catalog()
-	var plot_slot := folder + "/plot.json"
-	check(model.has(WALL) and layout.save(plot_slot).is_empty(), "Save the isolated fitted wall fixture")
+	check(model.has(WALL) and layout.save(slot).is_empty(), "Save the isolated fitted wall fixture")
 	if failures:
 		finish()
 		return
 	await restore()
-	await feed_wall(model[WALL], "First Block")
-	await restore(PLOT, plot_slot)
 	await feed_wall(model[WALL], "My Plot")
 	finish()
 

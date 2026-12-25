@@ -31,23 +31,12 @@ func setup(model: ScrapLine, base: Node3D, tool: Node3D, station: ProcessingStat
 	iron_rack.setup(model, true, tool)
 	shredder = station
 	inlet = station.inlet
-	if model.custom_plot:
-		_add_waste_station("Wood burner", -4.4, 0.54)
-		_add_waste_station("Rubble bin", -6.8, 0.47)
-	var openings := {}
+	_add_waste_station("Wood burner", -4.4, 0.54)
+	_add_waste_station("Rubble bin", -6.8, 0.47)
 	for id: String in line.catalog:
 		_spawn(id)
-		if line.catalog[id].has("enclosure") and line.detached(id):
-			openings[line.catalog[id].enclosure] = true
-	# Skip mounted engine components behind opaque shells.
-	# Opening the hood or a fender reveals the contents from all sides.
-	for part: ScrapComponent in parts.values():
-		var interior: String = part.data.get("interior", "")
-		if interior and not openings.has(interior) and not part.packed:
-			part.hide()
 	if line.held_device:
 		device.lift(self, line.held_device)
-	line.wreck_released.connect(_spawn)
 	line.state.component_installed.connect(_install_part)
 	line.shredded.connect(_finish)
 
@@ -72,8 +61,6 @@ func _spawn(id: String) -> void:
 		# Walk on the underlying level ground. The tool and loose loads still
 		# collide with the steel, but no seam or bolt can catch the player.
 		player.add_collision_exception_with(part)
-	if part.data.has("power_source") and (line.detached(id) or line.detached(part.data.power_source)):
-		part.data.art.switch_off(part.shell)
 	if not line.detached(id) or id in line.ready:
 		return
 	if id in line.racked_parts:
@@ -165,20 +152,11 @@ func turn(part: ScrapComponent, index: int, delta: float, mode := "auto") -> boo
 	var amount := line.progress(part.id, index)
 	part.update_bolt(index, amount)
 	if line.detached(part.id):
-		if part.data.has("powers"):
-			var powered: ScrapComponent = parts[part.data.powers]
-			powered.data.art.switch_off(powered.shell)
-		if part.data.has("power_source"):
-			part.data.art.switch_off(part.shell)
 		if part.id in line.ready:
 			cue.emit("detach")
 			notice.emit("Released   /   [ E ] Take " + part.data.title)
 			return true
 		_release(part, point)
-		if part.data.has("enclosure"):
-			for interior: ScrapComponent in parts.values():
-				if not interior.packed and interior.data.get("interior") == part.data.enclosure:
-					interior.show()
 		cue.emit("detach")
 		notice.emit("Released   /   Look down and press E")
 	elif amount == 1:
@@ -194,10 +172,10 @@ func _clear_drop(spec: Dictionary, index: int) -> Vector3:
 	box.size = Vector3(0.7, 1.4, 0.8)
 	query.shape = box
 	query.collision_mask = 7
-	# Long panels and cables drop near the last fastener.
+	# Long panels drop near the last fastener.
 	var origin: Vector3 = spec.get("drop_origin", spec.origin)
 	var offset: Vector3 = spec.release - origin
-	if spec.kind == "cable" or spec.get("drop_at_joint", false):
+	if spec.get("drop_at_joint", false):
 		origin += spec.basis.x * spec.points[index].x
 	# A clear floor patch may be on the other side of a wall. Ignore the
 	# source assembly itself, but require a clear path out of its footprint.
@@ -260,12 +238,6 @@ func _stow(part: ScrapComponent) -> void:
 	part.collision_layer = 0
 	part.collision_mask = 0
 	part.hide()
-
-func capture_positions() -> void:
-	# Save settled physical positions, including any moved by the player.
-	for id: String in line.dropped:
-		var point := parts[id].global_position
-		line.dropped[id] = [point.x, point.y, point.z]
 
 func _carry(part: ScrapComponent) -> void:
 	var size := part.loose_size()
@@ -368,9 +340,6 @@ func _install_part(id: String) -> void:
 	var part := parts[id]
 	part.bundle.reparent(part, false)
 	_stow(part)
-	if part.data.kind == "wreck":
-		parts.erase(id)
-		part.queue_free()
 
 func _finish(id: String) -> void:
 	var part := parts[id]
@@ -380,9 +349,6 @@ func _finish(id: String) -> void:
 		feed_load = null
 	part.bundle.reparent(part, false)
 	part.bundle.show()
-	if part.data.kind == "wreck":
-		parts.erase(id)
-		part.queue_free()
 	cue.emit("pickup")
 	notice.emit("Shredder   /   %d ready to collect" % line.output)
 

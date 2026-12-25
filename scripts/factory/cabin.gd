@@ -56,7 +56,7 @@ static func _helm(crawler: Node3D) -> void:
 	Geo.box(helm, Vector3(1.09, 0.07, 0.41), Vector3(0, 0.79, 0.2), Sol.ORANGE)
 	Geo.box(helm, Vector3(0.95, 0.55, 0.03), Vector3(0, 0.435, 0.03), "0a2730", false, Vector3.ZERO, true)
 	Geo.label(helm, "P A R K E D", Vector3(0, 0.53, 0.008), 0.16, Geo.LIGHT, 180)
-	Geo.label(helm, "FIRST BLOCK", Vector3(0, 0.32, 0.008), 0.081, AMBER, 180)
+	Geo.label(helm, "MY PLOT", Vector3(0, 0.32, 0.008), 0.081, AMBER, 180)
 	# Twin track throttles, pressure dials and tread plates.
 	for side in [-1, 1]:
 		var x: float = side * 0.75

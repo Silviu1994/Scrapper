@@ -3,20 +3,15 @@ extends RefCounted
 
 signal shredded(id: String)
 signal smelted(amount: int)
-signal wreck_released(id: String)
-
 
 const SETTINGS: LineSettings = preload("res://data/line.tres")
-const LAYOUT := preload("res://scripts/salvage/town_layout.gd")
 const Slots := preload("res://scripts/factory/workshop_slots.gd")
-const WRECK_SIZE := Vector3(0.59, 0.33, 0.72)
 const WASTE_STATIONS := {"Wood burner": "wood", "Rubble bin": "ceramic"}
 static var SCRAP_PER_INGOT: int:
 	get: return SETTINGS.scrap_per_ingot
 
 var state: GameState
-var catalog: Dictionary
-var custom_plot := false
+var catalog := {}
 # Sparse arrays of normalized bolt work are permanent, including after shredding.
 # Each detached load has one owner until processed.
 var bolts: Dictionary = {}
@@ -57,7 +52,6 @@ var melt_rate: float:
 
 func setup(owner: GameState) -> void:
 	state = owner
-	catalog = LAYOUT.catalog()
 
 func _multiplier(id: String) -> float:
 	return GameState.UPGRADES[id].speed_multiplier if id in state.purchased else 1.0
@@ -68,8 +62,7 @@ func progress(id: String, index: int) -> float:
 	return bolts[id][index]
 
 func detached(id: String) -> bool:
-	return (catalog.has(id) and catalog[id].kind == "wreck"
-		or bolts.has(id) and (bolts[id].is_empty() or bolts[id].min() == 1.0))
+	return bolts.has(id) and (bolts[id].is_empty() or bolts[id].min() == 1.0)
 
 static func portable(spec: Dictionary) -> bool:
 	return spec.get("storage", false) or spec.has("material") or device_part(spec)
@@ -78,7 +71,7 @@ static func device_part(spec: Dictionary) -> bool:
 	if spec.get("storage", false):
 		return false
 	return spec.has("hardware") or spec.get("map_symbol", "") in ["washer", "dryer", "dishwasher", "oven", "countertop_oven", "microwave",
-		"refrigerator", "compressor", "motor", "pump"]
+		"refrigerator"]
 
 # Applied to metal loads only. Intake still protects intact valuables.
 static func scrap_for(spec: Dictionary) -> int:
@@ -169,8 +162,6 @@ func blocker(id: String, index := -1, mode := "auto") -> String:
 		if required in ready:
 			return "Take %s first" % catalog[required].title
 		if not detached(required):
-			if catalog[required].kind == "cable":
-				return "Undo both cable clamps above"
 			return "Remove %s first" % catalog[required].title
 	if index >= 0:
 		return Connections.blocker(connection(id, index), mode, state)
@@ -196,31 +187,6 @@ func turn(id: String, index: int, delta: float, drop_position: Vector3, mode := 
 			ready.append(id)
 		else:
 			dropped[id] = [drop_position.x, drop_position.y, drop_position.z]
-	return true
-
-# The source manager owns the permanent removal. Only loads in transit
-# need a live entry here. Rebuild their recipes from the source on load.
-func wreck_spec(id: String, data: PartDefinition) -> Dictionary:
-	var spec := {
-		"title": data.title, "part_id": id.get_file(), "paint": data.paint,
-		"kind": "wreck", "size": WRECK_SIZE,
-		"connection": data.connection,
-		"metal": data.yield_items.get("scrap", 0), "electronics": data.yield_items.get("electronics", 0),
-	}
-	if Slots.accepts(spec):
-		spec.source_size = WRECK_SIZE
-		spec.size = Slots.standard_size(spec)
-	return spec
-
-func release_wreck(id: String, data: PartDefinition) -> bool:
-	if id.is_empty() or catalog.has(id) or hands_full():
-		return false
-	if not Connections.can_work(data.connection, state.purchased):
-		return false
-	held = id
-	catalog[id] = wreck_spec(id, data)
-	wreck_released.emit(id)
-	state.inventory_changed.emit()
 	return true
 
 func pick_up(id: String) -> bool:
@@ -262,7 +228,7 @@ func waste_destination(id: String) -> String:
 	return "" if station == null else String(station)
 
 func dispose_waste(station: String) -> bool:
-	if not custom_plot or held.is_empty() or not WASTE_STATIONS.has(station) or waste_destination(held) != station:
+	if held.is_empty() or not WASTE_STATIONS.has(station) or waste_destination(held) != station:
 		return false
 	held = ""
 	state.inventory_changed.emit()
@@ -312,8 +278,6 @@ func advance(delta: float) -> void:
 			output += scrap_for(catalog[id])
 			state.inventory_changed.emit()
 			shredded.emit(id)
-			if catalog[id].kind == "wreck":
-				catalog.erase(id)
 	if pending > 0:
 		var work := melt_fraction + delta * melt_rate
 		var count := floori(minf(pending, work + 1e-9))
@@ -323,37 +287,3 @@ func advance(delta: float) -> void:
 			state.refined.metal += count
 			state.inventory_changed.emit()
 			smelted.emit(count)
-
-func snapshot() -> Dictionary:
-	return {
-		"bolts": bolts, "ready": ready, "dropped": dropped, "held": held,
-		"crafted": crafted, "held_device": held_device, "device_positions": device_positions, "device_turns": device_turns,
-		"shredding": shredding, "shred_fraction": shred_fraction, "output": output,
-		"shreds": shreds, "pending": pending, "melt_fraction": melt_fraction, "scrap_remainder": scrap_remainder,
-		"racked_iron": racked_iron, "held_iron": held_iron, "racked_parts": racked_parts,
-	}
-
-func restore(data: Dictionary, loads: Dictionary) -> void:
-	catalog = LAYOUT.catalog()
-	for id: String in loads:
-		catalog[id] = wreck_spec(id, loads[id])
-	bolts = data.bolts
-	ready.assign(data.ready)
-	dropped = data.dropped
-	racked_parts = Slots.restore(data.racked_parts)
-	racked_iron = int(data.racked_iron)
-	held_iron = int(data.held_iron)
-	held = data.held
-	held_device = data.held_device
-	device_positions = data.device_positions
-	device_turns = {}
-	for object_id: String in data.device_turns:
-		device_turns[object_id] = int(data.device_turns[object_id])
-	crafted = data.crafted
-	shredding = data.shredding
-	shred_fraction = data.shred_fraction
-	output = int(data.output)
-	shreds = int(data.shreds)
-	scrap_remainder = int(data.scrap_remainder)
-	pending = int(data.pending)
-	melt_fraction = data.melt_fraction

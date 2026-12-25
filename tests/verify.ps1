@@ -1,13 +1,13 @@
 # Run from any directory. With no arguments, run every suite.
 param(
-    [ValidatePattern('^(audio|save_smoke|plot_smoke|crafting_smoke|panel_library|countertop_clearance|shredder_feed|house_smoke|bathroom_smoke)$')]
+    [ValidatePattern('^(audio|empty_plot|plot_smoke|crafting_smoke|panel_library|countertop_clearance|shredder_feed)$')]
     [string[]] $Suite
 )
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 if (-not $Suite) {
-    $Suite = 'audio', 'save_smoke', 'plot_smoke', 'crafting_smoke', 'panel_library', 'countertop_clearance', 'shredder_feed', 'house_smoke', 'bathroom_smoke'
+    $Suite = 'audio', 'empty_plot', 'plot_smoke', 'crafting_smoke', 'panel_library', 'countertop_clearance', 'shredder_feed'
 }
 $engine = $env:GODOT4
 if (-not $engine) {

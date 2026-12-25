@@ -26,7 +26,7 @@ follow their roles or delegate to a team.
 
 - All checks: `.\tests\verify.ps1`
 - Some checks: `.\tests\verify.ps1 -Suite plot_smoke,save_smoke`
-- Play: `.\Play.cmd` for My Plot, `.\Play.cmd res://scenes/first_block.tscn` for First Block
+- Play: `.\Play.cmd`. It opens My Plot, the only scene
 - Screenshots: use the `look` skill
 
 `verify.ps1` finds Godot through `GODOT4`, then the copy in Downloads, then PATH. Register new suites there.
@@ -37,12 +37,14 @@ follow their roles or delegate to a team.
 - Objects are recipes in `data/objects/*.tres`: parts with a size, position, fasteners, yield and `requires`.
   `ModularObject.mount()` turns a recipe into catalog entries and `ScrapComponent` builds each body.
 - `requires` decides the order of dismantling. Anything hung on a wall must block that wall until it is taken down.
+- The component library is the base for new objects: `data/objects/components/`, `data/objects/panels/` and
+  `docs/COMPONENT_LIBRARY.md`. The seven appliances are built from it and listed in `device_catalog.gd`.
 - `ScrapLine` owns parts and materials, `GameState` balances and upgrades, `ScrapTown` the physical bodies,
-  `SaveManager` First Block saves, `PlotLayout` the My Plot layout. The UI only reads state.
-- `BuildingBlueprint` builds steel frames with fittings. The Small house is `PlotLayout._house_fittings()` plus
-  `data/objects/house_bathroom.tres`.
-- `material` on a part is `metal`, `wood` or `ceramic`. Wood goes to the burner, ceramic to the rubble bin.
-- My Plot saves only the layout. Salvage there resets each session. First Block saves progress.
+  `PlotLayout` the My Plot layout and what can be placed. The UI only reads state.
+- `BuildingBlueprint` builds steel frames with fittings.
+- `material` on a part is `metal`, `wood` or `ceramic`. Wood goes to the burner, ceramic to the rubble bin. No object
+  uses wood or ceramic at the moment.
+- The plot starts empty. Only the layout is saved. Salvage resets each session.
 
 ## Rules
 

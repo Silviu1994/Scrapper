@@ -25,6 +25,10 @@ func run() -> void:
 		printerr("Run with --headless --audio-driver Dummy")
 		quit(1)
 		return
+	var layout := appliances()
+	check(layout.place({"key": "frame", "cell": Vector2i(1, 10), "turn": 0, "size": Vector2i.ONE}), "Stage a steel frame")
+	layout.items[0].fittings["front:2:0"] = "panel"
+	check(layout.save(slot).is_empty(), "Stage the appliances")
 	await restore()
 	tap.buffer_length = 1.0
 	AudioServer.add_bus_effect(0, tap)
@@ -37,23 +41,27 @@ func run() -> void:
 		check(level > 0.001 and level < 1.0, "%s mixed at peak %.3f" % [id, level])
 		sound.silence()
 		await create_timer(0.07).timeout
-	check(target_joint("Heap01"), "Aim at a scrap stack with the wrench")
+	select_key(KEY_1)
+	var wall := "plot_000_wall_front_2"
+	var low := 0
+	for i in parts[wall].bolts.size():
+		if parts[wall].bolts[i].position.y < parts[wall].bolts[low].position.y:
+			low = i
+	check(sight(wall, low), "Aim at a wall bolt with the wrench")
 	tool.trigger = true
 	tool.scan(0.1)
 	check(await peak() > 0.001 and sound.cutter.playing and sound.cutter.stream == GameAudio.clips.ratchet, "Wrench ratchets while working")
 	tool.stop()
 	check(await peak(0.1) == 0.0 and not sound.cutter.playing, "Wrench stops on release")
 	select_key(KEY_4)
-	check(sight("washer_01/rear", 0), "Aim at a washer screw")
+	check(sight(device_id("washer") + "/rear", 0), "Aim at a washer screw")
 	tool.trigger = true
 	tool.scan(0.1)
 	check(await peak() > 0.001 and sound.cutter.stream == GameAudio.clips.screw, "Screwdriver uses its own turning sound")
 	tool.stop()
 	check(await peak(0.1) == 0.0 and not sound.cutter.playing, "Screwdriver stops on release")
-	state.purchased.append("powered")
-	tool.apply_upgrades(state)
 	select_key(KEY_5)
-	# Stage a steel joint from a frame, which First Block does not have.
+	# Stage a steel joint without the panels that cover it.
 	var frame := {}
 	BuildingBlueprint.new().mount(frame, "audio", Vector3(0, 0, -75), 0)
 	var sill_id := "audio_steel_rail"
@@ -71,12 +79,8 @@ func run() -> void:
 		and sound.cutter.pitch_scale > 1.4, "Plasma cuts steel with a higher pitched arc")
 	tool.stop()
 	check(await peak(0.1) == 0.0 and not sound.cutter.playing, "Plasma stops on release")
-	state.purchased.erase("powered")
-	tool.apply_upgrades(state)
 	select_key(KEY_1)
-	check(target_joint("Heap02"), "Find metal scrap for the processing sounds")
-	turn_bolt(10)
-	check(line.held == "block/Heap02" and use_machine("Shredder"), "Deliver metal scrap")
+	check(strip(wall) and use_machine("Shredder"), "Deliver a wall sheet for the processing sounds")
 	await create_timer(0.48).timeout
 	check(await peak() > 0.001 and sound.grinders.playing and not sound.furnace.playing, "Shredder rollers mix during processing")
 	line.advance(3)

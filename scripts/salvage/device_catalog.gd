@@ -1,11 +1,14 @@
 extends RefCounted
 
 const KEYS := ["microwave", "washer", "fridge", "dryer", "dishwasher", "oven", "countertop_oven"]
-const TOWN := preload("res://scripts/salvage/town_layout.gd")
 const FLOOR := {
-	"microwave": TOWN.MICROWAVE, "washer": TOWN.WASHER, "fridge": TOWN.FRIDGE,
-	"dryer": TOWN.DRYER, "dishwasher": TOWN.DISHWASHER, "oven": TOWN.OVEN,
-	"countertop_oven": TOWN.COUNTERTOP_OVEN,
+	"microwave": preload("res://data/objects/microwave.tres"),
+	"washer": preload("res://data/objects/washing_machine.tres"),
+	"fridge": preload("res://data/objects/refrigerator.tres"),
+	"dryer": preload("res://data/objects/dryer.tres"),
+	"dishwasher": preload("res://data/objects/dishwasher.tres"),
+	"oven": preload("res://data/objects/electric_oven.tres"),
+	"countertop_oven": preload("res://data/objects/countertop_oven.tres"),
 }
 
 static func recipe(key: String) -> ModularObject:

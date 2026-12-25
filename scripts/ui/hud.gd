@@ -2,7 +2,6 @@ class_name SalvageHUD
 extends Control
 
 signal resume_requested
-signal continue_requested
 signal close_requested
 signal quit_requested
 signal sound_requested
@@ -22,21 +21,13 @@ var font := SystemFont.new()
 var heavy := SystemFont.new()
 var tool: SalvageTool
 var player: FirstPersonController
-var crawler: Node3D
-var region: SiteManager
 var state: GameState
 var target: Node3D
 var message := ""
 var timer := 0.0
 var upgrades := UpgradePanel.new()
 var buttons := VBoxContainer.new()
-var completion := HBoxContainer.new()
-var quit_button: Button
-var completion_quit: Button
 var sound_button: Button
-var quit_failed := false
-var block_map := preload("res://scripts/ui/block_map.gd").new()
-var pause_status := ""
 var fit_mode := ""
 var fit_hint := ""
 var device_title := ""
@@ -45,11 +36,9 @@ var device_index := 0
 var monitor_open: bool:
 	get: return upgrades.visible
 
-func initialize(sites: SiteManager, cutter: SalvageTool, pilot: FirstPersonController, factory: Node3D) -> void:
-	region = sites
+func initialize(cutter: SalvageTool, pilot: FirstPersonController) -> void:
 	tool = cutter
 	player = pilot
-	crawler = factory
 	state = tool.state
 	state.inventory_changed.connect(_inventory_changed)
 	font.font_names = PackedStringArray(["Bahnschrift", "Arial"])
@@ -67,19 +56,9 @@ func initialize(sites: SiteManager, cutter: SalvageTool, pilot: FirstPersonContr
 	buttons.add_theme_constant_override("separation", 10)
 	_menu_button(buttons, "Resume", resume_requested.emit, true)
 	sound_button = _menu_button(buttons, "Sound", sound_requested.emit)
-	quit_button = _menu_button(buttons, "Save and quit", quit_requested.emit)
+	_menu_button(buttons, "Quit", quit_requested.emit)
 	update_sound()
 	buttons.hide()
-
-	add_child(completion)
-	completion.set_anchors_preset(Control.PRESET_CENTER)
-	completion.offset_left = -256
-	completion.offset_right = 256
-	completion.offset_top = 92
-	completion.add_theme_constant_override("separation", 16)
-	_menu_button(completion, "Keep salvaging", continue_requested.emit, true)
-	completion_quit = _menu_button(completion, "Save and quit", quit_requested.emit)
-	completion.hide()
 
 func _menu_button(parent: Container, caption: String, action: Callable, primary := false) -> Button:
 	var button := Button.new()
@@ -101,22 +80,6 @@ func _menu_button(parent: Container, caption: String, action: Callable, primary 
 	parent.add_child(button)
 	return button
 
-func show_completion(value: bool, can_save := true) -> void:
-	completion.visible = value
-	quit_failed = false
-	completion_quit.text = "Save and quit" if can_save else "Quit"
-	if value:
-		buttons.hide()
-		timer = 0
-		completion.get_child(0).grab_focus()
-	queue_redraw()
-
-func save_error() -> void:
-	var button := completion_quit if completion.visible else quit_button
-	button.text = "Quit without saving"
-	quit_failed = true
-	queue_redraw()
-
 func update_sound() -> void:
 	sound_button.text = "Sound   /   On" if state.sound_enabled else "Sound   /   Off"
 
@@ -130,11 +93,8 @@ func show_station(title: String) -> void:
 	timer = 0
 	queue_redraw()
 
-func show_pause(value: bool, save_status := "", can_save := true) -> void:
+func show_pause(value: bool) -> void:
 	buttons.visible = value
-	quit_failed = false
-	pause_status = save_status
-	quit_button.text = "Save and quit" if can_save else "Quit"
 	queue_redraw()
 
 func focus(node: Node3D) -> void:
@@ -151,7 +111,6 @@ func _process(delta: float) -> void:
 		return
 	if timer > 0.0:
 		timer -= delta
-	# Foot waypoints also track the player's position and heading while walking.
 	if not monitor_open:
 		queue_redraw()
 
@@ -162,70 +121,28 @@ func _panel(rect: Rect2) -> void:
 	draw_rect(rect, PANEL)
 	draw_rect(Rect2(rect.position, Vector2(4, rect.size.y)), ACCENT)
 
-func _draw_completion(mid: Vector2) -> void:
-	# Block mounts and the line's fixed mounts are distinct. A pallet from a
-	# block mount can also be in the line while carried, dropped or shredding.
-	var total := region.block.parts.size()
-	var removed_count := 0
-	for part: SalvagePart in region.block.parts.values():
-		removed_count += int(part.removed)
-	for id: String in state.line.catalog:
-		if state.line.catalog[id].has("bolts"):
-			total += 1
-			removed_count += int(state.line.detached(id))
-	draw_rect(Rect2(Vector2.ZERO, size), Color("06141da8"))
-	draw_rect(Rect2(mid - Vector2(318, 202), Vector2(636, 404)), Color("10232efb"))
-	draw_rect(Rect2(mid - Vector2(318, 202), Vector2(636, 5)), TEAL)
-	_text(mid + Vector2(-310, -150), "SCRAP TOWN     /     DEMO COMPLETE", 18, TEAL, true, 620)
-	_text(mid + Vector2(-310, -94), "The First Block cleared", 43, WHITE, true, 620)
-	_text(mid + Vector2(-310, -52), "The gate is down. You can now salvage the fence.", 21, MUTED, false, 620)
-	draw_rect(Rect2(mid + Vector2(-256, -16), Vector2(512, 3)), Color("415660"))
-	draw_rect(Rect2(mid + Vector2(-256, -16), Vector2(512.0 * removed_count / total, 3)), TEAL)
-	_text(mid + Vector2(-256, 21), "PARTS REMOVED", 16, MUTED, true)
-	_text(mid + Vector2(-256, 56), "%d / %d" % [removed_count, total], 28, WHITE, true)
-	_text(mid + Vector2(-34, 21), "IRON INGOTS", 16, MUTED, true)
-	_text(mid + Vector2(-34, 56), str(state.refined.metal), 28, WHITE, true)
-	_text(mid + Vector2(122, 21), "PARTS ON RACK", 16, MUTED, true)
-	_text(mid + Vector2(122, 56), str(state.line.racked_parts.size()), 28, WHITE, true)
-	if quit_failed:
-		_text(mid + Vector2(-310, 178), "Save failed. Keep salvaging to retry or quit without saving.", 18, ACCENT, true, 620)
-	else:
-		_text(mid + Vector2(-310, 178), "Esc   /   Keep salvaging", 17, MUTED, false, 620)
-
 func _draw() -> void:
 	if not state or monitor_open:
 		return
 	var mid := size / 2
-	if completion.visible:
-		_draw_completion(mid)
-		return
 	if get_tree().paused:
 		draw_rect(Rect2(Vector2.ZERO, size), Color("09151ddc"))
 		draw_rect(Rect2(mid - Vector2(206, 164), Vector2(412, 333)), Color("10232e"))
 		draw_rect(Rect2(mid - Vector2(206, 164), Vector2(412, 4)), ACCENT)
-		var title := "MY PLOT" if region.custom_plot else "THE FIRST BLOCK"
-		_text(mid - Vector2(300, 118), "SCRAP TOWN   /   " + title, 18, ACCENT, true, 600)
+		_text(mid - Vector2(300, 118), "SCRAP TOWN   /   MY PLOT", 18, ACCENT, true, 600)
 		_text(mid - Vector2(300, 64), "Paused", 44, WHITE, true, 600)
-		if quit_failed:
-			_text(mid + Vector2(-325, 201), "Save failed. Resume to retry or quit without saving.", 19, ACCENT, true, 650)
-		elif pause_status:
-			_text(mid + Vector2(-325, 201), pause_status, 19, MUTED, true, 650)
+		_text(mid + Vector2(-325, 201), "Your layout is kept. Salvage resets each session.", 19, MUTED, true, 650)
 		_text(mid + Vector2(-550, 242), "WASD   Move     Shift   Sprint     Space   Jump     E   Interact / Carry / Set down     G   Drop     Hold LMB   Salvage", 20, MUTED, false, 1100)
-		var shortcut := "B  Edit plot     F  Fit parts" if region.custom_plot else "M  Map"
-		_text(mid + Vector2(-550, 282), "0  Auto     1  Wrench     2  Ratchet     3  Cutter     4  Screwdriver     5  Plasma     " + shortcut, 20, MUTED, false, 1100)
-		return
-	if map_visible():
-		block_map.draw(self)
+		_text(mid + Vector2(-550, 282), "0  Auto     1  Wrench     2  Ratchet     3  Cutter     4  Screwdriver     5  Plasma     B  Edit plot     F  Fit parts", 20, MUTED, false, 1100)
 		return
 	var carrying_device := not state.line.held_device.is_empty()
 	var hands_free := not state.line.hands_full()
-	var show_device_key := region.custom_plot and fit_mode.is_empty() and not carrying_device
+	var show_device_key := fit_mode.is_empty() and not carrying_device
 	_panel(Rect2(36, 34, 349, 112 if show_device_key else 83))
+	_text(Vector2(56, 64), "MY PLOT", 17, ACCENT, true)
 	if carrying_device:
-		_text(Vector2(56, 64), "MY PLOT" if region.custom_plot else "THE FIRST BLOCK", 17, ACCENT, true)
 		_text(Vector2(56, 98), "[ R ]  Rotate 90°", 21, WHITE, true)
-	elif region.custom_plot:
-		_text(Vector2(56, 64), "MY PLOT", 17, ACCENT, true)
+	else:
 		var span := BuildingModules.FRAME_CELL
 		_text(Vector2(215, 64), "%d × %d × %d m cells" % [span, span, BuildingModules.HEIGHT], 17, TEAL, true)
 		if fit_mode in FIT_OPTIONS:
@@ -236,9 +153,6 @@ func _draw() -> void:
 		_text(Vector2(228, 98), "F   Fit parts", 21, WHITE, true)
 		if show_device_key:
 			_text(Vector2(56, 129), "F  then  6     Place devices", 18, MUTED, true)
-	else:
-		_block_goal()
-		_waypoint()
 	var bottom := size.y - 36
 	_stock(bottom)
 	if hands_free:
@@ -247,9 +161,7 @@ func _draw() -> void:
 		_text(Vector2(55, bottom - 124), selector, 16, ACCENT, true)
 		_text(Vector2(127, bottom - 124), Connections.LABEL[tool.active_tool], 19, WHITE, true)
 	var hint := ""
-	if hands_free and target is SalvagePart and not target.removed:
-		_part_card(mid, target)
-	elif hands_free and target is ScrapComponent:
+	if hands_free and target is ScrapComponent:
 		_component_card(mid, target)
 	elif target is WorkshopRadio:
 		if hands_free:
@@ -263,8 +175,6 @@ func _draw() -> void:
 		_text(pos + Vector2(17, 58), rack.prompt(), 18, WHITE)
 	elif not carrying_device and target is Station:
 		_machine_card(mid, target.title)
-	elif hands_free and not region.custom_plot and region.departure_locked() and region.is_block_closed():
-		hint = "Aim at an orange bolt and hold LMB" if not state.purchased else "0 Auto  1 Wrench  2 Ratchet  3 Cutter  4 Driver  5 Plasma"
 	var task := _line_hint()
 	if task:
 		hint = task
@@ -432,13 +342,6 @@ func _component_card(mid: Vector2, part: ScrapComponent) -> void:
 					prompt = "E   Go to roof   /   Bolts on top" if player.eyes.global_position.y < part.global_position.y else "Two bolts on top, one over each beam"
 				"stair_treads", "stair_landing":
 					prompt = "Two bolts on the outside of the stairs"
-		if part.data.kind == "cable":
-			var left_done := line.progress(part.id, 0) == 1 and line.progress(part.id, 1) == 1
-			var right_done := line.progress(part.id, 2) == 1 and line.progress(part.id, 3) == 1
-			if left_done or right_done:
-				prompt = "Continue at clamp B" if left_done else "Continue at clamp A"
-			else:
-				prompt = "Two bolts at each pole"
 		if steel:
 			if index >= 0:
 				prompt = "End %d   /   Hold LMB to cut" % (index + 1)
@@ -544,161 +447,3 @@ func _machine_card(mid: Vector2, title: String) -> void:
 	if active:
 		draw_rect(Rect2(pos + Vector2(17, 72), Vector2(374, 6)), Color("415660"))
 		draw_rect(Rect2(pos + Vector2(17, 72), Vector2(374 * progress, 6)), ACCENT)
-
-func _part_card(mid: Vector2, part: SalvagePart) -> void:
-	var pos := mid + Vector2(-191, 52)
-	var data := part.definition
-	var reason := part.locked_reason(tool.tier)
-	var joint := "Weld" if data.connection == "weld" else "Bolt"
-	if data.connection == "seized":
-		joint = "Seized bolt"
-	if reason.is_empty():
-		reason = Connections.blocker(data.connection, tool.mode, state)
-	if reason.begins_with("Requires"):
-		reason = joint + "   /   " + reason
-	var action := joint + "   /   Hold LMB to detach"
-	if not tool.on_connection:
-		action = "Aim at the marked " + joint.to_lower()
-	elif data.kind == "structure":
-		action = "Weld   /   Hold LMB   /   %d m reach" % tool.structure_reach
-	_panel(Rect2(pos, Vector2(382, 94)))
-	_text(pos + Vector2(17, 30), data.title, 21, WHITE, true)
-	var scrap: int = data.yield_items.get("scrap", 0) * ScrapLine.SCRAP_PER_INGOT
-	var loot := "Power unit" if data.yield_items.get("electronics", 0) > 0 else "%d scrap" % scrap
-	_text(pos + Vector2(248, 30), loot, 17, MUTED, false, 126)
-	_text(pos + Vector2(17, 58), reason if reason else action, 18, ACCENT if reason else MUTED)
-	draw_rect(Rect2(pos + Vector2(17, 72), Vector2(348, 6)), Color("415660"))
-	draw_rect(Rect2(pos + Vector2(17, 72), Vector2(348 * (1.0 - part.remaining / data.durability), 6)), ACCENT)
-
-func map_visible() -> bool:
-	return region and not region.custom_plot and Input.is_action_pressed("block_map") and not monitor_open and not get_tree().paused and not completion.visible
-
-func _vehicle_goal() -> String:
-	var id := ""
-	if target is SalvagePart and not target.removed:
-		id = target.vehicle_id
-	elif target is ScrapComponent and target.data.has("vehicle_index") and not state.line.detached(target.id):
-		id = target.data.object_id
-	if id.is_empty():
-		return ""
-	var counts := region.vehicle_progress(id)
-	var title: String = region.vehicles[id].title
-	return "%s   /   %d of %d removed" % [title, counts.x, counts.y]
-
-func _block_goal() -> void:
-	var line := state.line
-	var vehicle := _vehicle_goal() if not line.held else ""
-	var message_text := "Collect scrap from the stacks"
-	var gate := region.block.parts.Gate
-	var lock := region.block.parts.GateLock
-	if line.is_valuable(line.held):
-		message_text = "Workbench   /   Right at the ramp"
-	elif line.held_iron:
-		message_text = "Iron rack   /   Beyond the bunk"
-	elif vehicle:
-		message_text = vehicle
-	elif target is ScrapComponent and target.data.has("object_id") and not line.detached(target.id):
-		var total := 0
-		var removed := 0
-		for id: String in line.catalog:
-			if line.catalog[id].get("object_id", "") == target.data.object_id:
-				total += 1
-				removed += int(line.detached(id))
-		message_text = "%s   /   %d of %d removed" % [target.data.object_title, removed, total]
-	elif gate.removed and not state.block_exited:
-		message_text = "Walk out through the gate"
-	elif line.held == "block/GateLock":
-		message_text = "Set the lock down or shred it"
-	elif line.held:
-		message_text = "Shredder   /   Outside beside the ramp"
-	elif line.shreds:
-		message_text = "Smelter   /   Up the ramp on the left"
-	elif line.output or line.shredding:
-		message_text = "Collect scrap at the Shredder"
-	elif line.pending:
-		message_text = "Smelting   /   %d queued" % line.pending
-	elif state.block_exited:
-		message_text = "Demo complete   /   Yard open"
-	elif "wrench" not in state.purchased:
-		if state.refined.metal >= GameState.UPGRADES.wrench.metal:
-			message_text = "Craft ratchet at Workbench"
-		elif not _block_marker():
-			message_text = "Shred a shutter for 4 iron"
-	elif "powered" not in state.purchased:
-		var cutter := GameState.UPGRADES.powered
-		if state.purchase_blocker("powered").is_empty():
-			message_text = "Craft cutter at Workbench"
-		elif not state.available_ingredients("Power unit"):
-			message_text = "Cutter   /   %d iron + battery box" % cutter.metal
-		else:
-			message_text = "Cutter   /   Smelt %d more iron" % (cutter.metal - state.refined.metal)
-	elif not lock.removed:
-		message_text = "Ratchet   /   Undo the gate lock"
-	else:
-		message_text = "Cutter   /   Cut the gate weld"
-	_text(Vector2(56, 64), "SCRAP TOWN     /     DEMO", 16, ACCENT, true)
-	_text(Vector2(277, 64), "M   MAP", 16, TEAL, true)
-	_text(Vector2(56, 98), "The First Block", 26, WHITE, true)
-	draw_rect(Rect2(36, 119, 349, 43), PANEL)
-	_text(Vector2(55, 147), message_text, 18, MUTED, true)
-
-func _block_marker() -> SalvagePart:
-	var parts := region.block.parts
-	if parts.Gate.removed or ("powered" in state.purchased and "wrench" in state.purchased):
-		return parts.Gate
-	var need := "wrench" if "wrench" not in state.purchased else "powered"
-	if state.purchase_blocker(need).is_empty():
-		return null
-	if state.refined.metal < GameState.UPGRADES[need].metal:
-		for i in range(1, 5):
-			var stack: SalvagePart = parts["Heap%02d" % i]
-			if not stack.removed:
-				return stack
-	if need == "powered" and not state.available_ingredients("Power unit"):
-		for i in range(1, 4):
-			var battery: SalvagePart = parts["Battery%02d" % i]
-			if not battery.removed:
-				return battery
-	return null
-
-func _waypoint() -> void:
-	var line := state.line
-	if target is ScrapComponent and target.data.has("object_id") and not line.held:
-		return
-	var processing := line.hands_full() or line.output > 0 or line.shreds > 0 or line.shredding != "" or line.pending > 0
-	if state.block_exited and not processing:
-		return
-	var delta := crawler.to_global(Vector3(0, -1.08, -4)) - player.global_position
-	var caption := "RAMP"
-	var threshold := 4.0
-	if not state.block_exited:
-		var marker := _block_marker()
-		var needed := "wrench" if "wrench" not in state.purchased else "powered"
-		if marker and (not region.is_block_closed() or not processing):
-			delta = marker.global_position - player.global_position
-			caption = "GATE" if marker == region.block.parts.Gate else ("SCRAP" if marker.definition.kind == "stack" else "BATTERY")
-			threshold = 2.2
-		elif not processing and not state.purchase_blocker(needed).is_empty():
-			for id: String in line.catalog:
-				if not line.detached(id) and line.catalog[id].has("sign"):
-					delta = line.catalog[id].center - player.global_position
-					caption = "SALVAGE"
-					break
-	var local := crawler.to_local(player.global_position)
-	if caption == "RAMP" and local.z >= 0 and local.z < 12 and absf(local.x) < 3:
-		return
-	if delta.length() < threshold:
-		return
-	var angle := atan2(delta.x, delta.z) - player.rotation.y
-	var pos := Vector2(size.x * 0.5, 58)
-	draw_rect(Rect2(pos - Vector2(108, 24), Vector2(216, 48)), PANEL)
-	_arrow(pos - Vector2(80, 0), Vector2(sin(angle), cos(angle)), TEAL)
-	_text(pos + Vector2(-53, 7), "%s   %d m" % [caption, roundi(delta.length())], 18, WHITE, true)
-
-func _arrow(pos: Vector2, forward: Vector2, color: Color) -> void:
-	if forward.is_zero_approx():
-		draw_circle(pos, 5, color)
-		return
-	var wing := forward.orthogonal() * 8
-	draw_colored_polygon(PackedVector2Array([pos + forward * 12, pos - forward * 9 + wing,
-		pos - forward * 5, pos - forward * 9 - wing]), color)

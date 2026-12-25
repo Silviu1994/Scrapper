@@ -27,9 +27,6 @@ func build(key: String, spec: Dictionary, line: ScrapLine) -> void:
 	id = key
 	name = key.replace("/", "_")
 	data = spec
-	if spec.kind == "wreck":
-		_wreck_load()
-		return
 	position = spec.center
 	basis = spec.basis
 	var size: Vector3 = spec.size
@@ -46,16 +43,6 @@ func build(key: String, spec: Dictionary, line: ScrapLine) -> void:
 		rim_sections = preload("res://scripts/salvage/porthole_panel.gd").add_collision(self, spec)
 	elif spec.has("opening"):
 		_wall_opening(size, spec.opening, spec.opening_y)
-	if spec.kind == "cable":
-		# Only the two brackets occupy working height. A single solid
-		# collider along the whole span would catch jumps in midair.
-		box.size = Vector3(0.61, 0.34, size.z)
-		shape.position.x = (spec.points[0].x + spec.points[1].x) / 2.0
-		var second := CollisionShape3D.new()
-		second.shape = box
-		second.position.x = -shape.position.x
-		second.name = "FarBracket"
-		add_child(second)
 	large_fasteners = spec.get("large_fasteners", false)
 	roof_plate = spec.kind == "roof" and spec.has("frame_slot")
 	var body := ModularObject.build_art(shell, spec)
@@ -89,7 +76,7 @@ func build(key: String, spec: Dictionary, line: ScrapLine) -> void:
 		# Keep the shells visible across the yard. Cull tiny fittings well
 		# beyond tool range, with a margin to avoid flicker at the boundary.
 		if extent[extent.max_axis_index()] < detail_size:
-			mesh.visibility_range_end = 8.0 if spec.has("vehicle_index") else 12.0
+			mesh.visibility_range_end = 12.0
 			mesh.visibility_range_end_margin = 1.0
 		# Wall sheets keep daylight out of the room. Only their thin trim is skipped.
 		var flush_trim: bool = spec.has("footprint") and spec.kind == "wall" and extent.z < 0.1
@@ -115,34 +102,6 @@ func _section(size: Vector3, center: Vector3, keep_on_panel := false) -> void:
 	else:
 		wall_sections.append(section)
 
-# A vehicle load uses the recipe and identity of its original mount.
-func _wreck_load() -> void:
-	packed = true
-	bundle = Geo.group(self, Vector3.ZERO, "Load")
-	shell.reparent(bundle, false)
-	var body := ModularObject.art_root(shell, data)
-	Geo.box(body, Vector3(0.58, 0.09, 0.71), Vector3(0, -0.095, 0), Geo.DARK)
-	if data.electronics > 0:
-		for i in 3:
-			Geo.drum(body, 0.095, 0.55, Vector3(0, 0.043, 0.19 * (i - 1)), "258882", Vector3(0, 0, 90))
-		Geo.box(body, Vector3(0.43, 0.03, 0.41), Vector3(0, 0.14, 0), Geo.STEEL)
-	else:
-		for i in 3:
-			Geo.box(body, Vector3(0.55, 0.052, 0.65), Vector3(0, -0.022 + i * 0.077, 0), data.paint)
-	for side: int in [-1, 1]:
-		Geo.box(body, Vector3(0.059, 0.32, 0.716), Vector3(side * 0.22, 0.021, 0), Geo.ORANGE)
-		Geo.box(body, Vector3(0.073, 0.019, 0.074), Vector3(side * 0.22, 0.19, 0), Geo.STEEL)
-	Geo.box(body, Vector3(0.35, 0.02, 0.14), Vector3(0, 0.17, 0), Geo.DARK)
-	var tag := Geo.label(body, data.part_id.left(8).to_upper(), Vector3(0, 0.182, 0), 0.054, Geo.LIGHT)
-	tag.rotation.x = -PI / 2
-	var box := BoxShape3D.new()
-	box.size = data.size
-	shape.shape = box
-	if data.electronics > 0:
-		shell.position.y = -0.025 * body.scale.y
-	else:
-		shape.position.y = 0.025
-
 # The frame has its own skirting collider. Keep the service openings clear.
 func _frame_collision(symbol: String) -> void:
 	if data.art.has_method("frame_sections"):
@@ -155,19 +114,12 @@ func _frame_collision(symbol: String) -> void:
 			sections = data.art.frame_sections()
 		for section: AABB in sections:
 			_section(section.size, section.get_center())
-	elif symbol in ["washer", "dryer"]:
+	else:
 		for rail: AABB in data.cradle:
 			_section(rail.size, rail.get_center())
 		for x: float in [-0.444, 0.444]:
 			for z: float in [-0.427, 0.418]:
 				_section(Vector3(0.034, 0.905, 0.034), Vector3(x, 0.48, z))
-	else:
-		for x: float in [-0.489, 0.489]:
-			_section(Vector3(0.022, 0.42, 0.46), Vector3(x, 0.235, -0.01))
-		_section(Vector3(0.958, 0.42, 0.018), Vector3(0, 0.235, -0.238))
-		_section(Vector3(0.288, 0.42, 0.044), Vector3(0.352, 0.235, 0.201))
-		_section(Vector3(0.66, 0.018, 0.39), Vector3(-0.142, 0.211, -0.005))
-		_section(Vector3(0.704, 0.204, 0.025), Vector3(-0.144, 0.343, 0.19))
 
 func _module_joint(point: Vector3, screw: bool, hardware: Dictionary) -> void:
 	var axis := Vector3(90, 0, 0)
@@ -375,11 +327,6 @@ func pack() -> void:
 	shell.rotation.x = -PI / 2
 	var height: float = data.size.z * shell.scale.y
 	shell.position.y = height / 2 - 0.06
-	if data.kind == "cable":
-		$FarBracket.disabled = true
-		shell.hide()
-		data.art.coil(bundle)
-		height = 0.23
 	Geo.box(bundle, Vector3(0.59, 0.08, 0.74), Vector3(0, -0.1, 0), Geo.STEEL)
 	for side: int in [-1, 1]:
 		Geo.box(bundle, Vector3(0.61, 0.021, 0.05), Vector3(0, height - 0.04, side * 0.18), Geo.ORANGE)

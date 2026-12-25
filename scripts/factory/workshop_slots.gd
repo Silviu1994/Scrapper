@@ -22,21 +22,14 @@ static func standard_size(spec: Dictionary) -> Vector3:
 	var units := (source / UNIT).round().max(Vector3.ONE)
 	if spec.kind == "board":
 		units.z = 1
-	# These long industrial loads turn their local X axis into shelf depth.
-	if spec.kind in ["board", "machine"]:
+	# Boards turn their local X axis into shelf depth.
+	if spec.kind == "board":
 		units.x = minf(units.x, BOTTOM_UNITS)
 	return units * UNIT
 
 static func accepts(spec: Dictionary) -> bool:
-	if spec.has("recovery"):
-		return spec.recovery == "intact"
-	# Inline recipes and wrecks have no shared component definition.
-	if spec.kind in ["board", "motor"] or spec.get("electronics", 0) > 0:
-		return true
-	match spec.get("map_symbol", ""):
-		"compressor": return spec.key == "head"
-		"pump": return spec.key == "pump"
-	return false
+	# Shared library components declare whether they come off whole.
+	return spec.get("recovery", "") == "intact"
 
 static func matches_ingredient(spec: Dictionary, ingredient: String) -> bool:
 	if not accepts(spec):
@@ -45,7 +38,7 @@ static func matches_ingredient(spec: Dictionary, ingredient: String) -> bool:
 		"Motor": return spec.kind == "motor"
 		"Motherboard": return spec.kind == "board"
 		"Power unit": return spec.get("electronics", 0) > 0
-		"Power module": return spec.kind not in ["motor", "board", "wreck"] and spec.get("electronics", 0) == 0
+		"Power module": return spec.kind not in ["motor", "board"] and spec.get("electronics", 0) == 0
 	return false
 
 # Match the loose geometry of ScrapComponent, resting on its broad face.
@@ -55,10 +48,10 @@ static func flat_basis(size: Vector3) -> Basis:
 		Vector3.AXIS_X: return Basis(Vector3.BACK, PI * 0.5)
 	return Basis.IDENTITY
 
-# Long pump motors fit across the deep shelf after a quarter turn.
+# Long loads fit across the deep shelf after a quarter turn.
 static func rack_basis(loose: Vector3, upright := false) -> Basis:
 	if upright:
-		# Long industrial boards run front to back on their long edge.
+		# Long boards run front to back on their long edge.
 		if loose.x > 0.90:
 			return Basis(Vector3.UP, PI / 2) * Basis(Vector3.RIGHT, PI / 2)
 		return Basis(Vector3.BACK, PI / 2)
@@ -129,37 +122,3 @@ static func center(slot: Array, size: Vector3) -> Vector3:
 	var x := (int(slot[1]) + span(size) * 0.5) * UNIT - WIDTH * 0.5
 	var front := (DEEP_FRONT if row == 0 else FRONT) - int(slot[2]) * DEPTH_STEP
 	return Vector3(x, HEIGHTS[row] + size.y * 0.5, front - size.z * 0.5)
-
-# JSON decodes the saved units as floats.
-static func restore(saved: Dictionary) -> Dictionary:
-	var placed := {}
-	for id: String in saved:
-		var slot: Array = saved[id]
-		placed[id] = [int(slot[0]), int(slot[1]), int(slot[2]), "unit"]
-	return placed
-
-static func valid(slots: Dictionary, dropped: Dictionary, catalog: Dictionary) -> bool:
-	var occupied := {}
-	for id in slots:
-		if not id is String or not dropped.has(id) or not catalog.has(id) or not accepts(catalog[id]):
-			return false
-		var slot: Variant = slots[id]
-		if not slot is Array or slot.size() != 4 or not slot[3] is String or slot[3] != "unit":
-			return false
-		for i in 3:
-			if typeof(slot[i]) not in [TYPE_FLOAT, TYPE_INT] or not is_finite(slot[i]) or slot[i] != int(slot[i]) or slot[i] < 0:
-				return false
-		var row := int(slot[0])
-		var size := size_of(catalog[id])
-		if row >= HEIGHTS.size() or not fits(size, row):
-			return false
-		if slot[1] > COLUMNS - span(size) or slot[2] > max_depth(row, size):
-			return false
-		if not occupied.has(row):
-			var entries: Array[Rect2] = []
-			occupied[row] = entries
-		var rect := _footprint(slot, size)
-		if not _clear(rect, occupied[row]):
-			return false
-		occupied[row].append(rect)
-	return true

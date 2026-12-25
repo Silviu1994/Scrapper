@@ -6,8 +6,6 @@ extends Resource
 @export var metal: int
 @export var ingredients: PackedStringArray = []
 @export var prerequisite: String
-@export var base_damage: float
-@export var structure_reach: float
 @export var speed_multiplier: float = 1.0
 @export var speed_target: String = "wreck salvage"
 
@@ -15,7 +13,5 @@ func effect_text() -> String:
 	if description:
 		return description
 	if speed_target == "bolt removal":
-		return "Frees seized bolts   /   2× bolt speed"
-	if base_damage:
-		return "Welds (%d m)   /   Plasma for steel" % structure_reach
+		return "2× bolt speed"
 	return "+%d%% %s speed" % [roundi((speed_multiplier - 1.0) * 100), speed_target]

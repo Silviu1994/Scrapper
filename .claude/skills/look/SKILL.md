@@ -1,7 +1,7 @@
 ---
 name: look
 description: Take screenshots of Scrap Town and look at them. Use after any visual change, or when the developer asks how something looks.
-argument-hint: "[house, appliances, furniture, workshop, vehicles, street or a description]"
+argument-hint: "[plot, appliances, components, workshop or a description]"
 ---
 
 Show: $ARGUMENTS
@@ -9,18 +9,17 @@ Show: $ARGUMENTS
 Run Godot with a window, not `--headless`. Find the executable the same way `tests/verify.ps1` does, then from the
 project root:
 
-    & $engine --path . --script res://tests/house_render.gd
+    & $engine --path . --script res://tests/render.gd -- --plot-only
 
-| To see | Script | Option |
-| --- | --- | --- |
-| House, bathroom, waste stations | `house_render.gd` | |
-| Workshop | `render.gd` | `-- --sol-workshop-only` |
-| Appliances | `render.gd` | `-- --sol-only` |
-| Desk, locker, shelving, toolbox | `render.gd` | `-- --furniture-only` |
-| Vehicles | `render.gd` | `-- --vehicles-only` |
-| Signs, lamps, gate | `render.gd` | `-- --street-only` |
+| To see | Option |
+| --- | --- |
+| Empty plot, editor, pause menu, waste stations | `--plot-only` |
+| Workshop | `--sol-workshop-only` |
+| Appliances | `--sol-only` |
+| Library components and open appliances | `--components-only` |
+| Wall sheet in the Shredder | `--shredder-only` |
 
-The images are saved under `%APPDATA%\Godot\app_userdata\Scrap Town - The First Block\`. Both scripts print each path.
+The images are saved under `%APPDATA%\Godot\app_userdata\Scrap Town - The First Block\`. The script prints each path.
 Open the images and check scale, gaps, floating or overlapping parts, readable fasteners, and whether the mood fits
 `docs/DIRECTION.md`. If no view covers the change, add a camera to the closest script.
 

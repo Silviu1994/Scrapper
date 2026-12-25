@@ -4,6 +4,9 @@ A small street of family homes that the player empties, house by house, while th
 
 Everything built from now on should make the **second and third house cheap**. If a piece only works in one house, rethink it.
 
+**Note:** written before the plot was cleared. The Small house, its sink and toilet, and First Block were removed. Agree
+on this plan again before building from it.
+
 ## What a house is made of
 
 A house is data, not code. Changing the data gives a different home from the same kit:

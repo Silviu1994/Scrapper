@@ -1,4 +1,4 @@
-; Scrap Town — The First Block
+; Scrap Town
 config_version=5
 
 [application]
@@ -23,10 +23,6 @@ fit_frame={
 edit_plot={
 "deadzone": 0.5,
 "events": [Object(InputEventKey,"physical_keycode":66)]
-}
-block_map={
-"deadzone": 0.5,
-"events": [Object(InputEventKey,"physical_keycode":77)]
 }
 
 [rendering]

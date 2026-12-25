@@ -727,8 +727,10 @@ func _ready_load() -> void:
 	var state := GameState.new()
 	var line := state.line
 	line.setup(state)
+	line.catalog = PlayFixture.appliances().catalog()
+	var washer := PlayFixture.device_id("washer")
 	var unit := WorkshopRack.Slots.UNIT
-	var board_size := WorkshopRack.Slots.size_of(line.catalog["washer_01/board"])
+	var board_size := WorkshopRack.Slots.size_of(line.catalog[washer + "/board"])
 	_check(is_equal_approx(unit, 0.05) and is_equal_approx(board_size.x, unit)
 		and WorkshopRack.Slots.COLUMNS == 40 and is_equal_approx(WorkshopRack.Slots.WIDTH, 40 * unit),
 		"measure the two-metre shelf in forty upright motherboard widths")
@@ -740,61 +742,35 @@ func _ready_load() -> void:
 		if slot.is_empty() or slot[2] != 0:
 			break
 		boards[str(index)] = slot
-		catalog[str(index)] = line.catalog["washer_01/board"]
+		catalog[str(index)] = line.catalog[washer + "/board"]
 	var next := WorkshopRack.Slots.nearest(boards, catalog, 1, 0, board_size, 0)
 	_check(boards.size() == 40 and not next.is_empty() and next[2] == 4,
 		"forty upright boards fill the width before the next board moves behind them")
-	var industrial := WorkshopRack.Slots.size_of(line.catalog["motor_01/motor"])
-	_check((industrial / unit).is_equal_approx((industrial / unit).round())
-		and WorkshopRack.Slots.fits(industrial, 0) and not WorkshopRack.Slots.fits(industrial, 1),
-		"the industrial motor uses whole units and still fits the deep bottom shelf")
-	var door := "washer_01/door"
+	var stored := 0
+	var fitting := 0
+	for spec: Dictionary in line.catalog.values():
+		if WorkshopRack.Slots.accepts(spec):
+			stored += 1
+			var size := WorkshopRack.Slots.size_of(spec)
+			fitting += int((size / unit).is_equal_approx((size / unit).round()) and WorkshopRack.Slots.fits(size, 0))
+	_check(stored > 0 and fitting == stored, "every intact component uses whole units and fits the deep bottom shelf")
+	var door := washer + "/door"
 	for i in line.catalog[door].bolts:
 		line.turn(door, i, 5.0, line.catalog[door].center)
-	var sites := SiteManager.new()
-	sites.state = state
-	sites.block = SalvageManager.new()
-	var saves := SaveManager.new()
-	saves.setup("", sites)
-	var record: Dictionary = JSON.parse_string(JSON.stringify(saves._snapshot()))
-	line.held_device = "microwave_01"
-	line.device_positions = {"microwave_01": [7.4, 0, -62.5]}
-	line.device_turns = {"microwave_01": 1}
-	var carrying: Dictionary = JSON.parse_string(JSON.stringify(saves._snapshot()))
-	line.restore(carrying.line, {})
-	_check(saves.validate(carrying) and line.held_device == "microwave_01" and line.held == ""
-		and line.device_positions.get("microwave_01") == [7.4, 0.0, -62.5]
-		and line.device_turns.get("microwave_01") == 1 and not line.pick_up(door),
-		"reload a rotated microwave at its saved position with no second load in hand")
-	var valid := saves.validate(record)
-	line.restore(record.line, {})
-	_check(valid and door in line.ready and line.blocker("washer_01/front") != "" and line.pick_up(door)
-		and line.held == door and line.ready.is_empty(), "reload unbolted washer door and take it")
-	var base := "washer_01/base"
+	line.held_device = PlayFixture.device_id("microwave")
+	_check(not line.pick_up(door), "no second load while carrying a device")
+	line.held_device = ""
+	_check(door in line.ready and line.blocker(washer + "/front") != "" and line.pick_up(door)
+		and line.held == door and line.ready.is_empty(), "take an unbolted washer door")
+	line.drop_at(Vector3(8, 0.4, -72))
+	var base := washer + "/base"
 	for id: String in line.catalog[base].requires:
 		var work := []
 		work.resize(line.catalog[id].bolts)
 		work.fill(1.0)
-		record.line.bolts[id] = work
-		record.line.dropped[id] = [8, 0.4, -72]
-	record.line.ready = []
-	line.restore(record.line, {})
-	_check(saves.validate(record) and line.pick_up(base) and saves.validate(saves._snapshot()),
-		"a bare washer frame lifts without fasteners")
-	record.line.held = base
-	var motor := "washer_01/motor"
-	record.line.racked_parts[motor] = [1, 26, 0, "unit"]
-	record.line.racked_parts["washer_01/board"] = [1, 24, 3, "unit"]
-	var rack_valid := saves.validate(record)
-	line.restore(record.line, {})
-	_check(rack_valid and line.racked_parts.get("washer_01/board") == [1, 24, 3, "unit"]
-		and line.racked_parts.get(motor) == [1, 26, 0, "unit"] and saves.validate(saves._snapshot()),
-		"reload neighbouring shelf parts at their grid positions")
-	record.line.racked_parts["washer_01/board"] = [1, 27, 0, "unit"]
-	_check(not saves.validate(record), "reject overlapping shelf parts")
-	saves.free()
-	sites.block.free()
-	sites.free()
+		line.bolts[id] = work
+		line.dropped[id] = [8, 0.4, -72]
+	_check(line.pick_up(base), "a bare washer frame lifts without fasteners")
 	state.free()
 
 func _stairs(game: Node) -> void:
@@ -1159,14 +1135,14 @@ func _run() -> void:
 	_check(not placement.floor_problem(overlap).is_empty(), "ground appliances cannot overlap by 10 cm")
 	var restored := preload("res://scripts/salvage/plot_layout.gd").new()
 	var saved_devices := {"device_1": first, "device_2": adjacent}
-	_check(restored._decode({"version": 6, "items": [], "floor_devices": saved_devices, "storage": {}})
+	_check(restored._decode({"version": 8, "items": [], "floor_devices": saved_devices, "storage": {}})
 		and restored.floor_devices == saved_devices
 		and restored.floor_pose(restored.floor_devices["device_2"]).origin.is_equal_approx(Vector3(-18.9, 0, -80))
 		and restored.catalog().has("device_1/door") and restored.catalog().has("device_2/door"),
 		"reload adjacent appliances with 10 cm coordinates and stable IDs")
 	const Layout := preload("res://scripts/salvage/plot_layout.gd")
 	var fresh := Layout.new()
-	_check(fresh._decode({"version": 7, "items": [["frame", 0, 0, 0, 1, 1, {}]], "floor_devices": {}, "storage": {}})
+	_check(fresh._decode({"version": 8, "items": [["frame", 0, 0, 0, 1, 1, {}]], "floor_devices": {}, "storage": {}})
 		and fresh.items.size() == 1, "load a saved frame")
 	var outdated := "user://plot-outdated-%d.json" % Time.get_ticks_usec()
 	var file := FileAccess.open(outdated, FileAccess.WRITE)
@@ -1183,7 +1159,7 @@ func _run() -> void:
 	await scene_changed
 	await process_frame
 	var game := current_scene
-	_check(game.saves.path.is_empty() and game.town.parts.is_empty() and game.salvage.parts.is_empty(), "blank plot")
+	_check(game.town.parts.is_empty(), "blank plot")
 	await _capture("empty")
 	await _iron_rack(game)
 	_key(KEY_B)
