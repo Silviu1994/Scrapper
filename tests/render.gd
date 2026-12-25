@@ -522,7 +522,8 @@ func run() -> void:
 		await _bathroom()
 		await _storage()
 		await _bedroom()
-		await _ready_kitchen()
+		await _ready_room()
+		await _ready_room("bathroom")
 		quit()
 		return
 	if "--appliances-only" in options:
@@ -699,11 +700,11 @@ func _bedroom() -> void:
 	game.free()
 	await process_frame
 
-# The ready-made kitchen with the roof off, then from inside by the door.
-func _ready_kitchen() -> void:
+# The ready-made rooms with the roof off, then from inside by the door.
+func _ready_room(room := "kitchen") -> void:
 	for roofed: bool in [false, true]:
 		var layout := Fixture.PlotLayout.new()
-		layout.place({"key": "kitchen", "cell": Vector2i(9, 8), "turn": 0, "size": Vector2i(2, 2)})
+		layout.place({"key": room, "cell": Vector2i(9, 8), "turn": 0, "size": Vector2i(2, 2)})
 		if not roofed:
 			for spot: String in layout.items[0].fittings.keys():
 				if spot.begins_with("roof"):
@@ -722,7 +723,7 @@ func _ready_kitchen() -> void:
 		camera.fov = 75.0 if roofed else 50.0
 		camera.look_at_from_position(at + (Vector3(0.6, 1.7, 2.5) if roofed else Vector3(0, 8.5, 6.5)),
 			at + (Vector3(-0.2, 0.6, -2.3) if roofed else Vector3(0, 0, -0.5)))
-		await capture("kitchen_inside" if roofed else "kitchen_above")
+		await capture(room + ("_inside" if roofed else "_above"))
 		game.free()
 		await process_frame
 

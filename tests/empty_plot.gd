@@ -1,7 +1,7 @@
 extends "res://tests/play_fixture.gd"
 
 # My Plot starts empty and offers only what is built from the component library.
-const CATALOG := ["frame", "family_house", "kitchen", "washer", "dryer", "dishwasher", "oven", "countertop_oven", "fridge", "microwave", "television", "water_heater", "dining_table", "chair", "bed", "double_bed", "low_table", "sofa", "toilet", "sink", "shower", "wardrobe", "chest_of_drawers", "counter", "sink_counter", "bookshelf", "tv_cabinet", "road"]
+const CATALOG := ["frame", "family_house", "kitchen", "bathroom", "washer", "dryer", "dishwasher", "oven", "countertop_oven", "fridge", "microwave", "television", "water_heater", "dining_table", "chair", "bed", "double_bed", "low_table", "sofa", "toilet", "sink", "shower", "wardrobe", "chest_of_drawers", "counter", "sink_counter", "bookshelf", "tv_cabinet", "road"]
 const PANEL := "plot_000_wall_front_2"
 const PLATE := "plot_000_roof_3_1"
 

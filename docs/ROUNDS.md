@@ -41,12 +41,10 @@ is kept, move it to Done as one line.
 
 ## Next
 
-The developer cares most about the component library now, so ask what comes first. The neighborhood below was planned
-before the plot was cleared. It counted on the Small house, its bathroom and First Block, which are gone.
+**Goal: a neighborhood.** [Map and rounds](requirements/neighborhood.md)
 
-**Goal: a neighborhood.** [Path and rules](requirements/neighborhood.md)
-
-- **Rooms, bathroom and living room** (agreed, sets the order). Lining, sofa, low table, toilet, sink and
+- **The street** (next): four houses and a road already standing at the start. Then grass, then fences.
+- **Rooms, bathroom and living room** (agreed, after the street). Lining, sofa, low table, toilet, sink and
   television are built. [Requirements](requirements/family-house-rooms.md)
 - **The Family house, step 3: inner walls.** Steps 1 and 2 are built. [Requirements](requirements/round-2-family-house.md)
 - **Pipes, round 2: take them** (agreed). [Requirements](requirements/pipes.md)

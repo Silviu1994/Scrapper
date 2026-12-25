@@ -28,7 +28,8 @@ func run() -> void:
 	await _sink_counter()
 	await _bookshelf()
 	await _tv_cabinet()
-	await _kitchen()
+	await _room("kitchen", 10, {"fridge": -2, "counter": -1, "sink_counter": 0, "dishwasher": 1, "oven": 2})
+	await _room("bathroom", 5, {"shower": -2.3, "toilet": -1.2, "sink": -0.2, "washer": 1, "dryer": 2})
 	finish()
 
 func _stage() -> void:
@@ -525,15 +526,14 @@ func _take_screwed(id: String, scrap: int) -> void:
 	_take_frame(id, scrap)
 	line.advance(30)
 
-# The ready-made kitchen: one 6 by 6 m room with its things already standing.
-func _kitchen() -> void:
-	var run := ["fridge", "counter", "sink_counter", "dishwasher", "oven"]
+# Ready-made rooms: one 6 by 6 m frame with its things already standing against the back wall.
+func _room(room_key: String, count: int, row: Dictionary) -> void:
 	for turn in 4:
 		var layout := PlotLayout.new()
 		layout.begin()
-		var item := {"key": "kitchen", "cell": Vector2i(2, 8), "turn": turn, "size": Vector2i(2, 2)}
+		var item := {"key": room_key, "cell": Vector2i(2, 8), "turn": turn, "size": Vector2i(2, 2)}
 		check(layout.place(item) and layout.items.size() == 1 and layout.items[0].key == "frame"
-			and layout.floor_devices.size() == 10, "Place a kitchen, turn %d" % turn)
+			and layout.floor_devices.size() == count, "Place a %s, turn %d" % [room_key, turn])
 		var room := layout.pose(0)
 		var inside := AABB(Vector3(-2.84, -0.1, -2.84), Vector3(5.68, 3, 5.68))
 		var taken: Array[Rect2] = []
@@ -544,25 +544,27 @@ func _kitchen() -> void:
 			var area := Rect2(box.position.x, box.position.z, box.size.x, box.size.z).grow(-0.001)
 			fits = fits and inside.encloses(box) and not taken.any(func(other: Rect2) -> bool: return other.intersects(area))
 			taken.append(area)
-			if device.key in run:
-				along[device.key] = box.get_center()
+			if device.key in row:
+				along[device.key] = box
 		check(fits, "Everything stands inside the walls without overlapping")
 		var ordered := true
-		for i in run.size():
-			ordered = ordered and absf(along[run[i]].z + 2.3) < 0.01 and absf(along[run[i]].x - (i - 2)) < 0.01
-		check(ordered, "Five metres along the back wall, in order")
+		for key: String in row:
+			# Its middle along the wall, and its back close enough for pipes.
+			ordered = ordered and absf(along[key].get_center().x - row[key]) < 0.01 and along[key].position.z < -2.63
+		check(ordered, "The %s stands in order along the back wall" % room_key)
 		if turn != 1:
 			continue
-		check(layout.save(slot).is_empty() and PlotLayout.new().read(slot), "Save the kitchen and read it back")
+		check(layout.save(slot).is_empty() and PlotLayout.new().read(slot), "Save the %s and read it back" % room_key)
 		layout.undo()
 		check(layout.items.is_empty() and layout.floor_devices.is_empty(), "Undo takes the room and its things")
 		layout.place(item)
 		layout.cancel()
 		check(layout.items.is_empty() and layout.floor_devices.is_empty(), "Cancel leaves nothing behind")
 	await restore()
-	check(parts.keys().any(func(id: String) -> bool: return parts[id].data.object_title == "Sink counter")
-		and parts.keys().any(func(id: String) -> bool: return parts[id].data.object_title == "Refrigerator"),
-		"The kitchen loads with its appliances")
+	check(row.keys().all(func(key: String) -> bool:
+		var title := Devices.recipe(key).title
+		return parts.keys().any(func(id: String) -> bool: return parts[id].data.object_title == title)),
+		"The %s loads with its things" % room_key)
 	var saved := PlotLayout.new()
 	saved.read(slot)
-	check(not preload("res://scripts/salvage/wall_pipes.gd").plan(saved).is_empty(), "The sink and dishwasher get pipes")
+	check(not preload("res://scripts/salvage/wall_pipes.gd").plan(saved).is_empty(), "The %s gets pipes" % room_key)

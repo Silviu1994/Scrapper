@@ -1,0 +1,52 @@
+[gd_resource type="Resource" script_class="BuildingBlueprint" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/salvage/building_blueprint.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Bathroom"
+fittings = {
+"lining": "wood",
+"front:2:0": "single_door",
+"front:0:0": "panel",
+"front:1:0": "panel",
+"front:4:0": "panel",
+"front:5:0": "panel",
+"rear:0:0": "panel",
+"rear:1:0": "panel",
+"rear:2:0": "panel",
+"rear:3:0": "panel",
+"rear:4:0": "panel",
+"rear:5:0": "panel",
+"left:0:0": "panel",
+"left:1:0": "panel",
+"left:2:0": "panel",
+"left:3:0": "panel",
+"left:4:0": "panel",
+"left:5:0": "panel",
+"right:0:0": "panel",
+"right:1:0": "panel",
+"right:2:0": "panel",
+"right:3:0": "window_panel",
+"right:4:0": "panel",
+"right:5:0": "panel",
+"roof:0:0": "plate",
+"roof:0:1": "plate",
+"roof:1:0": "plate",
+"roof:1:1": "plate",
+"roof:2:0": "plate",
+"roof:2:1": "plate",
+"roof:3:0": "plate",
+"roof:3:1": "plate",
+"roof:4:0": "plate",
+"roof:4:1": "plate",
+"roof:5:0": "plate",
+"roof:5:1": "plate"
+}
+devices = Array[Dictionary]([
+{"key":"shower", "x":-23, "z":-23, "turn":0},
+{"key":"toilet", "x":-12, "z":-24, "turn":0},
+{"key":"sink", "x":-2, "z":-25, "turn":0},
+{"key":"washer", "x":10, "z":-23, "turn":0},
+{"key":"dryer", "x":20, "z":-23, "turn":0}
+])

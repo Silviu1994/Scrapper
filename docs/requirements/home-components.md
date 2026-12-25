@@ -7,7 +7,7 @@ The kit for every house in the [neighborhood](neighborhood.md). Build the pieces
 ## Rules for every piece
 
 - **Two layers.** Something warm on top, Sol steel underneath. Steel parts keep Sol's enamel, trim and fasteners.
-- **2 to 4 loads.** Screws hold wood, bolts hold steel, and fabric, ceramic and glass lift off by hand once free.
+- **1 to 4 loads.** Screws hold wood, bolts hold steel, and fabric, ceramic and glass lift off by hand once free.
 - **Few fasteners.** Two per part unless it would look wrong. Never on a face people use. See the `appliance` skill.
 - Sizes follow the 10 cm grid. Pieces stand on the floor and can touch.
 - Colors come from a small shared palette, so the same piece can look different in each home.
@@ -16,15 +16,30 @@ The kit for every house in the [neighborhood](neighborhood.md). Build the pieces
 
 ## Materials
 
-| Material | Goes to | State |
-| --- | --- | --- |
-| Steel | Recycler | Exists |
-| Wood | Burner | Exists |
-| Ceramic | Burner | Exists |
-| Fabric | Burner | New |
-| Glass | Burner | New |
+Steel goes to the Recycler. Wood, ceramic, fabric and glass go to the Burner.
 
-Today each waste station accepts exactly one material (`ScrapLine.WASTE_STATIONS`). It has to accept a list.
+## Built furniture
+
+Sizes are W × H × D in metres. Loads are in the order they come off; loads joined by "and" can come off either way round.
+
+| Piece | Size | Loads, in order | Fasteners | Scrap |
+| --- | --- | --- | --- | --- |
+| Dining table | 1.4 × 0.75 × 0.8 | Turned over: steel legs, wood top | 4 screws | 10 |
+| Chair | 0.5 × 0.9 × 0.5 | Fabric seat and wood back, steel frame | 6 screws | 10 |
+| Low table | 1 × 0.4 × 0.6 | Turned over: steel legs, wood top | 4 screws | 10 |
+| Sofa | 1.9 × 0.8 × 0.9 | Back cushions and seat cushions, steel frame | None | 15 |
+| Television | 1 × 0.7 × 0.4 | Steel back, motherboard (kept whole), steel case | 6 screws | 15 |
+| TV cabinet | 1.4 × 0.5 × 0.5 | Wood doors and wood top, steel cabinet | 8 screws | 10 |
+| Bookshelf | 0.8 × 1.8 × 0.3 | Wood shelves, steel frame | 4 screws | 10 |
+| Bed | 1 × 0.9 × 2.1 | Bedding then mattress, and wood headboard; steel frame last | 4 screws | 15 |
+| Wardrobe | 1 × 2 × 0.6 | Wood doors, steel box | 4 screws | 15 |
+| Kitchen counter | 1 × 1 × 1 | Wood top, steel cabinet | 4 screws | 15 |
+| Sink counter | 1 × 1.1 × 1 | Steel tap, ceramic basin, wood top, steel cabinet | 2 bolts, 4 screws | 20 |
+| Sink | 0.6 × 0.9 × 0.5 | Steel tap, ceramic basin, steel stand | 2 bolts | 15 |
+| Toilet | 0.4 × 0.8 × 0.7 | One ceramic piece | None | 0 |
+| Shower | 1 × 2.1 × 1 | Glass screen, steel pipe and head, ceramic tray | 2 bolts | 5 |
+
+The television is listed with the appliances in the game, not under Furniture.
 
 ## Structure (round 2)
 
@@ -44,54 +59,24 @@ Today each waste station accepts exactly one material (`ScrapLine.WASTE_STATIONS
 | Window | Fits the 0.7 × 0.9 m opening | Glass pane, steel frame |
 | Ceiling lamp | 0.4 × 0.3 × 0.4 | Glass shade, steel base. The light goes out when the shade comes off |
 
-## Kitchen (round 4)
-
-Uses the existing refrigerator, electric oven, dishwasher and microwave.
+## Still to build
 
 | Piece | Size | Loads, in order |
 | --- | --- | --- |
-| Counter | 1 × 1 × 1 | Wood top, steel box with doors |
-| Sink counter | 1 × 1 × 1 | Steel tap, ceramic basin, wood top, steel box |
 | Wall cupboard | 1 × 0.6 × 0.4 | Wood doors, steel box |
-
-## Bathroom (round 4)
-
-Uses the existing washer and dryer. Sink, toilet and pipes have to be built: see [house components](house-components.md).
-
-| Piece | Size | Loads, in order |
-| --- | --- | --- |
-| Shower | 1 × 2.1 × 1 | Glass screen, ceramic tray, steel head and pipe |
+| Double bed | 1.6 × 0.9 × 2.1 | As the single bed |
+| Desk | 1.2 × 0.75 × 0.6 | Wood top, steel legs |
 
 The bathroom is 2 × 2 m. Check that sink, toilet and shower leave room to stand and work. If the washer and dryer don't fit,
 put them in the kitchen.
 
-## Bedrooms (round 5)
-
-| Piece | Size | Loads, in order |
-| --- | --- | --- |
-| Bed | 1 or 1.6 × 0.9 × 2.1 | Fabric mattress and blanket, wood headboard, steel frame |
-| Wardrobe | 1 × 2 × 0.6 | Wood doors, steel box |
-| Desk | 1.2 × 0.75 × 0.6 | Wood top, steel legs |
-
-## Living room (round 5)
-
-Start from the unused artwork in `home_furniture_art.gd`: chair and side table.
-
-| Piece | Size | Loads, in order |
-| --- | --- | --- |
-| Dining table (built) | 1.4 × 0.75 × 0.8 | Turned over: steel legs with 4 screws for 10 scrap, then the wood top |
-| Chair | 0.5 × 0.9 × 0.5 | Fabric seat, wood back, steel legs |
-| Low table | 1 × 0.4 × 0.6 | Wood top, steel legs |
-| Sofa | 1.9 × 0.8 × 0.9 | Fabric cushions, steel frame |
-| Television | 1 × 0.7 × 0.4 | Steel back, motherboard (kept whole), steel case with screen |
-
 ## Shared designs
 
-- One **box**: counter, sink counter, wall cupboard, wardrobe.
-- One **leg frame**: dining table, low table, desk. It is `leg_frame` in the component library, and the top is `wood_top`. A recipe gives each its size.
-- One **bed**: single and double.
+- One **box**: kitchen counter, sink counter, wardrobe, TV cabinet, and later the wall cupboard.
+- One **leg frame**: dining table, low table, and later the desk. It is `leg_frame` in the component library, and the top is `wood_top`. A recipe gives each its size.
+- One **tube frame**: chair, bed, sofa, sink and bookshelf.
 - One **wood panel** look: lining, doors, floors and tops.
 
 ## Later
 
-Curtains, rugs, bookshelf, armchair, bedside table, mirror, towel rail, radiator, toy box, plates, kettle.
+Curtains, rugs, armchair, bedside table, mirror, towel rail, radiator, toy box, plates, kettle.

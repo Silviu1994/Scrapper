@@ -29,6 +29,7 @@ func _init() -> void:
 	# Ready-fitted frames. Placing one gives an ordinary frame that F can still change.
 	_add("family_house", "Buildings", preload("res://data/houses/family_house.tres"))
 	_add("kitchen", "Buildings", preload("res://data/houses/kitchen.tres"))
+	_add("bathroom", "Buildings", preload("res://data/houses/bathroom.tres"))
 	for key: String in ["washer", "dryer", "dishwasher", "oven", "countertop_oven", "fridge", "microwave", "television", "water_heater"]:
 		_add(key, "Appliances", Devices.recipe(key))
 	for key: String in Devices.FURNITURE:
