@@ -4,6 +4,8 @@ const INK := "263c47"
 const SUN := "edab41"
 const OXIDE := "ae482c"
 const IVORY := "e7daba"
+const LINING_TRIM := "6b4830"
+const Wood := preload("res://scripts/salvage/home_furniture_art.gd")
 
 static func build(root: Node3D, spec: Dictionary) -> void:
 	match spec.kind:
@@ -13,6 +15,8 @@ static func build(root: Node3D, spec: Dictionary) -> void:
 			_personnel_door(root, spec)
 		"roof":
 			_plate(root, spec)
+		"lining":
+			_lining(root, spec)
 
 # The two exposed hinge straps attach to a jamb supplied with the door.
 # The recessed window, handle and kick plate stay with it on removal.
@@ -63,6 +67,33 @@ static func _plate(root: Node3D, spec: Dictionary) -> void:
 		if boundary:
 			Geo.box(root, Vector3(seam, 0.38, size.z + 0.026), Vector3(side * (size.x - seam) * 0.5, 0, 0), SUN)
 		Geo.box(root, Vector3(size.x, 0.12, 0.016), Vector3(0, side * (size.y - 0.12) * 0.5, face), INK)
+
+# Upright boards with a skirting, on the face that looks into the room.
+static func _lining(root: Node3D, spec: Dictionary) -> void:
+	var size: Vector3 = spec.size
+	var face := size.z * 0.5
+	var hole := AABB()
+	if spec.has("opening"):
+		var opening: Vector2 = spec.opening
+		var middle := Vector2(spec.get("opening_x", 0.0), spec.opening_y)
+		hole = AABB(Vector3(middle.x - opening.x * 0.5, middle.y - opening.y * 0.5, -1), Vector3(opening.x, opening.y, 2))
+		for section in ModularObject.opening_sections(size, opening, middle.y, middle.x):
+			Wood._wood(root, section.size, section.get_center(), 0.006, true)
+		_frame(root, opening, 0.055, size.z + 0.03, Vector3(middle.x, middle.y, 0), LINING_TRIM)
+	else:
+		Wood._wood(root, size, Vector3.ZERO, 0.006, true)
+	var boards := maxi(1, roundi(size.x / 0.25))
+	for i in range(1, boards):
+		var x := (float(i) / boards - 0.5) * size.x
+		var ends := [Vector2(-size.y * 0.5, size.y * 0.5)]
+		if hole.size and x > hole.position.x - 0.055 and x < hole.end.x + 0.055:
+			ends = [Vector2(-size.y * 0.5, hole.position.y - 0.055), Vector2(hole.end.y + 0.055, size.y * 0.5)]
+		for run: Vector2 in ends:
+			Geo.box(root, Vector3(0.007, run.y - run.x, 0.002), Vector3(x, (run.x + run.y) * 0.5, face), LINING_TRIM)
+	# A cover strip down both edges shows where one panel ends.
+	for side: int in [-1, 1]:
+		Geo.box(root, Vector3(0.028, size.y, 0.012), Vector3(side * (size.x * 0.5 - 0.014), 0, face + 0.002), LINING_TRIM)
+	Geo.box(root, Vector3(size.x, 0.09, 0.012), Vector3(0, -size.y * 0.5 + 0.045, face + 0.004), LINING_TRIM)
 
 # Each sheet carries its own folded edges, inner liner and section of livery.
 # Stop the bands at the vertical seams so the middle sheet reads as a door-sized load.

@@ -6,6 +6,10 @@ const Stairs := preload("res://scripts/salvage/frame_stairs.gd")
 ## Expand a steel frame and its fittings into a normal salvage recipe. Grid
 ## coordinates run from the rear left corner towards local +X and +Z.
 const SPACING := BuildingModules.FRAME_CELL
+# A fitting that lines every outer wall. Its panels follow the wall fittings.
+const LINING := "lining"
+# Lining stops short of the corners: front and rear run past the sides.
+const CORNER := BuildingModules.LINING_INSET - BuildingModules.BOARD * 0.5
 @export_range(1, 32) var width := 1
 @export_range(1, 32) var depth := 1
 @export var title := "Steel frame"
@@ -42,6 +46,8 @@ static func door_conflict(slot: String, kind: String, placements: Dictionary) ->
 static func valid_frame_slot(slot: String, kind: String, bays: Vector2i) -> bool:
 	if bays.x < 1 or bays.y < 1:
 		return false
+	if slot == LINING:
+		return kind == "wood"
 	if slot.begins_with("stairs_"):
 		return Stairs.valid(slot, kind, bays)
 	var fields := slot.split(":")
@@ -135,7 +141,9 @@ func expand() -> ModularBuilding:
 			middle[Vector2i(x, z)] = rail
 			for side: int in [x, x + 1]:
 				spans[Vector4i(side, z, side, z + 1)][1].requires.append(rail.key)
+	var covers := _line(recipe) if fittings.has(LINING) else {}
 	var slots := fittings.keys()
+	slots.erase(LINING)
 	slots.sort()
 	for slot: String in slots:
 		var kind: String = fittings[slot]
@@ -147,7 +155,7 @@ func expand() -> ModularBuilding:
 		if fields[0] == "roof":
 			_roof(recipe, slot, index, fields[2].to_int(), spans, middle)
 		else:
-			_wall(recipe, slot, fields[0], index, kind, spans)
+			_wall(recipe, slot, fields[0], index, kind, spans, covers)
 	recipe.parts.append_array(middle.values())
 	_attach_frame(recipe, spans, joints)
 	_add_columns(recipe, joints)
@@ -164,7 +172,48 @@ func _roof(recipe: ModularBuilding, slot: String, index: int, row: int, spans: D
 	part.frame_slot = slot
 	recipe.parts.append(part)
 
-func _wall(recipe: ModularBuilding, slot: String, edge: String, index: int, kind: String, spans: Dictionary) -> void:
+# Plain sheets share a 2 m panel. A window or vent has its own, with a hole.
+# Doors stay bare. Returns the panel over each covered slot; they mount first.
+func _line(recipe: ModularBuilding) -> Dictionary:
+	var covers := {}
+	for edge: String in ["front", "rear", "left", "right"]:
+		var across := edge in ["front", "rear"]
+		var length := (width if across else depth) * SPACING
+		var inset := CORNER if not across else CORNER - BuildingModules.BOARD
+		var index := 0
+		while index < length:
+			var kind: String = fittings.get("%s:%d:0" % [edge, index], "")
+			if kind not in ["panel", "window_panel", "vent_panel"]:
+				index += 1
+				continue
+			var count := 2 if kind == "panel" and fittings.get("%s:%d:0" % [edge, index + 1], "") == "panel" else 1
+			var from := maxf(index, inset)
+			var to := minf(index + count, length - inset)
+			var middle := (from + to) * 0.5 / SPACING
+			var at := _junction(middle, depth if edge == "front" else 0) if across \
+					else _junction(width if edge == "right" else 0, middle)
+			# Screws sit well in from the joint, but beside a window they keep to the jamb.
+			var part := modules.lining(edge, index, at, to - from, 0.22 if kind == "panel" else 0.08)
+			if kind != "panel":
+				var hole := _opening(kind)
+				part.opening = hole[0]
+				part.opening_y = hole[1] + BuildingModules.HEIGHT * 0.5 - part.center.y
+				# The panel's own X runs backwards on the front and left.
+				var side := 1.0 if edge in ["rear", "right"] else -1.0
+				part.opening_x = side * (index + 0.5 - (from + to) * 0.5)
+			for offset in count:
+				covers["%s:%d:0" % [edge, index + offset]] = part.key
+			recipe.parts.append(part)
+			index += count
+	return covers
+
+# Hole size and height above the middle of the sheet.
+static func _opening(kind: String) -> Array:
+	var window := kind == "window_panel"
+	return [Vector2(0.7, 0.9 if window else 0.45), 0.25 if window else 0.7]
+
+func _wall(recipe: ModularBuilding, slot: String, edge: String, index: int, kind: String,
+		spans: Dictionary, covers: Dictionary) -> void:
 	var along := (index + 0.5) / SPACING
 	var bay := floori(along)
 	var edge_key: Vector4i
@@ -188,10 +237,12 @@ func _wall(recipe: ModularBuilding, slot: String, edge: String, index: int, kind
 		var at := center + axis * (offset + (leaf_width - 1) * 0.5)
 		var part := modules.frame_wall(edge, index + offset, at, total > 1, leaf_width, right)
 		if kind in ["window_panel", "vent_panel"]:
-			var window := kind == "window_panel"
-			part.opening = Vector2(0.7, 0.9 if window else 0.45)
-			part.opening_y = 0.25 if window else 0.7
-			part.title = "%s %s %d" % [edge.capitalize(), "window panel" if window else "vent panel", index + 1]
+			var hole := _opening(kind)
+			part.opening = hole[0]
+			part.opening_y = hole[1]
+			part.title = "%s %s %d" % [edge.capitalize(), "window panel" if kind == "window_panel" else "vent panel", index + 1]
+		if covers.has(slot):
+			part.requires = [covers[slot]]
 		for rail: Dictionary in spans[edge_key]:
 			rail.requires.append(part.key)
 		part.frame_slot = slot

@@ -260,6 +260,8 @@ func _flight(index: int, slot: String) -> Dictionary:
 
 func _blocker(target: Dictionary) -> String:
 	var item := plot.items[target.index]
+	if mode not in ["stairs", "plate"] and item.fittings.has(BuildingBlueprint.LINING):
+		return "Lined walls can't be changed"
 	if mode == "stairs":
 		if target.part:
 			var landing := "%s_%s_%s_landing" % [target.id, target.slot.get_slice(":", 0), target.slot.get_slice(":", 1)]

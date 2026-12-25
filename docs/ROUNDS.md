@@ -26,7 +26,7 @@ is kept, move it to Done as one line.
 - **Two machines instead of four.** One Burner for wood, fabric and ceramic. One Recycler that shreds and smelts, so scrap is no longer carried up the ramp.
 - **Round 7: a sofa and a low table.** Sofa cushions lift off in two loads and leave a steel frame. The low table is
   turned over like the dining table, and things can be set on it.
-
+- **Wood lining.** The Family house's outer walls are lined with 21 wood panels, two screws each, that come off before the steel behind them.
 ## Next
 
 The developer cares most about the component library now, so ask what comes first. The neighborhood below was planned
@@ -34,9 +34,10 @@ before the plot was cleared. It counted on the Small house, its bathroom and Fir
 
 **Goal: a neighborhood.** [Path and rules](requirements/neighborhood.md)
 
-- **Rooms, bathroom and living room** (agreed, sets the order). [Requirements](requirements/family-house-rooms.md)
-- **The Family house, step 2: lining.** Step 1 is built. [Requirements](requirements/round-2-family-house.md)
-- **Pipes in the walls**, after the lining (agreed). [Requirements](requirements/pipes.md)
+- **Rooms, bathroom and living room** (agreed, sets the order). Lining, sofa and low table are built; the
+  television is next. [Requirements](requirements/family-house-rooms.md)
+- **The Family house, step 3: inner walls.** Steps 1 and 2 are built. [Requirements](requirements/round-2-family-house.md)
+- **Pipes in the walls** (agreed). [Requirements](requirements/pipes.md)
 - **Finish and furnish it.** [Home components](requirements/home-components.md)
 - **The family photo.** [Requirements](requirements/round-3-family-photo.md)
 

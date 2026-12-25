@@ -8,6 +8,7 @@ width = 2
 depth = 1
 title = "Family house"
 fittings = {
+"lining": "wood",
 "front:2:0": "single_door",
 "front:0:0": "panel",
 "front:1:0": "panel",

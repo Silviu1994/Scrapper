@@ -12,6 +12,12 @@ const POST := 0.24
 const SKIN := 0.16
 const RAIL_HEIGHT := 0.12
 const CUT_INSET := 0.25
+# Wood lining stands clear of the inner face of the posts, up to the top beams.
+const BOARD := 0.04
+const LINING_INSET := POST * 0.5 + BOARD * 0.5 + 0.005
+const LINING_BOTTOM := 0.02
+const LINING_TOP := 2.86
+const SCREW_HEIGHT := 1.3
 
 @export var art: Script
 @export var post: Dictionary
@@ -42,6 +48,22 @@ func frame_wall(edge: String, slot: int, center: Vector3, door: bool, width := 1
 	if not door:
 		part.sheet = slot % SHEETS
 	return part
+
+# `from` and `to` are metres along the wall, `middle` the matching point on the frame line.
+func lining(edge: String, slot: int, middle: Vector3, width: float, inset: float) -> Dictionary:
+	var angle: int = {"front": 0, "rear": 180, "left": -90, "right": 90}[edge]
+	var normal := Vector3.BACK.rotated(Vector3.UP, deg_to_rad(angle))
+	var height := LINING_TOP - LINING_BOTTOM
+	var centre := middle + Vector3.UP * (LINING_BOTTOM + height * 0.5) - normal * LINING_INSET
+	var screw := Vector2(width * 0.5 - inset, SCREW_HEIGHT - centre.y)
+	return {
+		"key": "lining_%s_%d" % [edge, slot], "title": "%s lining %d" % [edge.capitalize(), slot + 1],
+		"kind": "lining", "material": "wood", "connection": "screw",
+		"size": Vector3(width, height, BOARD), "center": centre,
+		# It faces into the room.
+		"rotation": Vector3(0, angle + 180, 0),
+		"points": PackedVector2Array([Vector2(-screw.x, screw.y), screw]),
+	}
 
 func roof_plate(x: int, row: int, center: Vector3) -> Dictionary:
 	var part := frame_plate.duplicate(true)
