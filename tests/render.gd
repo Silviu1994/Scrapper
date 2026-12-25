@@ -577,6 +577,7 @@ func _street() -> void:
 	camera.make_current()
 	for shot: Array in [["above", Vector3(middle.x, 46, middle.y + 30), Vector3(middle.x, 0, middle.y)],
 			["road", Vector3(-26, 1.7, road), Vector3(20, 1.4, road)],
+			["fence", Vector3(31, 1.7, road - 6), Vector3(38, 0.8, road - 12)],
 			["drive", Vector3(4, 1.7, road - 11), Vector3(4, 1.2, road + 6)],
 			["house", Vector3(-9, 4, road + 3), Vector3(-19, 1, road - 10)],
 			["living", Vector3(-18.5, 2.5, -80.5), Vector3(-18.5, 0.5, -90)],
