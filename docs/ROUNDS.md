@@ -30,6 +30,7 @@ is kept, move it to Done as one line.
 - **Pipes, round 1: see them.** Water and drain pipes behind the lining, made from the washer and dishwasher standing
   against it. They can't be taken yet.
 - **Toilet and sink.** The toilet is one ceramic piece. The sink gives a steel tap, a ceramic basin and a steel stand.
+- **Shower.** A glass screen, a steel pipe and head, and a ceramic tray. Glass is a new material that the Burner takes.
 - **A television.** A deep set with a screen: four screws open the back, the motherboard comes out whole, then the case.
 
 ## Next

@@ -378,7 +378,7 @@ func use_machine(title: String) -> bool:
 		_stow(parts[id])
 		cue.emit("deposit")
 		notice.emit("%s %s" % [String(parts[id].data.material).capitalize(),
-			"discarded" if parts[id].data.material == "ceramic" else "burned"])
+			"discarded" if parts[id].data.material in ["ceramic", "glass"] else "burned"])
 		return true
 	if not waste.is_empty():
 		notice.emit("Take this load to the " + waste)

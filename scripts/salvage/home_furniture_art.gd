@@ -57,15 +57,12 @@ static func build(root: Node3D, spec: Dictionary) -> void:
 			_cloth(root, Vector3(size.x, 0.035, length), Vector3(0, floor_y + 0.0175, (size.z - length) * 0.5), BLANKET, 0.015)
 			_cloth(root, Vector3(size.x, 0.02, 0.16), Vector3(0, floor_y + 0.038, size.z * 0.5 - length + 0.08), PILLOW, 0.008)
 			_cloth(root, Vector3(0.62, size.y, 0.36), Vector3(0, 0, -size.z * 0.5 + 0.22), PILLOW, 0.045)
-		"side_glass":
-			var pane := Geo.rounded_box(root, size, Vector3.ZERO, "647e72", 0.008)
-			if not _glass:
-				_glass = StandardMaterial3D.new()
-				_glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-				_glass.albedo_color = Color("587e7196")
-				_glass.roughness = 0.19
-			pane.material_override = _glass
-			pane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		"screen":
+			_screen(root)
+		"shower_pipe":
+			_shower_pipe(root)
+		"tray":
+			_tray(root, size)
 		"side_plinth":
 			_wood(root, size, Vector3.ZERO, 0.024, true)
 			# A dark recessed grip and rubber pads stay with the pedestal.
@@ -100,6 +97,10 @@ static func leg_sections(spec: Dictionary) -> Array[AABB]:
 static func collision(spec: Dictionary) -> Array[AABB]:
 	if spec.key == "tap":
 		return tap_sections()
+	if spec.key == "screen":
+		return screen_sections()
+	if spec.key == "shower_pipe":
+		return shower_pipe_sections()
 	if spec.key != "legs":
 		return frame_sections(spec)
 	var sections: Array[AABB] = []
@@ -146,6 +147,57 @@ static func _tap(root: Node3D) -> void:
 	for section in tap_sections():
 		Geo.rounded_box(root, section.size, section.get_center(), CHROME, 0.004)
 	Geo.box(root, Vector3(0.07, 0.014, 0.008), Vector3(0, 0.004, 0.036), Sol.ORANGE)
+
+# Two panes round one corner, with a gap at the front to step in.
+static func screen_sections() -> Array[AABB]:
+	return [_centered(Vector3(0.25, 0, 0.485), Vector3(0.5, 1.9, 0.02)),
+		_centered(Vector3(0.485, 0, -0.01), Vector3(0.02, 1.9, 0.97))]
+
+static func _screen(root: Node3D) -> void:
+	if not _glass:
+		_glass = StandardMaterial3D.new()
+		_glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_glass.albedo_color = Color("a9d3d955")
+		_glass.roughness = 0.08
+	for section in screen_sections():
+		var pane := Geo.rounded_box(root, section.size, section.get_center(), CHROME, 0.006)
+		pane.material_override = _glass
+		pane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		# Metal edges show where the glass is.
+		for side: int in [-1, 1]:
+			Geo.box(root, Vector3(section.size.x + 0.004, 0.025, section.size.z + 0.004),
+				section.get_center() + Vector3(0, side * (section.size.y - 0.025) * 0.5, 0), CHROME)
+	for at: Vector3 in [Vector3(0.01, 0, 0.485), Vector3(0.485, 0, 0.485), Vector3(0.485, 0, -0.485)]:
+		Geo.box(root, Vector3(0.024, 1.9, 0.024), at, CHROME)
+
+# Base plate, riser, arm, head and mixer. Local Z is up and -Y is the front.
+static func shower_pipe_sections() -> Array[AABB]:
+	return [_centered(Vector3(0, 0.1, -0.984), Vector3(0.2, 0.12, 0.012)),
+		_centered(Vector3(0, 0.1, -0.012), Vector3(0.04, 0.04, 1.93)),
+		_centered(Vector3(0, -0.02, 0.955), Vector3(0.03, 0.24, 0.03)),
+		_centered(Vector3(0, -0.08, 0.93), Vector3(0.16, 0.16, 0.025)),
+		_centered(Vector3(0, 0.06, -0.01), Vector3(0.14, 0.05, 0.07))]
+
+static func _shower_pipe(root: Node3D) -> void:
+	var sections := shower_pipe_sections()
+	for i in sections.size():
+		if i != 3:
+			Geo.rounded_box(root, sections[i].size, sections[i].get_center(), CHROME, 0.004)
+	# A round rose under the arm, and the mixer handle.
+	Geo.drum(root, 0.085, 0.025, sections[3].get_center(), CHROME, Vector3(90, 0, 0))
+	Geo.box(root, Vector3(0.03, 0.03, 0.09), Vector3(0, 0.02, -0.01), Sol.ORANGE)
+
+# A shallow basin with a raised rim, and a ledge at the back for the pipe.
+static func _tray(root: Node3D, size: Vector3) -> void:
+	var half := size * 0.5
+	Geo.rounded_box(root, Vector3(size.x, 0.07, size.z), Vector3(0, -half.y + 0.035, 0), CERAMIC, 0.02)
+	for side: int in [-1, 1]:
+		Geo.rounded_box(root, Vector3(0.05, size.y, size.z), Vector3(side * (half.x - 0.025), 0, 0), CERAMIC, 0.018)
+		Geo.rounded_box(root, Vector3(size.x, size.y, 0.05), Vector3(0, 0, side * (half.z - 0.025)), CERAMIC, 0.018)
+	Geo.rounded_box(root, Vector3(0.3, size.y, 0.18), Vector3(0, 0, -half.z + 0.09), CERAMIC, 0.018)
+	Geo.drum(root, 0.05, 0.004, Vector3(0, -half.y + 0.072, 0), CHROME)
+	for side: int in [-1, 1]:
+		Geo.drum(root, 0.011, 0.002, Vector3(side * 0.065, half.y + 0.001, -0.42), Sol.INK)
 
 # A closed surface through rings listed as [height, half width, half depth, forward].
 # Power 2 gives an oval, higher powers a rounded rectangle. Y is up.
