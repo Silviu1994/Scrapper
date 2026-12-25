@@ -1,4 +1,4 @@
-[gd_resource type="Resource" load_steps=18 format=3]
+[gd_resource type="Resource" load_steps=20 format=3]
 
 [ext_resource type="Script" path="res://scripts/salvage/component_library.gd" id="1"]
 [ext_resource type="Resource" path="res://data/objects/components/motherboard.tres" id="2"]
@@ -18,6 +18,8 @@
 [ext_resource type="Resource" path="res://data/objects/components/wood_board.tres" id="15"]
 [ext_resource type="Resource" path="res://data/objects/components/tube_frame.tres" id="16"]
 [ext_resource type="Resource" path="res://data/objects/components/seat_pad.tres" id="17"]
+[ext_resource type="Resource" path="res://data/objects/components/ceramic_piece.tres" id="18"]
+[ext_resource type="Resource" path="res://data/objects/components/tap.tres" id="20"]
 
 [resource]
 script = ExtResource("1")
@@ -41,5 +43,7 @@ components = {
 "cushion": ExtResource("14"),
 "wood_board": ExtResource("15"),
 "tube_frame": ExtResource("16"),
-"seat_pad": ExtResource("17")
+"seat_pad": ExtResource("17"),
+"ceramic_piece": ExtResource("18"),
+"tap": ExtResource("20")
 }

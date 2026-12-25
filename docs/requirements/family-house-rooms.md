@@ -52,7 +52,7 @@ As step 3 in [the empty Family house](round-2-family-house.md#step-3-inner-walls
 
 | Piece | Size, W × H × D m | Loads, in order |
 | --- | --- | --- |
-| Toilet | 0.4 × 0.8 × 0.7 | Ceramic tank lid, ceramic tank, wood seat, ceramic bowl |
+| Toilet | 0.4 × 0.8 × 0.7 | One ceramic piece |
 | Sink | 0.6 × 0.9 × 0.5 | Steel tap, ceramic basin, steel stand |
 
 - Placed from the same menu as the furniture. Wood burns, ceramic goes to the Burner, steel to the Recycler.

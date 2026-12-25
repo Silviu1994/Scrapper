@@ -37,7 +37,9 @@ The washer is a **1 × 1 × 1 appliance-unit cube**, with each side measuring 1 
 | Seat pad | Chair seat | Set by each recipe | 4 screws from the sides, through the frame rails | Burner (fabric) | Shared by furniture |
 | Cushion | Mattress, bedding and sofa cushions; bed and sofa | Set by each recipe | None, lifts off by hand | Burner (fabric) | Shared by furniture |
 | Wood board | Chair back and headboard | Set by each recipe | Screws from behind, through the back posts | Burner | Shared by furniture |
-| Tube frame | Holds a chair, bed or sofa together | Set by each recipe | None, free once everything on it is off | 10 or 15 scrap, set by the recipe | Shared by furniture |
+| Ceramic piece | The whole toilet, and the sink basin | Set by each recipe | None, lifts off by hand | Burner (ceramic) | Shared by furniture |
+| Tap | Sink tap | Set by each recipe | 2 bolts through its base plate | 5 scrap | Sink |
+| Tube frame | Holds a chair, bed, sofa or sink together | Set by each recipe | None, free once everything on it is off | 10 or 15 scrap, set by the recipe | Shared by furniture |
 
 Spacing is in appliance units between fastener centres on the service face. See the [device standard](DEVICE_STANDARD.md#mounting-points) for mounting patterns and hardware. Dimensions, mounting and recovery should remain consistent when a component is reused; the appliance determines where it sits and which cover protects it.
 

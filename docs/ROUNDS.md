@@ -27,6 +27,9 @@ is kept, move it to Done as one line.
 - **Round 7: a sofa and a low table.** Sofa cushions lift off in two loads and leave a steel frame. The low table is
   turned over like the dining table, and things can be set on it.
 - **Wood lining.** The Family house's outer walls are lined with 21 wood panels, two screws each, that come off before the steel behind them.
+- **Pipes, round 1: see them.** Water and drain pipes behind the lining, made from the washer and dishwasher standing
+  against it. They can't be taken yet.
+- **Toilet and sink.** The toilet is one ceramic piece. The sink gives a steel tap, a ceramic basin and a steel stand.
 - **A television.** A deep set with a screen: four screws open the back, the motherboard comes out whole, then the case.
 
 ## Next
@@ -36,10 +39,10 @@ before the plot was cleared. It counted on the Small house, its bathroom and Fir
 
 **Goal: a neighborhood.** [Path and rules](requirements/neighborhood.md)
 
-- **Rooms, bathroom and living room** (agreed, sets the order). Lining, sofa, low table and television are
-  built. [Requirements](requirements/family-house-rooms.md)
+- **Rooms, bathroom and living room** (agreed, sets the order). Lining, sofa, low table, toilet, sink and
+  television are built. [Requirements](requirements/family-house-rooms.md)
 - **The Family house, step 3: inner walls.** Steps 1 and 2 are built. [Requirements](requirements/round-2-family-house.md)
-- **Pipes in the walls** (agreed). [Requirements](requirements/pipes.md)
+- **Pipes, round 2: take them** (agreed). [Requirements](requirements/pipes.md)
 - **Finish and furnish it.** [Home components](requirements/home-components.md)
 - **The family photo.** [Requirements](requirements/round-3-family-photo.md)
 
