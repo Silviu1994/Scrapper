@@ -23,6 +23,7 @@ func run() -> void:
 	await _water_heater()
 	await _chest_freezer()
 	await _air_conditioner()
+	await _boiler()
 	await _shower()
 	_bathroom_room()
 	await _wardrobe()
@@ -532,6 +533,28 @@ func _water_heater() -> void:
 	_take_screwed(front, 10)
 	_take_screwed(TABLE + "/back", 10)
 	_take_frame(tank, 15)
+
+# Three ways in: the control panel, the front door and the back. The exchanger comes last.
+func _boiler() -> void:
+	check(Devices.bounds("boiler").is_equal_approx(AABB(Vector3(-0.35, 0, -0.3), Vector3(0.7, 1.5, 0.6))),
+		"The boiler takes up 0.7 by 0.6 m and is 1.5 m high")
+	await _stage_one("boiler")
+	var frame := TABLE + "/frame"
+	var behind := {"board": ["console", "Control panel"], "burner": ["door", "Front door"], "pump": ["back", "Back panel"]}
+	for key: String in behind:
+		check(line.blocker(TABLE + "/" + key) == "Remove %s first" % behind[key][1], "The %s is behind the %s" % [key, behind[key][1].to_lower()])
+	check(not line.blocker(frame).is_empty(), "The exchanger is held until everything is off")
+	for key: String in behind:
+		_take_screwed(TABLE + "/" + behind[key][0], 5 if key == "board" else 10)
+		var id := TABLE + "/" + key
+		_unfasten_reached(id)
+		check(game.town.pick_up(parts[id]) and line.held == id and ScrapLine.Slots.accepts(parts[id].data)
+			and game.town.drop_at(Vector3(-15 + line.dropped.size(), 0.3, -62)),
+			"The %s comes out whole" % parts[id].data.title.to_lower())
+	for key: String in ["lid", "left", "right"]:
+		check(not line.blocker(frame).is_empty(), "The exchanger waits for the " + key)
+		_take_screwed(TABLE + "/" + key, 5 if key == "lid" else 10)
+	_take_frame(frame, 15)
 
 # Outer sheets, then the fan and motor, the board, the compressor, the coil and the frame.
 func _air_conditioner() -> void:

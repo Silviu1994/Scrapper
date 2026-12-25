@@ -15,6 +15,7 @@ The table lists the current playable recipes. Totals assume a fresh appliance. I
 | Refrigerator | Current | Motherboard, compressor | Panels 75, doors 15, liners 10, frame 15 | 115 |
 | Television | Current | Motherboard | Back 5, case 10 | 15 |
 | Water heater | Current | Motherboard, heating element | Cover 5, two jacket halves 10 each, tank 15 | 40 |
+| Heating boiler | Current | Motherboard, gas burner, pump | Lid and control panel 5 each, door, back and two sides 10 each, exchanger and frame 15 | 65 |
 | Air conditioner | Current | Motherboard, electric motor, compressor | Grille 10, lid, side, service cover and fan 5 each, coil 10, frame 15 | 55 |
 | Chest freezer | Current | Motherboard, compressor | Lid 10, basket, control panel and service cover 5 each, cabinet 15 | 40 |
 

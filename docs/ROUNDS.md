@@ -42,6 +42,8 @@ is kept, move it to Done as one line.
 - **An armchair.** A seat cushion and a back cushion lift off and leave a small steel frame.
 - **A desk and a bedside table.** The desk is turned over like the tables. The bedside table gives a drawer, a top screwed from the sides and a steel frame. The furniture menu has two columns.
 - **An air conditioner outdoor unit.** A fan behind a round grille, a compressor behind a side cover and a coil across the back.
+- **A heating boiler.** The control board is behind the control panel, the gas burner (a new shared part) behind the front
+  door and the pump behind the back. The heat exchanger comes off last.
 
 ## Next
 

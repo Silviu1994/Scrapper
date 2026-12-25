@@ -12,6 +12,7 @@ static func build(root: Node3D, spec: Dictionary) -> void:
 		"pump", "generic_pump": _pump(root)
 		"compressor": _compressor(root, spec.points)
 		"heat_pump": _heat_pump(root)
+		"gas_burner": _gas_burner(root)
 
 static func _motor(root: Node3D) -> void:
 	# Long cooling ribs between the cast bells, with a copper winding visible
@@ -37,6 +38,25 @@ static func _motor(root: Node3D) -> void:
 	Geo.drum(root, 0.053, 0.012, Vector3(0, 0, -0.137), Sol.IRON, AXIS, 32)
 	Geo.drum(root, 0.026, 0.015, Vector3(0, 0, -0.142), Sol.BRASS, AXIS, 16)
 	Geo.drum(root, 0.013, 0.004, Vector3(0, 0, -0.148), Sol.INK, AXIS, 16)
+
+static func _gas_burner(root: Node3D) -> void:
+	# Flange against the exchanger, fan scroll with its motor, gas valve below.
+	Sol.plate(root, Vector3(0.27, 0.11, 0.016), Vector3(0, 0, -0.092), Sol.IRON, 0.006)
+	Sol.cylinder(root, 0.062, 0.05, Vector3(0, 0, -0.06), Sol.STEEL)
+	Sol.cylinder(root, 0.076, 0.085, Vector3(0, 0.01, 0.005), Sol.CREAM)
+	Geo.drum(root, 0.078, 0.012, Vector3(0, 0.01, 0.028), Sol.ORANGE, AXIS, 32)
+	Sol.cylinder(root, 0.045, 0.04, Vector3(0, 0.01, 0.066), Sol.IRON)
+	for i in 5:
+		Geo.drum(root, 0.049, 0.004, Vector3(0, 0.01, 0.052 + i * 0.007), Sol.STEEL, AXIS, 24)
+	Sol.plate(root, Vector3(0.09, 0.05, 0.07), Vector3(0, -0.098, 0.01), Sol.BRASS, 0.006)
+	Geo.drum(root, 0.016, 0.075, Vector3(-0.075, -0.098, 0.01), Sol.COPPER, CROSS, 16)
+	Geo.drum(root, 0.02, 0.05, Vector3(0, -0.07, 0.01), Sol.BRASS, Vector3.ZERO, 12)
+	# The ears that carry the two bolts.
+	Sol.plate(root, Vector3(0.2, 0.034, 0.012), Vector3(0, 0.01, 0.074), Sol.IRON, 0.004)
+	# Spark lead to the electrode behind the flange.
+	Geo.box(root, Vector3(0.01, 0.07, 0.01), Vector3(0.07, 0.07, -0.03), Sol.INK, false, Vector3(0, 0, 30))
+	Geo.drum(root, 0.012, 0.035, Vector3(0.056, 0.1, -0.075), "eadaba", AXIS, 12)
+	Sol.tag(root, Vector3(0, 0.01, 0.089), 0.064, "G1")
 
 static func _pump(root: Node3D) -> void:
 	# Offset suction port and upright discharge leave both side bolts free.

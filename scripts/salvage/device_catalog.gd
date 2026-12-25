@@ -1,6 +1,6 @@
 extends RefCounted
 
-const KEYS := ["microwave", "washer", "fridge", "dryer", "dishwasher", "oven", "countertop_oven", "dining_table", "chair", "bed", "double_bed", "low_table", "sofa", "armchair", "toilet", "sink", "television", "shower", "wardrobe", "chest_of_drawers", "counter", "sink_counter", "bookshelf", "desk", "bedside_table", "water_heater", "air_conditioner", "chest_freezer", "tv_cabinet"]
+const KEYS := ["microwave", "washer", "fridge", "dryer", "dishwasher", "oven", "countertop_oven", "dining_table", "chair", "bed", "double_bed", "low_table", "sofa", "armchair", "toilet", "sink", "television", "shower", "wardrobe", "chest_of_drawers", "counter", "sink_counter", "bookshelf", "desk", "bedside_table", "water_heater", "boiler", "air_conditioner", "chest_freezer", "tv_cabinet"]
 const FURNITURE := ["dining_table", "chair", "bed", "double_bed", "low_table", "sofa", "armchair", "toilet", "sink", "shower", "wardrobe", "chest_of_drawers", "counter", "sink_counter", "bookshelf", "desk", "bedside_table", "tv_cabinet"]
 const FLOOR := {
 	"microwave": preload("res://data/objects/microwave.tres"),
@@ -29,6 +29,7 @@ const FLOOR := {
 	"desk": preload("res://data/objects/desk.tres"),
 	"bedside_table": preload("res://data/objects/bedside_table.tres"),
 	"water_heater": preload("res://data/objects/water_heater.tres"),
+	"boiler": preload("res://data/objects/boiler.tres"),
 	"air_conditioner": preload("res://data/objects/air_conditioner.tres"),
 	"chest_freezer": preload("res://data/objects/chest_freezer.tres"),
 	"tv_cabinet": preload("res://data/objects/tv_cabinet.tres"),
@@ -45,7 +46,7 @@ static func bounds(key: String) -> AABB:
 		var rotation: Vector3 = part.get("rotation", Vector3.ZERO)
 		var pose := Transform3D(Basis.from_euler(rotation * (PI / 180)), part.center)
 		box = box.merge(pose * AABB(-part.size * 0.5, part.size))
-	if key in FURNITURE or key in ["water_heater", "air_conditioner", "chest_freezer"]:
+	if key in FURNITURE or key in ["water_heater", "boiler", "air_conditioner", "chest_freezer"]:
 		return box
 	var depth: float = {"microwave": 0.5, "countertop_oven": 0.66, "television": 0.4}.get(key, 1.0)
 	box.position.x = -0.5

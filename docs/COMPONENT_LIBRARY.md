@@ -30,6 +30,7 @@ The washer is a **1 × 1 × 1 appliance-unit cube**, with each side measuring 1 
 | Heating element | Provides heat; washer, dryer, dishwasher, both ovens and water heater | 0.50 × 0.25 × 0.15 | 2 bolts, 0.40 apart | Intact | Shared by all six machines |
 | Drum | Rotating drum; washer and dryer | 0.60 × 0.60 × 0.60 | 4 bolts, 0.50 × 0.50 spacing | 10 scrap | Shared definition exists; metal load |
 | Transformer | Power conversion; microwave | 0.20 × 0.20 × 0.20 | 2 bolts, 0.15 apart | Intact | Shared definition exists |
+| Gas burner | Fires the heat exchanger; heating boiler | 0.30 × 0.20 × 0.30 | 2 bolts, 0.20 apart | Intact | Heating boiler |
 | Magnetron | Microwave generation; microwave | 0.15 × 0.20 × 0.15 | 2 bolts, 0.10 apart | Intact | Shared definition exists |
 | Compressor | Refrigerator rear bay | 0.40 × 0.40 × 0.30 | 4 bolts, 0.30 × 0.20 spacing | Intact | Shared |
 | Leg frame | Holds a table top; dining table | Set by each recipe | 4 screws from below, through corner tabs | 10 scrap | Shared by furniture |

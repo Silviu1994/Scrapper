@@ -1,4 +1,4 @@
-[gd_resource type="Resource" load_steps=23 format=3]
+[gd_resource type="Resource" load_steps=24 format=3]
 
 [ext_resource type="Script" path="res://scripts/salvage/component_library.gd" id="1"]
 [ext_resource type="Resource" path="res://data/objects/components/motherboard.tres" id="2"]
@@ -23,6 +23,7 @@
 [ext_resource type="Resource" path="res://data/objects/components/glass_screen.tres" id="21"]
 [ext_resource type="Resource" path="res://data/objects/components/shower_pipe.tres" id="22"]
 [ext_resource type="Resource" path="res://data/objects/components/cabinet_box.tres" id="23"]
+[ext_resource type="Resource" path="res://data/objects/components/gas_burner.tres" id="24"]
 
 [resource]
 script = ExtResource("1")
@@ -51,5 +52,6 @@ components = {
 "tap": ExtResource("20"),
 "glass_screen": ExtResource("21"),
 "shower_pipe": ExtResource("22"),
-"cabinet_box": ExtResource("23")
+"cabinet_box": ExtResource("23"),
+"gas_burner": ExtResource("24")
 }
