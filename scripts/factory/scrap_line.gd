@@ -26,6 +26,8 @@ var held_device := ""
 var device_positions: Dictionary = {}
 # Quarter turns relative to the original recipe pose, even before the first drop.
 var device_turns: Dictionary = {}
+# Objects standing upside down.
+var device_flips: Dictionary = {}
 # Upgrade ID to the exact original part IDs installed at the Workbench.
 var crafted: Dictionary = {}
 var shredding := ""
@@ -71,7 +73,7 @@ static func device_part(spec: Dictionary) -> bool:
 	if spec.get("storage", false):
 		return false
 	return spec.has("hardware") or spec.get("map_symbol", "") in ["washer", "dryer", "dishwasher", "oven", "countertop_oven", "microwave",
-		"refrigerator"]
+		"refrigerator", "furniture"]
 
 # Applied to metal loads only. Intake still protects intact valuables.
 static func scrap_for(spec: Dictionary) -> int:
@@ -139,6 +141,28 @@ func _next_progress(id: String, index: int, delta: float, mode: String) -> float
 	var next := progress(id, index) + delta * rate
 	return 1.0 if next >= 1.0 - 1e-9 else next
 
+# A shelf, or an object with something resting on it.
+func load_blocker(id: String) -> String:
+	if catalog[id].get("storage", false):
+		return "Empty this shelf first" if catalog[id].get("occupied", false) else ""
+	return "Take the load off the top first" if loaded_part(catalog[id].get("object_id", "")) else ""
+
+# Why a part has to stay on its object, even with every fastener out.
+func mount_blocker(id: String) -> String:
+	if not catalog.has(id) or dropped.has(id) or held == id:
+		return ""
+	var weight := load_blocker(id)
+	if weight.is_empty() and catalog[id].get("underside", false) and catalog[id].object_basis.y.y > 0:
+		return "Turn it over first"
+	return weight
+
+# The part of this object that carries a load, if any.
+func loaded_part(object_id: String) -> String:
+	for id: String in catalog:
+		if catalog[id].get("object_id") == object_id and catalog[id].get("occupied", false):
+			return id
+	return ""
+
 func will_release(id: String, index: int, delta: float, mode: String) -> bool:
 	if blocker(id, index, mode) or _next_progress(id, index, delta, mode) < 1:
 		return false
@@ -156,8 +180,9 @@ func blocker(id: String, index := -1, mode := "auto") -> String:
 		return "Put down the device first"
 	if held != "":
 		return "Put down the carried part first"
-	if catalog[id].get("occupied", false):
-		return "Empty this shelf first"
+	var mount := mount_blocker(id)
+	if mount:
+		return mount
 	for required: String in catalog[id].requires:
 		if required in ready:
 			return "Take %s first" % catalog[required].title
@@ -191,6 +216,8 @@ func turn(id: String, index: int, delta: float, drop_position: Vector3, mode := 
 
 func pick_up(id: String) -> bool:
 	if hands_full():
+		return false
+	if mount_blocker(id):
 		return false
 	if id not in ready and not dropped.has(id):
 		if not catalog.get(id, {}).get("freestanding", false) or blocker(id) != "":

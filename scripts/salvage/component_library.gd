@@ -12,6 +12,9 @@ func component(id: String) -> Dictionary:
 	# Protect an incomplete new definition from shredding in release builds.
 	if part.get("recovery") != "scrap":
 		part.recovery = "intact"
+	# Furniture layers are resized. Each recipe gives the size and fasteners.
+	if not part.has("units"):
+		return part
 	var units: Vector3i = part.units
 	part.size = Vector3(units) * Slots.UNIT
 	var half: Vector2 = part.spacing * 0.5

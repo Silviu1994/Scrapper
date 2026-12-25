@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Devices := preload("res://scripts/salvage/device_catalog.gd")
+const Surface := preload("res://scripts/player/support_surface.gd")
 const DEVICE_GRID := 0.1
 const COMPONENT_GRID := WorkshopRack.Slots.UNIT
 const EPSILON := 0.0001
@@ -36,6 +37,8 @@ func aim(town: ScrapTown, eyes: Camera3D, reach: float, hit: Dictionary) -> Vect
 		facing = turn
 		town.device.align_load(town, facing, bounds)
 	var shelf := hit.get("collider") as ScrapComponent
+	if (whole or loose) and Surface.under(hit):
+		return _on_object(town, eyes, reach, hit, bounds, facing, whole)
 	if not shelf or shelf.data.kind != "shelf" or not shelf.data.has("storage"):
 		return Vector3.INF
 	shelf_id = shelf.id
@@ -72,6 +75,26 @@ func aim(town: ScrapTown, eyes: Camera3D, reach: float, hit: Dictionary) -> Vect
 		hint = "Shelf   /   Move closer"
 	elif not _clear(shelf, pose, bounds):
 		hint = "Shelf   /   Clear more space"
+	return _finish(town, pose, bounds, whole, "shelf   /   R Rotate   /   %s grid" % ("1 U" if loose else "10 cm"))
+
+# Any flat top works as a bench: an appliance or a table.
+func _on_object(town: ScrapTown, eyes: Camera3D, reach: float, hit: Dictionary, bounds: AABB, facing: Basis, whole: bool) -> Vector3:
+	var base := hit.collider as ScrapComponent
+	shelf_id = base.id
+	var spot := Surface.place(base, hit.position, facing, bounds, DEVICE_GRID if whole else COMPONENT_GRID)
+	var pose := Transform3D(facing, spot.point)
+	if base.id in town.line.bolts:
+		hint = base.data.title + "   /   Loose, find a firm surface"
+	elif not spot.fits:
+		hint = "Too big for this surface   /   R Rotate"
+	elif not ScrapLine.valid_drop(spot.point) or eyes.global_position.distance_to(hit.position) > reach:
+		hint = "Move closer"
+	elif not _clear(base, pose, bounds):
+		hint = "Clear more space on top"
+	return _finish(town, pose, bounds, whole, base.data.object_title.to_lower() + "   /   R Rotate")
+
+func _finish(town: ScrapTown, pose: Transform3D, bounds: AABB, whole: bool, place: String) -> Vector3:
+	var point := pose.origin
 	var valid := hint.is_empty()
 	if whole:
 		town.device.preview(point, valid, false)
@@ -84,7 +107,7 @@ func aim(town: ScrapTown, eyes: Camera3D, reach: float, hit: Dictionary) -> Vect
 		_edge.albedo_color = Color("71f4d0") if valid else Color("ff6754")
 		_marker.show()
 	if valid:
-		hint = "E Place on shelf   /   R Rotate   /   %s grid" % ("1 U" if loose else "10 cm")
+		hint = "E Place on " + place
 		return point
 	return Vector3.INF
 

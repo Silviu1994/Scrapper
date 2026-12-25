@@ -84,6 +84,7 @@ func sync_frame(id: String, mounted: Dictionary) -> void:
 	if mounted.is_empty():
 		line.device_positions.erase(id)
 		line.device_turns.erase(id)
+		line.device_flips.erase(id)
 	for key: String in line.catalog.keys():
 		var old: Dictionary = line.catalog[key]
 		if old.object_id != id:
@@ -118,7 +119,7 @@ func _cargo_points() -> Array[Vector3]:
 func access_blocker(id: String) -> String:
 	var spec: Dictionary = line.catalog.get(id, {})
 	if spec.get("occupied", false):
-		return "Empty this shelf first"
+		return line.load_blocker(id)
 	if spec.get("frame_slot", "").begins_with("stairs_"):
 		var plan: Dictionary = spec.footprint
 		var size := Vector2i(plan.size / BuildingModules.FRAME_CELL)
@@ -258,6 +259,10 @@ func carried_title() -> String:
 func pick_up_device(part: ScrapComponent) -> bool:
 	if part.packed or not ScrapLine.device_part(part.data) or not line.can_lift_device(part.data.object_id):
 		return false
+	var loaded := line.loaded_part(part.data.object_id)
+	if loaded:
+		notice.emit(line.load_blocker(loaded))
+		return false
 	device.lift(self, part.data.object_id)
 	for member in device.members:
 		_lift_from_shelf(member.id)
@@ -267,6 +272,9 @@ func pick_up_device(part: ScrapComponent) -> bool:
 
 func pick_up(part: ScrapComponent) -> bool:
 	if not line.pick_up(part.id):
+		var reason := line.mount_blocker(part.id)
+		if reason and not line.hands_full():
+			notice.emit(reason)
 		return false
 	_lift_from_shelf(part.id)
 	_stow(part)
@@ -291,8 +299,8 @@ func _rest_on_shelf(id: String, shelf: String) -> void:
 
 func drop_at(point: Vector3, shelf_id := "", turn := Basis.IDENTITY) -> bool:
 	var on_shelf := not shelf_id.is_empty()
-	if on_shelf and (not parts.has(shelf_id) or shelf_id in line.bolts or not ScrapLine.valid_drop(point)
-			or parts[shelf_id].data.kind != "shelf" or not parts[shelf_id].data.get("storage", false)):
+	if on_shelf and (not parts.has(shelf_id) or shelf_id in line.bolts or not ScrapLine.valid_drop(point) or parts[shelf_id].packed
+			or not (parts[shelf_id].data.kind == "shelf" or ScrapLine.device_part(parts[shelf_id].data))):
 		return false
 	if line.held_device:
 		if not on_shelf and not device.clear_position(get_world_3d().direct_space_state, point, player.eyes.global_position, player.tool.reach):
@@ -300,7 +308,7 @@ func drop_at(point: Vector3, shelf_id := "", turn := Basis.IDENTITY) -> bool:
 		if on_shelf:
 			for member in device.members:
 				_rest_on_shelf(member.id, shelf_id)
-		device.set_down(self, point)
+		device.set_down(self, point if on_shelf else device.rest(point))
 		cue.emit("detach")
 		notice.emit("")
 		return true

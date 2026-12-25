@@ -49,7 +49,7 @@ func press_e() -> void:
 	key.pressed = true
 	player.handle_control(key)
 
-# The seven appliances in a row, front towards the ramp. IDs follow the catalog order.
+# Everything the F6 list offers in a row, front towards the ramp. IDs follow the catalog order.
 static func appliances() -> PlotLayout:
 	var layout := PlotLayout.new()
 	for i in Devices.KEYS.size():
@@ -135,6 +135,9 @@ func sight(id: String, bolt := -1) -> bool:
 	var part: ScrapComponent = parts[id]
 	var point := part.global_position if bolt < 0 else part.bolts[bolt].global_position
 	var direction: Vector3 = line.catalog[id].approach
+	if absf(direction.y) > 0.9:
+		# Work on an upward face from the front of the object.
+		direction = line.catalog[id].object_basis.z
 	var query := PhysicsShapeQueryParameters3D.new()
 	query.shape = player.get_node("Collider").shape
 	query.collision_mask = player.collision_mask

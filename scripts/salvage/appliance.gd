@@ -26,6 +26,9 @@ const ModuleArt := preload("res://scripts/salvage/device_module_art.gd")
 			supported.append(parts[i].key)
 		parts.back().requires = supported
 
+## The fasteners sit underneath, so the player turns the whole object over first.
+@export var undone_from_below := false
+
 # A variant shares the service points of an existing appliance. Replace only
 # the changed entries before expanding modules and building the frame lock.
 @export var variant: Dictionary:
@@ -48,12 +51,20 @@ func mount(catalog: Dictionary, instance_id: String, origin: Vector3, yaw: float
 	var prefix := _prefix(instance_id)
 	var frame: Dictionary = catalog[prefix + parts.back().key]
 	var frame_pose := Transform3D(frame.basis, frame.center)
-	frame.brackets = []
+	if not frame.has("module"):
+		frame.brackets = []
 	for entry: Dictionary in parts:
 		var spec: Dictionary = catalog[prefix + entry.key]
 		if spec.bolts > 0:
 			spec.hardware = Library.hardware[entry.connection]
-		if entry.has("module"):
+		if undone_from_below:
+			spec.underside = true
+			if spec.bolts > 0:
+				# The empty holes show on the piece the screws went into.
+				var local := frame_pose.affine_inverse() * Transform3D(spec.basis, spec.center)
+				frame.holes = Array(spec.points).map(func(point: Vector2) -> Vector3:
+					return local * Vector3(point.x, point.y, ScrapComponent.seat_plane(spec)))
+		if entry.has("units"):
 			spec.module = entry.module
 			spec.art = ModuleArt
 			# The bracket stays under the frame node when the load is packed.

@@ -60,6 +60,8 @@ func handle_control(event: InputEvent) -> void:
 			tool.drop()
 		if event.physical_keycode == KEY_R:
 			tool.rotate_device()
+		if event.physical_keycode == KEY_T:
+			tool.turn_over()
 		var slot: int = event.physical_keycode - KEY_0
 		if slot >= 0 and slot < Connections.MODES.size():
 			tool.select_mode(Connections.MODES[slot])

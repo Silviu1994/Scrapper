@@ -142,6 +142,8 @@ func _draw() -> void:
 	_text(Vector2(56, 64), "MY PLOT", 17, ACCENT, true)
 	if carrying_device:
 		_text(Vector2(56, 98), "[ R ]  Rotate 90°", 21, WHITE, true)
+		if tool.town.device.members[0].data.get("underside", false):
+			_text(Vector2(222, 98), "[ T ]  Turn over", 21, WHITE, true)
 	else:
 		var span := BuildingModules.FRAME_CELL
 		_text(Vector2(215, 64), "%d × %d × %d m cells" % [span, span, BuildingModules.HEIGHT], 17, TEAL, true)
@@ -264,6 +266,9 @@ func _line_hint() -> String:
 		if target.data.get("freestanding", false) and line.blocker(target.id).is_empty():
 			return ""
 		if ScrapLine.device_part(target.data):
+			var loaded := line.loaded_part(target.data.object_id)
+			if loaded:
+				return line.load_blocker(loaded)
 			return "[ E ] Carry " + target.data.object_title.to_lower()
 		if "steel" in target.data.connections:
 			return "0 Auto     5 Plasma cutter" if Connections.owned("plasma", state) else "Install the powered cutter at the Workbench"
@@ -303,7 +308,7 @@ func _component_card(mid: Vector2, part: ScrapComponent) -> void:
 		var width := WorkshopRack.Slots.span(WorkshopRack.Slots.size_of(part.data))
 		label = "Crafting part  ·  %d U" % width
 		prompt = "[ E ]   Retrieve from rack" if part.id in line.racked_parts else "[ E ]   Take   /   Workbench or rack"
-	var reason := ""
+	var reason := line.mount_blocker(part.id) if loose else ""
 	if not loose and part.data.get("freestanding", false):
 		reason = line.blocker(part.id)
 	elif not loose:
@@ -323,6 +328,8 @@ func _component_card(mid: Vector2, part: ScrapComponent) -> void:
 			noun = "fastener"
 		if part.bolts.size() > 1:
 			noun += "s"
+		if not waste.is_empty():
+			label = String(part.data.material).capitalize()
 		label = "%d/%d %s  ·  %s" % [removed, part.bolts.size(), "ends cut" if steel else noun,
 			"Intact" if valuable else label]
 		prompt = "Aim at a fastener"

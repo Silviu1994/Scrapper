@@ -10,6 +10,10 @@ is kept, move it to Done as one line.
 - **Round 2: an empty plot.** Removed First Block, its saves, vehicles, street objects, old furniture and equipment, and
   the Small house with its bathroom. The plot starts empty. Steel frames, roads, shelves and the seven Sol
   appliances remain, all on the component library.
+- **Round 3: a dining table, turned over.** The first home piece: steel legs for the Shredder, a wood top for the Wood burner.
+  Its screws are underneath, so the player turns it over with T while carrying it. Whole objects and loose parts can
+  be set on any flat top, and nothing comes off an object that carries a load. New `appliance` skill for how things
+  are really built.
 
 ## Next
 
@@ -37,7 +41,9 @@ Build only what a requirements file asks for. If its status is still waiting or 
 
 - "Wreck salvage I" costs 20 iron, a motor and a motherboard, and does nothing now that there are no wrecks. Remove it or
   give it a new job? The same goes for tool 3, the powered cutter: only its plasma mode (5) has something to cut.
-- Nothing gives wood or ceramic any more. Keep the Wood burner and Rubble bin for later?
+- The washer, dryer, dishwasher, ovens and microwave have screws on top of their lids. Move them to the back or under the
+  edge, as on the refrigerator?
+- Only the table top gives wood, and nothing gives ceramic. Keep the Rubble bin for later?
 - Which part is the most fun: taking things apart, hauling, or building up the workshop?
 - Should ceramic and glass ever give something back? (Wood and fabric: see the parked idea.)
 - Do shadows cost too much? One house view went from 259 to 303 draw calls. Frame rate is unmeasured.

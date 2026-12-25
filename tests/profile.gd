@@ -44,6 +44,8 @@ func run() -> void:
 	game = open(Fixture.appliances())
 	await sample("Seven appliances")
 	for key: String in Fixture.Devices.KEYS:
+		if key in Fixture.Devices.FURNITURE:
+			continue
 		var door: ScrapComponent = game.town.parts[Fixture.device_id(key) + "/door"]
 		game.player.position = door.data.origin + door.basis * Vector3(1.0, 0.01, 2.4)
 		game.player.eyes.look_at(door.global_position)

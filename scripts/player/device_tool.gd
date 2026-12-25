@@ -130,6 +130,9 @@ func _existing(id: String, click: MouseButton) -> String:
 	for key: String in town.line.bolts:
 		if key.begins_with(id + "/"):
 			return "Salvage started on this device. Restart to edit."
+	var loaded := town.line.loaded_part(id)
+	if loaded:
+		return town.line.load_blocker(loaded)
 	var title := Devices.recipe(plot.floor_devices[id].key).title
 	if click == MOUSE_BUTTON_RIGHT:
 		_change(id, {})

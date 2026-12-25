@@ -6,7 +6,7 @@ const Stairs := preload("res://scripts/salvage/frame_stairs.gd")
 const SNAP := 0.1
 const CELL := BuildingModules.CELL
 const PATH := "user://custom_plot.json"
-# Raise this when the format or the catalog changes. Older plans are set aside.
+# Raise this when the format changes or an item is removed. Older plans are set aside.
 const VERSION := 8
 
 # A centered grid leaves 2.5 m of walking space along each fence.
@@ -27,6 +27,8 @@ func _init() -> void:
 	_add("frame", "Buildings", frame)
 	for key: String in ["washer", "dryer", "dishwasher", "oven", "countertop_oven", "fridge", "microwave"]:
 		_add(key, "Appliances", Devices.recipe(key))
+	for key: String in Devices.FURNITURE:
+		_add(key, "Furniture", Devices.recipe(key))
 	_add("road", "Ground", preload("res://data/objects/road_plate.tres"))
 
 func _add(key: String, group: String, source: Resource) -> void:

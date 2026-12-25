@@ -32,6 +32,8 @@ The washer is a **1 × 1 × 1 appliance-unit cube**, with each side measuring 1 
 | Transformer | Power conversion; microwave | 0.20 × 0.20 × 0.20 | 2 bolts, 0.15 apart | Intact | Shared definition exists |
 | Magnetron | Microwave generation; microwave | 0.15 × 0.20 × 0.15 | 2 bolts, 0.10 apart | Intact | Shared definition exists |
 | Compressor | Refrigerator rear bay | 0.40 × 0.40 × 0.30 | 4 bolts, 0.30 × 0.20 spacing | Intact | Shared |
+| Leg frame | Holds a table top; dining table | Set by each recipe | 4 screws from below, through corner tabs | 10 scrap | Shared by furniture |
+| Wood top | Table top; dining table | Set by each recipe | None, free once the legs are off | Wood burner | Shared by furniture |
 
 Spacing is in appliance units between fastener centres on the service face. See the [device standard](DEVICE_STANDARD.md#mounting-points) for mounting patterns and hardware. Dimensions, mounting and recovery should remain consistent when a component is reused; the appliance determines where it sits and which cover protects it.
 

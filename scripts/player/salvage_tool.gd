@@ -187,7 +187,7 @@ func interact() -> void:
 		notice.emit("Aim at a free shelf space")
 	elif _carrying():
 		drop()
-	elif target is ScrapComponent and (town.line.detached(target.id)
+	elif target is ScrapComponent and (town.line.detached(target.id) and town.line.mount_blocker(target.id).is_empty()
 			or target.data.get("freestanding", false) and town.line.blocker(target.id).is_empty()):
 		if town.pick_up(target):
 			clear_focus()
@@ -236,6 +236,14 @@ func rotate_device() -> void:
 	else:
 		return
 	_find_drop_point(_camera_hit(reach), true)
+
+func turn_over() -> void:
+	if not can_process() or not town.line.held_device:
+		return
+	if town.device.turn_over(town):
+		_find_drop_point(_camera_hit(reach), true)
+	else:
+		notice.emit("Appliances stay upright")
 
 func drop() -> bool:
 	if not can_process() or not _carrying():

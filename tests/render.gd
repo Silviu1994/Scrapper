@@ -478,6 +478,14 @@ func run() -> void:
 		await _plot()
 		quit()
 		return
+	if "--stacking-only" in options:
+		await _stacking()
+		quit()
+		return
+	if "--furniture-only" in options:
+		await _furniture()
+		quit()
+		return
 	if "--appliances-only" in options:
 		await _appliances()
 		quit()
@@ -485,9 +493,100 @@ func run() -> void:
 	await _washer()
 	if "--washer-only" not in options:
 		await _plot()
+		await _furniture()
 		await _appliances()
 		await _factory()
 	quit()
+
+# A table used as a bench, and the preview over a washer.
+func _stacking() -> void:
+	var layout := Fixture.PlotLayout.new()
+	for row: Array in [["device_1", "washer", 0], ["device_2", "dining_table", 18], ["device_3", "microwave", 60]]:
+		layout.floor_devices[row[0]] = {"key": row[1], "x": row[2], "z": -700, "turn": 0}
+	var game := _open(layout)
+	await physics_frame
+	await physics_frame
+	game.hud.timer = 0
+	var town: ScrapTown = game.town
+	var pilot: FirstPersonController = game.player
+	pilot.set_physics_process(false)
+	town.pick_up_device(town.parts["device_3/shell"])
+	var top := town.parts["device_2/top"]
+	pilot.global_position = top.global_position + Vector3(-0.2, -0.715, 1.35)
+	await physics_frame
+	await physics_frame
+	_aim(pilot, top.global_position + Vector3(-0.2, 0.025, 0))
+	await capture("stack_preview")
+	pilot.tool.interact()
+	await physics_frame
+	pilot.tool.scan(0)
+	await capture("stack_placed")
+	game.hud.hide()
+	var camera := Camera3D.new()
+	game.add_child(camera)
+	camera.fov = 40.0
+	camera.make_current()
+	camera.look_at_from_position(Vector3(-0.6, 1.7, -66.4), Vector3(1.0, 0.6, -70))
+	await capture("stack")
+	game.free()
+	await process_frame
+
+# The table standing, upside down on the ground and on a washer, and its two loads.
+func _furniture() -> void:
+	var layout := Fixture.PlotLayout.new()
+	layout.floor_devices["device_1"] = {"key": "dining_table", "x": 0, "z": -700, "turn": 0}
+	layout.floor_devices["device_2"] = {"key": "washer", "x": 22, "z": -700, "turn": 0}
+	var game := _open(layout)
+	await physics_frame
+	await physics_frame
+	game.hud.timer = 0
+	var town: ScrapTown = game.town
+	var center := Vector3(0, 0, -70)
+	var pilot: FirstPersonController = game.player
+	pilot.set_physics_process(false)
+	var top := town.parts["device_1/top"]
+	var legs := town.parts["device_1/legs"]
+	pilot.global_position = center + Vector3(-0.3, 0.01, 1.5)
+	_aim(pilot, top.global_position)
+	await capture("table_standing")
+	var camera := Camera3D.new()
+	game.add_child(camera)
+	camera.fov = 38.0
+	pilot.tool.interact()
+	pilot.tool.turn_over()
+	await capture("table_carried")
+	town.drop_at(center)
+	await physics_frame
+	await physics_frame
+	pilot.global_position = center + Vector3(-0.55, 0.01, 0.9)
+	_aim(pilot, legs.bolts[0].global_position)
+	await capture("table_ground_screw")
+	town.pick_up_device(legs)
+	var lid := town.parts["device_2/top"]
+	pilot.global_position = Vector3(lid.global_position.x, 0.01, lid.global_position.z + 1.35)
+	await physics_frame
+	await physics_frame
+	_aim(pilot, lid.global_position)
+	await capture("table_bench_preview")
+	pilot.tool.interact()
+	await physics_frame
+	await physics_frame
+	pilot.global_position = Vector3(legs.bolts[0].global_position.x, 0.01, lid.global_position.z + 0.95)
+	_aim(pilot, legs.bolts[0].global_position)
+	await capture("table_bench_screw")
+	game.hud.hide()
+	camera.make_current()
+	camera.look_at_from_position(lid.global_position + Vector3(-1.9, 1.3, 3.4), lid.global_position + Vector3(0, 0.05, 0))
+	await capture("table_bench")
+	for i in 4:
+		town.turn(legs, i, 10)
+	town.pick_up(legs)
+	town.drop_at(lid.global_position + Vector3(-1.7, -0.5, 0.4))
+	for i in 60:
+		await physics_frame
+	await capture("table_open")
+	game.free()
+	await process_frame
 
 # What a new player sees, then the same plot with a fitted frame and every appliance.
 func _plot() -> void:

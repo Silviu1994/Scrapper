@@ -1,6 +1,8 @@
 extends RefCounted
 
 const QUARTER := Basis(Vector3.FORWARD, Vector3.UP, Vector3.RIGHT)
+# Upside down, with the front still in front.
+const OVER := Basis(Vector3.LEFT, Vector3.DOWN, Vector3.BACK)
 const Devices := preload("res://scripts/salvage/device_catalog.gd")
 const GroundGrid := preload("res://scripts/player/ground_grid.gd")
 
@@ -24,7 +26,7 @@ func relocate(spec: Dictionary, origin: Vector3, turn: Basis) -> void:
 
 func restore_pose(spec: Dictionary, line: ScrapLine) -> void:
 	var id: String = spec.get("object_id", "")
-	if not line.device_positions.has(id) and not line.device_turns.has(id):
+	if not line.device_positions.has(id) and not line.device_turns.has(id) and not line.device_flips.has(id):
 		return
 	var origin: Vector3 = spec.origin
 	if id in line.device_positions:
@@ -33,6 +35,8 @@ func restore_pose(spec: Dictionary, line: ScrapLine) -> void:
 	var turn := Basis.IDENTITY
 	for i in line.device_turns.get(id, 0):
 		turn = QUARTER * turn
+	if line.device_flips.has(id):
+		turn = turn * spec.object_basis * OVER * spec.object_basis.inverse()
 	relocate(spec, origin, turn)
 
 func lift(town: ScrapTown, object_id: String) -> void:
@@ -70,6 +74,25 @@ func rotate_quarter(town: ScrapTown) -> void:
 	orientation = QUARTER * orientation
 	align_hand(town)
 
+func turn_over(town: ScrapTown) -> bool:
+	if not members[0].data.get("underside", false):
+		return false
+	var id := town.line.held_device
+	if not town.line.device_flips.erase(id):
+		town.line.device_flips[id] = true
+	var over := orientation * OVER
+	_pending = over * orientation.inverse() * _pending
+	orientation = over
+	align_hand(town)
+	return true
+
+func upside_down() -> bool:
+	return orientation.y.y < 0
+
+# The origin is under the feet. Upside down, it ends up on top.
+func rest(floor_point: Vector3) -> Vector3:
+	return floor_point + Vector3.UP * bounds.end.y if upside_down() else floor_point
+
 func align_hand(town: ScrapTown) -> void:
 	align_load(town, orientation, bounds)
 
@@ -84,14 +107,16 @@ func preview(point: Vector3, clear: bool, ground := true) -> void:
 	_marker.visible = point.is_finite()
 	_grid.visible = ground
 	if _marker.visible:
-		_marker.transform = Transform3D(orientation, point)
+		# Keep the outline flat under the object, whichever way up it is.
+		var under := point if ground else point - rest(Vector3.ZERO)
+		_marker.transform = Transform3D(orientation * OVER if upside_down() else orientation, under)
 		_edge.albedo_color = Color("71f4d0") if clear else Color("ff6754")
 
 func clear_position(space: PhysicsDirectSpaceState3D, origin: Vector3, eyes: Vector3, reach: float) -> bool:
 	if not ScrapLine.valid_drop(origin) or eyes.distance_to(origin) > reach:
 		return false
 	var pose := Transform3D(orientation, origin)
-	var center := pose * bounds.get_center()
+	var center := Transform3D(orientation, rest(origin)) * bounds.get_center()
 	if not space.intersect_ray(PhysicsRayQueryParameters3D.create(eyes, center, 3)).is_empty():
 		return false
 	# Leave a small tolerance at touching edges and clearance at the feet.

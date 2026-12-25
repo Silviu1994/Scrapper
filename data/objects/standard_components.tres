@@ -1,4 +1,4 @@
-[gd_resource type="Resource" load_steps=12 format=3]
+[gd_resource type="Resource" load_steps=14 format=3]
 
 [ext_resource type="Script" path="res://scripts/salvage/component_library.gd" id="1"]
 [ext_resource type="Resource" path="res://data/objects/components/motherboard.tres" id="2"]
@@ -12,6 +12,8 @@
 
 [ext_resource type="Resource" path="res://data/objects/components/generic_pump.tres" id="10"]
 [ext_resource type="Resource" path="res://data/objects/components/compressor.tres" id="11"]
+[ext_resource type="Resource" path="res://data/objects/components/leg_frame.tres" id="12"]
+[ext_resource type="Resource" path="res://data/objects/components/wood_top.tres" id="13"]
 
 [resource]
 script = ExtResource("1")
@@ -29,5 +31,7 @@ components = {
 "transformer": ExtResource("8"),
 "magnetron": ExtResource("9"),
 "generic_pump": ExtResource("10"),
-"compressor": ExtResource("11")
+"compressor": ExtResource("11"),
+"leg_frame": ExtResource("12"),
+"wood_top": ExtResource("13")
 }

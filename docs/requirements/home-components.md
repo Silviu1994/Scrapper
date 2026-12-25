@@ -8,7 +8,7 @@ The kit for every house in the [neighborhood](neighborhood.md). Build the pieces
 
 - **Two layers.** Something warm on top, Sol steel underneath. Steel parts keep Sol's enamel, trim and fasteners.
 - **2 to 4 loads.** Screws hold wood, bolts hold steel, and fabric, ceramic and glass lift off by hand once free.
-- **Few fasteners.** Two per part unless it would look wrong.
+- **Few fasteners.** Two per part unless it would look wrong. Never on a face people use. See the `appliance` skill.
 - Sizes follow the 10 cm grid. Pieces stand on the floor and can touch.
 - Colors come from a small shared palette, so the same piece can look different in each home.
 - Every piece has a dismantling route and leaves nothing floating.
@@ -75,11 +75,11 @@ put them in the kitchen.
 
 ## Living room (round 5)
 
-Start from the unused artwork in `home_furniture_art.gd`: dining table, chair and side table.
+Start from the unused artwork in `home_furniture_art.gd`: chair and side table.
 
 | Piece | Size | Loads, in order |
 | --- | --- | --- |
-| Dining table | 1.4 × 0.75 × 0.8 | Wood top, steel legs |
+| Dining table (built) | 1.4 × 0.75 × 0.8 | Turned over: steel legs with 4 screws for 10 scrap, then the wood top |
 | Chair | 0.5 × 0.9 × 0.5 | Fabric seat, wood back, steel legs |
 | Low table | 1 × 0.4 × 0.6 | Wood top, steel legs |
 | Sofa | 1.9 × 0.8 × 0.9 | Fabric cushions, steel frame |
@@ -88,7 +88,7 @@ Start from the unused artwork in `home_furniture_art.gd`: dining table, chair an
 ## Shared designs
 
 - One **box**: counter, sink counter, wall cupboard, wardrobe.
-- One **leg frame**: dining table, low table, desk.
+- One **leg frame**: dining table, low table, desk. It is `leg_frame` in the component library, and the top is `wood_top`. A recipe gives each its size.
 - One **bed**: single and double.
 - One **wood panel** look: lining, doors, floors and tops.
 

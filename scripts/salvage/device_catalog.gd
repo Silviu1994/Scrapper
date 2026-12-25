@@ -1,6 +1,7 @@
 extends RefCounted
 
-const KEYS := ["microwave", "washer", "fridge", "dryer", "dishwasher", "oven", "countertop_oven"]
+const KEYS := ["microwave", "washer", "fridge", "dryer", "dishwasher", "oven", "countertop_oven", "dining_table"]
+const FURNITURE := ["dining_table"]
 const FLOOR := {
 	"microwave": preload("res://data/objects/microwave.tres"),
 	"washer": preload("res://data/objects/washing_machine.tres"),
@@ -9,12 +10,13 @@ const FLOOR := {
 	"dishwasher": preload("res://data/objects/dishwasher.tres"),
 	"oven": preload("res://data/objects/electric_oven.tres"),
 	"countertop_oven": preload("res://data/objects/countertop_oven.tres"),
+	"dining_table": preload("res://data/objects/dining_table.tres"),
 }
 
 static func recipe(key: String) -> ModularObject:
 	return FLOOR[key]
 
-# The floor footprint follows the cabinet dimensions, without service clearance.
+# Furniture uses its exact outline. An appliance uses its cabinet, without service clearance.
 static func bounds(key: String) -> AABB:
 	var device := recipe(key)
 	var box := AABB()
@@ -22,6 +24,8 @@ static func bounds(key: String) -> AABB:
 		var rotation: Vector3 = part.get("rotation", Vector3.ZERO)
 		var pose := Transform3D(Basis.from_euler(rotation * (PI / 180)), part.center)
 		box = box.merge(pose * AABB(-part.size * 0.5, part.size))
+	if key in FURNITURE:
+		return box
 	var depth := 0.5 if key == "microwave" else (0.66 if key == "countertop_oven" else 1.0)
 	box.position.x = -0.5
 	box.position.z = -depth * 0.5

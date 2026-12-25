@@ -1,7 +1,7 @@
 extends "res://tests/play_fixture.gd"
 
 # My Plot starts empty and offers only what is built from the component library.
-const CATALOG := ["frame", "washer", "dryer", "dishwasher", "oven", "countertop_oven", "fridge", "microwave", "road"]
+const CATALOG := ["frame", "washer", "dryer", "dishwasher", "oven", "countertop_oven", "fridge", "microwave", "dining_table", "road"]
 const PANEL := "plot_000_wall_front_2"
 const PLATE := "plot_000_roof_3_1"
 
@@ -9,7 +9,7 @@ func run() -> void:
 	await restore()
 	check(game.plot.items.is_empty() and game.plot.floor_devices.is_empty() and game.plot.storage.is_empty()
 		and line.catalog.is_empty() and parts.is_empty(), "A first visit has nothing to salvage on the plot")
-	check(game.plot.recipes.keys() == CATALOG, "The editor offers steel frames, the seven appliances and roads")
+	check(game.plot.recipes.keys() == CATALOG, "The editor offers steel frames, the seven appliances, the table and roads")
 	check(game.town.shredder != null and game.town.crawler.has_node("Workbench") and game.radio != null
 		and state.purchased == ["wrench", "powered", "radio"], "The workshop and tools are in place")
 	_library()
@@ -58,18 +58,15 @@ func _mounted_sheets() -> void:
 		check(game.town.pick_up(part) and line.held == id and game.town.drop_at(Vector3(0, 0.3, -62)),
 			"Take the " + part.data.title.to_lower())
 
-# Nothing on the plot is wood or ceramic yet. Relabel two loose panels to keep the stations working.
+# Nothing on the plot is ceramic yet. Relabel a loose panel to keep the Rubble bin working.
 func _waste() -> void:
 	check(appliances().save(slot).is_empty(), "Stage the appliances")
 	await restore()
-	for case: Array in [["washer", "wood", "Wood burner", "Rubble bin"], ["dryer", "ceramic", "Rubble bin", "Wood burner"]]:
-		var id := device_id(case[0]) + "/rear"
-		if not strip(id):
-			check(false, "Take the %s panel" % case[0])
-			continue
-		line.catalog[id].material = case[1]
-		check(ScrapLine.scrap_for(line.catalog[id]) == 0 and not game.town.use_machine("Shredder")
-			and not game.town.use_machine(case[3]) and line.held == id, "Only the %s takes %s" % [case[2].to_lower(), case[1]])
-		game.use_station(game.get_node("Crawler/" + case[2]))
-		check(line.held.is_empty() and line.output == 0 and not parts[id].visible and not game.town.pick_up(parts[id]),
-			"The %s clears the load without paying scrap" % case[2].to_lower())
+	var id := device_id("dryer") + "/rear"
+	check(strip(id), "Take the dryer panel")
+	line.catalog[id].material = "ceramic"
+	check(ScrapLine.scrap_for(line.catalog[id]) == 0 and not game.town.use_machine("Shredder")
+		and not game.town.use_machine("Wood burner") and line.held == id, "Only the rubble bin takes ceramic")
+	game.use_station(game.get_node("Crawler/Rubble bin"))
+	check(line.held.is_empty() and line.output == 0 and not parts[id].visible and not game.town.pick_up(parts[id]),
+		"The rubble bin clears the load without paying scrap")

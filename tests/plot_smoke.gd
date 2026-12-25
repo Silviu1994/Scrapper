@@ -544,7 +544,8 @@ func _more_devices(game: Node, origin: Vector3) -> void:
 	var player: FirstPersonController = game.player
 	var saved := preload("res://scripts/salvage/plot_layout.gd").new()
 	var line: ScrapLine = game.state.line
-	# Cycle backwards from the microwave, wrapping to the countertop oven.
+	# Cycle backwards from the microwave, wrapping past the table to the countertop oven.
+	_key(KEY_Q)
 	for key: String in ["countertop_oven", "oven", "dishwasher", "dryer"]:
 		_key(KEY_Q)
 		await _aim(player, origin)
@@ -564,8 +565,8 @@ func _more_devices(game: Node, origin: Vector3) -> void:
 		await _aim(player, door.global_position)
 		await _capture(key)
 		await _fit(MOUSE_BUTTON_RIGHT)
-	# Return from dryer to microwave through the dishwasher and both ovens.
-	for step in 4:
+	# Return from dryer to microwave through the dishwasher, both ovens and the table.
+	for step in 5:
 		_key(KEY_E)
 
 func _devices(game: Node) -> void:
@@ -718,10 +719,10 @@ func _store_microwave(player: FirstPersonController, top: Vector3) -> void:
 		and not town.hand.is_ancestor_of(door.shell), "retrieve just the remaining device and release the plate")
 
 func _device_catalog(layout: RefCounted) -> void:
-	var current := ["microwave", "washer", "fridge", "dryer", "dishwasher", "oven", "countertop_oven"]
+	var current := ["microwave", "washer", "fridge", "dryer", "dishwasher", "oven", "countertop_oven", "dining_table"]
 	_check(layout.Devices.KEYS == current and layout.Devices.FLOOR.size() == current.size()
-		and layout.Devices.FLOOR.has_all(current), "F6 offers only the seven current appliances")
-	_check(layout.recipes.has_all(current), "B editor offers the current appliances")
+		and layout.Devices.FLOOR.has_all(current), "F6 offers only the seven appliances and the table")
+	_check(layout.recipes.has_all(current), "B editor offers the same objects")
 
 func _ready_load() -> void:
 	var state := GameState.new()

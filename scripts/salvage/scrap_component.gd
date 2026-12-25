@@ -30,11 +30,16 @@ func build(key: String, spec: Dictionary, line: ScrapLine) -> void:
 	position = spec.center
 	basis = spec.basis
 	var size: Vector3 = spec.size
-	var face := size.z * 0.5
+	var face := seat_plane(spec)
 	var box := BoxShape3D.new()
 	box.size = size
 	shape.shape = box
-	if spec.has("brackets"):
+	if spec.get("module", "") == "leg_frame":
+		# Leave the space between the legs open.
+		shape.disabled = true
+		for section: AABB in spec.art.leg_collision(spec):
+			_section(section.size, section.get_center())
+	elif spec.has("brackets"):
 		_frame_collision(spec.map_symbol)
 	elif spec.get("setback", 0.0) > 0.0:
 		_section(Vector3(size.x, size.y, spec.setback), Vector3(0, 0, -(size.z + spec.setback) * 0.5))
@@ -80,6 +85,8 @@ func build(key: String, spec: Dictionary, line: ScrapLine) -> void:
 			mesh.visibility_range_end_margin = 1.0
 		# Wall sheets keep daylight out of the room. Only their thin trim is skipped.
 		var flush_trim: bool = spec.has("footprint") and spec.kind == "wall" and extent.z < 0.1
+		if spec.get("module", "") == "leg_frame":
+			continue
 		if spec.get("ground", false) or flush_trim or extent.x * extent.y + extent.x * extent.z + extent.y * extent.z < 0.4:
 			mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
@@ -120,6 +127,10 @@ func _frame_collision(symbol: String) -> void:
 		for x: float in [-0.444, 0.444]:
 			for z: float in [-0.427, 0.418]:
 				_section(Vector3(0.034, 0.905, 0.034), Vector3(x, 0.48, z))
+
+# The plane the fastener heads sit on.
+static func seat_plane(spec: Dictionary) -> float:
+	return spec.size.z * 0.5 - spec.get("seat_depth", 0.0)
 
 func _module_joint(point: Vector3, screw: bool, hardware: Dictionary) -> void:
 	var axis := Vector3(90, 0, 0)
@@ -219,7 +230,7 @@ func update_bolt(index: int, amount: float) -> void:
 			head.position.y = side * (data.size.y * 0.5 + 0.003 + height * (0.5 + amount * 0.75))
 			sockets[index].position = head.position
 			return
-		head.position.z = data.size.z * 0.5 + 0.003 + height * (0.5 + amount * 0.75)
+		head.position.z = seat_plane(data) + 0.003 + height * (0.5 + amount * 0.75)
 		sockets[index].position.z = head.position.z
 		return
 	if roof_plate:
@@ -269,7 +280,7 @@ func bolt_at(hit: Vector3) -> int:
 				if bolts[i].visible and point.distance_to(bolts[i].position) <= maxf(data.hardware.target * 0.6, data.hardware.diameter * 0.625 if data.connections[i] == "screw" else 0.0):
 					return i
 			return -1
-		if point.z >= data.size.z * 0.5 - 0.005:
+		if point.z >= seat_plane(data) - 0.005:
 			for i in bolts.size():
 				var offset := point - bolts[i].position
 				var radius := 0.18 if large_fasteners else 0.092
