@@ -1,7 +1,7 @@
 extends "res://tests/play_fixture.gd"
 
 # My Plot starts empty and offers only what is built from the component library.
-const CATALOG := ["frame", "washer", "dryer", "dishwasher", "oven", "countertop_oven", "fridge", "microwave", "dining_table", "road"]
+const CATALOG := ["frame", "family_house", "washer", "dryer", "dishwasher", "oven", "countertop_oven", "fridge", "microwave", "dining_table", "road"]
 const PANEL := "plot_000_wall_front_2"
 const PLATE := "plot_000_roof_3_1"
 
@@ -9,7 +9,7 @@ func run() -> void:
 	await restore()
 	check(game.plot.items.is_empty() and game.plot.floor_devices.is_empty() and game.plot.storage.is_empty()
 		and line.catalog.is_empty() and parts.is_empty(), "A first visit has nothing to salvage on the plot")
-	check(game.plot.recipes.keys() == CATALOG, "The editor offers steel frames, the seven appliances, the table and roads")
+	check(game.plot.recipes.keys() == CATALOG, "The editor offers steel frames, the Family house, the seven appliances, the table and roads")
 	check(game.town.shredder != null and game.town.crawler.has_node("Workbench") and game.radio != null
 		and state.purchased == ["wrench", "powered", "radio"], "The workshop and tools are in place")
 	_library()

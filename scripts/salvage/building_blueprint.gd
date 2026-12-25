@@ -11,7 +11,7 @@ const SPACING := BuildingModules.FRAME_CELL
 @export var title := "Steel frame"
 @export var paint := "c9ac89" # Sol appliance enamel; individual blueprints may override it.
 @export var modules: BuildingModules = preload("res://data/objects/building_modules.tres")
-var fittings: Dictionary = {}
+@export var fittings: Dictionary = {}
 
 func dimensions() -> Vector3:
 	return Vector3(width * SPACING, BuildingModules.HEIGHT, depth * SPACING)

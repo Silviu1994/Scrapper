@@ -25,6 +25,8 @@ func _init() -> void:
 	var frame := BuildingBlueprint.new()
 	frame.title = "Steel frame"
 	_add("frame", "Buildings", frame)
+	# Ready-fitted frames. Placing one gives an ordinary frame that F can still change.
+	_add("family_house", "Buildings", preload("res://data/houses/family_house.tres"))
 	for key: String in ["washer", "dryer", "dishwasher", "oven", "countertop_oven", "fridge", "microwave"]:
 		_add(key, "Appliances", Devices.recipe(key))
 	for key: String in Devices.FURNITURE:
@@ -104,7 +106,12 @@ func place(item: Dictionary) -> bool:
 	if not problem(placed).is_empty():
 		return false
 	_remember()
-	if placed.key == "frame" and not placed.has("fittings"):
+	if placed.key != "frame" and recipes[placed.key].source is BuildingBlueprint:
+		var plan: BuildingBlueprint = recipes[placed.key].source
+		placed.key = "frame"
+		placed.size = Vector2i(plan.width, plan.depth)
+		placed.fittings = plan.fittings.duplicate()
+	elif placed.key == "frame" and not placed.has("fittings"):
 		placed.fittings = {}
 	items.append(placed)
 	return true

@@ -18,6 +18,8 @@ is kept, move it to Done as one line.
   steel tabs on the frame. Nothing is screwed in from above.
 - **Round 5: a service bench.** A fixed steel bench near the ramp, 0.6 m high, with room to walk all the way around. Set
   objects and loose parts on it to take them apart at a good height.
+- **Round 5: the empty Family house.** Buildings menu: a 12 x 6 m steel shell with roof, front door and four windows,
+  81 loads. Built from existing parts only; missing ones are in [house components](requirements/house-components.md).
 
 ## Next
 
@@ -26,7 +28,7 @@ before the plot was cleared. It counted on the Small house, its bathroom and Fir
 
 **Goal: a neighborhood.** [Path and rules](requirements/neighborhood.md)
 
-- **The empty Family house.** [Requirements](requirements/round-2-family-house.md)
+- **The Family house, step 2: lining.** Step 1 is built. [Requirements](requirements/round-2-family-house.md)
 - **Finish and furnish it.** [Home components](requirements/home-components.md)
 - **The family photo.** [Requirements](requirements/round-3-family-photo.md)
 

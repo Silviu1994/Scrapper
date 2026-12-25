@@ -30,10 +30,10 @@ Today each waste station accepts exactly one material (`ScrapLine.WASTE_STATIONS
 
 | Piece | Size, W × H × D m | Loads, in order |
 | --- | --- | --- |
-| Wall lining | 2 or 1 × 2.64 × 0.07 | Wood panel |
-| Lining with window hole | 1 × 2.64 × 0.07 | Wood panel |
-| Inner wall | 2 or 1 × 2.64 × 0.20 | Lining on one side, lining on the other, steel studs |
-| Inner doorway | 1 × 2.64 × 0.20 | Wood door, wood surround, steel frame |
+| Wall lining | 2 or 1 × 2.86 × 0.07 | Wood panel |
+| Lining with window hole | 1 × 2.86 × 0.07 | Wood panel |
+| Inner wall | 2 or 1 × 2.86 × 0.24 | Lining on one side, lining on the other, steel studs |
+| Inner doorway | 1 × 2.86 × 0.24 | Wood door, wood surround, steel frame |
 
 ## Finish (round 3)
 
@@ -56,7 +56,7 @@ Uses the existing refrigerator, electric oven, dishwasher and microwave.
 
 ## Bathroom (round 4)
 
-Uses the existing sink, toilet, pipes, washer and dryer.
+Uses the existing washer and dryer. Sink, toilet and pipes have to be built: see [house components](house-components.md).
 
 | Piece | Size | Loads, in order |
 | --- | --- | --- |

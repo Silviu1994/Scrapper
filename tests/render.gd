@@ -487,6 +487,10 @@ func run() -> void:
 		await _plot()
 		quit()
 		return
+	if "--house-only" in options:
+		await _house()
+		quit()
+		return
 	if "--bench-only" in options:
 		await _bench()
 		quit()
@@ -510,6 +514,33 @@ func run() -> void:
 		await _appliances()
 		await _factory()
 	quit()
+
+# The empty Family house: in the editor, from outside and from inside.
+func _house() -> void:
+	var layout := Fixture.PlotLayout.new()
+	layout.place({"key": "family_house", "cell": Vector2i(8, 7), "turn": 2, "size": layout.recipes.family_house.size})
+	var game := _open(layout)
+	await physics_frame
+	await physics_frame
+	game._edit_layout()
+	game.editor._select("family_house")
+	await capture("house_editor")
+	game._cancel_edit()
+	game.hud.hide()
+	var at: Transform3D = game.plot.pose(0)
+	var camera := Camera3D.new()
+	game.add_child(camera)
+	camera.fov = 60.0
+	camera.make_current()
+	for shot: Array in [["front", Vector3(-5, 2.2, 13), Vector3(0, 1.4, 0)],
+			["corner", Vector3(12, 8, -12), Vector3(0, 1, 0)],
+			["living", Vector3(-0.7, 1.6, 2.4), Vector3(-5, 1.2, -2)],
+			["other_half", Vector3(0.6, 1.6, 2.4), Vector3(5, 1.2, -2)],
+			["along", Vector3(5.4, 1.6, 0.6), Vector3(-6, 1.3, 0)]]:
+		camera.look_at_from_position(at * shot[1], at * shot[2])
+		await capture("house_" + shot[0])
+	game.free()
+	await process_frame
 
 # The service bench from the player start, empty, and with a table and an appliance on it.
 func _bench() -> void:
