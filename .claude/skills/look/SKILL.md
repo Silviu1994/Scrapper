@@ -18,6 +18,7 @@ project root:
 | Appliances | `--sol-only` |
 | Appliance lids, front, back and opened | `--board-mounts-only` |
 | Dining table, standing and turned over | `--furniture-only` |
+| Television, front, back and opened | `--television-only` |
 | Service bench in the yard | `--bench-only` |
 | Family house, editor, outside and inside | `--house-only` |
 | Objects on top of other objects | `--stacking-only` |

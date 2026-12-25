@@ -503,6 +503,10 @@ func run() -> void:
 		await _stacking()
 		quit()
 		return
+	if "--television-only" in options:
+		await _television()
+		quit()
+		return
 	if "--furniture-only" in options:
 		await _furniture()
 		await _chair_and_bed()
@@ -636,6 +640,43 @@ func _stacking() -> void:
 	camera.make_current()
 	camera.look_at_from_position(Vector3(-0.6, 1.7, -66.4), Vector3(1.0, 0.6, -70))
 	await capture("stack")
+	game.free()
+	await process_frame
+
+# The television, then opened, then as a bare case.
+func _television() -> void:
+	var layout := Fixture.PlotLayout.new()
+	layout.floor_devices["device_1"] = {"key": "television", "x": 0, "z": -700, "turn": 0}
+	var game := _open(layout)
+	await physics_frame
+	await physics_frame
+	game.hud.timer = 0
+	game.hud.hide()
+	var town: ScrapTown = game.town
+	game.player.set_physics_process(false)
+	game.player.global_position = Vector3(6, 0.01, -66)
+	var camera := Camera3D.new()
+	game.add_child(camera)
+	camera.fov = 36.0
+	camera.make_current()
+	var middle := Vector3(0, 0.35, -70)
+	var front := Vector3(1.0, 0.7, 2.0)
+	var back := Vector3(-0.9, 0.8, -2.0)
+	camera.look_at_from_position(middle + front, middle)
+	await capture("television_front")
+	camera.look_at_from_position(middle + back, middle)
+	await capture("television_back")
+	var away := 0
+	for step: Array in [["device_1/back", "open"], ["device_1/board", "bare"]]:
+		var part: ScrapComponent = town.parts[step[0]]
+		for i in part.bolts.size():
+			town.turn(part, i, 10)
+		town.pick_up(part)
+		town.drop_at(Vector3(-12 + away * 3, 0, -60))
+		away += 1
+		await physics_frame
+		camera.look_at_from_position(middle + back, middle)
+		await capture("television_" + step[1])
 	game.free()
 	await process_frame
 

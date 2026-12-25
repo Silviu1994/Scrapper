@@ -1,6 +1,6 @@
 extends RefCounted
 
-const KEYS := ["microwave", "washer", "fridge", "dryer", "dishwasher", "oven", "countertop_oven", "dining_table", "chair", "bed", "low_table", "sofa"]
+const KEYS := ["microwave", "washer", "fridge", "dryer", "dishwasher", "oven", "countertop_oven", "dining_table", "chair", "bed", "low_table", "sofa", "television"]
 const FURNITURE := ["dining_table", "chair", "bed", "low_table", "sofa"]
 const FLOOR := {
 	"microwave": preload("res://data/objects/microwave.tres"),
@@ -15,6 +15,7 @@ const FLOOR := {
 	"bed": preload("res://data/objects/bed.tres"),
 	"low_table": preload("res://data/objects/low_table.tres"),
 	"sofa": preload("res://data/objects/sofa.tres"),
+	"television": preload("res://data/objects/television.tres"),
 }
 
 static func recipe(key: String) -> ModularObject:
@@ -30,7 +31,7 @@ static func bounds(key: String) -> AABB:
 		box = box.merge(pose * AABB(-part.size * 0.5, part.size))
 	if key in FURNITURE:
 		return box
-	var depth := 0.5 if key == "microwave" else (0.66 if key == "countertop_oven" else 1.0)
+	var depth: float = {"microwave": 0.5, "countertop_oven": 0.66, "television": 0.4}.get(key, 1.0)
 	box.position.x = -0.5
 	box.position.z = -depth * 0.5
 	box.size.x = 1.0

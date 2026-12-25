@@ -15,6 +15,7 @@ func run() -> void:
 	await _bed()
 	await _low_table()
 	await _sofa()
+	await _television()
 	finish()
 
 func _stage() -> void:
@@ -222,3 +223,47 @@ func _sofa() -> void:
 	check(line.blocker(frame) == "Remove Seat cushions first", "The seat cushions are still on it")
 	_burn_fabric(TABLE + "/sofa_seat")
 	_take_frame(frame, 15)
+
+# Back, then the motherboard, then the case. It stands on the low table.
+func _television() -> void:
+	check(Devices.bounds("television").is_equal_approx(AABB(Vector3(-0.5, 0, -0.2), Vector3(1, 0.7, 0.4))),
+		"The television takes up 1 by 0.4 m and is 0.7 m high")
+	await _stage_one("television")
+	var back: ScrapComponent = parts[TABLE + "/back"]
+	var board := TABLE + "/board"
+	var casing := TABLE + "/case"
+	check(line.blocker(board) == "Remove Television back first" and not line.blocker(casing).is_empty(),
+		"The back comes off first and the case last")
+	check(back.bolts.size() == 4 and back.bolts.all(func(screw: Node3D) -> bool: return screw.global_basis.z.z < -0.9),
+		"Four screws, all from behind")
+	for i in 4:
+		check(sight(back.id, i), "Reach back screw %d while standing" % (i + 1))
+		turn_bolt(10)
+	_take_frame(back.id, 5)
+	line.advance(30)
+	for i in parts[board].bolts.size():
+		check(sight(board, i), "Reach motherboard screw %d through the open back" % (i + 1))
+		turn_bolt(10)
+	check(board in line.ready and game.town.pick_up(parts[board]) and line.held == board
+		and ScrapLine.Slots.accepts(parts[board].data), "The motherboard comes out whole")
+	check(game.town.drop_at(Vector3(-15, 0.3, -62)) and ScrapLine.scrap_for(parts[board].data) == 0, "It pays no scrap")
+	_take_frame(casing, 10)
+	await _stack_television()
+
+func _stack_television() -> void:
+	var layout := PlotLayout.new()
+	layout.floor_devices[TABLE] = {"key": "low_table", "x": 0, "z": -700, "turn": 0}
+	layout.floor_devices["device_2"] = {"key": "television", "x": 20, "z": -700, "turn": 0}
+	check(layout.save(slot).is_empty(), "Stage a television beside the low table")
+	await restore()
+	check(game.town.pick_up_device(parts["device_2/case"]), "Carry the television")
+	var over: Vector3 = parts[TOP].global_position + Vector3.UP * 0.025
+	player.global_position = Vector3(over.x, 0.01, over.z + 1.3)
+	await physics_frame
+	await physics_frame
+	look(over)
+	press_e()
+	await physics_frame
+	await physics_frame
+	check(line.held_device.is_empty() and line.load_blocker(TOP) == "Take the load off the top first"
+		and absf(parts["device_2/case"].global_position.y - 0.75) < 0.02, "The television stands on the low table")

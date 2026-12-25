@@ -1,0 +1,15 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/salvage/appliance.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/salvage/television_art.gd" id="2"]
+
+[resource]
+script = ExtResource("1")
+title = "Television"
+map_symbol = "television"
+art = ExtResource("2")
+assembly = Array[Dictionary]([
+{"key":"back", "kind":"panel", "title":"Television back", "center":Vector3(0,0.36,-0.185), "size":Vector3(0.96,0.64,0.03), "rotation":Vector3(0,180,0), "connection":"screw", "inset":0.05, "scrap":1, "scrap_yield":5},
+{"key":"board", "module":"motherboard", "title":"Motherboard", "center":Vector3(0,0.3,0.035), "rotation":Vector3(0,180,0), "requires":["back"]},
+{"key":"case", "kind":"part", "title":"Television case", "center":Vector3(0,0.35,0), "size":Vector3(1,0.7,0.4), "freestanding":true, "scrap":2, "scrap_yield":10}
+])
