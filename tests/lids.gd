@@ -4,9 +4,9 @@ extends "res://tests/play_fixture.gd"
 func run() -> void:
 	check(appliances().save(slot).is_empty(), "Stage the appliances")
 	await restore()
-	for symbol: String in ["washer", "dryer", "dishwasher", "oven", "countertop_oven", "microwave", "fridge"]:
+	for symbol: String in ["washer", "dryer", "dishwasher", "oven", "countertop_oven", "microwave", "fridge", "boiler"]:
 		var id := device_id(symbol)
-		var lid: ScrapComponent = parts[id + "/top"]
+		var lid: ScrapComponent = parts[id + ("/lid" if symbol == "boiler" else "/top")]
 		check(lid.bolts.size() == 4 and lid.bolts.all(func(screw: Node3D) -> bool: return absf(screw.global_basis.z.y) < 0.01),
 			symbol + " has no screws on top")
 		check(_tabs_meet(lid), symbol + " screws go into steel tabs on the frame")

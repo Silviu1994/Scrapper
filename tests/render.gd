@@ -507,6 +507,10 @@ func run() -> void:
 		await _water_heater()
 		quit()
 		return
+	if "--boiler-only" in options:
+		await _boiler()
+		quit()
+		return
 	if "--television-only" in options:
 		await _television()
 		quit()
@@ -781,6 +785,41 @@ func _water_heater() -> void:
 			away += 1
 			await physics_frame
 		await capture("heater_" + step[1])
+	game.free()
+	await process_frame
+
+# The boiler from the front and the back, then opened, then as a bare exchanger.
+func _boiler() -> void:
+	var layout := Fixture.PlotLayout.new()
+	layout.floor_devices["device_1"] = {"key": "boiler", "x": 0, "z": -700, "turn": 0}
+	var game := _open(layout)
+	await physics_frame
+	await physics_frame
+	game.hud.timer = 0
+	game.hud.hide()
+	var town: ScrapTown = game.town
+	game.player.set_physics_process(false)
+	game.player.global_position = Vector3(6, 0.01, -66)
+	var camera := Camera3D.new()
+	game.add_child(camera)
+	camera.fov = 40.0
+	camera.make_current()
+	var middle := Vector3(0, 0.75, -70)
+	var views := {"front": Vector3(1.4, 0.9, 2.5), "back": Vector3(-1.4, 0.9, -2.5)}
+	var away := 0
+	for step: Array in [[[], "whole"], [["console", "door"], "open"], [["back", "lid"], "rear_open"],
+			[["left", "right"], "parts"], [["board", "burner", "pump"], "bare"]]:
+		for key: String in step[0]:
+			var part: ScrapComponent = town.parts["device_1/" + key]
+			for i in part.bolts.size():
+				town.turn(part, i, 10)
+			town.pick_up(part)
+			town.drop_at(Vector3(-12 + away * 2, 0, -60))
+			away += 1
+			await physics_frame
+		for view: String in views:
+			camera.look_at_from_position(middle + views[view], middle)
+			await capture("boiler_%s_%s" % [step[1], view])
 	game.free()
 	await process_frame
 

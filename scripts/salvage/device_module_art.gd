@@ -97,7 +97,7 @@ static func build(root: Node3D, spec: Dictionary) -> void:
 			Electronics.build(root, spec)
 		"drum":
 			_drum(root, size, face, spec.get("map_symbol", "") in ["washer", "dryer"])
-		"motor", "pump", "generic_pump", "compressor", "heat_pump":
+		"motor", "pump", "generic_pump", "compressor", "heat_pump", "gas_burner":
 			Drives.build(root, spec)
 		"heating_element":
 			_heating_element(root, size, face)
