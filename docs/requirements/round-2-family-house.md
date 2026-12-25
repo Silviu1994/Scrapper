@@ -15,7 +15,7 @@ The house is made only of existing components. A missing one gets a requirement 
 | Step | What you get | Needs your yes on |
 | --- | --- | --- |
 | 1 | The empty shell: roof, front door, windows | Built |
-| 2 | Wood lining inside the outer walls | A, B, and a new layout version |
+| 2 | Wood lining inside the outer walls | Built. The layout version did not need to change |
 | 3 | Inner walls and doors, so there are rooms | A new system, and C |
 | 4 | Bathroom | What goes in it |
 

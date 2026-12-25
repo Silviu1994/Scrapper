@@ -23,7 +23,7 @@ in [home components](home-components.md).
 
 | Round | What you get | Needs first |
 | --- | --- | --- |
-| 1 | Wood lining inside the outer walls | A, B, a new layout version |
+| 1 | Wood lining inside the outer walls | Built. The layout version did not need to change |
 | 2 | Inner walls and 1 m doors, so there are rooms | A new system, a new layout version, C |
 | 3 | Toilet and sink | E |
 | 4 | Shower | D |
