@@ -1,6 +1,6 @@
 extends RefCounted
 
-const KEYS := ["microwave", "washer", "fridge", "dryer", "dishwasher", "oven", "countertop_oven", "dining_table", "chair", "bed", "low_table", "sofa", "toilet", "sink", "television", "shower", "wardrobe", "counter", "sink_counter", "bookshelf", "water_heater"]
+const KEYS := ["microwave", "washer", "fridge", "dryer", "dishwasher", "oven", "countertop_oven", "dining_table", "chair", "bed", "low_table", "sofa", "toilet", "sink", "television", "shower", "wardrobe", "counter", "sink_counter", "bookshelf", "water_heater", "chest_freezer"]
 const FURNITURE := ["dining_table", "chair", "bed", "low_table", "sofa", "toilet", "sink", "shower", "wardrobe", "counter", "sink_counter", "bookshelf"]
 const FLOOR := {
 	"microwave": preload("res://data/objects/microwave.tres"),
@@ -24,6 +24,7 @@ const FLOOR := {
 	"sink_counter": preload("res://data/objects/sink_counter.tres"),
 	"bookshelf": preload("res://data/objects/bookshelf.tres"),
 	"water_heater": preload("res://data/objects/water_heater.tres"),
+	"chest_freezer": preload("res://data/objects/chest_freezer.tres"),
 }
 
 static func recipe(key: String) -> ModularObject:
@@ -37,7 +38,7 @@ static func bounds(key: String) -> AABB:
 		var rotation: Vector3 = part.get("rotation", Vector3.ZERO)
 		var pose := Transform3D(Basis.from_euler(rotation * (PI / 180)), part.center)
 		box = box.merge(pose * AABB(-part.size * 0.5, part.size))
-	if key in FURNITURE or key == "water_heater":
+	if key in FURNITURE or key in ["water_heater", "chest_freezer"]:
 		return box
 	var depth: float = {"microwave": 0.5, "countertop_oven": 0.66, "television": 0.4}.get(key, 1.0)
 	box.position.x = -0.5

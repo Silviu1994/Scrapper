@@ -1,7 +1,7 @@
 extends "res://tests/play_fixture.gd"
 
 # My Plot starts empty and offers only what is built from the component library.
-const CATALOG := ["frame", "family_house", "kitchen", "washer", "dryer", "dishwasher", "oven", "countertop_oven", "fridge", "microwave", "television", "water_heater", "dining_table", "chair", "bed", "low_table", "sofa", "toilet", "sink", "shower", "wardrobe", "counter", "sink_counter", "bookshelf", "road"]
+const CATALOG := ["frame", "family_house", "kitchen", "washer", "dryer", "dishwasher", "oven", "countertop_oven", "fridge", "microwave", "television", "water_heater", "chest_freezer", "dining_table", "chair", "bed", "low_table", "sofa", "toilet", "sink", "shower", "wardrobe", "counter", "sink_counter", "bookshelf", "road"]
 const PANEL := "plot_000_wall_front_2"
 const PLATE := "plot_000_roof_3_1"
 
@@ -9,7 +9,7 @@ func run() -> void:
 	await restore()
 	check(game.plot.items.is_empty() and game.plot.floor_devices.is_empty() and game.plot.storage.is_empty()
 		and line.catalog.is_empty() and parts.is_empty(), "A first visit has nothing to salvage on the plot")
-	check(game.plot.recipes.keys() == CATALOG, "The editor offers steel frames, the Family house, the nine appliances, the table and roads")
+	check(game.plot.recipes.keys() == CATALOG, "The editor offers steel frames, the Family house, the ten appliances, the table and roads")
 	check(game.town.recycler != null and game.town.crawler.has_node("Workbench") and game.radio != null
 		and state.purchased == ["wrench", "powered", "radio"], "The workshop and tools are in place")
 	check(not game.town.crawler.has_node("Smelter") and not game.town.crawler.has_node("Shredder")
@@ -24,9 +24,9 @@ func run() -> void:
 
 func _catalog() -> void:
 	var layout := PlotLayout.new()
-	var current := ["microwave", "washer", "fridge", "dryer", "dishwasher", "oven", "countertop_oven", "dining_table", "chair", "bed", "low_table", "sofa", "toilet", "sink", "television", "shower", "wardrobe", "counter", "sink_counter", "bookshelf", "water_heater"]
+	var current := ["microwave", "washer", "fridge", "dryer", "dishwasher", "oven", "countertop_oven", "dining_table", "chair", "bed", "low_table", "sofa", "toilet", "sink", "television", "shower", "wardrobe", "counter", "sink_counter", "bookshelf", "water_heater", "chest_freezer"]
 	check(layout.Devices.KEYS == current and layout.Devices.FLOOR.size() == current.size()
-		and layout.Devices.FLOOR.has_all(current), "F6 offers only the nine appliances and the furniture")
+		and layout.Devices.FLOOR.has_all(current), "F6 offers only the ten appliances and the furniture")
 	check(layout.recipes.has_all(current), "B editor offers the same objects")
 
 func _library() -> void:

@@ -503,6 +503,10 @@ func run() -> void:
 		await _stacking()
 		quit()
 		return
+	if "--chest-freezer-only" in options:
+		await _chest_freezer()
+		quit()
+		return
 	if "--water-heater-only" in options:
 		await _water_heater()
 		quit()
@@ -781,6 +785,44 @@ func _water_heater() -> void:
 			away += 1
 			await physics_frame
 		await capture("heater_" + step[1])
+	game.free()
+	await process_frame
+
+# The chest freezer from the front and back, then opened, then as a bare cabinet.
+func _chest_freezer() -> void:
+	var layout := Fixture.PlotLayout.new()
+	layout.floor_devices["device_1"] = {"key": "chest_freezer", "x": 0, "z": -700, "turn": 0}
+	var game := _open(layout)
+	await physics_frame
+	await physics_frame
+	game.hud.timer = 0
+	game.hud.hide()
+	var town: ScrapTown = game.town
+	game.player.set_physics_process(false)
+	game.player.global_position = Vector3(6, 0.01, -66)
+	var camera := Camera3D.new()
+	game.add_child(camera)
+	camera.fov = 40.0
+	camera.make_current()
+	var middle := Vector3(0, 0.45, -70)
+	camera.look_at_from_position(middle + Vector3(1.2, 1.1, 2.4), middle)
+	await capture("freezer_front")
+	camera.look_at_from_position(middle + Vector3(-0.6, 0.9, -2.5), middle)
+	await capture("freezer_back")
+	var away := 0
+	for step: Array in [[["lid"], "basket"], [["control", "cover"], "half"], [["basket", "board", "compressor"], "bare"]]:
+		for key: String in step[0]:
+			var part: ScrapComponent = town.parts["device_1/" + key]
+			for i in part.bolts.size():
+				town.turn(part, i, 10)
+			town.pick_up(part)
+			town.drop_at(Vector3(-12 + away * 2, 0, -60))
+			away += 1
+			await physics_frame
+		camera.look_at_from_position(middle + Vector3(1.0, 1.5, 2.0), middle)
+		await capture("freezer_" + step[1])
+		camera.look_at_from_position(middle + Vector3(1.0, 0.7, -2.0), middle)
+		await capture("freezer_" + step[1] + "_back")
 	game.free()
 	await process_frame
 
