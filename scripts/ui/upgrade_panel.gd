@@ -22,8 +22,6 @@ func setup(cutter: SalvageTool, normal_font: Font, bold_font: Font) -> void:
 	bold = bold_font
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for id: String in GameState.UPGRADES:
-		if id in GameState.LEGACY_UPGRADES:
-			continue
 		var button := _button(360, TOP + STEP * buttons.size() + 15, 224)
 		button.pressed.connect(_buy.bind(id))
 		buttons[id] = button
@@ -108,7 +106,7 @@ func _draw() -> void:
 	_label(-600, 334, "Power unit", 18, CYAN, true)
 	_label(-449, 334, "Battery box, motherboard or electronics assembly", 18, WHITE)
 	_label(-600, 366, "Power module", 18, CYAN, true)
-	_label(-449, 366, "Transformer, magnetron, pump, compressor, alternator, drive or power supply", 18, WHITE)
+	_label(-449, 366, "Transformer, magnetron, pump or compressor", 18, WHITE)
 
 func _recipe(id: String, y: int) -> void:
 	var item := GameState.UPGRADES[id]
@@ -138,9 +136,7 @@ func _recipe(id: String, y: int) -> void:
 			_label(-78, baseline, "%d / 1" % count, 18, CYAN if source else ACCENT, true)
 			_label(-10, baseline, ingredient, 18, WHITE, true)
 			var detail := "Missing"
-			if source == "legacy/circuits":
-				detail = "10 saved circuits"
-			elif source:
+			if source:
 				var origin := "Hand" if source == state.line.held else WorkshopRack.Slots.label(state.line.racked_parts[source][0])
 				detail = "%s   /   %s" % [origin, state.line.catalog[source].title]
 			_label(128, baseline, detail, 17, MUTED if source else ACCENT)

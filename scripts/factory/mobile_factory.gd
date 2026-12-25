@@ -3,9 +3,6 @@ extends Node3D
 const Sol := preload("res://scripts/salvage/washer_casing.gd")
 const Finish := Sol.Finish
 
-var storage: Array[Node3D] = []
-var condenser: Node3D
-
 func _ready() -> void:
 	# Local origin is the top edge of the rear ramp.
 	Geo.box(self, Vector3(6, 0.64, 12), Vector3(0, -0.32, 6), Geo.STEEL, true)
@@ -55,7 +52,6 @@ func _ready() -> void:
 					"fff2ce", false, Vector3.ZERO, true)
 	for z in [2.4,6.0,9.85]:
 		Geo.lamp(self, Vector3(0, 2.58, z), "fff1d9", 0.94, 4.2)
-	_equipment()
 	_ramp()
 	_roof_and_trim()
 	preload("res://scripts/factory/cabin.gd").build(self)
@@ -144,38 +140,6 @@ func _outer_panels(side: int) -> void:
 			for i in 3:
 				Geo.box(self, Vector3(0.064, 1.12, 0.17), Vector3(side * 3.13, 1.43, z + (i - 1) * 0.42), "b39778")
 			Geo.box(self, Vector3(0.06, 0.13, 0.52), Vector3(side * 3.14, 2.19, z), Sol.INK)
-
-func _equipment() -> void:
-	for i in 2:
-		# The right wall rib crosses this bay at z=3.0. Shallow cabinets
-		# sit in front of it with the support rails to either side.
-		var crate := Geo.group(self, Vector3(-2.07, 0.48 + i * 0.97, 3.275), "Storage")
-		crate.rotation.y = PI
-		storage.append(crate)
-		Geo.box(crate, Vector3(0.78, 0.91, 1.53), Vector3(-0.13, 0, 0), Finish.CREAM, true)
-		for side in [-1, 1]:
-			Geo.box(crate, Vector3(0.82, 0.96, 0.12), Vector3(-0.13, 0, side * 0.61), Sol.ORANGE)
-			Geo.box(crate, Vector3(0.4, 0.85, 0.11), Vector3(0.47, 0, side * 0.61), Geo.DARK)
-		Geo.label(crate, "PACK   /   0%d" % (i + 1), Vector3(-0.53, 0, 0), 0.15, Sol.INK, -90)
-	condenser = Geo.group(self, Vector3(-2.11, 1.04, 7.18), "RefineryExtension")
-	Geo.box(condenser, Vector3(1, 2.08, 1.72), Vector3.ZERO, Geo.DARK, true)
-	for i in 3:
-		var z := (i - 1) * 0.5
-		Geo.drum(condenser, 0.19, 1.72, Vector3(0.41, 0, z), Geo.EDGE)
-		for y in [-0.62, 0.62]:
-			Geo.drum(condenser, 0.21, 0.13, Vector3(0.41, y, z), Sol.ORANGE)
-		Geo.box(condenser, Vector3(0.02, 0.93, 0.06), Vector3(0.606, 0, z), Geo.LIGHT, false, Vector3.ZERO, true)
-
-func apply_upgrades(state: GameState) -> void:
-	for i in storage.size():
-		_toggle_module(storage[i], ("pack%d" % (i + 1)) in state.purchased)
-	_toggle_module(condenser, "refinery" in state.purchased)
-
-func _toggle_module(module: Node3D, enabled: bool) -> void:
-	module.visible = enabled
-	for body in module.get_children():
-		if body is StaticBody3D:
-			body.collision_layer = 1 if enabled else 0
 
 func _ramp() -> void:
 	var ramp := Geo.group(self, Vector3.ZERO, "Ramp")

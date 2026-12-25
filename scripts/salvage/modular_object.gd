@@ -6,8 +6,8 @@ const WorkshopSlots := preload("res://scripts/factory/workshop_slots.gd")
 ## Immutable object recipe. Every placement expands into ordinary ScrapComponent
 ## mounts. Only the namespaced IDs and their progress enter the save.
 @export var title: String
-@export_enum("washer", "dryer", "dishwasher", "oven", "countertop_oven", "cabinet", "dumpster", "refrigerator", "microwave", "computer",
-		"fan", "locker", "shelving", "desk", "toolbox", "generator", "compressor",
+@export_enum("washer", "dryer", "dishwasher", "oven", "countertop_oven", "dumpster", "refrigerator", "microwave",
+		"locker", "shelving", "desk", "toolbox", "compressor",
 		"pump", "motor", "vehicle", "streetlight", "sign", "utility", "yard_gate", "building", "road") var map_symbol := "washer"
 @export var art: Script
 @export var parts: Array[Dictionary]
@@ -23,7 +23,7 @@ func _corners(size: Vector3, inset: float) -> PackedVector2Array:
 func _prefix(instance_id: String) -> String:
 	return instance_id + "/"
 
-# Fit legacy meshes once, leaving the shell free to rotate when packed.
+# Fit resized meshes once, leaving the shell free to rotate when packed.
 static func art_root(shell: Node3D, spec: Dictionary) -> Node3D:
 	if not spec.has("source_size"):
 		return shell
@@ -60,7 +60,7 @@ static func build_art(shell: Node3D, spec: Dictionary) -> Node3D:
 	spec.art.build(body, recipe)
 	return body
 
-func mount(catalog: Dictionary, instance_id: String, origin: Vector3, yaw: float, hall := "") -> void:
+func mount(catalog: Dictionary, instance_id: String, origin: Vector3, yaw: float) -> void:
 	assert(not instance_id.is_empty() and not instance_id.contains("/"))
 	assert(art and not parts.is_empty() and not title.is_empty())
 	var root := Transform3D(Basis(Vector3.UP, yaw), origin)
@@ -95,26 +95,24 @@ func mount(catalog: Dictionary, instance_id: String, origin: Vector3, yaw: float
 			connections.append(joint)
 		var metal: int = entry.get("scrap", 0)
 		var electronics: int = entry.get("electronics", 0)
-		var boards: int = entry.get("board_count", 1 if electronics > 0 else 0)
 		var material: String = entry.get("material", "metal")
 		if entry.kind == "board":
-			assert(material == "metal" and metal == 0 and electronics > 0 and boards == 1, id)
+			assert(material == "metal" and metal == 0 and electronics > 0, id)
 		elif material != "metal":
-			assert(material in ["wood", "ceramic"] and metal == 0 and electronics == 0 and boards == 0, id)
+			assert(material in ["wood", "ceramic"] and metal == 0 and electronics == 0, id)
 		else:
-			assert(metal > 0 and boards >= 0 and boards <= electronics, id)
-			assert((boards == 0) == (electronics == 0) and (entry.kind != "motor" or boards == 0), id)
+			assert(metal > 0 and electronics >= 0 and (entry.kind != "motor" or electronics == 0), id)
 		var outward := pose.basis.z.slide(Vector3.UP)
 		if outward.length_squared() < 0.01:
 			outward = root.basis.z
 		catalog[id] = {
 			"object_id": instance_id, "object_title": title, "map_symbol": map_symbol,
-			"origin": origin, "object_basis": root.basis, "art": art, "interior": hall,
+			"origin": origin, "object_basis": root.basis, "art": art,
 			"key": entry.key, "title": entry.title, "kind": entry.kind,
 			"center": pose.origin, "basis": pose.basis, "size": size, "approach": pose.basis.z,
 			"release": origin + outward.normalized() * release_radius,
 			"requires": required, "points": points, "bolts": points.size(), "connections": connections,
-			"metal": metal, "electronics": electronics, "board_count": boards,
+			"metal": metal, "electronics": electronics,
 		}
 		var spec: Dictionary = catalog[id]
 		if entry.has("material"):

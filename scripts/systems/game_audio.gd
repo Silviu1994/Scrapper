@@ -7,18 +7,17 @@ static var clips: Dictionary[String, AudioStreamWAV] = {}
 var voices: Array[AudioStreamPlayer] = []
 var next_voice := 0
 var cutter: AudioStreamPlayer
-var processor: AudioStreamPlayer3D
 var grinders: AudioStreamPlayer3D
 var furnace: AudioStreamPlayer3D
 var tool: SalvageTool
 var state: GameState
 var playback_enabled := true
 
-func setup(inventory: GameState, hand_tool: SalvageTool, machine: Node3D) -> void:
+func setup(inventory: GameState, hand_tool: SalvageTool) -> void:
 	state = inventory
 	tool = hand_tool
 	if clips.is_empty():
-		for name in ["cut", "refine", "detach", "pickup", "deposit", "upgrade", "open", "ratchet", "screw", "shred", "melt", "tray", "unplug"]:
+		for name in ["cut", "detach", "pickup", "deposit", "upgrade", "open", "ratchet", "screw", "shred", "melt"]:
 			clips[name] = _synthesize(name)
 	for i in 5:
 		var voice := AudioStreamPlayer.new()
@@ -29,7 +28,6 @@ func setup(inventory: GameState, hand_tool: SalvageTool, machine: Node3D) -> voi
 	cutter.stream = clips.cut
 	cutter.volume_db = -16.0
 	add_child(cutter)
-	processor = _spatial(machine, "refine", -21)
 
 func attach_line(shredder: Node3D, smelter: Node3D) -> void:
 	grinders = _spatial(shredder, "shred", -15)
@@ -57,7 +55,6 @@ func silence() -> void:
 	for voice in voices:
 		voice.stop()
 	cutter.stop()
-	processor.stop()
 	grinders.stop()
 	furnace.stop()
 
@@ -87,18 +84,11 @@ func _physics_process(_delta: float) -> void:
 			cutter.play()
 	elif cutter.playing:
 		cutter.stop()
-	var processing := state.pending() > 0
-	if processing != processor.playing:
-		if processing:
-			processor.pitch_scale = 1.25 if "refinery" in state.purchased else 1.0
-			processor.play()
-		else:
-			processor.stop()
 
 func _synthesize(id: String) -> AudioStreamWAV:
-	var loop := id in ["cut", "refine", "ratchet", "screw", "shred", "melt"]
+	var loop := id in ["cut", "ratchet", "screw", "shred", "melt"]
 	var seconds: float = {"upgrade": 0.46, "deposit": 0.31, "open": 0.09,
-		"pickup": 0.17, "detach": 0.29, "tray": 0.18, "unplug": 0.15}.get(id, 1.0)
+		"pickup": 0.17, "detach": 0.29}.get(id, 1.0)
 	var count := roundi(seconds * RATE)
 	var raw := PackedByteArray()
 	raw.resize(count * 2)
@@ -112,12 +102,6 @@ func _synthesize(id: String) -> AudioStreamWAV:
 		filtered = lerpf(filtered, noise, 0.08)
 		var sample := 0.0
 		match id:
-			"tray":
-				sample = (0.36 * sin(p * 2230) + 0.28 * sin(p * 3371)) * exp(-27 * t)
-				sample += 0.60 * noise * exp(-156 * absf(t - 0.017))
-			"unplug":
-				sample = (0.62 * noise + 0.26 * sin(p * 907)) * exp(-131 * t)
-				sample += 0.69 * filtered * exp(-91 * absf(t - 0.061))
 			"screw":
 				var phase := fmod(t, 0.5)
 				sample = (0.25 * noise + 0.38 * sin(p * 1550)) * exp(-85 * phase)
@@ -136,8 +120,6 @@ func _synthesize(id: String) -> AudioStreamWAV:
 			"cut":
 				sample = 0.32 * sin(p * 214 + 2.7 * sin(p * 57)) + 0.14 * sin(p * 644)
 				sample += 0.36 * (noise - filtered) * (0.65 + 0.35 * sin(p * 39))
-			"refine":
-				sample = 0.36 * sin(p * 68) + 0.26 * sin(p * 137) + 0.65 * filtered * pow(cos(p * 2), 8)
 			"detach":
 				sample = (0.52 * noise + 0.6 * sin(p * 115)) * exp(-28 * t)
 				sample += (0.34 * sin(p * 580) + 0.24 * sin(p * 877)) * exp(-13 * t)

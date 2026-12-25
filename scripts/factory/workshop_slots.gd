@@ -14,12 +14,9 @@ const DEPTH_STEP := UNIT
 const FRONT := DEPTH_UNITS * UNIT * 0.5
 const DEEP_FRONT := FRONT + EXTENSION
 const HEIGHTS := [0.20, 1.16, 1.74]
-const OLD_STEP := 0.10
-const OLD_BOARD_HEIGHTS := [0.20, 1.46, 1.84]
-const OLD_BOARD_COUNT := 12
 
 static func standard_size(spec: Dictionary) -> Vector3:
-	# Older recipes describe their art in metres. Convert once at the mount,
+	# Recipes describe their art in metres. Convert once at the mount,
 	# so the item keeps its dimensions through removal, carrying and storage.
 	var source: Vector3 = spec.size
 	var units := (source / UNIT).round().max(Vector3.ONE)
@@ -33,15 +30,12 @@ static func standard_size(spec: Dictionary) -> Vector3:
 static func accepts(spec: Dictionary) -> bool:
 	if spec.has("recovery"):
 		return spec.recovery == "intact"
-	# Older inline recipes and wrecks have no shared component definition.
+	# Inline recipes and wrecks have no shared component definition.
 	if spec.kind in ["board", "motor"] or spec.get("electronics", 0) > 0:
 		return true
 	match spec.get("map_symbol", ""):
-		"refrigerator": return spec.key == "compressor"
 		"compressor": return spec.key == "head"
-		"computer": return spec.key in ["power", "drive"]
-		"generator": return spec.key == "alternator"
-		"pump", "washer", "dishwasher": return spec.key == "pump"
+		"pump": return spec.key == "pump"
 	return false
 
 static func matches_ingredient(spec: Dictionary, ingredient: String) -> bool:
@@ -79,58 +73,8 @@ static func size_of(spec: Dictionary) -> Vector3:
 static func span(size: Vector3) -> int:
 	return roundi(size.x / UNIT)
 
-# Only older saves can contain rows 3..5 from the former board rack.
-static func heights(row: int) -> Array:
-	return OLD_BOARD_HEIGHTS if row >= HEIGHTS.size() else HEIGHTS
-
 static func label(row: int) -> String:
 	return "B%d" % (row + 1)
-
-static func fits(size: Vector3, row: int) -> bool:
-	var levels := heights(row)
-	var level := row % HEIGHTS.size()
-	var ceiling: float = levels[level + 1] - 0.06 if level + 1 < levels.size() else 2.20
-	var width := WIDTH / OLD_BOARD_COUNT - 0.02 if row >= HEIGHTS.size() else WIDTH
-	return (size.x <= width and size.y <= ceiling - levels[level] + 0.0001
-		and size.z <= (BOTTOM_UNITS if row == 0 else DEPTH_UNITS) * UNIT + 0.0001)
-
-static func max_depth(row: int, size: Vector3) -> int:
-	if row >= HEIGHTS.size():
-		return 0
-	return maxi(0, (BOTTOM_UNITS if row == 0 else DEPTH_UNITS) - ceili(size.z / UNIT - 0.0001))
-
-# Free "upright" boards already used the current geometry, while "edge"
-# boards and 10 cm columns used the previous component footprints.
-static func _uses_unit_sizes(slot: Array) -> bool:
-	return slot.size() == 4 and slot[3] in ["unit", "upright"]
-
-static func _saved_size(spec: Dictionary, slot: Array) -> Vector3:
-	if _uses_unit_sizes(slot):
-		return size_of(spec)
-	var size: Vector3 = spec.get("source_size", spec.size)
-	var flat := (Transform3D(flat_basis(size), Vector3.ZERO) * AABB(Vector3.ZERO, size)).size
-	if slot[0] >= HEIGHTS.size():
-		return Vector3(flat.y, flat.x, flat.z)
-	if slot.size() == 4:
-		return Vector3(flat.x, flat.z, flat.y) if flat.x > 0.90 else Vector3(flat.y, flat.x, flat.z)
-	return Vector3(flat.z, flat.y, flat.x) if flat.z > 1.0401 and flat.x < flat.z else flat
-
-static func center(slot: Array, size: Vector3) -> Vector3:
-	var row := int(slot[0])
-	var x := (int(slot[1]) + span(size) * 0.5) * UNIT - WIDTH * 0.5
-	if slot.size() == 4 and slot[3] != "unit":
-		x = float(slot[1])
-	elif row >= HEIGHTS.size():
-		x = (int(slot[1]) + 0.5) * WIDTH / OLD_BOARD_COUNT - WIDTH * 0.5
-	elif slot.size() < 4:
-		x = (int(slot[1]) + ceili(size.x / OLD_STEP - 0.0001) * 0.5) * OLD_STEP - WIDTH * 0.5
-	var y: float = heights(row)[row % HEIGHTS.size()] + size.y * 0.5
-	var front := 0.67 if size.z > 0.74 else 0.37
-	if _uses_unit_sizes(slot):
-		front = (DEEP_FRONT if row == 0 else FRONT) - int(slot[2]) * DEPTH_STEP
-	elif slot.size() >= 3:
-		front = (0.67 if row == 0 else 0.37) - int(slot[2]) * DEPTH_STEP
-	return Vector3(x, y, front - size.z * 0.5)
 
 static func _footprint(slot: Array, size: Vector3) -> Rect2:
 	var point := center(slot, size)
@@ -172,36 +116,26 @@ static func nearest(slots: Dictionary, catalog: Dictionary, row: int, x: float, 
 				score = cost
 	return best
 
-static func restore(saved: Dictionary, catalog: Dictionary) -> Dictionary:
+static func fits(size: Vector3, row: int) -> bool:
+	var ceiling: float = HEIGHTS[row + 1] - 0.06 if row + 1 < HEIGHTS.size() else 2.20
+	return (size.x <= WIDTH and size.y <= ceiling - HEIGHTS[row] + 0.0001
+		and size.z <= (BOTTOM_UNITS if row == 0 else DEPTH_UNITS) * UNIT + 0.0001)
+
+static func max_depth(row: int, size: Vector3) -> int:
+	return maxi(0, (BOTTOM_UNITS if row == 0 else DEPTH_UNITS) - ceili(size.z / UNIT - 0.0001))
+
+static func center(slot: Array, size: Vector3) -> Vector3:
+	var row := int(slot[0])
+	var x := (int(slot[1]) + span(size) * 0.5) * UNIT - WIDTH * 0.5
+	var front := (DEEP_FRONT if row == 0 else FRONT) - int(slot[2]) * DEPTH_STEP
+	return Vector3(x, HEIGHTS[row] + size.y * 0.5, front - size.z * 0.5)
+
+# JSON decodes the saved units as floats.
+static func restore(saved: Dictionary) -> Dictionary:
 	var placed := {}
-	var legacy: Array[String] = []
 	for id: String in saved:
 		var slot: Array = saved[id]
-		if slot.size() != 4 or slot[3] != "unit":
-			legacy.append(id)
-			continue
-		var copy := slot.duplicate()
-		copy[0] = int(slot[0])
-		placed[id] = copy
-	# Keep current positions intact. Repack older parts around them, trying
-	# their old row and centre first, including the retired motherboard rack.
-	for id in legacy:
-		var old: Array = saved[id]
-		var row := int(old[0])
-		var spec: Dictionary = catalog[id]
-		var previous := center(old, _saved_size(spec, old))
-		var size := size_of(spec)
-		var preferred := row % HEIGHTS.size()
-		for offset in HEIGHTS.size():
-			var level := (preferred + offset) % HEIGHTS.size()
-			if not fits(size, level):
-				continue
-			var front := DEEP_FRONT if level == 0 else FRONT
-			var depth := roundi((front - previous.z - size.z * 0.5) / DEPTH_STEP)
-			var target := nearest(placed, catalog, level, previous.x, size, depth)
-			if not target.is_empty():
-				placed[id] = target
-				break
+		placed[id] = [int(slot[0]), int(slot[1]), int(slot[2]), "unit"]
 	return placed
 
 static func valid(slots: Dictionary, dropped: Dictionary, catalog: Dictionary) -> bool:
@@ -210,45 +144,21 @@ static func valid(slots: Dictionary, dropped: Dictionary, catalog: Dictionary) -
 		if not id is String or not dropped.has(id) or not catalog.has(id) or not accepts(catalog[id]):
 			return false
 		var slot: Variant = slots[id]
-		if not slot is Array or slot.size() not in [2, 3, 4]:
+		if not slot is Array or slot.size() != 4 or not slot[3] is String or slot[3] != "unit":
 			return false
-		var free_x := false
-		if slot.size() == 4:
-			if not slot[3] is String or slot[3] not in ["edge", "upright", "unit"]:
-				return false
-			free_x = slot[3] != "unit"
-			if free_x and catalog[id].kind != "board":
-				return false
-		for i in mini(3, slot.size()):
-			var field: Variant = slot[i]
-			if typeof(field) not in [TYPE_FLOAT, TYPE_INT] or not is_finite(field):
-				return false
-			if (i != 1 or not free_x) and field != int(field):
+		for i in 3:
+			if typeof(slot[i]) not in [TYPE_FLOAT, TYPE_INT] or not is_finite(slot[i]) or slot[i] != int(slot[i]) or slot[i] < 0:
 				return false
 		var row := int(slot[0])
-		var legacy := row >= HEIGHTS.size()
-		if row < 0 or row >= HEIGHTS.size() + OLD_BOARD_HEIGHTS.size():
+		var size := size_of(catalog[id])
+		if row >= HEIGHTS.size() or not fits(size, row):
 			return false
-		if legacy and (slot.size() == 4 or catalog[id].kind != "board"):
+		if slot[1] > COLUMNS - span(size) or slot[2] > max_depth(row, size):
 			return false
-		var size := _saved_size(catalog[id], slot)
-		if not fits(size, row):
-			return false
-		if free_x:
-			if absf(float(slot[1])) + size.x * 0.5 > WIDTH * 0.5 + 0.0001:
-				return false
-		else:
-			var count := COLUMNS - span(size) + 1
-			if not _uses_unit_sizes(slot):
-				count = OLD_BOARD_COUNT if legacy else 21 - ceili(size.x / OLD_STEP - 0.0001)
-			if slot[1] < 0 or slot[1] >= count:
-				return false
-		if slot.size() >= 3 and (slot[2] < 0 or slot[2] > max_depth(row, size)):
-			return false
-		var rect := _footprint(slot, size)
 		if not occupied.has(row):
 			var entries: Array[Rect2] = []
 			occupied[row] = entries
+		var rect := _footprint(slot, size)
 		if not _clear(rect, occupied[row]):
 			return false
 		occupied[row].append(rect)

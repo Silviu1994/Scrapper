@@ -180,8 +180,7 @@ func scan(delta: float) -> void:
 	wrenching = false
 	var rate := GameState.UPGRADES.wrench.speed_multiplier if active_tool == "ratchet" else 1.0
 	if working and target is ScrapComponent and bolt_index >= 0:
-		var from_back: bool = target.data.get("partition", false) and target.to_local(hit.position).z < 0
-		var applied := town.turn(target, bolt_index, delta, mode, from_back)
+		var applied := town.turn(target, bolt_index, delta, mode)
 		if applied and town.line.detached(target.id):
 			if target.id in town.line.ready:
 				release_contact = hit.position

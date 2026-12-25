@@ -43,8 +43,8 @@ const ModuleArt := preload("res://scripts/salvage/device_module_art.gd")
 			entries.append(entry)
 		assembly = entries
 
-func mount(catalog: Dictionary, instance_id: String, origin: Vector3, yaw: float, hall := "") -> void:
-	super.mount(catalog, instance_id, origin, yaw, hall)
+func mount(catalog: Dictionary, instance_id: String, origin: Vector3, yaw: float) -> void:
+	super.mount(catalog, instance_id, origin, yaw)
 	var prefix := _prefix(instance_id)
 	var frame: Dictionary = catalog[prefix + parts.back().key]
 	var frame_pose := Transform3D(frame.basis, frame.center)

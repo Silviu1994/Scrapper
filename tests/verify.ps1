@@ -1,18 +1,13 @@
-# Run from any directory. With no arguments, run every milestone and audio.
+# Run from any directory. With no arguments, run every suite.
 param(
-    [ValidatePattern('^(m[1-9][0-9]*|audio|plot_smoke|crafting_smoke|panel_library|building_retirement|countertop_clearance|shredder_feed|house_smoke|bathroom_smoke)$')]
+    [ValidatePattern('^(audio|save_smoke|plot_smoke|crafting_smoke|panel_library|countertop_clearance|shredder_feed|house_smoke|bathroom_smoke)$')]
     [string[]] $Suite
 )
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 if (-not $Suite) {
-    $Suite = @(Get-ChildItem -LiteralPath $PSScriptRoot -Filter 'm*.gd' -File |
-        Where-Object { $_.BaseName -match '^m[1-9][0-9]*$' } |
-        Sort-Object { [int]$_.BaseName.Substring(1) } |
-        Select-Object -ExpandProperty BaseName)
-    if (-not $Suite) { throw 'No milestone suites found.' }
-    $Suite += 'audio', 'plot_smoke', 'crafting_smoke', 'panel_library', 'building_retirement', 'countertop_clearance', 'shredder_feed', 'house_smoke', 'bathroom_smoke'
+    $Suite = 'audio', 'save_smoke', 'plot_smoke', 'crafting_smoke', 'panel_library', 'countertop_clearance', 'shredder_feed', 'house_smoke', 'bathroom_smoke'
 }
 $engine = $env:GODOT4
 if (-not $engine) {

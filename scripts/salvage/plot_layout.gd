@@ -8,7 +8,8 @@ const Bathroom := preload("res://data/objects/house_bathroom.tres")
 const SNAP := 0.1
 const CELL := BuildingModules.CELL
 const PATH := "user://custom_plot.json"
-const RETIRED_BUILDINGS := ["frame", "building", "garage", "mill", "repair", "shack", "storage", "workshop"]
+const VERSION := 7
+const OLDEST := 6
 
 # A centered grid leaves 2.5 m of walking space along each fence.
 var grid := Vector2i(21, 15)
@@ -19,26 +20,14 @@ var floor_devices := {}
 var storage := {}
 var _history: Array[Array] = []
 var _original: Array[Dictionary] = []
+var read_error := ""
 var _read_failed := false
 
 func _init() -> void:
 	var frame := BuildingBlueprint.new()
-	frame.steel_frame = true
-	frame.editable_frame = true
 	frame.title = "Steel frame"
 	_add("frame", "Buildings", frame)
 	recipes["small_house"] = {"title": "Small house", "group": "Buildings", "size": Vector2i.ONE, "source": frame}
-	# Previously placed complete buildings retain their 3 m bays.
-	var old := BuildingBlueprint.new()
-	old.steel_frame = true
-	old.title = "Steel building"
-	_add("building", "Buildings", old)
-	_add("garage", "Buildings", LIB.GARAGE)
-	_add("mill", "Buildings", LIB.MILL)
-	_add("repair", "Buildings", LIB.REPAIR)
-	_add("shack", "Buildings", LIB.SHACK)
-	_add("storage", "Buildings", LIB.STORAGE)
-	_add("workshop", "Buildings", LIB.WORKSHOP)
 	_add("motor", "Equipment", LIB.MOTOR)
 	_add("pump", "Equipment", LIB.PUMP)
 	_add("compressor", "Equipment", LIB.COMPRESSOR)
@@ -73,7 +62,7 @@ func problem(item: Dictionary, restoring := false) -> String:
 	var size: Vector2i = item.size
 	if not recipes.has(item.key) or item.turn < 0 or item.turn > 3:
 		return "Unknown item or rotation."
-	if item.key in ["frame", "building"]:
+	if item.key == "frame":
 		if size.x < 1 or size.y < 1 or size.x > 6 or size.y > 6:
 			return "Choose 1 to 6 cells on each side."
 	elif size != recipes[item.key].size:
@@ -253,14 +242,12 @@ func mount(parts: Dictionary, index: int) -> void:
 	var item := items[index]
 	var transform := pose(index)
 	var recipe: Resource = recipes[item.key].source
-	if item.key in ["frame", "building"]:
+	if item.key == "frame":
 		var plan: BuildingBlueprint = recipe.duplicate()
 		plan.width = item.size.x
 		plan.depth = item.size.y
-		plan.bay_number = "%02d" % (index + 1)
-		plan.title = "Bay " + plan.bay_number
-		plan.editable_frame = item.key == "frame"
-		plan.fittings = item.get("fittings", {})
+		plan.title = "Bay %02d" % (index + 1)
+		plan.fittings = item.fittings
 		recipe = plan
 	var id := "plot_%03d" % index
 	var yaw: float = -item.turn * PI / 2
@@ -292,6 +279,12 @@ func catalog() -> Dictionary:
 func read(path: String) -> bool:
 	if path.is_empty() or not FileAccess.file_exists(path):
 		return true
+	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if data is Dictionary and data.get("version") is float and data.version < OLDEST:
+		# Set the old plan aside and start with an empty plot.
+		if DirAccess.rename_absolute(path, path + ".old") == OK:
+			read_error = "Old layout set aside. Starting with an empty plot."
+			return false
 	# Validate into a fresh list. Never replace a file from an unknown version.
 	var previous := items
 	var previous_floor := floor_devices
@@ -299,8 +292,9 @@ func read(path: String) -> bool:
 	storage = {}
 	items = []
 	floor_devices = {}
-	_read_failed = not _decode(JSON.parse_string(FileAccess.get_file_as_string(path)))
+	_read_failed = not _decode(data)
 	if _read_failed:
+		read_error = "Layout unreadable. Original file protected."
 		items = previous
 		floor_devices = previous_floor
 		storage = previous_storage
@@ -311,7 +305,7 @@ func _decode(data: Variant) -> bool:
 		return false
 	# JSON decodes numbers as floats. Array membership tests use strict types.
 	var version: Variant = data.get("version")
-	if typeof(version) not in [TYPE_INT, TYPE_FLOAT] or version < 1 or version > 7 or version != int(version):
+	if typeof(version) not in [TYPE_INT, TYPE_FLOAT] or version < OLDEST or version > VERSION or version != int(version):
 		return false
 	for row: Variant in data.items:
 		if not row is Array or row.size() < 6 or not row[0] is String:
@@ -321,20 +315,14 @@ func _decode(data: Variant) -> bool:
 				return false
 		var item := {"key": row[0], "cell": Vector2i(row[1], row[2]), "turn": int(row[3]),
 				"size": Vector2i(row[4], row[5])}
-		# Old appliances could be placed on either grid. Ignore only known
-		# retirements so unknown layouts still get the normal write protection.
-		if item.key in Devices.RETIRED:
-			if row.size() != 6 or item.turn > 3 or item.size != Vector2i.ONE:
-				return false
-			continue
 		if not problem(item, true).is_empty():
 			return false
 		if item.key == "frame":
-			if row.size() == 8 and data.version == 7 and item.size == Vector2i.ONE and row[7] is bool and row[7]:
+			if row.size() == 8 and item.size == Vector2i.ONE and row[7] is bool and row[7]:
 				item.bathroom = true
 			elif row.size() != 7:
 				return false
-			if data.version == 1 or not row[6] is Dictionary:
+			if not row[6] is Dictionary:
 				return false
 			item.fittings = row[6]
 			for slot: String in item.fittings:
@@ -345,87 +333,41 @@ func _decode(data: Variant) -> bool:
 					return false
 				if slot.begins_with("stairs_") and BuildingBlueprint.Stairs.blocks_door(slot, item.fittings):
 					return false
-				if kind == "shelf" and BuildingBlueprint.shelf_problem(slot, item.fittings, item.size):
-					return false
 		elif row.size() != 6:
 			return false
 		items.append(item)
-	if data.version >= 3:
-		if not data.get("floor_devices") is Dictionary:
+	if not data.get("floor_devices") is Dictionary:
+		return false
+	for id: String in data.floor_devices:
+		var device: Variant = data.floor_devices[id]
+		if not id.begins_with("device_") or not id.trim_prefix("device_").is_valid_int():
 			return false
-		for id: String in data.floor_devices:
-			var device: Variant = data.floor_devices[id]
-			if not id.begins_with("device_") or not id.trim_prefix("device_").is_valid_int():
-				return false
-			if not device is Dictionary or not device.get("key") is String:
-				return false
-			for field: String in ["x", "z", "turn"]:
-				if typeof(device.get(field)) not in [TYPE_INT, TYPE_FLOAT] or device[field] != int(device[field]):
-					return false
-				device[field] = int(device[field])
-			if device.turn < 0 or device.turn > 3:
-				return false
-			if device.key in Devices.RETIRED or data.version < 6:
-				continue
-			if floor_problem(device):
-				return false
-			floor_devices[id] = device
-	if data.version >= 4:
-		if not data.get("storage") is Dictionary or not Storage.valid(data.storage):
+		if not device is Dictionary or not device.get("key") is String:
 			return false
-		storage = data.storage
-		if not storage.is_empty():
-			var walls := {}
-			for index in items.size():
-				if items[index].key == "frame":
-					mount(walls, index)
-			for item: Dictionary in storage.values():
-				if item.kind == "bracket" and not walls.values().any(
-						func(wall: Dictionary) -> bool: return Storage.wall_supports(wall, item)):
-					return false
-				if item.kind == "shelf" and storage[item.left].kind == "bracket" and not Storage.backed(walls, item):
-					return false
-	else:
-		_upgrade_shelves()
-	# Version 5 starts a fresh generation of buildings. Validate the entire
-	# previous layout first, then retire its structures and wall-mounted storage.
-	if data.version < 5:
-		items = items.filter(func(item: Dictionary) -> bool: return item.key not in RETIRED_BUILDINGS)
-		for id: String in storage.keys():
-			var entry: Dictionary = storage[id]
-			if entry.kind == "shelf" and storage[entry.left].kind == "bracket":
-				storage.erase(id)
-		for id: String in storage.keys():
-			if storage[id].kind == "bracket":
-				storage.erase(id)
+		for field: String in ["x", "z", "turn"]:
+			if typeof(device.get(field)) not in [TYPE_INT, TYPE_FLOAT] or device[field] != int(device[field]):
+				return false
+			device[field] = int(device[field])
+		if device.turn < 0 or device.turn > 3:
+			return false
+		if floor_problem(device):
+			return false
+		floor_devices[id] = device
+	if not data.get("storage") is Dictionary or not Storage.valid(data.storage):
+		return false
+	storage = data.storage
+	if not storage.is_empty():
+		var walls := {}
+		for index in items.size():
+			if items[index].key == "frame":
+				mount(walls, index)
+		for item: Dictionary in storage.values():
+			if item.kind == "bracket" and not walls.values().any(
+					func(wall: Dictionary) -> bool: return Storage.wall_supports(wall, item)):
+				return false
+			if item.kind == "shelf" and storage[item.left].kind == "bracket" and not Storage.backed(walls, item):
+				return false
 	return true
-
-# Old plots stored a single tray as a fitting on the wall. Keep its panel
-# and round its top to the new 10 cm grid, sharing coincident brackets.
-func _upgrade_shelves() -> void:
-	for index in items.size():
-		var fittings: Dictionary = items[index].get("fittings", {})
-		if not "shelf" in fittings.values():
-			continue
-		var mounted := {}
-		mount(mounted, index)
-		for slot: String in fittings.keys():
-			if fittings[slot] != "shelf":
-				continue
-			var panel: String = slot.left(-1) + "0"
-			var row := slot.get_slice(":", 2).to_int()
-			var height := snappedf(BuildingModules.SHELF_HEIGHTS[row - 1] + 0.12, 0.1)
-			for wall: Dictionary in mounted.values():
-				if wall.get("frame_slot") != panel:
-					continue
-				var ids: Array[String] = []
-				for side: int in [1, -1]:
-					var anchor := Storage.bracket(Transform3D(wall.basis, wall.center), side, height)
-					var existing: Variant = storage.find_key(anchor)
-					ids.append(existing if existing != null else Storage.add(storage, anchor))
-				Storage.add(storage, Storage.plate(storage, ids[0], ids[1], 1, height))
-				fittings.erase(slot)
-				break
 
 func save(path: String) -> String:
 	if _read_failed:
@@ -438,7 +380,7 @@ func save(path: String) -> String:
 			if item.get("bathroom", false):
 				row.append(true)
 		rows.append(row)
-	var json := JSON.stringify({"version": 7, "items": rows, "floor_devices": floor_devices, "storage": storage})
+	var json := JSON.stringify({"version": VERSION, "items": rows, "floor_devices": floor_devices, "storage": storage})
 	var temp := path + ".tmp"
 	var error := "Could not save your layout. Check local storage."
 	if path.is_empty():

@@ -28,7 +28,6 @@ var state: GameState
 var target: Node3D
 var message := ""
 var timer := 0.0
-var last_pending := 0
 var upgrades := UpgradePanel.new()
 var buttons := VBoxContainer.new()
 var completion := HBoxContainer.new()
@@ -52,7 +51,6 @@ func initialize(sites: SiteManager, cutter: SalvageTool, pilot: FirstPersonContr
 	player = pilot
 	crawler = factory
 	state = tool.state
-	last_pending = state.pending()
 	state.inventory_changed.connect(_inventory_changed)
 	font.font_names = PackedStringArray(["Bahnschrift", "Arial"])
 	heavy.font_names = font.font_names
@@ -123,9 +121,6 @@ func update_sound() -> void:
 	sound_button.text = "Sound   /   On" if state.sound_enabled else "Sound   /   Off"
 
 func _inventory_changed() -> void:
-	if last_pending > 0 and state.pending() == 0 and not monitor_open:
-		notify("Stored   /   %d iron ingots" % state.refined.metal)
-	last_pending = state.pending()
 	queue_redraw()
 
 func show_station(title: String) -> void:
@@ -175,8 +170,6 @@ func _draw_completion(mid: Vector2) -> void:
 	for part: SalvagePart in region.block.parts.values():
 		removed_count += int(part.removed)
 	for id: String in state.line.catalog:
-		if not state.line.custom_plot and ScrapLine.LAYOUT.retired_building_part(state.line.catalog[id]):
-			continue
 		if state.line.catalog[id].has("bolts"):
 			total += 1
 			removed_count += int(state.line.detached(id))
@@ -275,12 +268,6 @@ func _draw() -> void:
 	var task := _line_hint()
 	if task:
 		hint = task
-	elif state.carried() == state.capacity and not target is Station and not target is ScrapComponent:
-		hint = "Backpack full   /   Unload at the Shredder"
-	elif not target and state.carried() > 0:
-		hint = "Unload at the Shredder beside the ramp"
-	elif not target and state.pending() > 0:
-		hint = "Refining   /   %d queued     •     %d iron ingots" % [state.pending(), state.refined.metal]
 	if timer > 0 and hands_free:
 		hint = ""
 	if hint:
@@ -413,12 +400,10 @@ func _component_card(mid: Vector2, part: ScrapComponent) -> void:
 		# Both ends need plasma. Show the tool requirement along the whole member.
 		var steel: bool = "steel" in part.data.connections
 		reason = line.blocker(part.id, maxi(index, 0) if steel else index, tool.mode)
-		if part.data.kind in ["stairs", "floor"] or part.data.get("frame_slot", "").begins_with("stairs_"):
+		if part.data.get("frame_slot", "").begins_with("stairs_"):
 			var access := tool.town.access_blocker(part.id)
 			if access:
 				reason = access
-			elif part.data.kind == "stairs" and reason.begins_with("Remove "):
-				reason = "Clear upper walls and roof sections first"
 		var removed := 0
 		for i in part.bolts.size():
 			removed += int(line.progress(part.id, i) == 1.0)
@@ -432,7 +417,7 @@ func _component_card(mid: Vector2, part: ScrapComponent) -> void:
 			"Intact" if valuable else label]
 		prompt = "Aim at a fastener"
 		if part.data.kind == "wall":
-			prompt = "Four bolts on the outside" if part.data.has("sheet") else "One screw at each corner"
+			prompt = "Four bolts on the outside"
 		if part.data.kind == "road":
 			prompt = "Look down for four corner bolts"
 		elif part.data.get("storage", false):
@@ -445,29 +430,8 @@ func _component_card(mid: Vector2, part: ScrapComponent) -> void:
 					prompt = "E   Close door" if part.door_open else "E   Open door   /   Two exterior hinge bolts"
 				"roof":
 					prompt = "E   Go to roof   /   Bolts on top" if player.eyes.global_position.y < part.global_position.y else "Two bolts on top, one over each beam"
-				"shelf":
-					prompt = "Two bolts on the front of the shelf"
 				"stair_treads", "stair_landing":
 					prompt = "Two bolts on the outside of the stairs"
-		elif part.data.has("footprint"):
-			if part.data.kind == "stairs":
-				prompt = "Two bolts at the foot of the stairs"
-			elif part.data.kind == "floor":
-				prompt = "Look up just inside the entrance"
-			elif part.data.get("upper", false):
-				prompt = "Bolts above the top landing" if part.data.kind == "roof" else "Four corner screws upstairs inside"
-			elif part.data.get("partition", false):
-				prompt = "Four corner screws  /  Work from either side"
-			elif part.data.get("interior_post", false):
-				prompt = "Two bolts inside the bay" if part.data.footprint.has("tiles") else "Two bolts facing the entrance"
-			elif part.data.kind == "door":
-				prompt = "Two bolts outside on the shutter"
-			elif part.data.kind == "machine":
-				prompt = "Find both bolts on the front"
-			elif part.data.kind == "roof":
-				prompt = "Two bolts along the front edge" if part.data.footprint.get("shutter", false) else "Two bolts above the front bays"
-			elif part.to_local(player.eyes.global_position).z < 0:
-				prompt = "Find the screws outside" if screws else "Find the bolts outside"
 		if part.data.kind == "cable":
 			var left_done := line.progress(part.id, 0) == 1 and line.progress(part.id, 1) == 1
 			var right_done := line.progress(part.id, 2) == 1 and line.progress(part.id, 3) == 1
@@ -555,8 +519,6 @@ func _machine_card(mid: Vector2, title: String) -> void:
 			status = "+%d scrap" % ScrapLine.scrap_for(line.catalog[line.held])
 		elif line.output and not line.held:
 			action = "[ E ]   Collect scrap for the Smelter"
-		elif state.carried() and not line.held:
-			action = "[ E ]   Unload backpack   /   %d units" % state.carried()
 		elif active:
 			action = "Shredding " + line.catalog[line.shredding].title
 	elif line.shreds:
@@ -718,7 +680,7 @@ func _waypoint() -> void:
 			threshold = 2.2
 		elif not processing and not state.purchase_blocker(needed).is_empty():
 			for id: String in line.catalog:
-				if not line.detached(id) and line.catalog[id].has("sign") and not ScrapLine.LAYOUT.retired_building_part(line.catalog[id]):
+				if not line.detached(id) and line.catalog[id].has("sign"):
 					delta = line.catalog[id].center - player.global_position
 					caption = "SALVAGE"
 					break

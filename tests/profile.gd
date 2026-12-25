@@ -9,8 +9,6 @@ func _initialize() -> void:
 	run.call_deferred()
 
 func sample(label: String) -> void:
-	if "--garage-only" in OS.get_cmdline_user_args() and label != "First Block" and not label.begins_with("Garage"):
-		return
 	for i in 40:
 		await process_frame
 	var times: Array[int] = []
@@ -61,47 +59,6 @@ func run() -> void:
 		demo.player.position = part.data.origin + part.basis * Vector3(shot[1])
 		demo.player.eyes.look_at(part.global_position)
 		await sample(part.data.object_title)
-	var shack_door: ScrapComponent = demo.town.parts.shack_door
-	demo.player.position = shack_door.data.origin + shack_door.basis * Vector3(3.35, 0.01, 9.2)
-	demo.player.eyes.look_at(shack_door.global_position)
-	await sample("Metal Shack")
-	var garage: ScrapComponent = demo.town.parts.garage_01_roof_0
-	var frame := Transform3D(garage.data.basis, garage.data.origin)
-	demo.player.position = frame * Vector3(3.9, 0.01, 9)
-	demo.player.eyes.look_at(frame * Vector3(1.9, 1.56, 5))
-	await sample("Garage")
-	demo.player.position = frame * Vector3(4.15, 0.01, 4.15)
-	demo.player.eyes.look_at(frame * Vector3(-2.4, 1.4, -2.25))
-	await sample("Garage interior")
-	demo.player.position = frame * Vector3(-3.8, 0.01, -2.5)
-	demo.player.eyes.look_at(frame * Vector3(0, 1.48, -2.5))
-	await sample("Garage partition")
-	demo.player.position = frame * Vector3(9.4, 0.01, 0.1)
-	demo.player.eyes.look_at(frame * Vector3(5, 1.56, 0))
-	await sample("Garage fittings")
-	if "--garage-only" in OS.get_cmdline_user_args():
-		print("Window ", root.size, "   ", RenderingServer.get_video_adapter_name())
-		demo.free()
-		quit()
-		return
-	var stairs: ScrapComponent = demo.town.parts.mill_01_stairs
-	frame = stairs.data.footprint.pose
-	demo.player.position = frame * Vector3(-8.8, 0.01, 13.95)
-	demo.player.eyes.look_at(frame * Vector3(-2, 3, 9.5))
-	await sample("Mill")
-	demo.player.position = frame * Vector3(0, 0.01, 7.4)
-	demo.player.eyes.look_at(frame * Vector3(0, 1.29, 2.6))
-	await sample("Stairs")
-	demo.player.position = frame * Vector3(-2.8, 3.01, -7.5)
-	demo.player.eyes.look_at(frame * Vector3(0.5, 3.6, 0))
-	await sample("Landing")
-	frame = demo.town.parts.repair_01_roof_0.data.footprint.pose
-	demo.player.position = frame * Vector3(2.55, 0.01, 7.8)
-	demo.player.eyes.look_at(frame * Vector3(0.25, 1.52, 0))
-	await sample("Repair corner")
-	demo.player.position = frame * Vector3(2.5, 0.01, 0.3)
-	demo.player.eyes.look_at(frame * Vector3(2.5, 1.12, -3.1))
-	await sample("Repair office")
 	demo.player.eyes.rotation = Vector3.ZERO
 	demo.player.rotation = facing
 	demo.player.eyes.rotation.x = 0
@@ -125,9 +82,6 @@ func run() -> void:
 	town.drop_at(Vector3(2, 0.1, -70))
 	for id: String in ["locker_01/door", "shelving_01/middle", "desk_01/drawer"]:
 		var part: ScrapComponent = town.parts[id]
-		var shutter: ScrapComponent = town.parts[part.data.interior + "_door"]
-		for i in shutter.bolts.size():
-			town.turn(shutter, i, 2.0)
 		demo.player.position = part.data.origin + part.basis * Vector3(0.42, 0.01, 2.2)
 		demo.player.eyes.look_at(part.global_position)
 		await sample(part.data.object_title)

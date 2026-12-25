@@ -1,7 +1,6 @@
 extends RefCounted
 
 const KEYS := ["microwave", "washer", "fridge", "dryer", "dishwasher", "oven", "countertop_oven"]
-const RETIRED := ["computer", "fan", "cabinet", "generator"]
 const TOWN := preload("res://scripts/salvage/town_layout.gd")
 const FLOOR := {
 	"microwave": TOWN.MICROWAVE, "washer": TOWN.WASHER, "fridge": TOWN.FRIDGE,

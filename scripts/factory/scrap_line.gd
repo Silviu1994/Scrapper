@@ -17,15 +17,9 @@ static var SCRAP_PER_INGOT: int:
 var state: GameState
 var catalog: Dictionary
 var custom_plot := false
-var steel_frame := true
-var wide_cells := true
-var legacy_appliances: Array[String] = []
 # Sparse arrays of normalized bolt work are permanent, including after shredding.
 # Each detached load has one owner until processed.
 var bolts: Dictionary = {}
-# Older saves can have a welded assembly already salvaged as one load.
-# Its newly separable parts must never return or pay out a second time.
-var absorbed: Array[String] = []
 # Unfastened device parts stay at their mounts until picked up.
 var ready: Array[String] = []
 var dropped: Dictionary = {}
@@ -39,19 +33,13 @@ var device_positions: Dictionary = {}
 var device_turns: Dictionary = {}
 # Upgrade ID to the exact original part IDs installed at the Workbench.
 var crafted: Dictionary = {}
-# Mixed loads keep their original ID. Only live casings need a paid board count.
-var board_counts: Dictionary = {}
 var shredding := ""
-var _legacy_motor_id := ""
 var shred_fraction := 0.0
 # Output, carried shreds and the unfilled portion of the next ingot are
 # measured in scrap. Only complete ingots enter the timed melting queue.
 var output := 0
 var shreds := 0
 var scrap_remainder := 0
-var legacy_shredded: Array[String] = []
-# Actual scrap already paid before individual recipe yields were introduced.
-var prior_scrap: Dictionary = {}
 var pending := 0
 var melt_fraction := 0.0
 # Ingots occupy one of three locations within the same spendable Metal balance.
@@ -89,15 +77,14 @@ static func portable(spec: Dictionary) -> bool:
 static func device_part(spec: Dictionary) -> bool:
 	if spec.get("storage", false):
 		return false
-	return spec.has("hardware") or spec.get("map_symbol", "") in ["washer", "dryer", "dishwasher", "oven", "countertop_oven", "microwave", "computer", "fan",
-		"refrigerator", "cabinet", "generator", "compressor", "motor", "pump"]
+	return spec.has("hardware") or spec.get("map_symbol", "") in ["washer", "dryer", "dishwasher", "oven", "countertop_oven", "microwave",
+		"refrigerator", "compressor", "motor", "pump"]
 
 # Applied to metal loads only. Intake still protects intact valuables.
-# The original metal field is also the historical value used by older saves.
-static func scrap_for(spec: Dictionary, original_rates := false) -> int:
+static func scrap_for(spec: Dictionary) -> int:
 	if spec.get("material", "metal") != "metal":
 		return 0
-	if not original_rates and spec.has("scrap_yield"):
+	if spec.has("scrap_yield"):
 		return spec.scrap_yield
 	if spec.kind == "wall":
 		return SETTINGS.wall_scrap
@@ -217,7 +204,6 @@ func wreck_spec(id: String, data: PartDefinition) -> Dictionary:
 	var spec := {
 		"title": data.title, "part_id": id.get_file(), "paint": data.paint,
 		"kind": "wreck", "size": WRECK_SIZE,
-		"board_count": data.board_count,
 		"connection": data.connection,
 		"metal": data.yield_items.get("scrap", 0), "electronics": data.yield_items.get("electronics", 0),
 	}
@@ -283,28 +269,7 @@ func dispose_waste(station: String) -> bool:
 	return true
 
 func is_valuable(id: String) -> bool:
-	if not catalog.has(id) or not Slots.accepts(catalog[id]):
-		return false
-	# Old saves may still contain the empty shell of a battery box.
-	return boards_done(id) == 0 or boards_done(id) < board_count(id)
-
-# Old saves include partially paid electronics jobs and stripped casings.
-static func board_slots(spec: Dictionary) -> int:
-	if spec.electronics <= 0:
-		return 0
-	return clampi(spec.get("board_count", 1), 1, spec.electronics)
-
-static func paid_electronics(spec: Dictionary, count: int) -> int:
-	var slots := board_slots(spec)
-	if count >= slots:
-		return spec.electronics
-	return count * floori(float(spec.electronics) / slots)
-
-func board_count(id: String) -> int:
-	return board_slots(catalog[id]) if catalog.has(id) else 0
-
-func boards_done(id: String) -> int:
-	return int(board_counts.get(id, 0))
+	return catalog.has(id) and Slots.accepts(catalog[id])
 
 func take_output(limit: int) -> int:
 	var amount := mini(output, limit)
@@ -343,11 +308,8 @@ func advance(delta: float) -> void:
 		if shred_fraction >= 1.0 - 1e-9:
 			var id := shredding
 			shredding = ""
-			_legacy_motor_id = ""
 			shred_fraction = 0.0
 			output += scrap_for(catalog[id])
-			# The Workbench already paid for every board in this casing.
-			board_counts.erase(id)
 			state.inventory_changed.emit()
 			shredded.emit(id)
 			if catalog[id].kind == "wreck":
@@ -362,108 +324,36 @@ func advance(delta: float) -> void:
 			state.inventory_changed.emit()
 			smelted.emit(count)
 
-# An unmarked save predates modular appliances. The bolt history survives even
-# after delivery, so it covers loose parts, bench jobs and paid-out loads alike.
-static func appliance_history(record: Dictionary) -> Array:
-	var modular := record.has("legacy_appliances")
-	var covers: bool = modular and record.get("separate_covers", false)
-	var heaters: bool = modular and record.get("shared_heaters", false)
-	var history: Array = record.get("legacy_appliances", []).duplicate()
-	# A carried or relocated machine may have no fastener history yet.
-	var carried: Variant = record.get("held_device", "")
-	var positions: Variant = record.get("device_positions", {})
-	var turns: Variant = record.get("device_turns", {})
-	for id: String in LAYOUT.RETIRED_DEVICES:
-		if id not in history and ((carried is String and carried == id)
-				or (positions is Dictionary and positions.has(id))
-				or (turns is Dictionary and turns.has(id))):
-			history.append(id)
-	for key in record.bolts:
-		if not key is String:
-			continue
-		var machine: String = key.get_slice("/", 0)
-		if machine in history:
-			continue
-		if machine in LAYOUT.RETIRED_DEVICES:
-			history.append(machine)
-			continue
-		# Each redesign applies only to machines untouched at that upgrade.
-		var recipe := ""
-		match machine:
-			"microwave_01", "refrigerator_01":
-				if not covers:
-					recipe = "microwave_v2" if modular and machine == "microwave_01" else machine
-			"washer_01", "dryer_01", "dishwasher_01":
-				if not heaters:
-					recipe = machine.trim_suffix("_01") + "_v2" if modular else machine
-		if recipe in LAYOUT.LEGACY_APPLIANCES and recipe not in history:
-			history.append(recipe)
-	return history
-
 func snapshot() -> Dictionary:
-	var record := {
-		"steel_frame": steel_frame,
-		"wide_cells": wide_cells,
-		"legacy_appliances": legacy_appliances,
-		"separate_covers": true,
-		"shared_heaters": true,
-		"absorbed": absorbed,
-		"bolts": bolts, "ready": ready, "dropped": dropped, "held": held, "board_counts": board_counts,
+	return {
+		"bolts": bolts, "ready": ready, "dropped": dropped, "held": held,
 		"crafted": crafted, "held_device": held_device, "device_positions": device_positions, "device_turns": device_turns,
 		"shredding": shredding, "shred_fraction": shred_fraction, "output": output,
-		"shreds": shreds, "pending": pending, "melt_fraction": melt_fraction,
-		"scrap_remainder": scrap_remainder, "legacy_shredded": legacy_shredded,
-		"prior_scrap": prior_scrap,
+		"shreds": shreds, "pending": pending, "melt_fraction": melt_fraction, "scrap_remainder": scrap_remainder,
 		"racked_iron": racked_iron, "held_iron": held_iron, "racked_parts": racked_parts,
 	}
-	# Preserve a pre-Workbench motor batch across repeated saves until it finishes.
-	if _legacy_motor_id == "" or shredding != _legacy_motor_id:
-		record.bench_id = ""
-		record.bench_work = []
-	return record
 
 func restore(data: Dictionary, loads: Dictionary) -> void:
-	steel_frame = data.get("steel_frame", false)
-	wide_cells = data.get("wide_cells", false)
-	legacy_appliances.assign(appliance_history(data))
-	catalog = LAYOUT.catalog(steel_frame, wide_cells, legacy_appliances)
-	absorbed.assign(data.get("absorbed", []))
+	catalog = LAYOUT.catalog()
 	for id: String in loads:
 		catalog[id] = wreck_spec(id, loads[id])
 	bolts = data.bolts
-	ready.assign(data.get("ready", []))
+	ready.assign(data.ready)
 	dropped = data.dropped
-	racked_parts = Slots.restore(data.get("racked_parts", {}), catalog)
-	racked_iron = int(data.get("racked_iron", 0))
-	held_iron = int(data.get("held_iron", 0))
+	racked_parts = Slots.restore(data.racked_parts)
+	racked_iron = int(data.racked_iron)
+	held_iron = int(data.held_iron)
 	held = data.held
-	held_device = data.get("held_device", "")
-	device_positions = data.get("device_positions", {})
+	held_device = data.held_device
+	device_positions = data.device_positions
 	device_turns = {}
-	for object_id: String in data.get("device_turns", {}):
+	for object_id: String in data.device_turns:
 		device_turns[object_id] = int(data.device_turns[object_id])
-	crafted = data.get("crafted", {})
-	# An unfinished teardown never paid for the current part. Return it
-	# without disturbing an existing carried load or paying any new yield.
-	var unfinished: String = data.get("bench_id", "")
-	if unfinished:
-		if not hands_full():
-			held = unfinished
-		else:
-			dropped[unfinished] = [8.43, 1.24, -89.35]
-	board_counts = data.get("board_counts", {})
+	crafted = data.crafted
 	shredding = data.shredding
-	_legacy_motor_id = ""
-	if not data.has("bench_id") and shredding != "" and catalog[shredding].kind == "motor":
-		_legacy_motor_id = shredding
 	shred_fraction = data.shred_fraction
-	# A pre-standard shred was worth one whole ingot. Preserve the value
-	# of the tray and carried shreds without changing an active ingot timer.
-	var scale := 1 if data.has("scrap_remainder") else SCRAP_PER_INGOT
-	output = int(data.output) * scale
-	shreds = int(data.shreds) * scale
-	scrap_remainder = int(data.get("scrap_remainder", 0))
-	legacy_shredded.assign(data.get("legacy_shredded", []))
-	prior_scrap = data.get("prior_scrap", {})
+	output = int(data.output)
+	shreds = int(data.shreds)
+	scrap_remainder = int(data.scrap_remainder)
 	pending = int(data.pending)
 	melt_fraction = data.melt_fraction

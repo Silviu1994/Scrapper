@@ -11,14 +11,11 @@ const PLATE_BOLT_RADIUS := 0.058
 var id: String
 var bolts: Array[Node3D] = []
 var sockets: Array[CollisionShape3D] = []
-# A partition has a second visible head for each of the same four screws.
-var reverse_heads: Array[Node3D] = []
 var data: Dictionary
 var packed := false
 var door_open := false
 var door_moving := false
 var bundle: Node3D
-var roof_trim_height := 0.0
 var large_fasteners := false
 var roof_plate := false
 var wall_sections: Array[CollisionShape3D] = []
@@ -49,16 +46,6 @@ func build(key: String, spec: Dictionary, line: ScrapLine) -> void:
 		rim_sections = preload("res://scripts/salvage/porthole_panel.gd").add_collision(self, spec)
 	elif spec.has("opening"):
 		_wall_opening(size, spec.opening, spec.opening_y)
-	elif spec.kind == "floor":
-		# Local XY is the horizontal deck plane. Its four sections leave
-		# a full-height stairwell with a solid landing at either end.
-		_wall_opening(size, spec.footprint.stair_opening, 0.0)
-	elif spec.kind == "stairs":
-		# Slide continuously on the pitch line instead of catching on treads.
-		var pitch := atan2(size.y, size.z)
-		box.size = Vector3(size.x, 0.14, Vector2(size.z, size.y).length())
-		shape.rotation.x = pitch
-		shape.position = -shape.basis.y * 0.07
 	if spec.kind == "cable":
 		# Only the two brackets occupy working height. A single solid
 		# collider along the whole span would catch jumps in midair.
@@ -69,18 +56,9 @@ func build(key: String, spec: Dictionary, line: ScrapLine) -> void:
 		second.position.x = -shape.position.x
 		second.name = "FarBracket"
 		add_child(second)
-	# Keep the existing hall silhouettes and large roof/beam sockets while
-	# sourcing all joint positions directly from the modular recipe.
 	large_fasteners = spec.get("large_fasteners", false)
 	roof_plate = spec.kind == "roof" and spec.has("frame_slot")
-	var body := shell
-	if not spec.get("use_hall_shell", false):
-		body = ModularObject.build_art(shell, spec)
-	elif spec.kind == "machine":
-		body = ModularObject.art_root(shell, spec)
-		_machine(body)
-	else:
-		_build_shell(spec, size, face)
+	var body := ModularObject.build_art(shell, spec)
 	if body != shell:
 		Geo.batch_static(body)
 	for i: int in spec.bolts:
@@ -106,15 +84,15 @@ func build(key: String, spec: Dictionary, line: ScrapLine) -> void:
 	# The generated bays use 26.4 cm backing washers and 22.4 cm bolt
 	# heads. Cull the whole joint with its markings on distant facades.
 	var detail_size := 0.28 if spec.has("footprint") else 0.21
-	var mill: bool = spec.has("footprint") and spec.footprint.has("stair_opening")
 	for mesh: GeometryInstance3D in find_children("*", "GeometryInstance3D", true, false):
 		var extent := mesh.get_aabb().size
 		# Keep the shells visible across the yard. Cull tiny fittings well
 		# beyond tool range, with a margin to avoid flicker at the boundary.
 		if extent[extent.max_axis_index()] < detail_size:
-			mesh.visibility_range_end = 8.0 if mill or spec.has("vehicle_index") else 12.0
+			mesh.visibility_range_end = 8.0 if spec.has("vehicle_index") else 12.0
 			mesh.visibility_range_end_margin = 1.0
-		var flush_trim: bool = spec.has("footprint") and spec.kind == "wall" and extent.z < 0.14
+		# Wall sheets keep daylight out of the room. Only their thin trim is skipped.
+		var flush_trim: bool = spec.has("footprint") and spec.kind == "wall" and extent.z < 0.1
 		if spec.get("ground", false) or flush_trim or extent.x * extent.y + extent.x * extent.z + extent.y * extent.z < 0.4:
 			mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
@@ -136,142 +114,6 @@ func _section(size: Vector3, center: Vector3, keep_on_panel := false) -> void:
 		rim_sections.append(section)
 	else:
 		wall_sections.append(section)
-
-func _build_shell(spec: Dictionary, size: Vector3, face: float) -> void:
-	match spec.kind:
-		"beam":
-			Geo.box(shell, size * Vector3(0.35, 1, 1), Vector3.ZERO, "683d2e")
-			for side: int in [-1, 1]:
-				Geo.box(shell, Vector3(size.x, size.y, 0.06), Vector3(0, 0, side * 0.12), Geo.STEEL)
-				Geo.box(shell, Vector3(0.32, 0.12, 0.32), Vector3(0, side * (size.y * 0.5 - 0.06), 0), Geo.ORANGE)
-		"roof":
-			_hall_roof(size, face)
-		"door":
-			_shutter(size, face)
-		"wall":
-			_hall_panel(size, face)
-
-func _shutter(size: Vector3, face: float) -> void:
-	var color: String = data.get("shutter_paint", "b85925")
-	Geo.box(shell, size, Vector3.ZERO, color)
-	var count := floori(size.y / 0.15)
-	for i in count:
-		var y := ((i + 0.5) / count - 0.5) * size.y
-		Geo.box(shell, Vector3(size.x, 0.035, 0.028), Vector3(0, y, face), "783a26")
-	for side: int in [-1, 1]:
-		var x := side * (size.x * 0.5 - 0.19)
-		Geo.box(shell, Vector3(0.31, size.y, 0.04), Vector3(x, 0, face), Geo.STEEL)
-		Geo.box(shell, Vector3(0.04, size.y, 0.06), Vector3(x + side * 0.11, 0, face), Geo.PAINT)
-	var half := size.y * 0.5
-	Geo.box(shell, Vector3(size.x, 0.17, 0.09), Vector3(0, half - 0.09, face), Geo.DARK)
-	Geo.box(shell, Vector3(size.x, 0.28, 0.065), Vector3(0, 0.14 - half, face), Geo.RUBBER)
-	for i in floori((size.x - 0.24) / 0.28):
-		Geo.box(shell, Vector3(0.12, 0.24, 0.02), Vector3(0.26 - size.x * 0.5 + i * 0.28, 0.14 - half, face + 0.04),
-				"ffbd53", false, Vector3(0, 0, -28))
-	var width := size.x - 0.82
-	Geo.box(shell, Vector3(width, 0.52, 0.055), Vector3(0, 0.47, face), "193645")
-	for i in 4:
-		Geo.box(shell, Vector3(0.04, 0.52, 0.07), Vector3((i - 1.5) * width / 4.0, 0.47, face), Geo.STEEL)
-	Geo.box(shell, Vector3(0.47, 0.12, 0.06), Vector3(0, -0.49, face + 0.034), Geo.DARK)
-
-func _hall_panel(size: Vector3, face: float) -> void:
-	Geo.box(shell, size, Vector3.ZERO, data.paint)
-	var count := floori(size.x / 0.27)
-	for i in count:
-		var x := ((i + 0.5) / count - 0.5) * size.x
-		Geo.box(shell, Vector3(0.054, size.y, 0.055), Vector3(x, 0, face), data.paint)
-	var half := size.y * 0.5
-	for side: int in [-1, 1]:
-		Geo.box(shell, Vector3(size.x, 0.21, 0.24), Vector3(0, side * (half - 0.105), 0), Geo.STEEL)
-	Geo.box(shell, Vector3(size.x, 0.16, 0.24), Vector3(0, 0.47 - half, 0), Geo.PAINT)
-	Geo.box(shell, Vector3(size.x, 0.06, 0.24), Vector3(0, 0.32 - half, 0), Geo.ORANGE)
-	if data.key == "rear":
-		return
-	var width := size.x - 0.96
-	if data.key.begins_with("side_"):
-		# A painted fascia identifies each bay from the central lane.
-		Geo.box(shell, Vector3(width, 0.97, 0.06), Vector3(0, 0.4, face + 0.045), "203639")
-		Geo.label(shell, data.sign, Vector3(0, 0.40, face + 0.082), 0.54, Geo.PAINT)
-		for side: int in [-1, 1]:
-			Geo.box(shell, Vector3(0.10, 0.97, 0.064), Vector3(side * (width * 0.5 - 0.05), 0.40, face + 0.045), Geo.ORANGE)
-	else:
-		Geo.box(shell, Vector3(width, 0.79, 0.07), Vector3(0, 0.38, face + 0.04), Geo.DARK)
-		for i in 5:
-			Geo.box(shell, Vector3(width - 0.1, 0.105, 0.085), Vector3(0, 0.1 + i * 0.14, face + 0.08),
-					Geo.EDGE, false, Vector3(30, 0, 0))
-
-func _hall_roof(size: Vector3, face: float) -> void:
-	var left: bool = data.key == "roof_l"
-	var outer := -1.0 if left else 1.0
-	Geo.box(shell, size, Vector3.ZERO, Geo.STEEL)
-	var count := floori(size.x / 0.36)
-	for i in count:
-		var x := ((i + 0.5) / count - 0.5) * size.x
-		Geo.box(shell, Vector3(0.075, 0.055, size.z), Vector3(x, 0.22, 0), Geo.EDGE)
-	Geo.box(shell, Vector3(size.x, 0.36, 0.054), Vector3(0, 0, face), "7b432d")
-	Geo.box(shell, Vector3(size.x, 0.07, 0.075), Vector3(0, 0.16, face), Geo.PAINT)
-	var caption: String = data.sign if left else "BAY  /  " + data.bay
-	Geo.label(shell, caption, Vector3(0, -0.01, face + 0.038), 0.24, Geo.PAINT)
-	if data.get("clerestory", false):
-		# Twin clerestories, each carried away with its own roof cassette.
-		var width := size.x - 1.4
-		var depth := size.z - 1.7
-		Geo.box(shell, Vector3(width, 0.84, depth), Vector3(0, 0.62, 0), "193645")
-		for j in 7:
-			var z := (j - 3) * depth / 6.0
-			Geo.box(shell, Vector3(width + 0.07, 0.84, 0.08), Vector3(0, 0.62, z), data.paint)
-		for i in 5:
-			Geo.box(shell, Vector3(0.08, 0.84, depth + 0.09), Vector3((i - 2) * width / 4.0, 0.62, 0), data.paint)
-		Geo.box(shell, Vector3(width + 0.38, 0.17, depth + 0.3), Vector3(0, 1.12, 0), Geo.EDGE)
-		roof_trim_height = 1.01
-	elif data.has("stack_height"):
-		var height: float = data.stack_height
-		roof_trim_height = height + 0.08
-		for i in 2:
-			var pos := Vector3(outer * 0.91, 0.2, -1.05 - i * 0.84)
-			Geo.drum(shell, 0.23, height, pos + Vector3.UP * height * 0.5, "83422e")
-			Geo.drum(shell, 0.31, 0.16, pos + Vector3.UP * height, Geo.DARK)
-
-func _machine(body: Node3D) -> void:
-	Geo.box(body, Vector3(1.1, 0.52, 0.88), Vector3(0, -0.35, 0), data.paint)
-	if data.get("machine_model") == "cooler":
-		Geo.box(body, Vector3(1.0, 0.69, 0.8), Vector3(0, 0.255, 0), Geo.STEEL)
-		for i in 7:
-			Geo.box(body, Vector3(0.9, 0.045, 0.07), Vector3(0, i * 0.084, 0.4), Geo.EDGE)
-		Geo.drum(body, 0.23, 0.02, Vector3(0, 0.605, 0), Geo.DARK)
-		for i in 4:
-			Geo.box(body, Vector3(0.06, 0.012, 0.34), Vector3(0, 0.62, 0), Geo.EDGE, false, Vector3(0, i * 45, 0))
-		return
-	if data.machine_model == "generator":
-		Geo.drum(body, 0.31, 0.93, Vector3(0, 0.21, 0), Geo.STEEL, Vector3(0, 0, 90))
-		for i in 8:
-			Geo.drum(body, 0.34, 0.04, Vector3((i - 3.5) * 0.114, 0.21, 0), Geo.EDGE, Vector3(0, 0, 90))
-		Geo.box(body, Vector3(0.45, 0.35, 0.2), Vector3(0.2, 0.18, 0.32), data.paint)
-		Geo.box(body, Vector3(0.29, 0.11, 0.02), Vector3(0.2, 0.18, 0.43), Geo.DARK)
-		return
-	for side: int in [-1, 1]:
-		Geo.drum(body, 0.24, 0.69, Vector3(0.26 * side, 0.16, 0), Geo.STEEL, Vector3(90, 0, 0))
-		for j in 5:
-			Geo.drum(body, 0.26, 0.045, Vector3(0.26 * side, 0.16, -0.27 + 0.13 * j), Geo.EDGE, Vector3(90, 0, 0))
-		Geo.drum(body, 0.18, 0.1, Vector3(0.26 * side, 0.16, 0.37), Geo.ORANGE, Vector3(90, 0, 0))
-		Geo.drum(body, 0.11, 0.11, Vector3(0.26 * side, 0.16, 0.38), Geo.DARK, Vector3(90, 0, 0))
-		Geo.drum(body, 0.08, 0.26, Vector3(0.26 * side, 0.41, 0), "925436")
-	Geo.drum(body, 0.08, 0.64, Vector3(0, 0.53, 0), "925436", Vector3(0, 0, 90))
-
-func strip_casing() -> void:
-	data.title = "Metal casing"
-	if ScrapLine.device_part(data):
-		return
-	shell.hide()
-	var frame := Geo.group(bundle, Vector3.ZERO, "Casing")
-	Geo.box(frame, Vector3(0.58, 0.075, 0.71), Vector3(0, -0.084, 0), Geo.DARK)
-	for side: int in [-1, 1]:
-		Geo.box(frame, Vector3(0.055, 0.23, 0.71), Vector3(side * 0.262, 0.05, 0), Geo.STEEL)
-		Geo.box(frame, Vector3(0.48, 0.23, 0.04), Vector3(0, 0.05, side * 0.33), Geo.EDGE)
-		Geo.box(frame, Vector3(0.047, 0.032, 0.68), Vector3(side * 0.262, 0.17, 0), Geo.ORANGE)
-		for end: int in [-1, 1]:
-			Geo.drum(frame, 0.028, 0.065, Vector3(side * 0.18, -0.022, end * 0.23), Geo.EDGE)
-	Geo.batch_static(frame)
 
 # A vehicle load uses the recipe and identity of its original mount.
 func _wreck_load() -> void:
@@ -364,11 +206,6 @@ func _appliance_joint(point: Vector3, connection: String) -> void:
 	Geo.box(head, Vector3(0.058, 0.012, 0.008), Vector3(0, 0, 0.019), Geo.LIGHT if screw else "ffe0a2", false, Vector3.ZERO, true)
 	_add_socket(head, point + Vector3.BACK * 0.033, Vector3(0.14, 0.14, 0.066) if screw else Vector3(0.128, 0.128, 0.066))
 
-func _washer(point: Vector3, normal: Vector3) -> void:
-	var axis := Vector3(90, 0, 0)
-	Geo.drum(shell, 0.132, 0.055, point + normal * 0.027, Geo.DARK, axis)
-	Geo.drum(shell, 0.054, 0.058, point + normal * 0.03, Geo.RUBBER, axis)
-
 func _sheet_bolt(point: Vector3) -> void:
 	# Compact hardware fits the flange at both ends of a full-height sheet.
 	# The lower angle bracket seats the sheet against the recessed beam.
@@ -393,33 +230,12 @@ func _plate_bolt(point: Vector3) -> void:
 
 func _bolt(point: Vector3) -> void:
 	var axis := Vector3(90, 0, 0)
-	_washer(point, Vector3.BACK)
-	var screw: bool = data.connections[bolts.size()] == "screw"
-	var head := Geo.group(self, point + Vector3.BACK * 0.084, "Screw" if screw else "Bolt")
-	if screw:
-		Geo.drum(head, 0.131, 0.052, Vector3.ZERO, "bfc7cb", axis, 16)
-		Geo.drum(head, 0.098, 0.062, Vector3.ZERO, "68747a", axis, 16)
-		for angle: int in [0, 90]:
-			Geo.box(head, Vector3(0.115, 0.022, 0.009), Vector3(0, 0, 0.035), Geo.LIGHT,
-					false, Vector3(0, 0, angle), true)
-		if data.get("partition", false):
-			# One socket spans both heads and the solid wall between them.
-			# The nearest camera hit on either face turns the same joint.
-			_washer(Vector3(point.x, point.y, -point.z), Vector3.FORWARD)
-			Geo.batch_static(head)
-			var reverse := head.duplicate() as Node3D
-			add_child(reverse)
-			reverse_heads.append(reverse)
-			_add_socket(head, Vector3(point.x, point.y, 0), Vector3(0.264, 0.264, data.size.z + 0.26))
-		else:
-			_add_socket(head, point + Vector3.BACK * 0.065, Vector3(0.264, 0.264, 0.13))
-		return
-	var seized: bool = data.connections[bolts.size()] == "seized"
-	Geo.drum(head, 0.112, 0.065, Vector3.ZERO, "209d9d" if seized else "f49829", axis, 6)
+	Geo.drum(shell, 0.132, 0.055, point + Vector3.BACK * 0.027, Geo.DARK, axis)
+	Geo.drum(shell, 0.054, 0.058, point + Vector3.BACK * 0.03, Geo.RUBBER, axis)
+	var head := Geo.group(self, point + Vector3.BACK * 0.084, "Bolt")
+	Geo.drum(head, 0.112, 0.065, Vector3.ZERO, "f49829", axis, 6)
 	Geo.drum(head, 0.066, 0.074, Vector3.ZERO, Geo.DARK, axis, 6)
-	Geo.box(head, Vector3(0.12, 0.025, 0.017), Vector3(0, 0, 0.043), Geo.LIGHT if seized else "ffdf85", false, Vector3.ZERO, true)
-	if seized:
-		Geo.box(head, Vector3(0.025, 0.12, 0.017), Vector3(0, 0, 0.044), Geo.LIGHT, false, Vector3.ZERO, true)
+	Geo.box(head, Vector3(0.12, 0.025, 0.017), Vector3(0, 0, 0.043), "ffdf85", false, Vector3.ZERO, true)
 	_add_socket(head, point + Vector3.BACK * 0.065, Vector3(0.21, 0.21, 0.13))
 
 func _add_socket(head: Node3D, center: Vector3, size: Vector3) -> void:
@@ -459,11 +275,6 @@ func update_bolt(index: int, amount: float) -> void:
 		return
 	var seat := 0.084 if large_fasteners else 0.028
 	head.position.z = data.size.z * 0.5 + seat + amount * 0.035
-	if not reverse_heads.is_empty():
-		var reverse := reverse_heads[index]
-		reverse.visible = head.visible
-		reverse.basis = Basis(Vector3.UP, PI) * head.basis
-		reverse.position.z = -head.position.z
 	if not large_fasteners:
 		sockets[index].position.z = head.position.z + 0.005
 
@@ -506,8 +317,6 @@ func bolt_at(hit: Vector3) -> int:
 				if bolts[i].visible and point.distance_to(bolts[i].position) <= maxf(data.hardware.target * 0.6, data.hardware.diameter * 0.625 if data.connections[i] == "screw" else 0.0):
 					return i
 			return -1
-		if not reverse_heads.is_empty():
-			point.z = absf(point.z)
 		if point.z >= data.size.z * 0.5 - 0.005:
 			for i in bolts.size():
 				var offset := point - bolts[i].position
@@ -519,7 +328,7 @@ func bolt_at(hit: Vector3) -> int:
 					if data.connections[i] == "screw":
 						radius = maxf(radius, 0.04)
 				if data.connections[i] == "screw":
-					radius = maxf(radius, data.hardware.diameter * 0.625 if data.has("hardware") else (0.132 if large_fasteners else 0.066))
+					radius = maxf(radius, data.hardware.diameter * 0.625 if data.has("hardware") else 0.066)
 				if roof_plate:
 					radius = PLATE_BOLT_RADIUS
 				if bolts[i].visible and Vector2(offset.x, offset.y).length() < radius:
@@ -563,10 +372,8 @@ func pack() -> void:
 		return
 	# Band bulky salvage onto a compact skidded pallet for the narrow aisle.
 	shell.scale = Vector3.ONE * (0.73 / data.size[data.size.max_axis_index()])
-	var flat: bool = data.kind == "stairs" or (data.kind == "roof" and not data.get("upper", false) and not data.has("frame_slot"))
-	if not flat:
-		shell.rotation.x = -PI / 2
-	var height: float = (data.size.y if flat else data.size.z) * shell.scale.y
+	shell.rotation.x = -PI / 2
+	var height: float = data.size.z * shell.scale.y
 	shell.position.y = height / 2 - 0.06
 	if data.kind == "cable":
 		$FarBracket.disabled = true
@@ -578,6 +385,6 @@ func pack() -> void:
 		Geo.box(bundle, Vector3(0.61, 0.021, 0.05), Vector3(0, height - 0.04, side * 0.18), Geo.ORANGE)
 		Geo.box(bundle, Vector3(0.04, 0.11, 0.74), Vector3(0.28 * side, -0.08, 0), Geo.ORANGE)
 	var box := BoxShape3D.new()
-	box.size = Vector3(0.62, height + 0.13 + roof_trim_height * shell.scale.y, 0.75)
+	box.size = Vector3(0.62, height + 0.13, 0.75)
 	shape.shape = box
 	shape.position.y = box.size.y / 2 - 0.14

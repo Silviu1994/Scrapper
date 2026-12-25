@@ -719,36 +719,9 @@ func _store_microwave(player: FirstPersonController, top: Vector3) -> void:
 
 func _device_catalog(layout: RefCounted) -> void:
 	var current := ["microwave", "washer", "fridge", "dryer", "dishwasher", "oven", "countertop_oven"]
-	var retired := ["computer", "fan", "generator", "cabinet"]
 	_check(layout.Devices.KEYS == current and layout.Devices.FLOOR.size() == current.size()
 		and layout.Devices.FLOOR.has_all(current), "F6 offers only the seven current appliances")
-	var items := []
-	var floor_devices := {}
-	var editor_ok: bool = layout.recipes.has_all(current)
-	for i in retired.size():
-		editor_ok = editor_ok and not layout.recipes.has(retired[i])
-		items.append([retired[i], 2 + i, 6, 0, 1, 1])
-		floor_devices["device_%d" % (i + 1)] = {"key": retired[i], "x": i * 12, "z": -300, "turn": 0}
-	_check(editor_ok, "B editor keeps current appliances and omits retired equipment")
-	items.append(["fridge", 6, 6, 0, 1, 1])
-	var washer := {"key": "washer", "x": 48, "z": -300, "turn": 1}
-	floor_devices["device_5"] = washer
-	_check(layout._decode({"version": 4, "items": items, "floor_devices": floor_devices, "storage": {}})
-		and layout.items.size() == 1 and layout.items[0].key == "fridge"
-		and layout.floor_devices.is_empty() and not layout.catalog().has("device_5/door"),
-		"load other layout items while retiring old floor appliance positions")
-
-func _old_appliance() -> void:
-	var line := ScrapLine.new()
-	var old := line.snapshot().duplicate(true)
-	old.erase("legacy_appliances")
-	old.erase("ready")
-	old.bolts["washer_01/top"] = [0.25, 0, 0, 0]
-	line.restore(old, {})
-	var saved := line.snapshot().duplicate(true)
-	line.restore(saved, {})
-	_check(line.catalog.has("washer_01/weight") and line.progress("washer_01/top", 0) == 0.25
-		and line.catalog.has("microwave_01/magnetron"), "retain only started legacy appliances on reload")
+	_check(layout.recipes.has_all(current), "B editor offers the current appliances")
 
 func _ready_load() -> void:
 	var state := GameState.new()
@@ -805,36 +778,20 @@ func _ready_load() -> void:
 		record.line.bolts[id] = work
 		record.line.dropped[id] = [8, 0.4, -72]
 	record.line.ready = []
-	record.line.bolts[base] = [1.0, 0.4]
-	saves._migrate_washer_base(record.line)
 	line.restore(record.line, {})
 	_check(saves.validate(record) and line.pick_up(base) and saves.validate(saves._snapshot()),
-		"partly loosened old bottom bolts become a directly collectible frame")
-	record.line.bolts[base] = [1.0, 1.0]
+		"a bare washer frame lifts without fasteners")
 	record.line.held = base
-	saves._migrate_washer_base(record.line)
-	line.restore(record.line, {})
-	_check(saves.validate(record) and line.detached(base) and line.held == base,
-		"keep an already carried washer frame after removing its bolts")
-	# The old 10 cm column 13 puts the 30 cm motor at x = 0.45 m.
-	# Keep the neighbouring free-placed board clear of the motor on reload.
 	var motor := "washer_01/motor"
-	record.line.racked_parts[motor] = [1, 13, 0]
-	record.line.racked_parts["washer_01/board"] = [1, 0.235, 0, "edge"]
-	var old_valid := saves.validate(record)
-	line.restore(record.line, {})
-	var motor_size := WorkshopRack.Slots.size_of(line.catalog[motor])
-	_check(old_valid and line.racked_parts.has(motor) and line.racked_parts.has("washer_01/board")
-		and line.racked_parts["washer_01/board"] == [1, 24, 0, "unit"]
-		and is_equal_approx(WorkshopRack.Slots.center(line.racked_parts[motor], motor_size).x, 0.45)
-		and saves.validate(saves._snapshot()), "restore a 10 cm shelf column at its original physical position")
 	record.line.racked_parts[motor] = [1, 26, 0, "unit"]
-	record.line.racked_parts["washer_01/board"] = [1, 0.249, 3, "upright"]
-	var upright_valid := saves.validate(record)
+	record.line.racked_parts["washer_01/board"] = [1, 24, 3, "unit"]
+	var rack_valid := saves.validate(record)
 	line.restore(record.line, {})
-	_check(upright_valid and line.racked_parts.get("washer_01/board") == [1, 24, 3, "unit"]
-		and line.racked_parts.get(motor) == [1, 26, 0, "unit"]
-		and saves.validate(saves._snapshot()), "snap a free upright board while preserving depth and nearby grid parts")
+	_check(rack_valid and line.racked_parts.get("washer_01/board") == [1, 24, 3, "unit"]
+		and line.racked_parts.get(motor) == [1, 26, 0, "unit"] and saves.validate(saves._snapshot()),
+		"reload neighbouring shelf parts at their grid positions")
+	record.line.racked_parts["washer_01/board"] = [1, 27, 0, "unit"]
+	_check(not saves.validate(record), "reject overlapping shelf parts")
 	saves.free()
 	sites.block.free()
 	sites.free()
@@ -1207,25 +1164,20 @@ func _run() -> void:
 		and restored.floor_pose(restored.floor_devices["device_2"]).origin.is_equal_approx(Vector3(-18.9, 0, -80))
 		and restored.catalog().has("device_1/door") and restored.catalog().has("device_2/door"),
 		"reload adjacent appliances with 10 cm coordinates and stable IDs")
-	# Each old preset is retired without confusing the storage building key
-	# with the separate saved storage dictionary. New frames still round-trip.
-	for key: String in preload("res://scripts/salvage/plot_layout.gd").RETIRED_BUILDINGS:
-		var migrated := preload("res://scripts/salvage/plot_layout.gd").new()
-		var size: Vector2i = migrated.recipes[key].size
-		var row := [key, 0, 0, 0, size.x, size.y]
-		if key == "frame":
-			row.append({})
-		_check(migrated._decode({"version": 4, "items": [row], "floor_devices": {}, "storage": {}}) and migrated.items.is_empty(), "retire old " + key)
-	var fresh := preload("res://scripts/salvage/plot_layout.gd").new()
-	_check(fresh._decode({"version": 5, "items": [["frame", 0, 0, 0, 1, 1, {}]], "floor_devices": {}, "storage": {}}) and fresh.items.size() == 1, "retain new frame")
 	const Layout := preload("res://scripts/salvage/plot_layout.gd")
-	var legacy := Layout.new()
-	var panels := {"front:1:0": "panel", "front:1:1": "shelf", "front:2:0": "panel", "front:2:1": "shelf"}
-	_check(legacy._decode({"version": 3, "items": [["frame", 6, 6, 1, 1, 1, panels]], "floor_devices": {}})
-		and legacy.items.is_empty() and legacy.storage.is_empty(),
-		"retire old wall shelves with their frame")
+	var fresh := Layout.new()
+	_check(fresh._decode({"version": 7, "items": [["frame", 0, 0, 0, 1, 1, {}]], "floor_devices": {}, "storage": {}})
+		and fresh.items.size() == 1, "load a saved frame")
+	var outdated := "user://plot-outdated-%d.json" % Time.get_ticks_usec()
+	var file := FileAccess.open(outdated, FileAccess.WRITE)
+	file.store_string(JSON.stringify({"version": 4, "items": [["garage", 0, 0, 0, 2, 2]], "floor_devices": {}, "storage": {}}))
+	file.close()
+	var empty := Layout.new()
+	_check(not empty.read(outdated) and empty.items.is_empty() and FileAccess.file_exists(outdated + ".old")
+		and empty.save(outdated).is_empty(), "set an outdated layout aside and start an empty plot")
+	DirAccess.remove_absolute(outdated)
+	DirAccess.remove_absolute(outdated + ".old")
 	_device_catalog(Layout.new())
-	_old_appliance()
 	_ready_load()
 	change_scene_to_file(SCENE)
 	await scene_changed

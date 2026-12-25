@@ -22,9 +22,6 @@ func _check(ok: bool, label: String) -> void:
 
 func _run() -> void:
 	var layout := Layout.new()
-	var old := {"version": 4, "items": [["frame", 1, 5, 0, 1, 1, {}], ["washer", 5, 5, 0, 1, 1]], "floor_devices": {}, "storage": {}}
-	_check(layout._decode(old) and layout.items.size() == 1 and layout.items[0].key == "washer", "legacy frame removed while appliance remains")
-	layout.items.clear()
 	var item := {"key": "small_house", "cell": Vector2i(1, 5), "turn": 0, "size": Vector2i.ONE}
 	_check(layout.place(item), "place small house")
 	if layout.items.is_empty():

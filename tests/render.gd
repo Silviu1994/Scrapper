@@ -325,16 +325,6 @@ func _sol_workshop() -> void:
 		camera.fov = view[0]
 		camera.look_at_from_position(crawler.to_global(view[1]), crawler.to_global(view[2]))
 		await capture("sol_" + label)
-	var town: ScrapTown = game.town
-	var door: ScrapComponent = town.parts.workshop_door
-	var pose := Transform3D(door.global_basis, door.global_position)
-	camera.fov = 46
-	camera.look_at_from_position(pose * Vector3(-1.6, 1.22, 8.6), pose * Vector3(0, 0.44, -1))
-	await capture("sol_workshop")
-	await _unfasten(town, door.id)
-	camera.fov = 62
-	camera.look_at_from_position(pose * Vector3(0, 0.21, 2.8), pose * Vector3(0, -0.21, -4))
-	await capture("sol_workshop_open")
 	game.free()
 	await process_frame
 
@@ -456,8 +446,6 @@ func _first_block() -> void:
 	game.hud.show()
 	for view in [
 		["vehicles", Vector3(-12, 1.4, -89), Vector3(-16, 1.3, -78)],
-		["shutter", Vector3(10, 0.01, -74), Vector3(16, 1.5, -61)],
-		["workshop", Vector3(-7, 0.01, -73), Vector3(-15, 1.6, -61)],
 		["scrap", Vector3(-6.48, 0.01, -92), block.parts.Heap01.joint.global_position],
 		["exit", Vector3(0, 0.01, -59), Vector3(0, 1.8, -50)],
 		["lock", Vector3(0, 0.01, -52.55), block.parts.GateLock.joint.global_position]]:
@@ -554,20 +542,19 @@ func _furniture(game: Node) -> void:
 	_aim(player, pose * Vector3(0, 0.4, 0))
 	await capture("toolbox_open")
 	for shot in [
-		["shack_door", "locker_01/door", "locker", 0.98, 2.4],
-		["shed_door", "shelving_01/middle", "shelving", 0.86, 2.29],
-		["workshop_door", "desk_01/drawer", "desk", 0.59, 2.15]
+		["locker_01/door", "locker", 0.98, 2.4],
+		["shelving_01/middle", "shelving", 0.86, 2.29],
+		["desk_01/drawer", "desk", 0.59, 2.15]
 	]:
-		await _unfasten(town, shot[0])
-		front = town.parts[shot[1]]
+		front = town.parts[shot[0]]
 		pose = Transform3D(front.basis, front.data.origin)
-		player.global_position = pose * Vector3(0.42, 0.01, shot[4])
+		player.global_position = pose * Vector3(0.42, 0.01, shot[3])
 		game.hud.timer = 0
-		_aim(player, pose * Vector3(0, shot[3], 0))
-		await capture(shot[2])
-		await _unfasten(town, shot[1])
+		_aim(player, pose * Vector3(0, shot[2], 0))
+		await capture(shot[1])
+		await _unfasten(town, shot[0])
 		game.hud.timer = 0
-		await capture(shot[2] + "_open")
+		await capture(shot[1] + "_open")
 
 func _industry(game: Node) -> void:
 	var player: FirstPersonController = game.player
@@ -623,200 +610,6 @@ func _object_shot(game: Node, id: String, offset: Vector3, aim: Vector3, title: 
 	_aim(game.player, pose * aim)
 	await capture(title)
 
-func _repair(game: Node) -> void:
-	var base := "repair_01_roof_0"
-	await _object_shot(game, base, Vector3(4.5, 0.01, 8.6), Vector3(0, 1.6, 2.2), "repair_front")
-	await _object_shot(game, base, Vector3(2.55, 0.01, 7.8), Vector3(0.25, 1.52, 0), "repair_corner")
-	await _object_shot(game, base, Vector3(-2.5, 0.01, 6.6), Vector3(-2.2, 1.37, -4.7), "repair_bay")
-	await _object_shot(game, base, Vector3(2.5, 0.01, 0.3), Vector3(2.5, 1.12, -3.1), "repair_desk")
-	await _object_shot(game, base, Vector3(1.98, 0.01, 2.5), Vector3(0, 1.53, 2.5), "repair_window")
-	await _unfasten(game.town, "repair_01_wall_right_1_window")
-	await _object_shot(game, base, Vector3(1.98, 0.01, 2.5), Vector3(0, 1.53, 2.5), "repair_open")
-	Input.action_press("block_map")
-	await capture("repair_map")
-	Input.action_release("block_map")
-
-func _mill(game: Node) -> void:
-	var base := "mill_01_stairs"
-	await _object_shot(game, base, Vector3(-8.8, 0.01, 13.95), Vector3(-2, 3, 9.5), "mill_front")
-	await _object_shot(game, base, Vector3(-2.5, 0.01, 12), Vector3(0, 1.6, 4.7), "mill_entry")
-	await _object_shot(game, base, Vector3(-1.12, 0.01, 8.65), Vector3(-1.12, 2.78, 7.5), "mill_deck")
-	await _object_shot(game, base, Vector3(0, 0.01, 7.4), Vector3(0, 1.29, 2.6), "mill_stairs")
-	await _object_shot(game, base, Vector3(0, 0.01, 6.92), Vector3(0.65, 0.22, 5.08), "mill_guard")
-	await _object_shot(game, base, Vector3(0, 1.52, 0), Vector3(0, 3.5, -7.5), "mill_ascent")
-	await _object_shot(game, base, Vector3(-2.8, 3.01, -7.5), Vector3(0.5, 3.6, 0), "mill_landing")
-	await _object_shot(game, base, Vector3(-2.5, 3.01, -6.2), Vector3(-2.5, 4.5, -10), "mill_panel")
-	Input.action_press("block_map")
-	await capture("mill_map")
-	Input.action_release("block_map")
-	await _unfasten(game.town, "mill_01_upper_rear_0")
-	await _object_shot(game, base, Vector3(-2.5, 3.01, -6.2), Vector3(-2.5, 4, -10), "mill_open")
-	await _object_shot(game, base, Vector3(0.5, 3.01, -6.4), Vector3(0.38, 6, -7.5), "mill_roof")
-	await _object_shot(game, base, Vector3(0, 3.01, -6.92), Vector3(0, 1.45, 0.65), "mill_return")
-
-func _garage(game: Node) -> void:
-	var town: ScrapTown = game.town
-	var base := "garage_01_roof_0"
-	var front := Vector3(3.9, 0.01, 9)
-	var center := Vector3(1.9, 1.56, 5)
-	await _object_shot(game, base, front, center, "garage_front")
-	await _object_shot(game, base, Vector3(-2.5, 0.01, 6.8), Vector3(-2.5, 1.51, 0), "garage_entry")
-	await _object_shot(game, base, Vector3(4.15, 0.01, 4.15), Vector3(-2.4, 1.4, -2.25), "garage_inside")
-	var divider: ScrapComponent = town.parts.garage_01_partition_x_1_0
-	var seam := Vector3(0, 1.48, -2.5)
-	await _object_shot(game, base, Vector3(-3.8, 0.01, -2.5), seam, "partition_a")
-	town.turn(divider, 0, 3.0, "screwdriver", true)
-	town.turn(divider, 1, 0.35, "screwdriver", true)
-	await _object_shot(game, base, Vector3(3.8, 0.01, -2.5), seam, "partition_b")
-	for i in [1, 2, 3]:
-		if not town.turn(divider, i, 3.0, "screwdriver"):
-			push_error("Cannot release shared wall")
-			quit(1)
-			return
-	await create_timer(0.65).timeout
-	await _object_shot(game, base, Vector3(3.8, 0.01, -2.5), Vector3(0, 0.92, -2.5), "partition_clear")
-	await _object_shot(game, base, Vector3(0, 0.01, 2.18), Vector3(0, 2.05, 0.12), "partition_support")
-	await _object_shot(game, base, Vector3(-2.5, 0.01, -1.9), Vector3(-2.5, 1.93, -5), "garage_liner")
-	var side := Vector3(9.4, 0.01, 0.1)
-	var middle := Vector3(5, 1.56, 0)
-	await _object_shot(game, base, side, middle, "garage_fittings")
-	await _object_shot(game, base, Vector3(6.75, 0.01, 2.5), Vector3(5, 1.66, 2.5), "garage_window")
-	await _object_shot(game, base, Vector3(6.75, 0.01, -2.5), Vector3(5, 1.66, -2.5), "garage_guard")
-	await _unfasten(town, "garage_01_wall_right_0_guard")
-	await _object_shot(game, base, Vector3(6.75, 0.01, -2.5), Vector3(5, 1.66, -2.5), "garage_fan")
-	await _unfasten(town, "garage_01_wall_right_0_fan")
-	await _unfasten(town, "garage_01_wall_right_1_window")
-	await _object_shot(game, base, side, middle, "garage_openings")
-	await _object_shot(game, base, Vector3(0.55, 0.01, 0.1), middle, "garage_openings_inside")
-	var sheet: ScrapComponent = town.parts.garage_01_wall_front_1_sheet_1
-	var view := Vector3(2.5, 0.01, 8.25)
-	var sign := Vector3(2.5, 1.5, 5)
-	await _object_shot(game, base, view, sign, "garage_sheets")
-	game.player.global_position = sheet.data.footprint.pose * Vector3(2.5, 0.01, 6.95)
-	_aim(game.player, sheet.bolts[0].global_position)
-	await capture("garage_bolt")
-	await _unfasten(town, sheet.id)
-	await _object_shot(game, base, view, sign, "garage_gap")
-	await _unfasten(town, "garage_01_wall_front_1_sheet_0")
-	await _unfasten(town, "garage_01_wall_front_1_sheet_2")
-	await _object_shot(game, base, front, center, "garage_double")
-	await _unfasten(town, base)
-	await _object_shot(game, base, front, center, "garage_partial")
-	await _object_shot(game, base, Vector3(0, 0.01, 6.9), Vector3(0, 2.05, 5.12), "garage_support")
-	Input.action_press("block_map")
-	await capture("garage_map")
-	Input.action_release("block_map")
-	if "--garage-only" in OS.get_cmdline_user_args():
-		for key: String in ["wall_rear_0", "wall_rear_1", "wall_right_0", "wall_right_1", "wall_left_0", "wall_left_1"]:
-			for i in 3:
-				await _unfasten(town, "garage_01_%s_sheet_%d" % [key, i])
-		await _unfasten(town, "garage_01_roof_1")
-		await _object_shot(game, base, Vector3(7.5, 5.2, 10.1), Vector3(0, 1.15, 0), "garage_frame")
-		game.state.purchased.append("powered")
-		game.player.tool.apply_upgrades(game.state)
-		var rail: ScrapComponent = town.parts.garage_01_rail_x_0_0_2
-		town.turn(rail, 0, 3.0, "plasma")
-		game.player.global_position = rail.data.footprint.pose * Vector3(-1.7, 0.01, 3.8)
-		_aim(game.player, rail.bolts[1].global_position)
-		game.player.tool.trigger = true
-		game.player.tool.scan(0.25)
-		await capture("garage_cut")
-		game.player.tool.stop()
-
-func _hall(game: Node, workshop: bool) -> void:
-	var town: ScrapTown = game.town
-	var player: FirstPersonController = game.player
-	var prefix := "workshop_" if workshop else "shed_"
-	var shot := "workshop_" if workshop else "storage_"
-	var door := town.parts[prefix + "door"]
-	var machine := town.parts[prefix + "pump"]
-	var front := town.parts[prefix + "front_r"]
-	var pose := Transform3D(door.basis, Vector3(door.position.x, 0, door.position.z))
-	var outside := pose * (Vector3(-1.4, 0.01, 6.6) if workshop else Vector3(3.9, 0.01, 4.4))
-	player.global_position = outside
-	_aim(player, door.global_position)
-	await capture(shot + "front")
-	player.global_position = pose * Vector3(-0.9 if workshop else 0.0, 0.01, 2.55)
-	_aim(player, door.bolts[0].global_position)
-	await capture(shot + "shutter")
-	await _unfasten(town, door.id)
-	player.global_position = pose * Vector3(0, 0.01, 3.25)
-	game.hud.timer = 0
-	_aim(player, machine.global_position + Vector3(-0.6 if workshop else 0.6, 0.49, -0.75))
-	await capture(shot + "entry")
-	Input.action_press("block_map")
-	await capture(shot + "entry_map")
-	Input.action_release("block_map")
-	player.global_position = machine.global_position + Vector3(0.35, -0.6, -2.87)
-	_aim(player, machine.bolts[1].global_position)
-	await capture(shot + ("compressor" if workshop else "cooler"))
-	if workshop:
-		var drawer := town.parts["desk_01/drawer"]
-		player.global_position = drawer.global_position + drawer.basis.z * 1.94
-		player.global_position.y = 0.01
-		_aim(player, drawer.bolts[0].global_position)
-		await capture("workshop_desk")
-	else:
-		_aim(player, town.parts["shelving_01/middle"].global_position)
-		await capture("storage_shelves")
-	player.global_position = front.global_position + front.basis.z * (2.12 if workshop else 2.5)
-	player.global_position.y = 0.01
-	_aim(player, front.bolts[0].global_position)
-	await capture(shot + "panel")
-	await _unfasten(town, front.id)
-	player.global_position = outside
-	game.hud.timer = 0
-	_aim(player, door.data.center)
-	await capture(shot + "open")
-	# Isolated rendering fixture with the ratchet for the machine and beams.
-	game.state.purchased.append("wrench")
-	for key: String in ["front_l", "roof_l", "roof_r", "rear", "side_l", "side_r",
-			"pump", "post_l", "post_r", "back_l", "back_r"]:
-		await _unfasten(town, prefix + key)
-	game.hud.timer = 0
-	_aim(player, machine.data.center)
-	await capture(shot + "clear")
-	Input.action_press("block_map")
-	await capture(shot + "clear_map")
-	Input.action_release("block_map")
-
-func _shack(game: Node) -> void:
-	var town: ScrapTown = game.town
-	var base := "shack_door"
-	var front := Vector3(3.35, 0.01, 9.2)
-	var middle := Vector3(0, 1.65, 3.15)
-	await _object_shot(game, base, front, middle, "shack_front")
-	await _object_shot(game, base, Vector3(-2.7, 0.01, 5.55), Vector3(-2.7, 1.66, 3.22), "shack_window")
-	await _unfasten(town, "shack_window")
-	await _object_shot(game, base, Vector3(-2.65, 0.01, 5.05), Vector3(-2.65, 1.66, 3.15), "shack_sill")
-	var exhaust := Vector3(2.7, 1.66, 3.16)
-	var nearby := Vector3(2.47, 0.01, 5.1)
-	await _object_shot(game, base, nearby, exhaust, "shack_vent")
-	await _unfasten(town, "shack_vent")
-	await _object_shot(game, base, nearby, exhaust, "shack_fan")
-	await _unfasten(town, "shack_fan")
-	await _object_shot(game, base, front, middle, "shack_openings")
-	await _object_shot(game, base, Vector3(2.68, 0.01, 5.4), Vector3(3.96, 2.61, 3.31), "shack_screw")
-	for key: String in ["front_r", "front_l", "roof_r"]:
-		await _unfasten(town, "shack_" + key)
-	await _object_shot(game, base, front, middle, "shack_roof")
-	for key: String in ["side_r", "side_l", "rear", "roof_l"]:
-		await _unfasten(town, "shack_" + key)
-	if not town.line.detached(base):
-		await _unfasten(town, base)
-	await _object_shot(game, base, Vector3(1.05, 0.01, 7.12), Vector3(0, 1.05, 0), "shack_frame")
-	if "--shack-only" in OS.get_cmdline_user_args():
-		Input.action_press("block_map")
-		await capture("shack_frame_map")
-		Input.action_release("block_map")
-		# This isolated render fixture starts with a ratchet for the final posts.
-		game.state.purchased.append("wrench")
-		for key: String in ["pump", "post_l", "post_r", "back_l", "back_r"]:
-			await _unfasten(town, "shack_" + key)
-		Input.action_press("block_map")
-		await capture("shack_clear_map")
-		Input.action_release("block_map")
-
 func _street(game: Node) -> void:
 	var town: ScrapTown = game.town
 	await capture("street_arrival")
@@ -861,27 +654,6 @@ func _objects() -> void:
 	Input.action_press("block_map")
 	await capture("object_map")
 	Input.action_release("block_map")
-	var workshop := "--workshop-only" in OS.get_cmdline_user_args()
-	if workshop or "--storage-only" in OS.get_cmdline_user_args():
-		await _hall(game, workshop)
-		game.free()
-		return
-	if "--repair-only" in OS.get_cmdline_user_args():
-		await _repair(game)
-		game.free()
-		return
-	if "--mill-only" in OS.get_cmdline_user_args():
-		await _mill(game)
-		game.free()
-		return
-	if "--garage-only" in OS.get_cmdline_user_args():
-		await _garage(game)
-		game.free()
-		return
-	if "--shack-only" in OS.get_cmdline_user_args():
-		await _shack(game)
-		game.free()
-		return
 	if "--street-only" in OS.get_cmdline_user_args():
 		await _street(game)
 		game.free()
@@ -920,10 +692,6 @@ func _objects() -> void:
 	await _industry(game)
 	await _vehicles(game)
 	await _street(game)
-	await _shack(game)
-	await _garage(game)
-	await _mill(game)
-	await _repair(game)
 	game.free()
 	await process_frame
 
@@ -951,7 +719,7 @@ func run() -> void:
 		await _sol_appliances()
 		quit()
 		return
-	for flag: String in ["--objects-only", "--appliances-only", "--furniture-only", "--industry-only", "--vehicles-only", "--street-only", "--shack-only", "--garage-only", "--mill-only", "--repair-only", "--storage-only", "--workshop-only"]:
+	for flag: String in ["--objects-only", "--appliances-only", "--furniture-only", "--industry-only", "--vehicles-only", "--street-only"]:
 		if flag in options:
 			await _objects()
 			quit()

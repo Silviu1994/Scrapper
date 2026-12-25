@@ -80,10 +80,10 @@ static func mount(rows: Dictionary) -> Dictionary:
 			"key": id.get_slice("/", 1), "title": title, "kind": item.kind, "storage": true,
 			"origin": at.origin, "center": at.origin, "basis": at.basis, "approach": at.basis.z,
 			"setback": Art.SETBACK if item.kind == "bracket" else 0.0,
-			"size": span, "art": Art, "interior": "", "hardware": HARDWARE,
+			"size": span, "art": Art, "hardware": HARDWARE,
 			"points": points, "connections": connections, "bolts": points.size(), "requires": [],
 			"metal": item.width if item.kind == "shelf" else (2 if item.kind == "rack_side" else 1),
-			"electronics": 0, "board_count": 0}
+			"electronics": 0}
 	for id: String in rows:
 		var item: Dictionary = rows[id]
 		if item.kind == "shelf":

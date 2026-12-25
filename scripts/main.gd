@@ -14,7 +14,6 @@ var plot_path := ""
 @onready var saves: SaveManager = $SaveManager
 @onready var hud: SalvageHUD = $HUD
 @onready var state: GameState = $GameState
-@onready var refinery: Refinery = $Refinery
 var salvage: SalvageManager
 var sounds := GameAudio.new()
 var radio: WorkshopRadio
@@ -43,15 +42,13 @@ func _ready() -> void:
 	if custom_plot:
 		plot = PlotLayout.new()
 		if not plot.read(plot_path):
-			hud.notify("Layout unreadable. Original file protected.")
+			hud.notify(plot.read_error)
 		state.line.catalog = plot.catalog()
-		state.line.wide_cells = false
 		state.purchased.assign(["wrench", "powered", "radio"])
 	sites.prepare(state, custom_plot)
 	salvage = sites.block
 	saves.setup("" if custom_plot else save_path, sites)
 	saves.load_progress()
-	sites.update_budget()
 	var shredder := _processing_station("Shredder", Vector3(3.2, -0.03, -4.4), PI / 2)
 	var smelter := _processing_station("Smelter", Vector3(2.15, 1.05, 2.14), PI)
 	var bench := preload("res://scripts/factory/workbench.gd").new()
@@ -60,7 +57,6 @@ func _ready() -> void:
 	bench.setup("Workbench")
 	player.tool.manager = salvage
 	player.tool.town = town
-	refinery.state = state
 	town.setup(state.line, $Crawler, player.tool, shredder)
 	_apply_upgrades()
 	player.tool.station_used.connect(use_station)
@@ -90,7 +86,7 @@ func _ready() -> void:
 	state.upgrade_purchased.connect(_apply_upgrades)
 	state.upgrade_purchased.connect(func(_id: String): saves.save())
 	saves.save_failed.connect(func(): hud.notify(saves.status))
-	sounds.setup(state, player.tool, bench)
+	sounds.setup(state, player.tool)
 	sounds.attach_line(shredder, smelter)
 	state.upgrade_purchased.connect(func(_id: String): sounds.cue("upgrade"))
 	set_paused(false)
@@ -147,7 +143,6 @@ func _part_removed(id: String) -> void:
 
 func _apply_upgrades(_id := "") -> void:
 	player.tool.apply_upgrades(state)
-	$Crawler.apply_upgrades(state)
 	if "radio" in state.purchased and not radio:
 		radio = WorkshopRadio.new()
 		$Crawler.add_child(radio)

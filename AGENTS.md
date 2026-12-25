@@ -28,6 +28,6 @@ edit PROJECT.md or spawn more agents.
 - Check the working tree first. Preserve existing edits and untracked files.
   Leave generated `.godot/` files alone. Keep new Godot UID sidecars with their scripts.
 - Use `.\tests\verify.ps1` from PowerShell for headless checks. For a focused run,
-  use e.g. `.\tests\verify.ps1 -Suite m2,m5`. See README for individual Godot
+  use e.g. `.\tests\verify.ps1 -Suite plot_smoke,save_smoke`. See README for individual Godot
   commands, graphical checks and manual routes. Use noninteractive fixtures
   and isolated temporary saves for tests. Never overwrite the player's slot.

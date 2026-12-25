@@ -46,16 +46,6 @@ func prepare(game_state: GameState, blank := false) -> void:
 			parent.components.append(key)
 	block_manifest = block.manifest()
 
-func update_budget() -> void:
-	# Compute after migration. Loads already in transit are included in
-	# the block's budget, and a legacy whole cab cannot pay for doors again.
-	state.tier_one_budget = block.starting_budget()
-	for spec: Dictionary in state.line.catalog.values():
-		if not custom_plot and ScrapLine.LAYOUT.retired_building_part(spec):
-			continue
-		if spec.kind != "wreck":
-			state.tier_one_budget += Vector2i(spec.metal, spec.electronics)
-
 func vehicle_progress(id: String) -> Vector2i:
 	var counts := Vector2i.ZERO
 	for part: SalvagePart in vehicles[id].mounts:

@@ -35,17 +35,12 @@ func setup(model: ScrapLine, base: Node3D, tool: Node3D, station: ProcessingStat
 		_add_waste_station("Wood burner", -4.4, 0.54)
 		_add_waste_station("Rubble bin", -6.8, 0.47)
 	var openings := {}
-	if not model.custom_plot:
-		for owner: String in ["shack", "shed", "workshop", "garage_01", "mill_01", "repair_01"]:
-			openings[owner] = true
 	for id: String in line.catalog:
-		if not model.custom_plot and ScrapLine.LAYOUT.retired_building_part(line.catalog[id]) and not line.detached(id):
-			continue
 		_spawn(id)
 		if line.catalog[id].has("enclosure") and line.detached(id):
 			openings[line.catalog[id].enclosure] = true
-	# Skip mounted furniture and engine components behind opaque shells.
-	# Opening any wall, hood or fender reveals the contents from all sides.
+	# Skip mounted engine components behind opaque shells.
+	# Opening the hood or a fender reveals the contents from all sides.
 	for part: ScrapComponent in parts.values():
 		var interior: String = part.data.get("interior", "")
 		if interior and not openings.has(interior) and not part.packed:
@@ -65,7 +60,7 @@ func _add_waste_station(title: String, ramp_offset: float, half_height: float) -
 	waste.setup(title)
 
 func _spawn(id: String) -> void:
-	if not line.catalog.has(id) or (not line.custom_plot and ScrapLine.LAYOUT.retired_building_part(line.catalog[id]) and not line.detached(id)):
+	if not line.catalog.has(id):
 		return
 	var part := COMPONENT.instantiate() as ScrapComponent
 	add_child(part)
@@ -81,9 +76,6 @@ func _spawn(id: String) -> void:
 		part.data.art.switch_off(part.shell)
 	if not line.detached(id) or id in line.ready:
 		return
-	if line.boards_done(id) > 0 and not line.is_valuable(id):
-		part.pack()
-		part.strip_casing()
 	if id in line.racked_parts:
 		place_on_rack(part)
 	elif id in line.dropped:
@@ -100,8 +92,7 @@ func sync_storage(rows: Dictionary) -> void:
 	sync_frame("storage", Storage.mount(rows))
 	Storage.link_walls(line.catalog, rows)
 
-# Keep working bodies and their bolt progress. Refresh the backing panel
-# when its shelf brackets change, and update the supporting beam locks.
+# Keep working bodies and their bolt progress. Update the supporting beam locks.
 func sync_frame(id: String, mounted: Dictionary) -> void:
 	if mounted.is_empty():
 		line.device_positions.erase(id)
@@ -110,7 +101,7 @@ func sync_frame(id: String, mounted: Dictionary) -> void:
 		var old: Dictionary = line.catalog[key]
 		if old.object_id != id:
 			continue
-		if not mounted.has(key) or old.get("shelf_rows", []) != mounted[key].get("shelf_rows", []):
+		if not mounted.has(key):
 			var part := parts[key]
 			_lift_from_shelf(key)
 			part.collision_layer = 0
@@ -125,7 +116,7 @@ func sync_frame(id: String, mounted: Dictionary) -> void:
 			line.catalog[key] = mounted[key]
 			_spawn(key)
 
-# Keep stairs and decks under any loads placed upstairs, including machines
+# Keep stairs under any loads left on the roof, including machines
 # that are still partly assembled.
 func _cargo_points() -> Array[Vector3]:
 	var result: Array[Vector3] = []
@@ -155,22 +146,9 @@ func access_blocker(id: String) -> String:
 			if local.y > 0.2 and footprint.grow(0.5).has_point(Vector2(local.x, local.z)):
 				return "Bring loose loads downstairs first"
 		return ""
-	if spec.get("kind") not in ["floor", "stairs"] or line.detached(id):
-		return ""
-	var plan: Dictionary = spec.footprint
-	var inverse: Transform3D = plan.pose.affine_inverse()
-	var half: Vector2 = plan.size * 0.5
-	var feet: Vector3 = inverse * player.global_position
-	if feet.y > 0.05 and absf(feet.x) <= half.x + 0.34 and absf(feet.z) <= half.y + 0.34:
-		return "Return to ground level first"
-	for point in _cargo_points():
-		var cargo: Vector3 = inverse * point
-		# A pallet rests with its origin 14 cm above the supporting surface.
-		if cargo.y > 0.2 and absf(cargo.x) <= half.x + 0.5 and absf(cargo.z) <= half.y + 0.5:
-			return "Bring loose loads downstairs first"
 	return ""
 
-func turn(part: ScrapComponent, index: int, delta: float, mode := "auto", from_back := false) -> bool:
+func turn(part: ScrapComponent, index: int, delta: float, mode := "auto") -> bool:
 	if access_blocker(part.id):
 		return false
 	var point: Vector3 = part.global_position + part.data.approach * (part.data.size.z * 0.5 + 0.61)
@@ -178,7 +156,7 @@ func turn(part: ScrapComponent, index: int, delta: float, mode := "auto", from_b
 	if ScrapLine.portable(part.data) or part.data.has("footprint"):
 		point = part.global_position
 	elif part.data.has("release") and line.will_release(part.id, index, delta, mode):
-		point = _clear_drop(part.data, index, from_back)
+		point = _clear_drop(part.data, index)
 		if not point.is_finite():
 			notice.emit("Make space for a loose part")
 			return false
@@ -207,24 +185,9 @@ func turn(part: ScrapComponent, index: int, delta: float, mode := "auto", from_b
 		cue.emit("pickup")
 	return true
 
-# Both manual and automatic drops need room for the entire pallet. Leave the
-# last stretch of the upper landing clear for the turn onto the stairs.
-func deck_clearance(plan: Dictionary, point: Vector3) -> bool:
-	var local: Vector3 = plan.pose.affine_inverse() * point
-	# The walking surface ends at the inner side of the perimeter posts.
-	var edge: Vector2 = plan.size * 0.5 - Vector2.ONE * (0.52 + BuildingModules.POST * 0.5)
-	var gap: Vector2 = plan.stair_opening * 0.5
-	if absf(local.x) > edge.x or absf(local.z) > edge.y:
-		return false
-	# Reserve a 1.4 m wide path off the top of the flight. Outside that
-	# path a load can sit beside the landing but never overhang the hole.
-	if absf(local.x) < 1.22 and local.z < 0 and local.z > -gap.y - 1.72:
-		return false
-	return absf(local.x) >= gap.x + 0.52 or absf(local.z) >= gap.y + 0.52
-
 # An internal motor or a horizontal lid must land outside the housing. Try
 # the working face first, then nearby clear spaces if earlier loads remain.
-func _clear_drop(spec: Dictionary, index: int, from_back := false) -> Vector3:
+func _clear_drop(spec: Dictionary, index: int) -> Vector3:
 	var space := get_world_3d().direct_space_state
 	var query := PhysicsShapeQueryParameters3D.new()
 	var box := BoxShape3D.new()
@@ -234,16 +197,6 @@ func _clear_drop(spec: Dictionary, index: int, from_back := false) -> Vector3:
 	# Long panels and cables drop near the last fastener.
 	var origin: Vector3 = spec.get("drop_origin", spec.origin)
 	var offset: Vector3 = spec.release - origin
-	var upper: bool = spec.get("upper", false)
-	if upper and spec.kind == "roof":
-		# Roof bolts point down, so project the final bolt onto the deck and
-		# search horizontally instead of sending the load through the floor.
-		origin += spec.basis.y * spec.points[index].y
-		offset = spec.footprint.pose.basis.z * offset.length()
-	if from_back and spec.get("partition", false):
-		# Start the same clearance search at the face the player worked on.
-		origin -= spec.approach * spec.size.z
-		offset = -offset
 	if spec.kind == "cable" or spec.get("drop_at_joint", false):
 		origin += spec.basis.x * spec.points[index].x
 	# A clear floor patch may be on the other side of a wall. Ignore the
@@ -260,13 +213,6 @@ func _clear_drop(spec: Dictionary, index: int, from_back := false) -> Vector3:
 		for i in 16:
 			var angle := ceilf(i * 0.5) * TAU / 16 * (1 if i % 2 else -1)
 			var point: Vector3 = origin + offset.rotated(Vector3.UP, angle).normalized() * (offset.length() + extra)
-			if upper:
-				if not deck_clearance(spec.footprint, point):
-					continue
-				var ray := PhysicsRayQueryParameters3D.create(point + Vector3.UP * 0.3, point + Vector3.DOWN * 0.05, 3)
-				var deck := space.intersect_ray(ray).get("collider") as ScrapComponent
-				if not deck or deck.packed or deck.data.kind != "floor" or deck.data.object_id != spec.object_id:
-					continue
 			query.transform.origin = point + Vector3.UP * 0.76
 			path.to = point + Vector3.UP * 0.58
 			if space.intersect_shape(query, 1).is_empty() and space.intersect_ray(path).is_empty():
@@ -490,9 +436,6 @@ func use_machine(title: String) -> bool:
 			notice.emit("Shredding   /   " + line.catalog[line.shredding].title)
 		elif line.collect():
 			notice.emit("%d scrap in hand   /   E at Smelter" % line.shreds)
-		elif line.state.carried() > 0:
-			var amount := line.state.deposit()
-			notice.emit("Unloaded %d units   /   Processing" % amount)
 		else:
 			notice.emit("Shredder busy" if line.shredding else "Bring a salvage load")
 			return false

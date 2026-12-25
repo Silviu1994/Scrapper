@@ -46,8 +46,6 @@ func setup(model: PlotLayout, font: Font, heavy: Font, start: Vector3) -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var longest := 0
 	for key: String in _model.recipes:
-		if key in ["building", "garage", "mill", "repair", "shack", "storage", "workshop"]:
-			continue # Retained only to display older plots.
 		var group: String = _model.recipes[key].group
 		if not _groups.has(group):
 			_groups[group] = []

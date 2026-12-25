@@ -26,16 +26,6 @@ func _yard_devices() -> void:
 		"dishwasher_01", "oven_01", "countertop_oven_01"]), "Fresh yard includes all seven appliances")
 	for id: String in ["computer_01", "fan_01", "generator_01", "cabinet_01"]:
 		check(not machines.has(id), "Fresh yard omits " + id)
-	var record := saves._snapshot().duplicate(true)
-	record.line.bolts["computer_01/side"] = [0.25, 0, 0, 0]
-	var restored := ScrapLine.new()
-	var valid := saves.validate(record)
-	restored.restore(record.line, {})
-	record.line.legacy_appliances = restored.legacy_appliances.duplicate()
-	restored.restore(record.line, {})
-	check(valid and saves.validate(record) and restored.legacy_appliances == ["computer_01"]
-		and restored.catalog.has("computer_01/side") and restored.progress("computer_01/side", 0) == 0.25,
-		"Keep a started computer and its bolt progress across legacy and current saves")
 
 func run() -> void:
 	await restore()
@@ -54,15 +44,7 @@ func run() -> void:
 		check(total == (40 if microwave else 115) and count == (10 if microwave else 12)
 			and line.catalog[machine + "/shell"].requires.size() == count - 1
 			and line.is_valuable(machine + "/board"), machine + " has the expected loads, frame lock and scrap")
-	var prior := line.snapshot().duplicate(true)
-	prior.erase("separate_covers")
-	prior.bolts = {"microwave_01/top":[0.5,0,0,0], "refrigerator_01/door":[0.2,0]}
-	var old_line := ScrapLine.new()
-	old_line.restore(prior, {})
-	check(not old_line.catalog.has("microwave_01/front") and not old_line.catalog.has("refrigerator_01/console")
-		and old_line.progress("microwave_01/top",0) == 0.5, "Keep started six-part appliances on their original recipes")
-	check(ScrapLine.SCRAP_PER_INGOT == 20 and ScrapLine.scrap_for(line.catalog["shed_side_r"]) == 40,
-		"A solid building wall gives 40 scrap for two ingots")
+	check(ScrapLine.SCRAP_PER_INGOT == 20, "One ingot takes 20 scrap")
 	var frame: Dictionary = line.catalog["washer_01/base"]
 	check(frame.title == "Washer frame" and ScrapLine.scrap_for(frame) == 15,
 		"Show Washer frame with a 15 scrap yield")
@@ -86,7 +68,7 @@ func run() -> void:
 	check(state.available_ingredients("Power unit") == 1 and state.refined.metal == 20, "Load racked power unit")
 	check(install("powered") and line.racked_parts.is_empty() and state.refined.metal == 0 and saves.save(), "Craft cutter from stock")
 	await restore()
-	check("powered" in state.purchased and not parts.has("block/Battery01") and not state.refined.circuits, "Preserve installed cutter without extra yield")
+	check("powered" in state.purchased and not parts.has("block/Battery01"), "Preserve installed cutter without extra yield")
 	if failures:
 		finish()
 		return
@@ -104,13 +86,8 @@ func run() -> void:
 		if not id.ends_with("board"):
 			game.town.drop_at(Vector3(3, 0.25, -70))
 	check(line.held == "washer_01/board" and saves.save(), "Save motherboard")
-	var old := read_file(slot)
-	old.line.held = ""
-	old.line.bench_id = "washer_01/board"
-	old.line.bench_work = [1, 0, 0, 0, 0, 0, 0]
-	write_slot(old)
 	await restore()
-	check(line.held == "washer_01/board", "Unfinished old bench returns board")
+	check(line.held == "washer_01/board", "Reload with the motherboard in hand")
 	player.global_position = game.town.crawler.to_global(Vector3(0, 0.02, 9.25))
 	look(game.town.component_rack.to_global(Vector3(0.235, 1.3, 0.4)))
 	press_e()
@@ -120,21 +97,8 @@ func run() -> void:
 	check(restored.get_parent() == game.town.component_rack and absf(restored.position.x - 0.225) < 0.001
 		and absf(restored.basis.x.y) > 0.99 and state.available_ingredients("Motherboard") == 1,
 		"Restore the upright board on its snapped 1 U column")
-	# Recreate the previous blue rack's C2, sixth slot, in an isolated save.
-	var legacy := read_file(slot)
-	var point: Vector3 = game.town.crawler.to_global(Vector3(1.94 - 0.27, 1.61, 6.94 - 1.0 / 12))
-	# Detect fallback to an already migrated backup.
-	legacy.sound_enabled = not state.sound_enabled
-	legacy.line.racked_parts["washer_01/board"] = [4, 5, 0]
-	legacy.line.dropped["washer_01/board"] = [point.x, point.y, point.z]
-	write_slot(legacy)
-	await restore()
-	var board: ScrapComponent = parts["washer_01/board"]
-	check(state.sound_enabled == legacy.sound_enabled and board.get_parent() == game.town.component_rack
-		and absf(board.basis.x.y) > 0.99
-		and line.racked_parts.has(board.id) and line.racked_parts[board.id][0] < 3
-		and state.recipe_parts("radio") == [board.id] and saves.save(),
-		"Migrate an old C2 slot to an upright crafting ingredient on the component rack")
+	var board := restored
+	check(state.recipe_parts("radio") == [board.id], "Offer the racked board to the radio recipe")
 	# E with a board in hand should use the same recipe and consume its body.
 	player.global_position = game.town.crawler.to_global(Vector3(0, 0.02, 9.25))
 	look(board.global_position)
@@ -167,33 +131,6 @@ func _smelt_panels() -> void:
 	check(_process_panel("washer_01/rear", 1, 0), "Combine the rear panel with saved scrap for one ingot")
 	if failures:
 		return
-	# Keep a snapshot from before processing the door and console for migration.
-	var old := read_file(slot)
 	check(_process_panel("washer_01/door", 0, 5), "Recover 5 scrap from the washer door")
 	check(game.town.pick_up(parts["washer_01/console"]) and process_load("washer_01/console", 0, 10)
 		and saves.save(), "Add 5 scrap from the washer control panel")
-	if failures:
-		return
-	# In the original v7 economy each panel produced one ingot's worth of shreds.
-	old.line.erase("scrap_remainder")
-	old.line.erase("legacy_shredded")
-	old.line.erase("prior_scrap")
-	old.refined.metal = 1
-	old.line.output = 1
-	old.line.shreds = 1
-	write_slot(old)
-	await restore()
-	check(line.output == 20 and line.shreds == 20 and line.scrap_remainder == 0
-		and state.refined.metal == 1 and saves.save(), "Convert old tray and carried shreds without repricing paid panels")
-	if failures:
-		return
-	# After converting that save, the first scrap standard paid 10 for the console.
-	var prior := read_file(slot)
-	prior.line.erase("prior_scrap")
-	prior.line.dropped.erase("washer_01/console")
-	prior.line.scrap_remainder = 10
-	write_slot(prior)
-	await restore()
-	check(line.scrap_remainder == 10 and line.output == 20 and line.shreds == 20
-		and not line.dropped.has("washer_01/console") and saves.save() and saves.validate(read_file(slot)),
-		"Keep the earlier console payout alongside the two original panel payouts")

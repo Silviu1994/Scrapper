@@ -8,7 +8,6 @@ var game: Node
 var player: FirstPersonController
 var tool: SalvageTool
 var state: GameState
-var refinery: Refinery
 var block: SalvageManager
 var passed := 0
 var failures := 0
@@ -68,14 +67,12 @@ func restore(scene := preload("res://scenes/first_block.tscn"), plot_slot := "")
 	player = game.player
 	tool = player.tool
 	state = game.state
-	refinery = game.refinery
 	block = game.sites.block
 	saves = game.saves
 	line = state.line
 	parts = game.town.parts
 	player.set_physics_process(false)
 	tool.set_physics_process(false)
-	refinery.set_physics_process(false)
 	await physics_frame
 	await physics_frame
 
@@ -100,21 +97,21 @@ func select_key(code: Key) -> void:
 # Only use station E interactions for transfers. Advance processing clocks
 # explicitly so no simulated travel time can hide a missing delivery.
 func process_load(id: String, ingots: int, remainder := 0) -> bool:
-	var before := Vector2i(state.refined.metal, state.refined.circuits)
+	var before := state.refined.metal
 	var scrap := ingots * ScrapLine.SCRAP_PER_INGOT + remainder - line.scrap_remainder
 	if line.held != id or not use_machine("Shredder") or line.shredding != id or line.held:
 		return false
 	line.advance(10)
-	if line.output != scrap or state.raw.electronics != 0 or state.refined.metal != before.x:
+	if line.output != scrap or state.refined.metal != before:
 		return false
 	if scrap:
 		if not use_machine("Shredder") or line.shreds != scrap or not use_machine("Smelter") or line.pending != ingots:
 			return false
 		line.advance(30)
-	return (Vector2i(state.refined.metal, state.refined.circuits) == before + Vector2i(ingots, 0)
+	return (state.refined.metal == before + ingots
 		and line.scrap_remainder == remainder
 		and line.held.is_empty() and not line.shreds and not line.output and not line.pending
-		and state.carried() == 0 and state.pending() == 0 and not line.accept_component(id))
+		and not line.accept_component(id))
 
 func look(point: Vector3) -> void:
 	var delta := point - player.eyes.global_position

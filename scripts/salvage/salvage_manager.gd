@@ -39,14 +39,6 @@ func manifest() -> Dictionary:
 		catalog[part.part_id] = {"data": part.definition, "requires": required, "components": part.components}
 	return catalog
 
-func starting_budget() -> Vector2i:
-	var total := Vector2i.ZERO
-	for part: SalvagePart in parts.values():
-		if part.definition.tier == 1:
-			var items := part.definition.yield_items
-			total += Vector2i(items.get("scrap", 0), items.get("electronics", 0))
-	return total
-
 func structure(id: String, title: String, requires: Array[String] = []) -> SalvagePart:
 	return mount(id, site.structure_data(id, title), Vector3.ZERO, 0, requires)
 
