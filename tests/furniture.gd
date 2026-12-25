@@ -26,6 +26,8 @@ func run() -> void:
 	await _sink_counter()
 	await _bookshelf()
 	await _kitchen()
+	await _desk()
+	await _bedside_table()
 	finish()
 
 func _stage() -> void:
@@ -452,6 +454,71 @@ func _take_screwed(id: String, scrap: int) -> void:
 	_unfasten_reached(id)
 	_take_frame(id, scrap)
 	line.advance(30)
+
+func _desk() -> void:
+	check(Devices.bounds("desk").is_equal_approx(AABB(Vector3(-0.6, 0, -0.3), Vector3(1.2, 0.75, 0.6))),
+		"The desk takes up 1.2 by 0.6 m and is 0.75 m high")
+	await _stage_one("desk")
+	check(line.blocker(LEGS) == "Turn it over first" and line.blocker(TOP) == "Turn it over first",
+		"Nothing comes off the desk while it stands on its legs")
+	await _turn_over(Vector3(0, 0, -66))
+	check(line.blocker(TOP) == "Remove Desk legs first", "The desk legs come off before the top")
+	for i in 4:
+		check(_reach(i), "Reach desk screw %d while standing" % (i + 1))
+		turn_bolt(10)
+	_take_frame(LEGS, 10)
+	line.advance(30)
+	_burn_wood(TOP)
+	var layout := PlotLayout.new()
+	layout.floor_devices[TABLE] = {"key": "desk", "x": 0, "z": -700, "turn": 0}
+	layout.floor_devices["device_2"] = {"key": "microwave", "x": 20, "z": -700, "turn": 0}
+	check(layout.save(slot).is_empty(), "Stage a microwave beside the desk")
+	await restore()
+	check(game.town.pick_up_device(parts["device_2/shell"]), "Carry the microwave to the desk")
+	await _set_down_on(TOP)
+	check(line.held_device.is_empty() and line.load_blocker(TOP) == "Take the load off the top first"
+		and not game.town.pick_up_device(parts[LEGS]), "The microwave rests on the desk")
+
+func _set_down_on(id: String) -> void:
+	var over: Vector3 = parts[id].global_position + Vector3.UP * 0.015
+	player.global_position = Vector3(over.x, 0.01, over.z + 1.2)
+	await physics_frame
+	await physics_frame
+	look(over)
+	press_e()
+	await physics_frame
+	await physics_frame
+
+# Drawer by hand, then the top, screwed through the side rails, then the frame.
+func _bedside_table() -> void:
+	check(Devices.bounds("bedside_table").is_equal_approx(AABB(Vector3(-0.25, 0, -0.21), Vector3(0.5, 0.5, 0.42))),
+		"The bedside table takes up 0.5 by 0.42 m and is 0.5 m high")
+	await _stage_one("bedside_table")
+	var drawer := TABLE + "/drawer"
+	var top := TABLE + "/bedside_top"
+	var frame := TABLE + "/bedside_frame"
+	check(line.blocker(frame) == "Remove Drawer first" and parts[drawer].bolts.is_empty(), "The frame comes off last")
+	# Its middle is behind the top from standing height, so aim at the front.
+	var front: Vector3 = parts[drawer].global_position + parts[drawer].global_basis.z * 0.19
+	player.global_position = Vector3(front.x, 0.01, front.z + 1.2)
+	await physics_frame
+	await physics_frame
+	look(front)
+	check(tool.target == parts[drawer], "The drawer front can be picked while standing")
+	_burn_wood(drawer)
+	check(line.blocker(frame) == "Remove Bedside top first", "The top is still on the frame")
+	_side_screws(top, 0.24)
+	_burn_wood(top)
+	_take_frame(frame, 10)
+	var layout := PlotLayout.new()
+	layout.floor_devices[TABLE] = {"key": "bedside_table", "x": 0, "z": -700, "turn": 0}
+	layout.floor_devices["device_2"] = {"key": "bedside_table", "x": 20, "z": -700, "turn": 0}
+	check(layout.save(slot).is_empty(), "Stage two bedside tables")
+	await restore()
+	check(game.town.pick_up(parts["device_2/drawer"]), "Pull out the other drawer")
+	await _set_down_on(top)
+	check(line.held.is_empty() and line.load_blocker(top) == "Take the load off the top first"
+		and not game.town.pick_up(parts[drawer]), "A loose part rests on the bedside table and locks it")
 
 # The ready-made kitchen: one 6 by 6 m room with its things already standing.
 func _kitchen() -> void:

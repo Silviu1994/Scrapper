@@ -518,6 +518,7 @@ func run() -> void:
 		await _bathroom()
 		await _storage()
 		await _ready_kitchen()
+		await _desk_and_bedside()
 		quit()
 		return
 	if "--appliances-only" in options:
@@ -710,6 +711,55 @@ func _storage() -> void:
 		for view: String in views:
 			camera.look_at_from_position(views[view], Vector3(0, 0.8, -70))
 			await capture("storage_%s_%s" % [step[0], view])
+	game.free()
+	await process_frame
+
+# The desk and bedside table: whole, with the wood off, and the desk turned over. Then the editor list.
+func _desk_and_bedside() -> void:
+	var layout := Fixture.PlotLayout.new()
+	layout.floor_devices["device_1"] = {"key": "desk", "x": -6, "z": -700, "turn": 0}
+	layout.floor_devices["device_2"] = {"key": "bedside_table", "x": 7, "z": -699, "turn": 0}
+	var game := _open(layout)
+	await physics_frame
+	await physics_frame
+	game.hud.timer = 0
+	game.hud.hide()
+	var town: ScrapTown = game.town
+	game.player.set_physics_process(false)
+	game.player.global_position = Vector3(6, 0.01, -66)
+	var camera := Camera3D.new()
+	game.add_child(camera)
+	camera.fov = 40.0
+	camera.make_current()
+	var views := {"front": [Vector3(1.0, 1.6, -67.9), Vector3(0, 0.4, -70)],
+		"bedside": [Vector3(1.6, 1.3, -68.8), Vector3(0.7, 0.3, -69.9)]}
+	var away := 0
+	for step: Array in [["whole", []], ["drawer_out", ["device_2/drawer"]], ["bare", ["device_2/bedside_top"]]]:
+		for id: String in step[1]:
+			var part: ScrapComponent = town.parts[id]
+			for i in part.bolts.size():
+				town.turn(part, i, 10)
+			town.pick_up(part)
+			town.drop_at(Vector3(-0.4 + away * 2.2, 0, -68.6))
+			away += 1
+		await physics_frame
+		for view: String in views:
+			camera.look_at_from_position(views[view][0], views[view][1])
+			await capture("desk_%s_%s" % [step[0], view])
+	town.pick_up_device(town.parts["device_1/top"])
+	town.device.turn_over(town)
+	game.player.global_position = Vector3(-0.6, 0.01, -68.4)
+	game.player.eyes.look_at(Vector3(-0.6, 0.4, -70))
+	town.drop_at(Vector3(-0.6, 0, -70))
+	await physics_frame
+	camera.look_at_from_position(Vector3(0.6, 1.7, -68.4), Vector3(-0.6, 0.3, -70))
+	await capture("desk_turned_over")
+	game.hud.show()
+	camera.current = false
+	game.player.eyes.make_current()
+	game._edit_layout()
+	game.editor._select("bedside_table")
+	await capture("desk_editor")
 	game.free()
 	await process_frame
 

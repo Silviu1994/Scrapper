@@ -1,7 +1,7 @@
 extends "res://tests/play_fixture.gd"
 
 # My Plot starts empty and offers only what is built from the component library.
-const CATALOG := ["frame", "family_house", "kitchen", "washer", "dryer", "dishwasher", "oven", "countertop_oven", "fridge", "microwave", "television", "water_heater", "dining_table", "chair", "bed", "low_table", "sofa", "toilet", "sink", "shower", "wardrobe", "counter", "sink_counter", "bookshelf", "road"]
+const CATALOG := ["frame", "family_house", "kitchen", "washer", "dryer", "dishwasher", "oven", "countertop_oven", "fridge", "microwave", "television", "water_heater", "dining_table", "chair", "bed", "low_table", "sofa", "toilet", "sink", "shower", "wardrobe", "counter", "sink_counter", "bookshelf", "desk", "bedside_table", "road"]
 const PANEL := "plot_000_wall_front_2"
 const PLATE := "plot_000_roof_3_1"
 
@@ -18,13 +18,25 @@ func run() -> void:
 	_catalog()
 	_library()
 	_outdated()
+	_menu()
 	await _mounted_sheets()
 	await _waste()
 	finish()
 
+# The longest list has to stay clear of the buttons under it.
+func _menu() -> void:
+	game._edit_layout()
+	game.editor._select("dining_table")
+	var rows: Array = game.editor._rows.filter(func(row: Button) -> bool: return row.visible)
+	var controls: float = game.editor._rotate_button.position.y
+	check(rows.size() == Devices.FURNITURE.size()
+		and rows.all(func(row: Button) -> bool: return row.position.y + row.size.y < controls),
+		"Every piece of furniture can be picked from the menu")
+	game._cancel_edit()
+
 func _catalog() -> void:
 	var layout := PlotLayout.new()
-	var current := ["microwave", "washer", "fridge", "dryer", "dishwasher", "oven", "countertop_oven", "dining_table", "chair", "bed", "low_table", "sofa", "toilet", "sink", "television", "shower", "wardrobe", "counter", "sink_counter", "bookshelf", "water_heater"]
+	var current := ["microwave", "washer", "fridge", "dryer", "dishwasher", "oven", "countertop_oven", "dining_table", "chair", "bed", "low_table", "sofa", "toilet", "sink", "television", "shower", "wardrobe", "counter", "sink_counter", "bookshelf", "desk", "bedside_table", "water_heater"]
 	check(layout.Devices.KEYS == current and layout.Devices.FLOOR.size() == current.size()
 		and layout.Devices.FLOOR.has_all(current), "F6 offers only the nine appliances and the furniture")
 	check(layout.recipes.has_all(current), "B editor offers the same objects")

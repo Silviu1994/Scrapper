@@ -2,7 +2,7 @@ extends "res://tests/play_fixture.gd"
 
 # The bench in the yard: open on every side, and everything on it can be taken apart.
 const Bench := preload("res://scripts/factory/service_bench.gd")
-const SMALL := ["washer", "dryer", "dishwasher", "oven", "countertop_oven", "microwave", "dining_table", "chair", "low_table", "sink", "television", "water_heater"]
+const SMALL := ["washer", "dryer", "dishwasher", "oven", "countertop_oven", "microwave", "dining_table", "chair", "low_table", "sink", "television", "water_heater", "desk", "bedside_table"]
 var bench: Bench
 
 func run() -> void:
@@ -57,7 +57,7 @@ func _take_apart(key: String) -> void:
 	var id := device_id(key)
 	var ids := parts.keys().filter(func(part: String) -> bool: return part.begins_with(id + "/"))
 	check(game.town.pick_up_device(parts[ids[0]]), "Carry the %s" % key)
-	if key in ["dining_table", "low_table"]:
+	if key in ["dining_table", "low_table", "desk"]:
 		select_key(KEY_T)
 	check(await _set_on_bench(), "Set the %s on the bench" % key)
 	var lowest := INF
