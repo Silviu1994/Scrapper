@@ -32,7 +32,9 @@ before the plot was cleared. It counted on the Small house, its bathroom and Fir
 
 **Goal: a neighborhood.** [Path and rules](requirements/neighborhood.md)
 
+- **Rooms, bathroom and living room** (agreed, sets the order). [Requirements](requirements/family-house-rooms.md)
 - **The Family house, step 2: lining.** Step 1 is built. [Requirements](requirements/round-2-family-house.md)
+- **Pipes in the walls**, after the lining (agreed). [Requirements](requirements/pipes.md)
 - **Finish and furnish it.** [Home components](requirements/home-components.md)
 - **The family photo.** [Requirements](requirements/round-3-family-photo.md)
 
