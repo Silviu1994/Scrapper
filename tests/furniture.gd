@@ -21,6 +21,7 @@ func run() -> void:
 	await _sink()
 	await _television()
 	await _water_heater()
+	await _chest_freezer()
 	await _shower()
 	_bathroom_room()
 	await _wardrobe()
@@ -530,6 +531,31 @@ func _water_heater() -> void:
 	_take_screwed(front, 10)
 	_take_screwed(TABLE + "/back", 10)
 	_take_frame(tank, 15)
+
+# Three ways in: the lid from the top, the panel at the front, the cover at the back.
+func _chest_freezer() -> void:
+	check(Devices.bounds("chest_freezer").is_equal_approx(AABB(Vector3(-0.7, 0, -0.35), Vector3(1.4, 0.85, 0.7))),
+		"The chest freezer takes up 1.4 by 0.7 m and is 0.85 m high")
+	await _stage_one("chest_freezer")
+	var lid := TABLE + "/lid"
+	var basket := TABLE + "/basket"
+	var cabinet := TABLE + "/cabinet"
+	check(line.blocker(basket) == "Remove Freezer lid first" and line.blocker(TABLE + "/board") == "Remove Control panel first"
+		and line.blocker(TABLE + "/compressor") == "Remove Service cover first" and not line.blocker(cabinet).is_empty(),
+		"Each part waits for its cover")
+	check(parts[lid].bolts.size() == 2 and parts[lid].bolts.all(func(bolt: Node3D) -> bool: return bolt.global_basis.z.z < -0.9),
+		"Two hinge bolts, both from behind")
+	for id: String in [TABLE + "/control", TABLE + "/cover"]:
+		_take_screwed(id, 5)
+	for id: String in [TABLE + "/board", TABLE + "/compressor"]:
+		_unfasten_reached(id)
+		check(game.town.pick_up(parts[id]) and line.held == id and ScrapLine.Slots.accepts(parts[id].data)
+			and game.town.drop_at(Vector3(-15 + line.dropped.size(), 0.3, -62)),
+			"The %s comes out whole" % parts[id].data.title.to_lower())
+	_take_screwed(lid, 10)
+	_take_frame(basket, 5)
+	line.advance(30)
+	_take_frame(cabinet, 15)
 
 func _unfasten_reached(id: String) -> void:
 	for i in parts[id].bolts.size():

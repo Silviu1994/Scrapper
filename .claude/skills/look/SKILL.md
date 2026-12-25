@@ -20,6 +20,7 @@ project root:
 | Dining table, standing and turned over | `--furniture-only` |
 | Television, front, back and opened | `--television-only` |
 | Water heater, whole, opened and bare | `--water-heater-only` |
+| Chest freezer, front, back, opened and bare | `--chest-freezer-only` |
 | Service bench in the yard | `--bench-only` |
 | Family house, editor, outside and inside | `--house-only` |
 | Objects on top of other objects | `--stacking-only` |
