@@ -23,6 +23,7 @@ is kept, move it to Done as one line.
 - **Round 6: a chair and a bed.** The chair has a seat screwed through the side rails of an open steel frame and a wood
   back screwed from behind. The single bed has bedding and a mattress that lift off and a screwed headboard. Fabric is
   a new material that burns like wood.
+- **Two machines instead of four.** One Burner for wood, fabric and ceramic. One Recycler that shreds and smelts, so scrap is no longer carried up the ramp.
 
 ## Next
 
