@@ -1,0 +1,17 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/salvage/appliance.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/salvage/kitchen_unit_art.gd" id="2"]
+
+[resource]
+script = ExtResource("1")
+title = "Drawer unit"
+map_symbol = "furniture"
+art = ExtResource("2")
+assembly = Array[Dictionary]([
+{"key":"drawer_1", "module":"cupboard_front", "title":"Bottom drawer", "center":Vector3(0,0.25,0.04), "size":Vector3(0.96,0.27,0.9), "freestanding":true},
+{"key":"drawer_2", "module":"cupboard_front", "title":"Middle drawer", "center":Vector3(0,0.53,0.04), "size":Vector3(0.96,0.27,0.9), "freestanding":true},
+{"key":"drawer_3", "module":"cupboard_front", "title":"Top drawer", "center":Vector3(0,0.81,0.04), "size":Vector3(0.96,0.27,0.9), "freestanding":true},
+{"key":"worktop", "module":"cupboard_front", "title":"Worktop", "center":Vector3(0,0.955,0), "size":Vector3(1,0.09,1), "points":PackedVector2Array(-0.3,-0.025,0.3,-0.025), "connection":"screw", "seat_depth":0.06, "requires":["drawer_3"]},
+{"key":"carcass", "module":"cupboard_box", "title":"Cupboard", "center":Vector3(0,0.455,-0.02), "size":Vector3(1,0.91,0.96), "freestanding":true}
+])

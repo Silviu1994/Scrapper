@@ -337,8 +337,8 @@ func _component_card(mid: Vector2, part: ScrapComponent) -> void:
 				else "Screws in the front and back rim")
 		if part.data.kind == "wall":
 			prompt = "Four bolts on the outside"
-		if part.data.kind == "road":
-			prompt = "Look down for four corner bolts"
+		if part.data.get("inner_door", false):
+			prompt = "E   Close door" if part.door_open else "E   Open door   /   Two hinge bolts"
 		elif part.data.get("storage", false):
 			prompt = "Four bolts on the front lip" if part.data.kind == "shelf" else "Two bolts on the front"
 		elif part.data.has("frame_slot"):

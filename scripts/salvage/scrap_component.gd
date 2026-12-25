@@ -6,7 +6,7 @@ const Slots := preload("res://scripts/factory/workshop_slots.gd")
 const PLATE_BOLT_SEAT := 0.024
 const PLATE_BOLT_RADIUS := 0.058
 # Frames and the tap. Their art gives the collision, so screws inside stay in reach.
-const OPEN_FRAMES := ["leg_frame", "tube_frame", "tap"]
+const OPEN_FRAMES := ["leg_frame", "tube_frame", "tap", "cupboard_box"]
 
 # One body per component, frozen while mounted. Small shapes on the same
 # body make the protruding heads accessible even from a steep angle.
@@ -253,7 +253,8 @@ func toggle_door() -> String:
 	var sweep := PhysicsShapeQueryParameters3D.new()
 	var box := BoxShape3D.new()
 	var width: float = data.size.x
-	box.size = Vector3(width - 0.02, 2.64, width + 0.16)
+	# An inner door fills the gap up to the lining, so its sweep passes the screw heads beside it.
+	box.size = Vector3(width - (0.25 if data.get("inner_door", false) else 0.02), 2.64, width + 0.16)
 	sweep.shape = box
 	sweep.transform = closed.translated_local(Vector3(0, 0, width * 0.5))
 	sweep.collision_mask = 7

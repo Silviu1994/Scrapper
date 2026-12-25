@@ -7,7 +7,7 @@ param(
 
 $appliance = 'appliance_smoke', 'crafting_smoke', 'panel_library', 'countertop_clearance', 'lids', 'stacking',
     'bench', 'audio', 'empty_plot'
-$building = 'plot_smoke', 'family_house', 'pipes', 'empty_plot'
+$building = 'plot_smoke', 'family_house', 'pipes', 'street', 'empty_plot'
 
 # 'furniture', 'appliance', 'building' or nothing, from what the recipe says it is.
 function Get-Area([string] $Recipe) {
@@ -17,7 +17,7 @@ function Get-Area([string] $Recipe) {
     if (-not $line) { return }
     switch -Regex ($line.Matches[0].Groups[1].Value) {
         '^furniture$' { return 'furniture' }
-        '^(building|road)$' { return 'building' }
+        '^building$' { return 'building' }
         '^(washer|dryer|dishwasher|oven|countertop_oven|refrigerator|microwave)$' { return 'appliance' }
     }
 }
@@ -29,7 +29,7 @@ foreach ($file in $Files) {
     switch -Regex ($file) {
         '^(docs|\.claude)/|\.md$' { break }
         '^tests/(render|profile|grid_render)\.gd(\.uid)?$' { break }
-        '^tests/(audio|empty_plot|furniture|stacking|lids|bench|family_house|pipes|plot_smoke|appliance_smoke|crafting_smoke|panel_library|countertop_clearance|shredder_feed)\.gd(\.uid)?$' {
+        '^tests/(audio|empty_plot|furniture|stacking|lids|bench|family_house|pipes|street|plot_smoke|appliance_smoke|crafting_smoke|panel_library|countertop_clearance|shredder_feed)\.gd(\.uid)?$' {
             $suites += $Matches[1]; break
         }
         # Every new object adds a line to these two lists.
@@ -41,7 +41,7 @@ foreach ($file in $Files) {
             $areas += 'appliance'; break
         }
         '^data/objects/(standard_panels|panels/[^/]+)\.tres$' { $areas += 'appliance'; break }
-        '^scripts/salvage/(frame_stair_art|steel_art|garage_art|road_art)\.gd(\.uid)?$' { $areas += 'building'; break }
+        '^scripts/salvage/(frame_stair_art|steel_art|garage_art)\.gd(\.uid)?$' { $areas += 'building'; break }
         '^data/objects/[^/]+\.tres$' {
             $area = Get-Area (Join-Path $Root $file)
             if (-not $area) { return 'all' }
@@ -57,6 +57,7 @@ foreach ($file in $Files) {
             $areas += $users; break
         }
         '^data/houses/' { $areas += 'building'; break }
+        '^(scripts/sites/asphalt\.gd(\.uid)?|data/materials/asphalt\.gdshader(\.uid)?)$' { $areas += 'building'; break }
         '^scripts/systems/game_audio\.gd$' { $suites += 'audio'; break }
         default { return 'all' }
     }

@@ -31,17 +31,17 @@ is kept, move it to Done as one line.
   against it. They can't be taken yet.
 - **Toilet and sink.** The toilet is one ceramic piece. The sink gives a steel tap, a ceramic basin and a steel stand.
 - **A television.** A deep set with a screen: four screws open the back, the motherboard comes out whole, then the case.
+- **The street.** A first visit finds a road and a furnished 18 x 12 m Family house with a living room, kitchen,
+  bathroom and two bedrooms.
+- **A fitted kitchen.** Base cupboards, drawers, sink unit, tall cupboard and four wall cupboards, which hold the wall
+  behind them until they are down.
 
 ## Next
 
-The developer cares most about the component library now, so ask what comes first. The neighborhood below was planned
-before the plot was cleared. It counted on the Small house, its bathroom and First Block, which are gone.
+**Goal: a neighborhood.** [Map and rounds](requirements/neighborhood.md)
 
-**Goal: a neighborhood.** [Path and rules](requirements/neighborhood.md)
-
-- **Rooms, bathroom and living room** (agreed, sets the order). Lining, sofa, low table, toilet, sink and
-  television are built. [Requirements](requirements/family-house-rooms.md)
-- **The Family house, step 3: inner walls.** Steps 1 and 2 are built. [Requirements](requirements/round-2-family-house.md)
+- **Grass** (next), then fences.
+- **The shower** in the bathroom, once it is committed. [Requirements](requirements/family-house-rooms.md)
 - **Pipes, round 2: take them** (agreed). [Requirements](requirements/pipes.md)
 - **Finish and furnish it.** [Home components](requirements/home-components.md)
 - **The family photo.** [Requirements](requirements/round-3-family-photo.md)

@@ -82,6 +82,11 @@ static func _lining(root: Node3D, spec: Dictionary) -> void:
 		_frame(root, opening, 0.055, size.z + 0.03, Vector3(middle.x, middle.y, 0), LINING_TRIM)
 	else:
 		Wood._wood(root, size, Vector3.ZERO, 0.006, true)
+	# An inner wall is seen from both sides.
+	for side: int in [1, -1] if spec.get("two_sided", false) else [1]:
+		_boards(root, size, hole, face * side, side)
+
+static func _boards(root: Node3D, size: Vector3, hole: AABB, face: float, out: int) -> void:
 	var boards := maxi(1, roundi(size.x / 0.25))
 	for i in range(1, boards):
 		var x := (float(i) / boards - 0.5) * size.x
@@ -92,8 +97,8 @@ static func _lining(root: Node3D, spec: Dictionary) -> void:
 			Geo.box(root, Vector3(0.007, run.y - run.x, 0.002), Vector3(x, (run.x + run.y) * 0.5, face), LINING_TRIM)
 	# A cover strip down both edges shows where one panel ends.
 	for side: int in [-1, 1]:
-		Geo.box(root, Vector3(0.028, size.y, 0.012), Vector3(side * (size.x * 0.5 - 0.014), 0, face + 0.002), LINING_TRIM)
-	Geo.box(root, Vector3(size.x, 0.09, 0.012), Vector3(0, -size.y * 0.5 + 0.045, face + 0.004), LINING_TRIM)
+		Geo.box(root, Vector3(0.028, size.y, 0.012), Vector3(side * (size.x * 0.5 - 0.014), 0, face + 0.002 * out), LINING_TRIM)
+	Geo.box(root, Vector3(size.x, 0.09, 0.012), Vector3(0, -size.y * 0.5 + 0.045, face + 0.004 * out), LINING_TRIM)
 
 # Each sheet carries its own folded edges, inner liner and section of livery.
 # Stop the bands at the vertical seams so the middle sheet reads as a door-sized load.

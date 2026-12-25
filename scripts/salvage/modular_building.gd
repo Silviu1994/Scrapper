@@ -22,10 +22,16 @@ func mount(catalog: Dictionary, instance_id: String, origin: Vector3, yaw: float
 		if entry.get("connection") == "steel":
 			spec.art = preload("res://scripts/salvage/steel_art.gd")
 			spec.ground = entry.get("ground", false)
+		if entry.has("art"):
+			spec.art = entry.art
+		if entry.has("seat_depth"):
+			spec.seat_depth = entry.seat_depth
+			spec.hardware = entry.hardware
 		if entry.has("pitch"):
 			spec.art = preload("res://scripts/salvage/frame_stair_art.gd")
 			spec.pitch = entry.pitch
-		for field: String in ["frame_slot", "right_hinge", "quadrant", "sheet", "edge", "index"]:
+		for field: String in ["frame_slot", "right_hinge", "quadrant", "sheet", "edge", "index",
+				"two_sided", "inner_door"]:
 			if entry.has(field):
 				spec[field] = entry[field]
 		# Roof bolts sit at the front eave, several metres from the frame origin.

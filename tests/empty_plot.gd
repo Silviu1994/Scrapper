@@ -1,14 +1,14 @@
 extends "res://tests/play_fixture.gd"
 
-# My Plot starts empty and offers only what is built from the component library.
-const CATALOG := ["frame", "family_house", "washer", "dryer", "dishwasher", "oven", "countertop_oven", "fridge", "microwave", "television", "dining_table", "chair", "bed", "low_table", "sofa", "toilet", "sink", "road"]
+# A cleared plot has nothing on it, and My Plot offers only what is built from the component library.
+const CATALOG := ["frame", "family_house", "washer", "dryer", "dishwasher", "oven", "countertop_oven", "fridge", "microwave", "television", "dining_table", "chair", "bed", "low_table", "sofa", "toilet", "sink", "kitchen_base", "kitchen_drawers", "kitchen_sink", "kitchen_tall", "road"]
 const PANEL := "plot_000_wall_front_2"
 const PLATE := "plot_000_roof_3_1"
 
 func run() -> void:
 	await restore()
 	check(game.plot.items.is_empty() and game.plot.floor_devices.is_empty() and game.plot.storage.is_empty()
-		and line.catalog.is_empty() and parts.is_empty(), "A first visit has nothing to salvage on the plot")
+		and line.catalog.is_empty() and parts.is_empty(), "A cleared plot has nothing to salvage")
 	check(game.plot.recipes.keys() == CATALOG, "The editor offers steel frames, the Family house, the eight appliances, the table and roads")
 	check(game.town.recycler != null and game.town.crawler.has_node("Workbench") and game.radio != null
 		and state.purchased == ["wrench", "powered", "radio"], "The workshop and tools are in place")
@@ -24,7 +24,7 @@ func run() -> void:
 
 func _catalog() -> void:
 	var layout := PlotLayout.new()
-	var current := ["microwave", "washer", "fridge", "dryer", "dishwasher", "oven", "countertop_oven", "dining_table", "chair", "bed", "low_table", "sofa", "toilet", "sink", "television"]
+	var current := ["microwave", "washer", "fridge", "dryer", "dishwasher", "oven", "countertop_oven", "dining_table", "chair", "bed", "low_table", "sofa", "toilet", "sink", "television", "kitchen_base", "kitchen_drawers", "kitchen_sink", "kitchen_tall"]
 	check(layout.Devices.KEYS == current and layout.Devices.FLOOR.size() == current.size()
 		and layout.Devices.FLOOR.has_all(current), "F6 offers only the eight appliances and the furniture")
 	check(layout.recipes.has_all(current), "B editor offers the same objects")
@@ -48,9 +48,9 @@ func _outdated() -> void:
 		"floor_devices": {}, "storage": {}}))
 	file.close()
 	var layout := PlotLayout.new()
-	check(not layout.read(older) and layout.items.is_empty() and FileAccess.file_exists(older + ".old")
+	check(not layout.read(older) and FileAccess.file_exists(older + ".old")
 		and layout.save(older).is_empty() and PlotLayout.new().read(older),
-		"An older plan is set aside and the empty plot can be saved")
+		"An older plan is set aside and the new one can be saved")
 
 func _mounted_sheets() -> void:
 	var layout := PlotLayout.new()

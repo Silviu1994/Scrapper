@@ -11,17 +11,17 @@ func run() -> void:
 
 func _house() -> PlotLayout:
 	var layout := PlotLayout.new()
-	layout.place({"key": "family_house", "cell": Vector2i(8, 7), "turn": 2, "size": layout.recipes.family_house.size})
+	layout.place({"key": "family_house", "cell": Vector2i(4, 7), "turn": 2, "size": layout.recipes.family_house.size})
 	return layout
 
 # Stand a device with its back `gap` metres from the lining of one wall, `along` metres
-# from the middle of that wall. House space: +Z is the front, X runs from -6 to 6.
+# from the middle of that wall. House space: +Z is the front, X runs from -9 to 9.
 func _stand(layout: PlotLayout, id: String, key: String, edge: String, along: float, gap := 0.08) -> void:
 	var out: Vector3 = WallPipes.SIDES[edge]
 	var house := layout.pose(0)
 	var box := Devices.bounds(key)
 	var turn := roundi(Vector3.FORWARD.signed_angle_to(house.basis * out, Vector3.UP) / (PI / 2))
-	var half := Vector2(6, 3)
+	var half := Vector2(9, 6)
 	var depth := (half.x if out.x else half.y) - WallPipes.LINING_FACE - gap
 	var tangent := Vector3.RIGHT if out.z else Vector3.BACK
 	var back := house * (out * depth + tangent * along)
@@ -48,7 +48,7 @@ func _who() -> void:
 	for key: String in ["washer", "dishwasher"]:
 		var layout := _house()
 		_stand(layout, "device_1", key, "rear", 1.0)
-		check(_reaches(_runs(layout), Vector3(1, 0, -3)), "Water and drain reach the " + key)
+		check(_reaches(_runs(layout), Vector3(1, 0, -6)), "Water and drain reach the " + key)
 	for key: String in ["fridge", "dryer", "oven"]:
 		var layout := _house()
 		_stand(layout, "device_1", key, "rear", 1.0)
@@ -67,19 +67,19 @@ func _who() -> void:
 func _route() -> void:
 	# Past the front door from the rear entry, so the pipes go round by the left wall.
 	var layout := _house()
-	_stand(layout, "device_1", "washer", "front", -5.0)
+	_stand(layout, "device_1", "washer", "front", -8.0)
 	var runs := _runs(layout)
-	check(_reaches(runs, Vector3(-5, 0, 3)) and runs.any(func(run: Array) -> bool: return "_left_" in run[3])
+	check(_reaches(runs, Vector3(-8, 0, 6)) and runs.any(func(run: Array) -> bool: return "_left_" in run[3])
 		and not runs.any(func(run: Array) -> bool: return "_right_" in run[3]), "The short way to the front left goes by the left wall")
-	_stand(layout, "device_1", "washer", "front", 0.0)
+	_stand(layout, "device_1", "washer", "front", 3.0)
 	runs = _runs(layout)
-	check(_reaches(runs, Vector3(0, 0, 3)) and runs.any(func(run: Array) -> bool: return "_right_" in run[3]),
+	check(_reaches(runs, Vector3(3, 0, 6)) and runs.any(func(run: Array) -> bool: return "_right_" in run[3]),
 		"Beyond the door the pipes go the other way round")
 	check(runs.all(func(run: Array) -> bool:
 		var middle: Vector3 = (run[1] + run[2]) * 0.5
-		return not (middle.z > 2.5 and middle.x > -4.0 and middle.x < -2.0)), "No pipe crosses the doorway")
+		return not (middle.z > 5.5 and middle.x > -1.0 and middle.x < 1.0)), "No pipe crosses the doorway")
 	check(runs.all(func(run: Array) -> bool:
-		return maxf(run[1].y, run[2].y) < 1.0 and absf(run[1].x) <= 6.0 and absf(run[1].z) <= 3.0),
+		return maxf(run[1].y, run[2].y) < 1.0 and absf(run[1].x) <= 9.0 and absf(run[1].z) <= 6.0),
 		"Pipes stay low and inside the wall")
 	# Two on one route share it.
 	_stand(layout, "device_2", "dishwasher", "right", 1.0)
@@ -89,15 +89,15 @@ func _route() -> void:
 		var key := [run[0], ((run[1] + run[2]) * 0.5).snappedf(0.1)]
 		doubled += int(seen.has(key))
 		seen[key] = true
-	check(doubled == 0 and _reaches(_runs(layout), Vector3(6, 0, 1)), "Appliances on one route share the pipe")
+	check(doubled == 0 and _reaches(_runs(layout), Vector3(9, 0, 1)), "Appliances on one route share the pipe")
 
 func _in_game() -> void:
 	var layout := _house()
-	_stand(layout, "device_1", "washer", "rear", 3.0)
+	_stand(layout, "device_1", "washer", "rear", 3.5)
 	check(layout.save(slot).is_empty(), "Save a washer against the rear wall")
 	await restore()
 	var pipes: Node3D = game.pipes
-	var wall := "plot_000_wall_rear_6"
+	var wall := "plot_000_wall_rear_12"
 	var piece := pipes.get_node_or_null(NodePath(wall)) as Node3D
 	check(piece != null and piece.visible and piece.get_child_count() > 0, "The plot loads with pipes in the rear wall")
 	check(strip(wall), "Take the lining and then the steel sheet off")

@@ -306,8 +306,6 @@ func _blocker(target: Dictionary) -> String:
 	query.collision_mask = 7
 	for contact: Dictionary in get_world_3d().direct_space_state.intersect_shape(query):
 		var part := contact.collider as ScrapComponent
-		if part and part.data.kind == "road" and not part.packed:
-			continue
 		if not part or part.packed or part.data.object_id != target.id:
 			return "Clear the slot or step back"
 	return ""

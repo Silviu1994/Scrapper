@@ -3,12 +3,12 @@ extends RefCounted
 const Storage := preload("res://scripts/salvage/storage_layout.gd")
 const Devices := preload("res://scripts/salvage/device_catalog.gd")
 const Stairs := preload("res://scripts/salvage/frame_stairs.gd")
+const Street := preload("res://scripts/salvage/street.gd")
 const SNAP := 0.1
 const CELL := BuildingModules.CELL
 const PATH := "user://custom_plot.json"
 # Raise this when the format changes or an item is removed. Older plans are set aside.
-const VERSION := 8
-
+const VERSION := 12
 # A centered grid leaves 2.5 m of walking space along each fence.
 var grid := Vector2i(21, 15)
 var reserved := Rect2i(7, 1, 9, 3) # Factory, ramp and player start.
@@ -31,7 +31,8 @@ func _init() -> void:
 		_add(key, "Appliances", Devices.recipe(key))
 	for key: String in Devices.FURNITURE:
 		_add(key, "Furniture", Devices.recipe(key))
-	_add("road", "Ground", preload("res://data/objects/road_plate.tres"))
+	# Ground, not salvage: it has a place in the layout and no parts.
+	recipes["road"] = {"title": "Asphalt road", "group": "Ground", "size": Vector2i.ONE, "source": null}
 
 func _add(key: String, group: String, source: Resource) -> void:
 	var cells := Vector2i.ONE
@@ -116,6 +117,19 @@ func place(item: Dictionary) -> bool:
 	items.append(placed)
 	return true
 
+func build_street() -> void:
+	Street.lay(self)
+	_history.clear()
+
+# Move an older plan out of the way without overwriting an earlier backup.
+func _set_aside(path: String) -> bool:
+	var backup := path + ".old"
+	var number := 2
+	while FileAccess.file_exists(backup):
+		backup = "%s.old%d" % [path, number]
+		number += 1
+	return DirAccess.rename_absolute(path, backup) == OK
+
 func erase(cell: Vector2i) -> bool:
 	for index in items.size():
 		if bounds(items[index]).has_point(cell):
@@ -163,7 +177,7 @@ func floor_problem(device: Dictionary) -> String:
 	if overlaps_stairs(area):
 		return "Keep the stairs clear"
 	for other: Dictionary in floor_devices.values():
-		if floor_area(other).intersects(area):
+		if floor_area(other).grow(-0.001).intersects(area):
 			return "Leave room between devices"
 	return ""
 
@@ -216,6 +230,8 @@ func mount(parts: Dictionary, index: int) -> void:
 	var item := items[index]
 	var transform := pose(index)
 	var recipe: Resource = recipes[item.key].source
+	if not recipe:
+		return
 	if item.key == "frame":
 		var plan: BuildingBlueprint = recipe.duplicate()
 		plan.width = item.size.x
@@ -239,13 +255,16 @@ func catalog() -> Dictionary:
 	return parts
 
 func read(path: String) -> bool:
-	if path.is_empty() or not FileAccess.file_exists(path):
+	if path.is_empty():
+		return true
+	if not FileAccess.file_exists(path):
+		build_street()
 		return true
 	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
 	if data is Dictionary and data.get("version") is float and data.version < VERSION:
-		# Set the old plan aside and start with an empty plot.
-		if DirAccess.rename_absolute(path, path + ".old") == OK:
-			read_error = "Old layout set aside. Starting with an empty plot."
+		if _set_aside(path):
+			build_street()
+			read_error = "Old layout set aside. Starting on the street."
 			return false
 	# Validate into a fresh list. Never replace a file from an unknown version.
 	var previous := items

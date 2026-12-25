@@ -2,7 +2,7 @@ extends "res://tests/smoke_base.gd"
 
 # Appliances: placing them, taking them apart, carrying and storing them.
 # A finished frame with an outside storage rack, as the plot editor saves them.
-const START := {"version": 8, "floor_devices": {},
+const START := {"version": PlayFixture.PlotLayout.VERSION, "floor_devices": {},
 	"items": [["frame", 7, 6, 1, 1, 1, {"front:1:0": "panel", "front:2:0": "panel", "front:3:0": "single_door",
 		"rear:1:0": "double_door", "roof:3:1": "plate", "roof:4:1": "plate", "roof:5:1": "plate"}]],
 	"storage": {
@@ -580,7 +580,7 @@ func _placement() -> void:
 	_check(not placement.floor_problem(overlap).is_empty(), "ground appliances cannot overlap by 10 cm")
 	var restored := preload("res://scripts/salvage/plot_layout.gd").new()
 	var saved_devices := {"device_1": first, "device_2": adjacent}
-	_check(restored._decode({"version": 8, "items": [], "floor_devices": saved_devices, "storage": {}})
+	_check(restored._decode({"version": PlayFixture.PlotLayout.VERSION, "items": [], "floor_devices": saved_devices, "storage": {}})
 		and restored.floor_devices == saved_devices
 		and restored.floor_pose(restored.floor_devices["device_2"]).origin.is_equal_approx(Vector3(-18.9, 0, -80))
 		and restored.catalog().has("device_1/door") and restored.catalog().has("device_2/door"),
