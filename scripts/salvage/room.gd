@@ -13,6 +13,8 @@ extends Resource
 ## A window or cupboard only goes in where that side is an outer wall of the house.
 @export var windows: Dictionary = {}
 @export var cupboards: Dictionary = {}
+## Windows with a radiator under them, listed like windows. Leave out those with furniture against them.
+@export var radiators: Dictionary = {}
 ## A pair of curtains at every window that goes in.
 @export var curtains := false
 ## ["rug" or "lamp", metres from the middle of the room, quarter turns] or

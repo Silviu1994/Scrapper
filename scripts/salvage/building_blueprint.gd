@@ -5,6 +5,7 @@ const Stairs := preload("res://scripts/salvage/frame_stairs.gd")
 const Partitions := preload("res://scripts/salvage/partitions.gd")
 const Hung := preload("res://scripts/salvage/hung_cupboards.gd")
 const Decor := preload("res://scripts/salvage/decor.gd")
+const Radiators := preload("res://scripts/salvage/radiators.gd")
 
 ## Expand a steel frame and its fittings into a normal salvage recipe. Grid
 ## coordinates run from the rear left corner towards local +X and +Z.
@@ -58,6 +59,8 @@ static func valid_frame_slot(slot: String, kind: String, bays: Vector2i) -> bool
 		return Partitions.valid(slot, kind, bays)
 	if Hung.is_slot(slot):
 		return Hung.valid(slot, kind, bays)
+	if Radiators.is_slot(slot):
+		return Radiators.valid(slot, kind, bays)
 	if Decor.is_slot(slot):
 		return Decor.valid(slot, kind, bays)
 	if slot.begins_with("stairs_"):
@@ -153,7 +156,7 @@ func expand() -> ModularBuilding:
 			middle[Vector2i(x, z)] = rail
 			for side: int in [x, x + 1]:
 				spans[Vector4i(side, z, side, z + 1)][1].requires.append(rail.key)
-	# Decor and cupboards hang on the walls, so they mount first and hold them.
+	# Decor, cupboards and radiators hang on the walls, so they mount first and hold them.
 	for slot: String in fittings:
 		if Decor.is_slot(slot):
 			Decor.attach(recipe, slot, fittings[slot], Vector2i(width, depth))
@@ -161,6 +164,8 @@ func expand() -> ModularBuilding:
 	for slot: String in fittings:
 		if Hung.is_slot(slot):
 			Hung.attach(recipe, slot, Vector2i(width, depth), held)
+		elif Radiators.is_slot(slot):
+			Radiators.attach(recipe, slot, Vector2i(width, depth), held)
 	var covers := _line(recipe, held) if fittings.has(LINING) else {}
 	var slots := fittings.keys()
 	slots.erase(LINING)
@@ -170,7 +175,7 @@ func expand() -> ModularBuilding:
 		if slot.begins_with("stairs_"):
 			Stairs.attach(recipe, modules, slot, kind == "stairs_reverse", Vector2i(width, depth), spans)
 			continue
-		if Hung.is_slot(slot) or Decor.is_slot(slot):
+		if Hung.is_slot(slot) or Radiators.is_slot(slot) or Decor.is_slot(slot):
 			continue
 		if Partitions.is_slot(slot):
 			Partitions.attach(recipe, modules, slot, kind, Vector2i(width, depth), spans)
@@ -238,7 +243,7 @@ func _line(recipe: ModularBuilding, held: Dictionary) -> Dictionary:
 			for offset in count:
 				var wall := "%s:%d" % [edge, index + offset]
 				if held.has(wall):
-					part.requires = part.get("requires", []) + [held[wall]]
+					part.requires = part.get("requires", []) + held[wall]
 				covers["%s:%d:0" % [edge, index + offset]] = part.key
 			recipe.parts.append(part)
 			index += count

@@ -10,6 +10,7 @@ size = Vector2i(6, 6)
 door_side = "right"
 door_at = 2.35
 windows = {"rear": [2], "front": [3], "left": [2]}
+radiators = {"front": [3]}
 furnishings = [["bed", Vector2(-1.7, 0), 1], ["bedside_table", Vector2(-2.55, 0.8), 1], ["wardrobe", Vector2(1.6, -2.5), 0],
 ["chest_of_drawers", Vector2(-0.2, -2.55), 0], ["desk", Vector2(1.6, 2.45), 2], ["chair", Vector2(1.6, 1.85), 0]]
 curtains = true

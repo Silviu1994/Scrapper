@@ -40,4 +40,5 @@ static func attach(recipe: ModularBuilding, slot: String, bays: Vector2i, held: 
 			"module": "cupboard_box", "recovery": "scrap", "art": Art, "size": SIZE, "rotation": turn,
 			"center": center, "connection": "screw", "seat_depth": SIZE.z - 0.03, "hardware": Library.hardware.screw,
 			"points": PackedVector2Array([Vector2(-0.3, 0.2), Vector2(0.3, 0.2)]), "requires": [name + "_door"]})
-	held["%s:%s" % [edge, fields[2]]] = name + "_box"
+	var wall := "%s:%s" % [edge, fields[2]]
+	held[wall] = held.get(wall, []) + [name + "_box"]

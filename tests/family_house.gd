@@ -13,6 +13,7 @@ func run() -> void:
 	_saved()
 	_decor()
 	_frame_edit()
+	_radiators()
 	await _door()
 	await _take_apart()
 	finish()
@@ -48,7 +49,7 @@ func _saved() -> void:
 	var fasteners := 0
 	for spec: Dictionary in line.catalog.values():
 		fasteners += spec.bolts
-	check(parts.size() == 290 and fasteners == 618, "290 loads and 618 fasteners: got %d and %d" % [parts.size(), fasteners])
+	check(parts.size() == 295 and fasteners == 628, "295 loads and 628 fasteners: got %d and %d" % [parts.size(), fasteners])
 	_lining()
 	_rooms()
 	_hidden_frame()
@@ -152,6 +153,29 @@ func _decor() -> void:
 	check(bulb.visible and strip(stand) and not bulb.visible, "A lamp goes out when it is carried off")
 	check(game.town.drop_at(Vector3(-20, 0.3, -62)), "Set the lamp down outside")
 
+# A steel radiator under each window, on two bolts, holding the board behind it.
+func _radiators() -> void:
+	var found := parts.keys().filter(func(id: String) -> bool: return "_radiator_" in id)
+	check(found.size() == 5 and found.all(func(id: String) -> bool:
+		var spec: Dictionary = line.catalog[id]
+		return (spec.connections == ["bolt", "bolt"] and spec.requires.is_empty() and ScrapLine.scrap_for(spec) == 15
+			and line.waste_destination(id) == ""
+			and line.catalog.values().any(func(board: Dictionary) -> bool:
+				return board.kind == "lining" and id in board.requires))),
+		"Five radiators under windows: two bolts, 15 steel, and the lining waits for it")
+	var id: String = found[0]
+	var boards := line.catalog.keys().filter(func(other: String) -> bool: return id in line.catalog[other].requires)
+	check(line.blocker(boards[0], 0) == "Remove Radiator first", "The lining names the radiator")
+	var unseen := []
+	for other: String in found:
+		for bolt in 2:
+			if not sight(other, bolt):
+				unseen.append([other, bolt])
+	check(unseen.is_empty(), "Every radiator bolt can be aimed at while standing: %s" % [unseen])
+	var per := ScrapLine.SCRAP_PER_INGOT
+	check(strip(id) and process_load(id, (line.scrap_remainder + 15) / per, (line.scrap_remainder + 15) % per),
+		"Carry it to the Recycler, which pays once")
+
 # F must leave a lined wall alone.
 func _frame_edit() -> void:
 	var frame_tool: Node = game.fitter
@@ -201,7 +225,9 @@ func _door() -> void:
 	check(await _walk_house([Vector2(0, 4), Vector2(0, 7.5)]), "Walk back out")
 
 func _take_apart() -> void:
-	var left := parts.keys()
+	# One radiator has already been through the Recycler.
+	var left := parts.keys().filter(func(id: String) -> bool:
+		return not line.detached(id) or line.dropped.has(id) or id in line.ready)
 	var stuck := false
 	var count := 0
 	while left and not stuck:

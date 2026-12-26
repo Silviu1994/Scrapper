@@ -10,6 +10,7 @@ size = Vector2i(6, 9)
 door_side = "left"
 door_at = 6.6
 windows = {"rear": [2], "right": [2, 8]}
+radiators = {"right": [8]}
 cupboards = {"rear": [3, 4], "right": [1, 3]}
 furnishings = [["kitchen_tall", Vector2(-1.7, -3.8), 0], ["kitchen_base", Vector2(-0.7, -3.8), 0], ["oven", Vector2(0.3, -3.8), 0],
 ["kitchen_drawers", Vector2(1.3, -3.8), 0], ["kitchen_base", Vector2(2.3, -3.8), 0], ["dishwasher", Vector2(2.3, -2.8), 3],
