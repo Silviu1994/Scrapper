@@ -105,8 +105,8 @@ In plain words, short:
 
 Then ask: keep, change or drop?
 
-- **Keep:** move the round to Done in `docs/ROUNDS.md`, bring a worktree's changes into the main folder, run every suite
-  through the queue if code or game data changed, and commit. Never push unless asked.
+- **Keep:** move the round to Done in `docs/ROUNDS.md`, bring a worktree's changes into the main folder, run the suites of the
+  library that changed through the queue (`-Changed`, before committing), and commit. No code or game data changed: no tests. Never push unless asked.
 - **Change:** back to step 1 with what they said.
 - **Drop:** list the files that would be undone and confirm first.
 

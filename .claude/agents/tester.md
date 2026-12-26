@@ -11,7 +11,7 @@ nothing in the project; you report to the manager.
 ## Check
 
 1. Read the request, the done points, `docs/TASTE.md` and `CLAUDE.md`. Then read `git status`, the diff and any new files.
-2. **Suites:** run the changed ones, but only if code or game data changed. Read the new checks: would they fail if the feature were broken?
+2. **Suites:** run only those of the library that changed, and none if no code or game data changed. Read the new checks: would they fail if the feature were broken?
 3. **Looks:** for a visual change, take fresh screenshots as in `.claude/skills/look/SKILL.md` and open every image. Look for
    gaps, floating or overlapping parts, wrong scale, and things the developer complained about before. If no view
    shows the change, report that as a problem.

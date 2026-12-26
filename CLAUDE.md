@@ -66,8 +66,8 @@ Only one Godot may run at a time, in all sessions: this PC shuts down under load
 - Everything is modular: parts, objects, rooms, houses, then the town. Reuse a library piece, or add the missing one to its
   library and place it from there. Never build something for one spot only.
 - One small, playable change at a time. Never mix a cleanup with a feature.
-- While working, run `-Changed` before and after a change. Run all suites before a commit that changes
-  code or game data. Skip tests when only documents, agents or skills changed. Add a check for new
+- While working, run `-Changed` before and after a change. Test only the library that changed, also before a commit,
+  never everything by default. Skip tests when only documents, agents or skills changed. Add a check for new
   behavior.
 - Look at a screenshot of every visual change yourself before showing it.
 - Never touch the player's own files in `user://`. Tests use their own temporary paths.

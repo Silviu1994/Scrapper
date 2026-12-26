@@ -30,6 +30,7 @@ version that it doesn't mention, stop and report instead of choosing.
 - Only this round. Mention anything else you notice in the report; don't fix it.
 - Save to disk early and often. This computer can shut down, and unsaved work is lost.
 - Add or update a check for the new behavior. Register a new suite in `tests/verify.ps1` and `tests/affected.ps1`.
+- Test only the library you changed, never everything by default. No code or game data changed: no tests.
 - Delete what your change makes unused.
 - Never weaken a check to make it pass. If a check is wrong, say why in the report.
 - Never commit, push, switch branch or touch the player's files in `user://`.

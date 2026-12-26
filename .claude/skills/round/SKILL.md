@@ -19,5 +19,5 @@ If that is empty, use the first item under Next in `docs/ROUNDS.md`.
    `look` skill and fix what looks wrong.
 5. **Hand over.** Reply with what changed in the game, where to go and what to try, and what you could not check.
    Then ask: keep, change or drop?
-6. **Close.** On keep, update `docs/ROUNDS.md`, run `.\tests\verify.ps1` and commit with a short message. On drop, list the files that would
+6. **Close.** On keep, update `docs/ROUNDS.md`, run `.\tests\verify.ps1 -Changed` if anything changed since the last run, and commit with a short message. On drop, list the files that would
    be reverted and confirm before undoing them.

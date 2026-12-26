@@ -29,7 +29,7 @@ in [ROUNDS](ROUNDS.md).
 
 - Building is done by agents on Sonnet. (26 Dec)
 - One test at a time. The computer shuts down under load. (26 Dec)
-- Only affected suites while working, all of them before a commit. (25 Dec) Test "only if there is a change in the code".
+- Test "only if there is a change in the code", and then "that particular library, not everything". Also before a commit.
   (26 Dec)
 - "Inform me when everything is done." (26 Dec)
 - The manager should know what they want "even if I don't know yet". It asks "until everything is clear", with "no
