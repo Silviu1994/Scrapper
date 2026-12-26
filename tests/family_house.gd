@@ -12,6 +12,7 @@ func run() -> void:
 	at = game.plot.pose(0)
 	_saved()
 	_decor()
+	_coat_rack()
 	_frame_edit()
 	_radiators()
 	await _door()
@@ -132,7 +133,8 @@ func _lining() -> void:
 
 # Curtains, pictures, rugs and lamps: loose things of cloth and wood that pay nothing.
 func _decor() -> void:
-	var decor := parts.keys().filter(func(id: String) -> bool: return "_decor_" in id)
+	var decor := parts.keys().filter(func(id: String) -> bool:
+		return "_decor_" in id and not line.catalog[id].title.begins_with("Coat"))
 	var titles := {}
 	for id: String in decor:
 		titles[line.catalog[id].title] = titles.get(line.catalog[id].title, 0) + 1
@@ -152,6 +154,29 @@ func _decor() -> void:
 	var bulb: Node3D = parts[stand].shell.get_node("Bulb")
 	check(bulb.visible and strip(stand) and not bulb.visible, "A lamp goes out when it is carried off")
 	check(game.town.drop_at(Vector3(-20, 0.3, -62)), "Set the lamp down outside")
+
+# Coats lift off their hooks, then the screwed rail, and only then the lining behind it.
+func _coat_rack() -> void:
+	var rails := parts.keys().filter(func(id: String) -> bool: return line.catalog[id].title == "Coat rail")
+	var coats := parts.keys().filter(func(id: String) -> bool: return line.catalog[id].title == "Coat")
+	check(rails.size() == 1 and coats.size() == 3, "A coat rack with three coats hangs in the house")
+	var rail: String = rails[0]
+	check((coats + rails).all(func(id: String) -> bool:
+		return line.waste_destination(id) == "Burner" and ScrapLine.scrap_for(line.catalog[id]) == 0),
+		"Coats and rail burn and pay nothing")
+	check(coats.all(func(id: String) -> bool: return line.catalog[id].bolts == 0 and id in line.catalog[rail].requires)
+		and line.catalog[rail].connections == ["screw", "screw"] and line.blocker(rail, 0) == "Remove Coat first",
+		"Coats come off by hand before the two screws of the rail")
+	var walls := parts.keys().filter(func(id: String) -> bool:
+		return line.catalog[id].kind == "lining" and rail in line.catalog[id].requires)
+	check(walls.size() == 1, "The wall behind the rack waits for it")
+	var door: Vector3 = parts[DOOR].global_position
+	check(Vector2(parts[rail].global_position.x - door.x, parts[rail].global_position.z - door.z).length() < 2.0,
+		"It is beside the front door")
+	check(coats.all(func(id: String) -> bool: return (sight(id) and strip(id)
+		and game.town.drop_at(Vector3(-24 - coats.find(id), 0.3, -62)))), "Every coat can be reached and lifted off")
+	check(sight(rail, 0) and sight(rail, 1), "Both rail screws can be reached standing")
+	check(strip(rail) and game.town.drop_at(Vector3(-28, 0.3, -62)), "Unscrew the rail and carry it out")
 
 # A steel radiator under each window, on two bolts, holding the board behind it.
 func _radiators() -> void:

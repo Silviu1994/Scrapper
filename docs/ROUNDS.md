@@ -70,6 +70,7 @@ is kept, move it to Done as one line.
   lining behind them. Windows with furniture against them have none.
 - **Kitchen things.** A kettle, two pans and two stacks of plates stand on the counters and the dining table. Steel is
   shredded, plates go to the Burner, and what they stand on stays until they are taken off.
+- **A coat rack.** Three coats hang by the Family house's front door. They lift off, then two screws free the board.
 
 ## Next
 

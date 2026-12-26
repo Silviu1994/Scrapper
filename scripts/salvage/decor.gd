@@ -3,8 +3,9 @@ extends RefCounted
 # What makes a room somebody's. A fitting "decor:x:z:turn" stands or hangs there, in centimetres
 # from the rear left corner, facing as furniture does. Wood and cloth, so it is only ever burned.
 const Art := preload("res://scripts/salvage/decor_art.gd")
-const KINDS := ["rug", "lamp", "curtain", "picture"]
-const HUNG := ["curtain", "picture"]
+const CoatRack := preload("res://scripts/salvage/coat_rack.gd")
+const KINDS := ["rug", "lamp", "curtain", "picture", "coats"]
+const HUNG := ["curtain", "picture", "coats"]
 const RUG := Vector3(2.4, 0.024, 1.7)
 const SMALL_RUG := Vector3(1.1, 0.024, 1.5)
 const CURTAIN := Vector3(0.9, 1.2, 0.1)
@@ -38,6 +39,8 @@ static func attach(recipe: ModularBuilding, name: String, kind: String, bays: Ve
 	var key := name.replace(":", "_")
 	var turn := Vector3(0, fields[3].to_int() * 90, 0)
 	match kind:
+		"coats":
+			CoatRack.attach(recipe, key, at, turn)
 		"rug":
 			# A short side of the house takes the small one, beside a bed.
 			var size := SMALL_RUG if fields[3].to_int() % 2 else RUG
@@ -60,7 +63,7 @@ static func _add(recipe: ModularBuilding, key: String, title: String, material: 
 # A wall stays up while anything still hangs on it.
 static func hold_walls(recipe: ModularBuilding) -> void:
 	for hung: Dictionary in recipe.parts:
-		if not hung.key.begins_with("decor_") or hung.title not in ["Curtains", "Picture"]:
+		if not hung.key.begins_with("decor_") or hung.title not in ["Curtains", "Picture", "Coat rail"]:
 			continue
 		var back: Vector3 = hung.center - Basis(Vector3.UP, deg_to_rad(hung.rotation.y)).z * hung.size.z * 0.5
 		for wall: Dictionary in recipe.parts:
