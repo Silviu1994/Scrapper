@@ -55,7 +55,12 @@ is kept, move it to Done as one line.
 - **A warmer look.** Sandy yard, dusty road, a floor finish in every room, a red front door and cream inner doors. Softer
   light with contact shadows, on the Forward+ renderer. Floors are part of the ground and stay when the house is gone.
 - **Outdoor furniture.** A washing line with laundry still on it, a porch bench, a garden table, a garden chair and a
-  charcoal grill, all in the furniture menu. None of them stands in the starting street yet.
+  charcoal grill, all in the furniture menu. The starting street has the bench by the front door and the rest behind
+  the house.
+- **Wall screws.** The lining's screws are small flush wood screws, as easy to aim at as before. Beside a window they sit
+  just under the trim.
+- **Bolts, cut marks and aim glow.** Bolts are plain steel hexagons and cut marks are painted. A screw, bolt or mark
+  lights up only while the matching tool is aimed at it.
 - **Room decor.** The Family house has floor lamps, curtains, rugs and pictures. They come off by hand, go to the
   Wood burner and pay nothing. A rug can still be pulled from under furniture, and the editor ignores lamps.
 

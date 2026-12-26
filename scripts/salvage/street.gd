@@ -1,10 +1,20 @@
 extends RefCounted
 
-# What a first visit finds: one furnished Family house with its front door on an asphalt road.
+# What a first visit finds: one furnished Family house with its front door on an asphalt road,
+# a bench by that door and a back yard the family used.
 # It is an ordinary layout, so the player can change all of it in the editor.
 const HOUSE := Vector2i(0, 2) # Grid cell of the house's rear left corner.
 const ROAD_ROW := 7
 const DRIVE := Vector2i(10, 4) # From the workshop down to the road.
+# [device key, metres from the middle of the house, quarter turns]. The front is towards +Z.
+const YARD := [
+	["porch_bench", Vector2(2.5, 6.5), 0],
+	["washing_line", Vector2(-4.5, -8.8), 0],
+	["garden_table", Vector2(2.0, -8.8), 0],
+	["garden_chair", Vector2(1.2, -8.8), 1],
+	["garden_chair", Vector2(2.8, -8.8), 3],
+	["grill", Vector2(5.2, -7.8), 0],
+]
 
 static func lay(layout: RefCounted) -> void:
 	_place(layout, "family_house", HOUSE)
@@ -13,7 +23,7 @@ static func lay(layout: RefCounted) -> void:
 	for z in range(DRIVE.y, ROAD_ROW):
 		_place(layout, "road", Vector2i(DRIVE.x, z))
 	var house: Transform3D = layout.pose(0)
-	var furnishings: Array = layout.recipes.family_house.source.furnishings()
+	var furnishings: Array = layout.recipes.family_house.source.furnishings() + YARD
 	for i in furnishings.size():
 		var row: Array = furnishings[i]
 		var point := house * Vector3(row[1].x, 0, row[1].y)

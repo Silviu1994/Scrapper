@@ -70,12 +70,32 @@ func _lining() -> void:
 	check(boards.all(func(id: String) -> bool:
 		var spec: Dictionary = line.catalog[id]
 		return (line.waste_destination(id) == "Burner" and spec.connections == ["screw", "screw"]
-			and absf(spec.center.y + spec.points[0].y - 1.3) < 0.01)), "Two screws at chest height, then the Burner")
+			and absf(spec.center.y + spec.points[0].y - (1.18 if spec.has("opening") and spec.opening.y > 0.5 else 1.3)) < 0.01)),
+		"Two screws at chest height, under the trim beside a window, then the Burner")
 	var sheet: String = sheets[0]
 	var cover: String = line.catalog[sheet].requires[0]
 	check(line.blocker(sheet, 0) == "Remove %s first" % line.catalog[cover].title, "A covered sheet names its lining")
 	var bare := BuildingBlueprint.new()
 	check(bare.expand().parts.all(func(part: Dictionary) -> bool: return part.kind != "lining"), "A plain frame has no lining")
+	var screws := boards.filter(func(id: String) -> bool: return parts.has(id) and line.catalog[id].kind == "lining")
+	check(screws.size() > 0 and screws.all(func(id: String) -> bool: return parts[id].bolts.all(func(screw: Node3D) -> bool:
+		return screw.find_children("*", "GeometryInstance3D", true, false).all(func(mesh: GeometryInstance3D) -> bool:
+			return mesh.get_aabb().size.x < 0.05 and mesh.get_aabb().size.y < 0.05))),
+		"The lining screws are small")
+	var bolts: Array[Node3D] = []
+	var marks: Array[Node] = []
+	for part: ScrapComponent in parts.values():
+		for n in part.bolts.size():
+			if part.data.connections[n] == "bolt":
+				bolts.append(part.bolts[n])
+			elif part.data.connections[n] == "steel":
+				marks.append_array(part.bolts[n].find_children("*", "GeometryInstance3D", true, false))
+	check(bolts.size() > 0 and bolts.all(func(bolt: Node3D) -> bool:
+		return bolt.find_children("*", "GeometryInstance3D", true, false).all(func(mesh: GeometryInstance3D) -> bool:
+			return mesh.get_aabb().size.x < 0.14 and mesh.get_aabb().size.y < 0.14)),
+		"Every bolt head is narrower than 14 cm")
+	check(marks.size() > 0 and marks.all(func(mesh: GeometryInstance3D) -> bool: return mesh.material_override is ShaderMaterial),
+		"The cut marks take the room's light")
 
 # Curtains, pictures, rugs and lamps: loose things of cloth and wood that pay nothing.
 func _decor() -> void:

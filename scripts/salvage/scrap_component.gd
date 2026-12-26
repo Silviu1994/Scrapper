@@ -4,6 +4,8 @@ extends RigidBody3D
 const Slots := preload("res://scripts/factory/workshop_slots.gd")
 
 const PLATE_BOLT_SEAT := 0.024
+const WOOD_SCREW_SEAT := 0.007
+const BOLT_SEAT := 0.03
 const PLATE_BOLT_RADIUS := 0.058
 # Frames, pipes and screens. Their art gives the collision, so what is inside stays in reach.
 const OPEN_FRAMES := ["leg_frame", "tube_frame", "tap", "glass_screen", "shower_pipe", "cupboard_box"]
@@ -76,6 +78,8 @@ func build(key: String, spec: Dictionary, line: ScrapLine) -> void:
 			_plate_bolt(point)
 		elif large_fasteners:
 			_bolt(point)
+		elif spec.kind == "lining":
+			_wood_screw(point)
 		else:
 			_appliance_joint(point, spec.connections[i])
 		update_bolt(i, line.progress(id, i))
@@ -155,11 +159,13 @@ func _module_joint(point: Vector3, screw: bool, hardware: Dictionary) -> void:
 		Geo.drum(shell, diameter * 0.63, 0.003, point + normal * 0.0015, Geo.DARK, axis if normal.z else Vector3.ZERO, 12)
 	var seat := point + normal * (0.003 + height * 0.5)
 	var head := Geo.group(self, seat, "Screw" if screw else "Bolt")
-	Geo.drum(head, diameter * 0.5, height, Vector3.ZERO, "bfc7cb" if screw else Geo.ORANGE, axis, 12 if screw else 6)
-	var mark := Vector3(0, 0, height * 0.5)
-	Geo.box(head, Vector3(diameter * 0.7, 0.003, 0.002), mark, Geo.LIGHT, false, Vector3.ZERO, true)
 	if screw:
-		Geo.box(head, Vector3(0.003, diameter * 0.7, 0.002), mark, Geo.LIGHT, false, Vector3.ZERO, true)
+		Geo.drum(head, diameter * 0.5, height, Vector3.ZERO, "bfc7cb", axis, 12)
+		var mark := Vector3(0, 0, height * 0.5)
+		Geo.box(head, Vector3(diameter * 0.7, 0.003, 0.002), mark, Geo.LIGHT)
+		Geo.box(head, Vector3(0.003, diameter * 0.7, 0.002), mark, Geo.LIGHT)
+	else:
+		_hex_head(head, diameter * 0.5, height)
 	_add_socket(head, seat, Vector3(target, target, height + 0.006))
 	if data.get("edge_screws", false):
 		sockets.back().rotation.x = -normal.y * PI / 2
@@ -167,48 +173,62 @@ func _module_joint(point: Vector3, screw: bool, hardware: Dictionary) -> void:
 func _appliance_joint(point: Vector3, connection: String) -> void:
 	var axis := Vector3(90, 0, 0)
 	var screw := connection == "screw"
-	var color := "bfc7cb" if screw else Geo.ORANGE
-	Geo.drum(shell, 0.065, 0.012, point + Vector3.BACK * 0.006, Geo.DARK, axis, 12)
-	Geo.drum(shell, 0.024, 0.015, point + Vector3.BACK * 0.008, "171a1c", axis, 8)
+	Geo.drum(shell, 0.065 if screw else 0.042, 0.012, point + Vector3.BACK * 0.006, Geo.DARK, axis, 12)
+	Geo.drum(shell, 0.024 if screw else 0.016, 0.015, point + Vector3.BACK * 0.008, "171a1c", axis, 8)
 	var head := Geo.group(self, point + Vector3.BACK * 0.028, "Screw" if screw else "Bolt")
-	Geo.drum(head, 0.066 if screw else 0.053, 0.03, Vector3.ZERO, color, axis, 12 if screw else 6)
 	if screw:
+		Geo.drum(head, 0.066, 0.03, Vector3.ZERO, "bfc7cb", axis, 12)
 		Geo.drum(head, 0.046, 0.034, Vector3.ZERO, "68747a", axis, 12)
-		Geo.box(head, Vector3(0.012, 0.058, 0.008), Vector3(0, 0, 0.019), Geo.LIGHT, false, Vector3.ZERO, true)
-	Geo.box(head, Vector3(0.058, 0.012, 0.008), Vector3(0, 0, 0.019), Geo.LIGHT if screw else "ffe0a2", false, Vector3.ZERO, true)
+		Geo.box(head, Vector3(0.012, 0.058, 0.008), Vector3(0, 0, 0.019), Geo.LIGHT)
+		Geo.box(head, Vector3(0.058, 0.012, 0.008), Vector3(0, 0, 0.019), Geo.LIGHT)
+	else:
+		_hex_head(head, 0.034, 0.026)
 	_add_socket(head, point + Vector3.BACK * 0.033, Vector3(0.14, 0.14, 0.066) if screw else Vector3(0.128, 0.128, 0.066))
+
+# A plain countersunk screw in a cup washer, flush with the boards. The socket
+# stays much larger than the head so that it is easy to aim at.
+func _wood_screw(point: Vector3) -> void:
+	var axis := Vector3(90, 0, 0)
+	Geo.drum(shell, 0.031, 0.004, point + Vector3.BACK * 0.002, Geo.DARK, axis, 16)
+	var head := Geo.group(self, point + Vector3.BACK * WOOD_SCREW_SEAT, "Screw")
+	Geo.drum(head, 0.023, 0.006, Vector3.ZERO, Geo.EDGE, axis, 16)
+	for arm: Vector3 in [Vector3(0.028, 0.006, 0.001), Vector3(0.006, 0.028, 0.001)]:
+		Geo.box(head, arm, Vector3.BACK * 0.0032, Geo.DARK)
+	_add_socket(head, point + Vector3.BACK * 0.033, Vector3(0.14, 0.14, 0.066))
 
 func _sheet_bolt(point: Vector3) -> void:
 	# Compact hardware fits the flange at both ends of a full-height sheet.
 	# The lower angle bracket seats the sheet against the recessed beam.
 	if point.y < 0:
 		Geo.box(shell, Vector3(0.156, 0.16, 0.04), Vector3(point.x, point.y, -point.z - 0.02), Geo.STEEL)
-	var axis := Vector3(90, 0, 0)
-	Geo.drum(shell, 0.087, 0.042, point + Vector3.BACK * 0.032, Geo.DARK, axis, 12)
-	var head := Geo.group(self, point, "Bolt")
-	Geo.drum(head, 0.073, 0.05, Vector3.ZERO, "f49829", axis, 6)
-	Geo.box(head, Vector3(0.083, 0.016, 0.009), Vector3(0, 0, 0.026), "ffdf85", false, Vector3.ZERO, true)
+	_washer(point, 0.058)
+	var head := Geo.group(self, point + Vector3.BACK * BOLT_SEAT, "Bolt")
+	_hex_head(head, 0.045, 0.035)
 	_add_socket(head, point + Vector3.BACK * 0.06, Vector3(0.18, 0.17, 0.12))
 
 func _plate_bolt(point: Vector3) -> void:
 	# Each plate owns half the flange. Leave a gap between adjacent washers
 	# and keep the socket flush so walking across the seam stays smooth.
 	var axis := Vector3(90, 0, 0)
-	Geo.drum(shell, 0.054, 0.009, point + Vector3.BACK * 0.011, Geo.DARK, axis, 12)
+	Geo.drum(shell, 0.042, 0.009, point + Vector3.BACK * 0.011, Geo.DARK, axis, 12)
 	var head := Geo.group(self, point + Vector3.BACK * PLATE_BOLT_SEAT, "Bolt")
-	Geo.drum(head, 0.044, 0.018, Vector3.ZERO, "f49829", axis, 6)
-	Geo.box(head, Vector3(0.054, 0.012, 0.004), Vector3(0, 0, 0.01), "ffdf85", false, Vector3.ZERO, true)
+	_hex_head(head, 0.032, 0.018)
 	_add_socket(head, point - Vector3.BACK * 0.006, Vector3(0.11, 0.11, 0.012))
 
 func _bolt(point: Vector3) -> void:
-	var axis := Vector3(90, 0, 0)
-	Geo.drum(shell, 0.132, 0.055, point + Vector3.BACK * 0.027, Geo.DARK, axis)
-	Geo.drum(shell, 0.054, 0.058, point + Vector3.BACK * 0.03, Geo.RUBBER, axis)
-	var head := Geo.group(self, point + Vector3.BACK * 0.084, "Bolt")
-	Geo.drum(head, 0.112, 0.065, Vector3.ZERO, "f49829", axis, 6)
-	Geo.drum(head, 0.066, 0.074, Vector3.ZERO, Geo.DARK, axis, 6)
-	Geo.box(head, Vector3(0.12, 0.025, 0.017), Vector3(0, 0, 0.043), "ffdf85", false, Vector3.ZERO, true)
+	_washer(point, 0.075)
+	var head := Geo.group(self, point + Vector3.BACK * BOLT_SEAT, "Bolt")
+	_hex_head(head, 0.06, 0.035)
 	_add_socket(head, point + Vector3.BACK * 0.065, Vector3(0.21, 0.21, 0.13))
+
+func _washer(point: Vector3, radius: float) -> void:
+	Geo.drum(shell, radius, 0.012, point + Vector3.BACK * 0.006, Geo.DARK, Vector3(90, 0, 0), 16)
+
+# A plain steel hexagon. The dimple in its middle keeps it from reading as a disc.
+func _hex_head(head: Node3D, radius: float, height: float) -> void:
+	var axis := Vector3(90, 0, 0)
+	Geo.drum(head, radius, height, Vector3.ZERO, Geo.EDGE, axis, 6)
+	Geo.drum(head, radius * 0.45, height + 0.004, Vector3.ZERO, Geo.STEEL, axis, 12)
 
 func _add_socket(head: Node3D, center: Vector3, size: Vector3) -> void:
 	# Each screw rotates independently. Only its own rings and markings
@@ -245,7 +265,7 @@ func update_bolt(index: int, amount: float) -> void:
 	if roof_plate:
 		head.position.z = data.size.z * 0.5 + PLATE_BOLT_SEAT + amount * 0.012
 		return
-	var seat := 0.084 if large_fasteners else 0.028
+	var seat := BOLT_SEAT if large_fasteners else WOOD_SCREW_SEAT if data.kind == "lining" else 0.028
 	head.position.z = data.size.z * 0.5 + seat + amount * 0.035
 	if not large_fasteners:
 		sockets[index].position.z = head.position.z + 0.005
