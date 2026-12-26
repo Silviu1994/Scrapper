@@ -10,5 +10,5 @@ door_side = "right"
 door_at = 2.35
 windows = {"rear": [2], "front": [3], "left": [2]}
 furnishings = [["double_bed", Vector2(-1.7, 0), 1], ["bedside_table", Vector2(-2.55, -1.1), 1],
-["bedside_table", Vector2(-2.55, 1.1), 1], ["wardrobe", Vector2(1.6, 2.5), 2], ["chest_of_drawers", Vector2(-0.2, 2.55), 2],
+["bedside_table", Vector2(-2.55, 1.1), 1], ["wardrobe", Vector2(1.6, 2.5), 2], ["chest_of_drawers", Vector2(-1.9, 2.55), 2], ["dressing", Vector2(-0.2, 2.5), 2],
 ["desk", Vector2(1.6, -2.45), 0], ["chair", Vector2(1.6, -1.85), 2]]
