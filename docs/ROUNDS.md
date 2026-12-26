@@ -66,6 +66,8 @@ is kept, move it to Done as one line.
 - **The house looks like a house.** A roof edge, window trim, corner boards and a doorstep outside; a ceiling, boxed
   posts and unbroken floors inside, with only the cut marks showing where the ground beams are. The cliffs have no
   stripes and the paving no grey stains.
+- **A clock and a calendar.** They hang in the kitchen, come off by hand and hold the wall behind them. The calendar
+  has a birthday circled, four days after the evacuation.
 
 ## Next
 

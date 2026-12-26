@@ -3,14 +3,19 @@ extends RefCounted
 # What makes a room somebody's. A fitting "decor:x:z:turn" stands or hangs there, in centimetres
 # from the rear left corner, facing as furniture does. Wood and cloth, so it is only ever burned.
 const Art := preload("res://scripts/salvage/decor_art.gd")
-const KINDS := ["rug", "lamp", "curtain", "picture"]
-const HUNG := ["curtain", "picture"]
+const PaperArt := preload("res://scripts/salvage/wall_paper_art.gd")
+const KINDS := ["rug", "lamp", "curtain", "picture", "clock", "calendar"]
+const HUNG := ["Curtains", "Picture", "Wall clock", "Calendar"] # Titles that hold a wall up.
 const RUG := Vector3(2.4, 0.024, 1.7)
 const SMALL_RUG := Vector3(1.1, 0.024, 1.5)
 const CURTAIN := Vector3(0.9, 1.2, 0.1)
 const CURTAIN_HEIGHT := 1.77 # Middle of the cloth, around the window.
 const PICTURE := Vector3(0.66, 0.54, 0.04)
 const PICTURE_HEIGHT := 1.65
+const CLOCK := Vector3(0.34, 0.34, 0.05)
+const CLOCK_HEIGHT := 1.95
+const CALENDAR := Vector3(0.36, 0.52, 0.02)
+const CALENDAR_HEIGHT := 1.48
 const SHADE := Vector3(0.4, 0.3, 0.4)
 const STAND := Vector3(0.32, 1.5, 0.32)
 
@@ -46,6 +51,11 @@ static func attach(recipe: ModularBuilding, name: String, kind: String, bays: Ve
 			_add(recipe, key, "Curtains", "fabric", CURTAIN, Vector3(at.x, CURTAIN_HEIGHT, at.y), turn)
 		"picture":
 			_add(recipe, key, "Picture", "wood", PICTURE, Vector3(at.x, PICTURE_HEIGHT, at.y), turn)
+		"clock":
+			_add(recipe, key, "Wall clock", "wood", CLOCK, Vector3(at.x, CLOCK_HEIGHT, at.y), turn, PaperArt)
+		"calendar":
+			# Paper burns with the wood.
+			_add(recipe, key, "Calendar", "wood", CALENDAR, Vector3(at.x, CALENDAR_HEIGHT, at.y), turn, PaperArt)
 		"lamp":
 			# The shade only rests on the stand, so it lifts off first.
 			_add(recipe, key + "_shade", "Lamp shade", "fabric", SHADE, Vector3(at.x, 1.45, at.y), turn)
@@ -53,14 +63,14 @@ static func attach(recipe: ModularBuilding, name: String, kind: String, bays: Ve
 			recipe.parts.back().requires = [key + "_shade"]
 
 static func _add(recipe: ModularBuilding, key: String, title: String, material: String,
-		size: Vector3, center: Vector3, turn: Vector3) -> void:
+		size: Vector3, center: Vector3, turn: Vector3, art: GDScript = Art) -> void:
 	recipe.parts.append({"key": key, "title": title, "kind": "part", "material": material,
-			"freestanding": true, "art": Art, "size": size, "center": center, "rotation": turn})
+			"freestanding": true, "art": art, "size": size, "center": center, "rotation": turn})
 
 # A wall stays up while anything still hangs on it.
 static func hold_walls(recipe: ModularBuilding) -> void:
 	for hung: Dictionary in recipe.parts:
-		if not hung.key.begins_with("decor_") or hung.title not in ["Curtains", "Picture"]:
+		if not hung.key.begins_with("decor_") or hung.title not in HUNG:
 			continue
 		var back: Vector3 = hung.center - Basis(Vector3.UP, deg_to_rad(hung.rotation.y)).z * hung.size.z * 0.5
 		for wall: Dictionary in recipe.parts:

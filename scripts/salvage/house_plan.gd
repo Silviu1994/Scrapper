@@ -48,11 +48,12 @@ func _assemble() -> void:
 
 # Quarter turns that face into the room from each side.
 const FACING := {"rear": 0, "left": 1, "front": 2, "right": 3}
+const WALL_DEPTHS := {"picture": Decor.PICTURE.z, "clock": Decor.CLOCK.z, "calendar": Decor.CALENDAR.z}
 
 func _decorate(room: Room, at: Vector2i, span: Vector2i) -> void:
 	for row: Array in room.decor:
-		if row[0] == "picture":
-			_hang(row[0], room, at, span, row[1], row[2], 0.04)
+		if row[0] in WALL_DEPTHS:
+			_hang(row[0], room, at, span, row[1], row[2], WALL_DEPTHS[row[0]])
 		else:
 			fittings[Decor.slot(Vector2(at) + Vector2(room.size) * 0.5 + row[1], row[2])] = row[0]
 	if not room.curtains:
