@@ -13,6 +13,8 @@ const SHELVES := [-0.75, -0.25, 0.25, 0.75]
 # The TV cabinet's steel tabs: their outer face is where the screw heads sit.
 const TAB_FACE := 0.696
 const TAB := 0.006
+# Faded covers.
+const COVERS := ["8a4b3c", "4f6b64", "b08a4a", "55607a", "7a6f52", "a3654a", "cdbf9c"]
 
 static func build(root: Node3D, spec: Dictionary) -> void:
 	var size: Vector3 = spec.size
@@ -49,6 +51,8 @@ static func build(root: Node3D, spec: Dictionary) -> void:
 			# The part stands on its side, so its local X is up.
 			for height: float in SHELVES:
 				Home._wood(root, Vector3(0.03, size.y, size.z - 0.02), Vector3(height, 0, 0), 0.006)
+		"books_low", "books_high":
+			_books(root, spec)
 		"drawer":
 			_drawer(root, size)
 		"bedside_top":
@@ -60,6 +64,43 @@ static func build(root: Node3D, spec: Dictionary) -> void:
 			for i in sections.size():
 				Sol.plate(root, sections[i].size, sections[i].get_center(), Sol.IRON if i < 4 else Sol.CREAM, 0.004)
 			Sol.tag(root, Vector3(0, size.y * 0.5 - 0.06, -size.z * 0.5 + 0.03), 0.12, "K1")
+
+# The shelves are boards with room for the books between them, not one block.
+static func part_sections(spec: Dictionary) -> Array[AABB]:
+	var size: Vector3 = spec.size
+	if spec.key != "shelves":
+		return [_box(Vector3.ZERO, size)]
+	var boards: Array[AABB] = []
+	for height: float in SHELVES:
+		boards.append(_box(Vector3(height, 0, 0), Vector3(0.03, size.y, size.z - 0.02)))
+	return boards
+
+# A row of spines with a gap, and two books laid flat on the low shelf or one
+# slumped against the row on the high one. Each bookshelf gets its own mix.
+static func _books(root: Node3D, spec: Dictionary) -> void:
+	var size: Vector3 = spec.size
+	var half := size * 0.5
+	var mix := RandomNumberGenerator.new()
+	mix.seed = hash(String(spec.get("object_id", "")) + String(spec.key))
+	var low: bool = spec.key == "books_low"
+	var x := -half.x if low else -0.11
+	var end := 0.04 if low else half.x
+	while x < end - 0.03:
+		var thick := minf(mix.randf_range(0.03, 0.05), end - x)
+		var tall := mix.randf_range(0.215, size.y)
+		var deep := mix.randf_range(0.15, 0.18)
+		var at := Vector3(x + thick * 0.5, -half.y + tall * 0.5, half.z - 0.01 - deep * 0.5)
+		Geo.box(root, Vector3(thick - 0.003, tall, deep), at, COVERS[mix.randi() % COVERS.size()])
+		Geo.box(root, Vector3(thick - 0.007, 0.022, 0.002), Vector3(at.x, -half.y + tall * 0.72, half.z - 0.009), Home.PILLOW)
+		x += thick
+	if low:
+		for i in 2:
+			Geo.box(root, Vector3(0.22 - i * 0.004, 0.038, 0.16), Vector3(half.x - 0.11, -half.y + 0.019 + i * 0.039, 0),
+					COVERS[mix.randi() % COVERS.size()], false, Vector3(0, i * 9 - 4, 0))
+	else:
+		# Its top corner rests on the first book of the row.
+		Geo.box(root, Vector3(0.036, 0.23, 0.165), Vector3(-0.175, -half.y + 0.117, 0),
+				COVERS[mix.randi() % COVERS.size()], false, Vector3(0, 0, -20))
 
 # Only the parts with open space inside need their own collision.
 static func collision(spec: Dictionary) -> Array[AABB]:

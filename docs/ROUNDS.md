@@ -66,6 +66,8 @@ is kept, move it to Done as one line.
 - **The house looks like a house.** A roof edge, window trim, corner boards and a doorstep outside; a ceiling, boxed
   posts and unbroken floors inside, with only the cut marks showing where the ground beams are. The cliffs have no
   stripes and the paving no grey stains.
+- **Books and a dead plant.** Books on the bookshelves come off before the shelves, and a dried potted plant stands in a
+  living room corner. Both are taken by hand, burned and pay nothing.
 
 ## Next
 

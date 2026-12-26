@@ -1,9 +1,9 @@
 extends RefCounted
 
 # What makes a room somebody's. A fitting "decor:x:z:turn" stands or hangs there, in centimetres
-# from the rear left corner, facing as furniture does. Wood and cloth, so it is only ever burned.
+# from the rear left corner, facing as furniture does. It all goes to the Burner and pays nothing.
 const Art := preload("res://scripts/salvage/decor_art.gd")
-const KINDS := ["rug", "lamp", "curtain", "picture"]
+const KINDS := ["rug", "lamp", "curtain", "picture", "plant"]
 const HUNG := ["curtain", "picture"]
 const RUG := Vector3(2.4, 0.024, 1.7)
 const SMALL_RUG := Vector3(1.1, 0.024, 1.5)
@@ -13,6 +13,7 @@ const PICTURE := Vector3(0.66, 0.54, 0.04)
 const PICTURE_HEIGHT := 1.65
 const SHADE := Vector3(0.4, 0.3, 0.4)
 const STAND := Vector3(0.32, 1.5, 0.32)
+const PLANT := Vector3(0.44, 0.92, 0.44)
 
 static func is_slot(slot: String) -> bool:
 	return slot.begins_with("decor:")
@@ -46,6 +47,9 @@ static func attach(recipe: ModularBuilding, name: String, kind: String, bays: Ve
 			_add(recipe, key, "Curtains", "fabric", CURTAIN, Vector3(at.x, CURTAIN_HEIGHT, at.y), turn)
 		"picture":
 			_add(recipe, key, "Picture", "wood", PICTURE, Vector3(at.x, PICTURE_HEIGHT, at.y), turn)
+		"plant":
+			# Pot and all, in one hand.
+			_add(recipe, key, "Dead plant", "ceramic", PLANT, Vector3(at.x, PLANT.y * 0.5, at.y), turn)
 		"lamp":
 			# The shade only rests on the stand, so it lifts off first.
 			_add(recipe, key + "_shade", "Lamp shade", "fabric", SHADE, Vector3(at.x, 1.45, at.y), turn)
