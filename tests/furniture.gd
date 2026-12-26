@@ -40,6 +40,7 @@ func run() -> void:
 	await _bedside_table()
 	await _washing_line()
 	await _garden_table()
+	await _grill()
 	finish()
 
 func _stage() -> void:
@@ -834,3 +835,39 @@ func _set_on_garden_table() -> void:
 	await _set_down_on(TOP)
 	check(line.held_device.is_empty() and line.load_blocker(TOP) == "Take the load off the top first"
 		and not game.town.pick_up_device(parts[LEGS]), "The microwave rests on the garden table")
+
+# Lid, grate, bowl, then the stand. All steel.
+func _grill() -> void:
+	check(Devices.bounds("grill").size.is_equal_approx(Vector3(0.64, 0.975, 0.64))
+		and absf(Devices.bounds("grill").position.y) < 0.001, "The grill takes up 0.64 m square and stands on the ground")
+	await _stage_one("grill")
+	var lid := TABLE + "/grill_lid"
+	var grate := TABLE + "/grill_grate"
+	var bowl := TABLE + "/grill_bowl"
+	var stand := TABLE + "/grill_stand"
+	check(line.blocker(grate) == "Remove Grill lid first" and line.blocker(bowl) == "Remove Charcoal grate first"
+		and not line.blocker(stand).is_empty(), "Lid, grate, bowl, then the stand")
+	var hinge: ScrapComponent = parts[lid]
+	check(hinge.bolts.size() == 2 and hinge.bolts.all(func(bolt: Node3D) -> bool: return bolt.global_basis.z.z < -0.9),
+		"Two hinge bolts, both from behind")
+	_grill_bolts(lid)
+	_take_frame(lid, 5)
+	line.advance(30)
+	check(parts[grate].bolts.is_empty() and sight(grate), "The grate lifts out by hand")
+	_take_frame(grate, 5)
+	line.advance(30)
+	var held: ScrapComponent = parts[bowl]
+	check(held.bolts.size() == 4 and held.bolts.filter(func(bolt: Node3D) -> bool:
+		return bolt.global_position.z > held.global_position.z + 0.25).size() == 2 and held.bolts.filter(func(bolt: Node3D) -> bool:
+		return bolt.global_position.z < held.global_position.z - 0.25).size() == 2
+		and parts[stand].data.lid_tabs.size() == 4, "Four bolts into the stand's tabs, two in front and two behind")
+	_grill_bolts(bowl)
+	_take_frame(bowl, 5)
+	line.advance(30)
+	_take_frame(stand, 10)
+
+func _grill_bolts(id: String) -> void:
+	for i in parts[id].bolts.size():
+		check(sight(id, i), "Reach %s bolt %d while standing" % [parts[id].data.title.to_lower(), i + 1])
+		turn_bolt(10)
+	check(id in line.ready, "The %s is free" % parts[id].data.title.to_lower())

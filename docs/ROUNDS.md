@@ -54,6 +54,8 @@ is kept, move it to Done as one line.
 - **Fences.** Low picket fences mark the yards. They are solid scenery and can't be taken apart.
 - **A warmer look.** Sandy yard, dusty road, a floor finish in every room, a red front door and cream inner doors. Softer
   light with contact shadows, on the Forward+ renderer. Floors are part of the ground and stay when the house is gone.
+- **A grill.** A lidded charcoal grill in the furniture menu: the lid unbolts at the back, the grate lifts out and the bowl
+  unbolts from its three-legged stand. All steel.
 
 ## Next
 
