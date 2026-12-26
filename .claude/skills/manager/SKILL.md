@@ -129,5 +129,5 @@ This is how you get better at knowing what they want. When they correct, choose,
 - Agents run in the background. Stay available. If a new wish comes in, note it, say when it will be handled, and keep
   going. If it changes what is being built, tell the builder at once.
 - Write only when something is ready, needs a decision or went wrong. An agent's report is a claim: check before you repeat it.
-- **At most three Godots at a time,** in all sessions, and one with a window. Every import, suite and screenshot goes through
+- **Only one Godot at a time,** in all sessions, with or without a window. Every import, suite and screenshot goes through
   `.claude/scripts/godot_queue.ps1`, yours too.

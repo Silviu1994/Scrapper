@@ -56,8 +56,8 @@ These rules apply across roles. In Codex this section controls who runs
 `-Changed` and when, including where the shared builder and tester files
 both mention it. Neither role runs suites at handover.
 Use the same PowerShell queue as Claude for imports, testing mode, screenshots
-and suites. Run from the assigned worktree. The queue allows three Godots
-across sessions with one window. On exit 75 retry once, then report the wait.
+and suites. Run from the assigned worktree. The queue allows one Godot
+at a time across sessions. On exit 75 retry once, then report the wait.
 Never close another session's Godot. Use isolated temporary saves.
 
 - Skip game tests when only agents, skills or documents changed.

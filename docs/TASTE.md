@@ -34,7 +34,7 @@ in [ROUNDS](ROUNDS.md).
 
 - Codex and Claude should "use the same project files and testing rules". (26 Dec)
 - Building is done by agents on Sonnet. (26 Dec)
-- At most three instances of the game at the same time for tests. The computer shuts down under load. (26 Dec)
+- One instance of the game at a time for tests. Three was tried, and the computer shut down again. (26 Dec)
 - Test "only if there is a change in the code", and "only in the particular library that they are changing". While working,
   agents use only the testing mode; the library's tests run once, before a commit. Shared code, such as the screwdriver,
   runs only its own tests, never everything. (26 Dec)

@@ -173,7 +173,7 @@ Hold **M** for both locations. Save the boards and power modules for crafting. S
 ## Verification
 
 Codex and Claude use the same [Godot queue](.claude/scripts/godot_queue.ps1).
-It allows three instances across sessions, with one window. During development,
+It allows one instance at a time across sessions. During development,
 agents show only the changed piece in testing mode, once, and share the results.
 For a kept game change, one runner checks the affected libraries with
 `-Changed` before the commit. Documentation and agent changes skip game tests.
