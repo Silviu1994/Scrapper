@@ -36,6 +36,7 @@ func run() -> void:
 	await _room("bathroom", 5, {"shower": -2.3, "toilet": -1.2, "sink": -0.2, "washer": 1, "dryer": 2})
 	await _desk()
 	await _bedside_table()
+	await _porch_bench()
 	finish()
 
 func _stage() -> void:
@@ -728,3 +729,45 @@ func _room(room_key: String, count: int, row: Dictionary) -> void:
 	var saved := PlotLayout.new()
 	saved.read(slot)
 	check(not preload("res://scripts/salvage/wall_pipes.gd").plan(saved).is_empty(), "The %s gets pipes" % room_key)
+
+# The back comes off from behind. Only the seat is screwed from below, so only it needs turning over.
+func _porch_bench() -> void:
+	check(Devices.bounds("porch_bench").is_equal_approx(AABB(Vector3(-0.6, 0, -0.275), Vector3(1.2, 0.9, 0.55))),
+		"The porch bench takes up 1.2 by 0.55 m and is 0.9 m high")
+	await _stage_one("porch_bench")
+	var seat := TABLE + "/bench_seat"
+	var back := TABLE + "/bench_back"
+	var frame := TABLE + "/bench_frame"
+	check(line.blocker(seat) == "Turn it over first" and line.blocker(back).is_empty()
+		and line.blocker(frame) == "Remove Bench seat first", "Only the seat needs turning over, and the frame is last")
+	check(parts[seat].data.material == "wood" and parts[seat].bolts.size() == 4
+		and parts[seat].bolts.all(func(screw: Node3D) -> bool: return screw.global_position.y < 0.42 and screw.global_basis.z.y < -0.9),
+		"Four screws go up through the frame into the seat")
+	_unscrew_back(back, 4, frame)
+	check(line.blocker(frame) == "Remove Bench seat first", "The seat is still on the frame")
+	await _turn_over_bench(seat)
+	check(line.blocker(seat).is_empty() and parts[seat].bolts.all(func(screw: Node3D) -> bool: return screw.global_basis.z.y > 0.9),
+		"Upside down, the seat screws face up")
+	_four_screws(seat)
+	_burn_wood(seat)
+	_take_frame(frame, 10)
+	# Turned over first: the back still comes off, and it can be turned back.
+	await _stage_one("porch_bench")
+	await _turn_over_bench(seat)
+	check(line.blocker(back).is_empty(), "The back also comes off upside down")
+	_four_screws(seat)
+	_burn_wood(seat)
+	check(game.town.pick_up_device(parts[frame]), "Carry the bench without its seat")
+	select_key(KEY_T)
+	check(not game.town.device.upside_down(), "It can still be turned back onto its legs")
+
+func _turn_over_bench(seat: String) -> void:
+	check(game.town.pick_up_device(parts[seat]), "Carry the porch bench")
+	select_key(KEY_T)
+	var goal := Vector3(0, 0, -66)
+	player.global_position = goal + Vector3(0, 0.01, 1.4)
+	player.rotation.y = 0
+	player.eyes.look_at(goal + Vector3.UP * 0.4)
+	check(game.town.device.upside_down() and game.town.drop_at(goal) and line.held_device.is_empty(), "Set it down upside down")
+	await physics_frame
+	await physics_frame

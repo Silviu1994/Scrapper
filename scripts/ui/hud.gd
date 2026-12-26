@@ -142,7 +142,7 @@ func _draw() -> void:
 	_text(Vector2(56, 64), "MY PLOT", 17, ACCENT, true)
 	if carrying_device:
 		_text(Vector2(56, 98), "[ R ]  Rotate 90°", 21, WHITE, true)
-		if tool.town.device.members[0].data.get("underside", false):
+		if tool.town.device.can_turn_over():
 			_text(Vector2(222, 98), "[ T ]  Turn over", 21, WHITE, true)
 	else:
 		var span := BuildingModules.FRAME_CELL
