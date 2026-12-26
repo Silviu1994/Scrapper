@@ -5,6 +5,7 @@ const HOUSE := "family_house"
 const DOOR := "plot_000_door_front_8"
 var at: Transform3D
 var burned: Array[String] = []
+var burned := ""
 
 func run() -> void:
 	_library()
@@ -142,7 +143,7 @@ func _decor() -> void:
 	for id: String in decor:
 		titles[line.catalog[id].title] = titles.get(line.catalog[id].title, 0) + 1
 	check(titles == {"Rug": 5, "Curtains": 10, "Picture": 10, "Lamp shade": 5, "Lamp stand": 5,
-			"Wall clock": 1, "Calendar": 1},
+			"Wall clock": 1, "Calendar": 1, "Dead plant": 1},
 		"Every room but the bathroom is furnished: %s" % titles)
 	check(decor.all(func(id: String) -> bool:
 		var spec: Dictionary = line.catalog[id]
@@ -154,6 +155,11 @@ func _decor() -> void:
 			return spec.kind == "lining" and id in spec.requires)),
 		"Everything on a wall holds that wall up")
 	_kitchen_wall(decor)
+	var plant: String = decor.filter(func(id: String) -> bool: return line.catalog[id].title == "Dead plant")[0]
+	check(strip(plant) and line.waste_destination(plant) == "Burner", "The dead plant goes in one hand")
+	game.use_station(game.get_node("Crawler/Burner"))
+	check(line.held.is_empty() and not game.town.pick_up(parts[plant]), "It burns once")
+	burned = plant
 	var stand: String = decor.filter(func(id: String) -> bool: return line.catalog[id].title == "Lamp stand")[0]
 	check(line.blocker(stand) == "Remove Lamp shade first", "The shade comes off the lamp first")
 	var bulb: Node3D = parts[stand].shell.get_node("Bulb")
@@ -302,6 +308,8 @@ func _take_apart() -> void:
 	var left := parts.keys().filter(func(id: String) -> bool:
 		return not line.detached(id) or line.dropped.has(id) or id in line.ready)
 	var left := parts.keys().filter(func(id: String) -> bool: return id not in burned)
+	var left := parts.keys()
+	left.erase(burned)
 	var stuck := false
 	var count := 0
 	while left and not stuck:

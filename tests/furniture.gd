@@ -515,7 +515,18 @@ func _bookshelf() -> void:
 	await _stage_one("bookshelf")
 	var shelves := TABLE + "/shelves"
 	var frame := TABLE + "/bookshelf_frame"
-	check(line.blocker(frame) == "Remove Shelves first", "Shelves before the frame")
+	check(line.blocker(frame) == "Remove Books first" and line.blocker(shelves) == "Remove Books first",
+		"The books come off before the shelves they stand on")
+	check(game.town.pick_up_device(parts[frame]) and game.town.device.members.size() == 4,
+		"The books ride along when the bookshelf is carried")
+	await _stage_one("bookshelf")
+	for books: String in [TABLE + "/books_low", TABLE + "/books_high"]:
+		check(sight(books), "Aim at the books between the shelves")
+		press_e()
+		check(line.held == books, "E takes the books, not the bookshelf")
+		game.use_station(game.get_node("Crawler/Burner"))
+		check(line.held.is_empty() and not line.pending and not game.town.pick_up(parts[books]),
+			"They burn once and pay nothing")
 	_side_screws(shelves, 0.38)
 	_burn_wood(shelves)
 	_take_frame(frame, 10)

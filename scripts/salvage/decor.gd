@@ -7,7 +7,7 @@ const Library := preload("res://data/objects/standard_components.tres")
 const Art := preload("res://scripts/salvage/decor_art.gd")
 const CoatRack := preload("res://scripts/salvage/coat_rack.gd")
 const PaperArt := preload("res://scripts/salvage/wall_paper_art.gd")
-const KINDS := ["rug", "lamp", "curtain", "picture", "mirror", "towel_rail", "coats", "clock", "calendar"]
+const KINDS := ["rug", "lamp", "curtain", "picture", "mirror", "towel_rail", "coats", "clock", "calendar", "plant"]
 # The parts a wall waits for. What rests on them is held through them.
 const ON_WALL := ["Curtains", "Picture", "Mirror backing", "Towel rail", "Coat rail", "Wall clock", "Calendar"]
 const MIRROR := Vector3(0.6, 0.7, 0.03)
@@ -31,6 +31,7 @@ const STAND := Vector3(0.32, 1.5, 0.32)
 # What a room hangs by its wall side, and how far each stands out from it.
 const DEPTH := {"curtain": CURTAIN.z, "picture": PICTURE.z, "mirror": MIRROR.z, "towel_rail": RAIL.z,
 		"coats": CoatRack.RAIL.z, "clock": CLOCK.z, "calendar": CALENDAR.z}
+const PLANT := Vector3(0.44, 0.92, 0.44)
 
 static func is_slot(slot: String) -> bool:
 	return slot.begins_with("decor:")
@@ -71,6 +72,9 @@ static func attach(recipe: ModularBuilding, name: String, kind: String, bays: Ve
 		"calendar":
 			# Paper burns with the wood.
 			_add(recipe, key, "Calendar", "wood", CALENDAR, Vector3(at.x, CALENDAR_HEIGHT, at.y), turn, PaperArt)
+		"plant":
+			# Pot and all, in one hand.
+			_add(recipe, key, "Dead plant", "ceramic", PLANT, Vector3(at.x, PLANT.y * 0.5, at.y), turn)
 		"lamp":
 			# The shade only rests on the stand, so it lifts off first.
 			_add(recipe, key + "_shade", "Lamp shade", "fabric", SHADE, Vector3(at.x, 1.45, at.y), turn)

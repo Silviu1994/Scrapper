@@ -75,6 +75,8 @@ is kept, move it to Done as one line.
   the steel backing and rail unscrew for the Recycler. The wall behind waits for them.
 - **A clock and a calendar.** They hang in the kitchen, come off by hand and hold the wall behind them. The calendar
   has a birthday circled, four days after the evacuation.
+- **Books and a dead plant.** Books on the bookshelves come off before the shelves, and a dried potted plant stands in a
+  living room corner. Both are taken by hand, burned and pay nothing.
 
 ## Next
 

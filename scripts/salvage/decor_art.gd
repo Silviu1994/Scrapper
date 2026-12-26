@@ -1,6 +1,6 @@
 extends RefCounted
 
-# Rugs, curtains, pictures, floor lamps and the bathroom wall, in the colours of the workshop bunk.
+# Rugs, curtains, pictures, floor lamps, the bathroom wall and a dead plant, in the colours of the workshop bunk.
 # Local +Z is the front.
 const Cabin := preload("res://scripts/factory/cabin.gd")
 const Furniture := preload("res://scripts/salvage/home_furniture_art.gd")
@@ -30,6 +30,8 @@ static func build(root: Node3D, spec: Dictionary) -> void:
 		_towel(root, size)
 	elif spec.title == "Towel rail":
 		_towel_rail(root)
+	elif spec.title == "Dead plant":
+		_plant(root, size)
 	else:
 		_picture(root, size, absi(hash(key)) % PRINTS.size())
 
@@ -61,6 +63,9 @@ static func part_sections(spec: Dictionary) -> Array[AABB]:
 	if spec.title == "Lamp stand":
 		return [_at(Vector3(0, -half.y + 0.025, 0), Vector3(size.x, 0.05, size.z)),
 				_at(Vector3.ZERO, Vector3(0.06, size.y, 0.06))]
+	if spec.title == "Dead plant":
+		return [_at(Vector3(0, -half.y + 0.17, 0), Vector3(0.36, 0.34, 0.36)),
+				_at(Vector3(0, 0.17, 0), Vector3(0.24, size.y - 0.34, 0.24))]
 	return [AABB(-half, size)]
 
 static func _rug(root: Node3D, size: Vector3) -> void:
@@ -161,6 +166,34 @@ static func _stand(root: Node3D, size: Vector3) -> void:
 	light.distance_fade_enabled = true
 	light.distance_fade_begin = 20.0
 	bulb.tree_exiting.connect(bulb.hide, CONNECT_ONE_SHOT)
+
+# A clay pot of dry earth and what is left of the plant: bare stems and a few brown leaves.
+static func _plant(root: Node3D, size: Vector3) -> void:
+	var floor_y := -size.y * 0.5
+	Geo.drum(root, 0.12, 0.3, Vector3(0, floor_y + 0.15, 0), "a65f43", Vector3.ZERO, 14, 1.4)
+	Geo.drum(root, 0.18, 0.045, Vector3(0, floor_y + 0.32, 0), "b46b4c", Vector3.ZERO, 14)
+	Geo.drum(root, 0.15, 0.012, Vector3(0, floor_y + 0.345, 0), "54432f", Vector3.ZERO, 14)
+	var soil := Vector3(0, floor_y + 0.34, 0)
+	# [lean from upright, heading, length], in degrees and metres.
+	for stem: Array in [[6, 20, 0.54], [24, 150, 0.4], [31, 265, 0.36], [19, 330, 0.44]]:
+		var up := Basis(Vector3.UP, deg_to_rad(stem[1])) * Basis(Vector3.BACK, deg_to_rad(stem[0]))
+		var tip: Vector3 = soil + up.y * stem[2]
+		Geo.box(root, Vector3(0.014, stem[2], 0.014), soil + up.y * stem[2] * 0.5, "7c6440").basis = up
+		# The top has folded over and hangs down.
+		var bent := up * Basis(Vector3.BACK, deg_to_rad(105.0))
+		Geo.box(root, Vector3(0.01, 0.1, 0.01), tip + bent.y * 0.05, "7c6440").basis = bent
+		_leaf(root, tip + bent.y * 0.1, bent * Basis(Vector3.UP, 0.7))
+		_leaf(root, soil + up.y * stem[2] * 0.6, up * Basis(Vector3.UP, stem[1] * 0.1) * Basis(Vector3.BACK, -2.3))
+	# Two leaves that have already dropped.
+	for side: int in [-1, 1]:
+		_leaf(root, Vector3(side * 0.07, floor_y + 0.353, side * 0.05), Basis(Vector3.UP, side * 0.6) * Basis(Vector3.RIGHT, PI / 2))
+
+# Shrivelled: two narrow blades folded along the middle, pointing along the basis' Y.
+static func _leaf(root: Node3D, at: Vector3, turn: Basis) -> void:
+	for side: int in [-1, 1]:
+		var blade := turn * Basis(Vector3.UP, side * 0.6)
+		Geo.box(root, Vector3(0.03, 0.075, 0.003), at + blade.x * side * 0.012, "a9772f").basis = blade
+		Geo.box(root, Vector3(0.018, 0.035, 0.003), at + blade.x * side * 0.008 + blade.y * 0.05, "8a5f2b").basis = blade
 
 static func _at(center: Vector3, size: Vector3) -> AABB:
 	return AABB(center - size * 0.5, size)
