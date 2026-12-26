@@ -51,6 +51,7 @@ func _saved() -> void:
 	check(parts.size() == 290 and fasteners == 618, "290 loads and 618 fasteners: got %d and %d" % [parts.size(), fasteners])
 	_lining()
 	_rooms()
+	_hidden_frame()
 
 func _rooms() -> void:
 	var walls := parts.keys().filter(func(id: String) -> bool: return line.catalog[id].title == "Inner wall")
@@ -60,6 +61,37 @@ func _rooms() -> void:
 			and line.waste_destination(id) == "Burner")),
 		"Four inner doors, and wooden walls that wait only for what hangs on them")
 	check(parts["plot_000_rail_z_2_0_0"].data.requires.size() > 0, "A beam under a wall waits for the wall")
+
+# Indoors the frame is covered, and what covers it has to come off before it can be cut.
+func _hidden_frame() -> void:
+	var ids := parts.keys()
+	var plates := ids.filter(func(id: String) -> bool: return line.catalog[id].kind == "roof")
+	var rails := ids.filter(func(id: String) -> bool: return id.begins_with("plot_000_rail_") and not parts[id].data.ground)
+	check(plates.all(func(id: String) -> bool: return line.catalog[id].get("ceiling", false))
+		and rails.all(func(id: String) -> bool: return _waits_for_plate(id)),
+		"Roof plates carry the ceiling and come off before any top beam")
+	var covered := ids.filter(func(id: String) -> bool: return line.catalog[id].has("post_cover"))
+	var posts := covered.map(func(id: String) -> Vector2:
+		var part: ScrapComponent = parts[id]
+		var spec: Dictionary = line.catalog[id]
+		var at_post: Vector3 = part.global_transform * Vector3(spec.post_cover * (spec.size.x + 0.24) * 0.5, 0, 0)
+		var local: Vector3 = at.affine_inverse() * at_post
+		return Vector2(snappedf(local.x, 0.01), snappedf(local.z, 0.01)))
+	check(posts.size() == 2 and Vector2(-3, 0) in posts and Vector2(3, 0) in posts,
+		"Both posts inside the house are boxed in: %s" % [posts])
+	var floor_top := preload("res://scripts/sites/room_floor.gd").TOP
+	check(ids.all(func(id: String) -> bool:
+		var spec: Dictionary = line.catalog[id]
+		return not spec.get("ground", false) or spec.center.y + spec.size.z * 0.5 < floor_top),
+		"The floor covers every ground beam")
+	var bare := BuildingBlueprint.new()
+	bare.fittings = {"roof:0:0": "plate"}
+	check(bare.expand().parts.all(func(part: Dictionary) -> bool: return not part.get("ceiling", false)),
+		"A plain frame has no ceiling")
+
+func _waits_for_plate(id: String) -> bool:
+	return line.catalog[id].requires.any(func(required: String) -> bool:
+		return line.catalog[required].kind == "roof" or (line.catalog[required].kind == "rail" and _waits_for_plate(required)))
 
 func _lining() -> void:
 	var boards := parts.keys().filter(func(id: String) -> bool: return id.begins_with("plot_000_lining"))

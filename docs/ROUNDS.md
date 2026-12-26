@@ -63,6 +63,9 @@ is kept, move it to Done as one line.
   lights up only while the matching tool is aimed at it.
 - **Room decor.** The Family house has floor lamps, curtains, rugs and pictures. They come off by hand, go to the
   Wood burner and pay nothing. A rug can still be pulled from under furniture, and the editor ignores lamps.
+- **The house looks like a house.** A roof edge, window trim, corner boards and a doorstep outside; a ceiling, boxed
+  posts and unbroken floors inside, with only the cut marks showing where the ground beams are. The cliffs have no
+  stripes and the paving no grey stains.
 
 ## Next
 

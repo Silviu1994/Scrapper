@@ -50,7 +50,7 @@ static func _rug(root: Node3D, size: Vector3) -> void:
 			Geo.box(root, Vector3(size.x - 0.04, 0.002, band[1]), Vector3(0, top + 0.001, side * (half.z - band[0])), band[2])
 		# A fringe at both ends.
 		for i in int(size.z / 0.08):
-			Geo.box(root, Vector3(0.07, 0.003, 0.018), Vector3(side * (half.x + 0.03), 0.004, -half.z + 0.05 + i * 0.08), LINEN)
+			Geo.box(root, Vector3(0.07, 0.003, 0.018), Vector3(side * (half.x + 0.03), 0.0085, -half.z + 0.05 + i * 0.08), LINEN)
 	for i in [-1, 0, 1]:
 		Geo.box(root, Vector3(0.2, 0.003, 0.2), Vector3(i * size.x * 0.2, top, 0), Cabin.CLAY if i == 0 else Cabin.OCHRE,
 				false, Vector3(0, 45, 0))
