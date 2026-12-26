@@ -1,5 +1,5 @@
-# At most three Godot runs at a time on this computer. It shuts down under heavy load.
-# Only one of them may have a window, because all screenshots go to the same folder.
+# One Godot run at a time on this computer. It lost power twice on 26 December with up to three allowed.
+# To allow more, add names to $slots. Only one may have a window: all screenshots go to the same folder.
 # Godot:         godot_queue.ps1 -Project <folder> -GodotArgs "--headless --path . --import"
 # Changed files: godot_queue.ps1 -Project <folder> -Changed
 # Some suites:   godot_queue.ps1 -Project <folder> -Suite "bench,furniture"
@@ -21,8 +21,8 @@ if (@($GodotArgs, $Suite, $Changed, $All | Where-Object { $_ }).Count -ne 1) {
 if ($Suite -and $Suite -notmatch '^[a-z_]+(,[a-z_]+)*$') { throw 'Write suites as "bench,furniture".' }
 $Project = (Resolve-Path -LiteralPath $Project).Path
 $until = (Get-Date).AddSeconds($WaitSec)
-$slots = @('Local\ScrapTownGodotQueue', 'Local\ScrapTownGodotQueue2', 'Local\ScrapTownGodotQueue3') |
-    ForEach-Object { New-Object System.Threading.Mutex($false, $_) }
+$slots = @('Local\ScrapTownGodotQueue' |
+    ForEach-Object { New-Object System.Threading.Mutex($false, $_) }) # Stays a list with one name too.
 $gate = New-Object System.Threading.Mutex($false, 'Local\ScrapTownGodotStart')
 $window = New-Object System.Threading.Mutex($false, 'Local\ScrapTownGodotWindow')
 $first = $false
@@ -78,6 +78,8 @@ try {
         $file = $env:GODOT4
         if (-not $file) { $file = Join-Path $HOME 'Downloads\Godot_v4.6.3-stable_win64.exe\Godot_v4.6.3-stable_win64_console.exe' }
         $line = $GodotArgs
+        # The screen runs at 144 Hz. Drawing that fast in a window is what cut the power.
+        if ($windowed -and $line -notmatch '--max-fps') { $line = "--max-fps 30 $line" }
     } else {
         # -Command, because -File would pass a list of suites as one name.
         $file = 'powershell.exe'
