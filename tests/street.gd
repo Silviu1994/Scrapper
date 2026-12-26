@@ -7,7 +7,7 @@ const Fence := preload("res://scripts/sites/fence.gd")
 # Pieces built after the street are not placed in its rooms yet.
 const FURNISHED := ["microwave", "washer", "fridge", "dryer", "dishwasher", "oven", "countertop_oven", "dining_table",
 		"chair", "bed", "low_table", "sofa", "toilet", "sink", "television", "kitchen_base", "kitchen_drawers",
-		"kitchen_sink", "kitchen_tall"]
+		"kitchen_sink", "kitchen_tall", "chest_freezer"]
 
 # A first visit finds the street. It is an ordinary layout that can be changed and saved.
 func run() -> void:
