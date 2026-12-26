@@ -55,7 +55,8 @@ is kept, move it to Done as one line.
 - **A warmer look.** Sandy yard, dusty road, a floor finish in every room, a red front door and cream inner doors. Softer
   light with contact shadows, on the Forward+ renderer. Floors are part of the ground and stay when the house is gone.
 - **Outdoor furniture.** A washing line with laundry still on it, a porch bench, a garden table, a garden chair and a
-  charcoal grill, all in the furniture menu. None of them stands in the starting street yet.
+  charcoal grill, all in the furniture menu. The starting street has the bench by the front door and the rest behind
+  the house.
 
 ## Next
 

@@ -7,7 +7,8 @@ const Fence := preload("res://scripts/sites/fence.gd")
 # Pieces built after the street are not placed in its rooms yet.
 const FURNISHED := ["microwave", "washer", "fridge", "dryer", "dishwasher", "oven", "countertop_oven", "dining_table",
 		"chair", "bed", "low_table", "sofa", "toilet", "sink", "television", "kitchen_base", "kitchen_drawers",
-		"kitchen_sink", "kitchen_tall", "armchair", "tv_cabinet", "bookshelf", "chest_freezer", "double_bed", "wardrobe", "chest_of_drawers", "desk", "bedside_table", "shower", "water_heater", "boiler"]
+		"kitchen_sink", "kitchen_tall", "armchair", "tv_cabinet", "bookshelf", "chest_freezer", "double_bed", "wardrobe", "chest_of_drawers", "desk", "bedside_table", "shower", "water_heater", "boiler",
+		"porch_bench", "washing_line", "garden_table", "garden_chair", "grill"]
 
 # A first visit finds the street. It is an ordinary layout that can be changed and saved.
 func run() -> void:
@@ -35,6 +36,7 @@ func _street() -> void:
 	_grass(plot)
 	_floors(plot)
 	_hung()
+	_yard(plot)
 	check(not FileAccess.file_exists(slot), "Nothing is saved until the player changes the street")
 	check(parts.size() == line.catalog.size() and parts.size() > 200
 		and parts.keys().all(func(id: String) -> bool: return line.catalog[id].kind != "road"),
@@ -102,11 +104,12 @@ func _fences() -> void:
 # Everything stands inside the lining, clear of everything else, with water where it is needed.
 func _furnished(plot: PlotLayout) -> void:
 	var devices := plot.floor_devices.values()
+	var indoors := devices.slice(0, devices.size() - Street.YARD.size())
 	var keys := devices.map(func(device: Dictionary) -> String: return device.key)
-	check(devices.size() == game.plot.recipes.family_house.source.furnishings().size() and FURNISHED.all(func(key: String) -> bool: return key in keys),
+	check(indoors.size() == game.plot.recipes.family_house.source.furnishings().size() and FURNISHED.all(func(key: String) -> bool: return key in keys),
 		"The house holds what the street was furnished with")
 	var inside := Rect2(plot.bounds(plot.items[0])).grow(-WallPipes.LINING_FACE / PlotLayout.CELL)
-	check(devices.all(func(device: Dictionary) -> bool:
+	check(indoors.all(func(device: Dictionary) -> bool:
 		return inside.encloses(plot.floor_area(device)) and plot.floor_problem(device.duplicate()) in ["", "Leave room between devices"]),
 		"Nothing sticks through a wall")
 	var apart := true
@@ -122,7 +125,7 @@ func _furnished(plot: PlotLayout) -> void:
 			var from := Vector2(ends[1], ends[2]) * 0.01 / PlotLayout.CELL
 			var to := Vector2(ends[3], ends[4]) * 0.01 / PlotLayout.CELL
 			walls.append(Rect2(house.position + from, to - from).grow(0.05 / PlotLayout.CELL))
-	check(walls.size() > 8 and devices.all(func(device: Dictionary) -> bool:
+	check(walls.size() > 8 and indoors.all(func(device: Dictionary) -> bool:
 		return walls.all(func(wall: Rect2) -> bool: return not wall.intersects(plot.floor_area(device)))),
 		"Nothing sticks through an inner wall")
 	var runs := WallPipes.plan(plot)
@@ -143,12 +146,27 @@ func _hung() -> void:
 		return parts[box].bolts.all(func(bolt: Node3D) -> bool: return bolt.position.z < line.catalog[box].size.z * 0.5)),
 		"Their screws are inside, behind the door")
 
+# The outdoor pieces stand outside, off the road.
+func _yard(plot: PlotLayout) -> void:
+	var devices := plot.floor_devices.values()
+	var outdoors := devices.slice(devices.size() - Street.YARD.size())
+	var taken: Array[Rect2] = [Rect2(plot.bounds(plot.items[0])).grow(0.2 / PlotLayout.CELL)]
+	for item: Dictionary in plot.items:
+		if item.key == "road":
+			taken.append(Rect2(plot.bounds(item)))
+	check(outdoors.map(func(device: Dictionary) -> String: return device.key) == Street.YARD.map(func(row: Array) -> String: return row[0])
+		and outdoors.all(func(device: Dictionary) -> bool:
+			return taken.all(func(area: Rect2) -> bool: return not area.intersects(plot.floor_area(device)))),
+		"The bench and the back yard furniture stand outside, clear of the walls and the road")
+
 # The player waits out in the yard while every door swings.
 func _doors() -> void:
 	player.global_position = Vector3(0, 0.01, -62)
 	await physics_frame
 	var doors := parts.values().filter(func(part: ScrapComponent) -> bool: return part.data.get("inner_door", false))
 	var blocked := doors.map(func(part: ScrapComponent) -> String: return part.toggle_door())
+	var front := parts.values().filter(func(part: ScrapComponent) -> bool: return part.data.kind == "door" and not part.data.get("inner_door", false))
+	check(front.size() == 1 and front[0].toggle_door().is_empty(), "The bench is clear of the front door")
 	check(doors.size() == 4 and blocked.all(func(reason: String) -> bool: return reason.is_empty()),
 		"No furniture stands in the way of an inner door: %s" % [blocked])
 
@@ -161,7 +179,7 @@ func _move_a_house() -> void:
 	check(plot.place(moved) and plot.save(slot).is_empty(), "Move it and save")
 	await restore()
 	check(game.plot.items.size() == 25 and game.plot.items[-1].cell == Vector2i(1, 10)
-		and game.plot.floor_devices.size() == game.plot.recipes.family_house.source.furnishings().size(), "The changed street loads again as saved")
+		and game.plot.floor_devices.size() == game.plot.recipes.family_house.source.furnishings().size() + Street.YARD.size(), "The changed street loads again as saved")
 
 func _backups() -> void:
 	var path := folder + "/previous.json"
