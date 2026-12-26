@@ -24,10 +24,13 @@ void fragment() {
 	float wash = texture(aggregate, world_xz * 0.037).r - 0.64;
 	vec2 grain_uv = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)) * world_xz;
 	float grain = texture(aggregate, grain_uv * 0.43).r - 0.64;
-	vec3 base = tint * (1.0 + 0.28 * wash + 0.37 * grain);
-	// Desert sand has blown over the yard and settled in soft drifts.
-	float drift = texture(aggregate, world_xz * 0.019 + 0.31).r + 0.35 * wash + 0.25 * grain;
-	base = mix(base, sand * (1.0 + 0.5 * grain), 0.8 * smoothstep(0.56, 0.74, drift));
+	vec3 base = tint * (1.0 + 0.12 * wash + 0.37 * grain);
+	// Desert sand has blown over the yard and settled in soft drifts. Blurred
+	// samples keep their edges wide, and the concrete never shows bare: small
+	// hard-edged gaps read as stains.
+	float drift = textureLod(aggregate, world_xz * 0.011 + 0.31, 4.0).r
+		+ textureLod(aggregate, grain_uv * 0.031, 4.0).r - 1.4;
+	base = mix(base, sand * (1.0 + 0.5 * grain), mix(0.3, 0.9, smoothstep(-0.06, 0.06, drift)));
 	float roughness = 0.76;
 	// Shallow saw cuts divide each pour into panels. Filter subpixel
 	// joints as the floor recedes to avoid a flickering grid.
