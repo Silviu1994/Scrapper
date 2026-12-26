@@ -66,6 +66,7 @@ is kept, move it to Done as one line.
 - **The house looks like a house.** A roof edge, window trim, corner boards and a doorstep outside; a ceiling, boxed
   posts and unbroken floors inside, with only the cut marks showing where the ground beams are. The cliffs have no
   stripes and the paving no grey stains.
+- **A coat rack.** Three coats hang by the Family house's front door. They lift off, then two screws free the board.
 
 ## Next
 
