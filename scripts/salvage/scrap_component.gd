@@ -4,6 +4,7 @@ extends RigidBody3D
 const Slots := preload("res://scripts/factory/workshop_slots.gd")
 
 const PLATE_BOLT_SEAT := 0.024
+const WOOD_SCREW_SEAT := 0.007
 const PLATE_BOLT_RADIUS := 0.058
 # Frames, pipes and screens. Their art gives the collision, so what is inside stays in reach.
 const OPEN_FRAMES := ["leg_frame", "tube_frame", "tap", "glass_screen", "shower_pipe", "cupboard_box"]
@@ -76,6 +77,8 @@ func build(key: String, spec: Dictionary, line: ScrapLine) -> void:
 			_plate_bolt(point)
 		elif large_fasteners:
 			_bolt(point)
+		elif spec.kind == "lining":
+			_wood_screw(point)
 		else:
 			_appliance_joint(point, spec.connections[i])
 		update_bolt(i, line.progress(id, i))
@@ -178,6 +181,17 @@ func _appliance_joint(point: Vector3, connection: String) -> void:
 	Geo.box(head, Vector3(0.058, 0.012, 0.008), Vector3(0, 0, 0.019), Geo.LIGHT if screw else "ffe0a2", false, Vector3.ZERO, true)
 	_add_socket(head, point + Vector3.BACK * 0.033, Vector3(0.14, 0.14, 0.066) if screw else Vector3(0.128, 0.128, 0.066))
 
+# A plain countersunk screw in a cup washer, flush with the boards. The socket
+# stays much larger than the head so that it is easy to aim at.
+func _wood_screw(point: Vector3) -> void:
+	var axis := Vector3(90, 0, 0)
+	Geo.drum(shell, 0.031, 0.004, point + Vector3.BACK * 0.002, Geo.DARK, axis, 16)
+	var head := Geo.group(self, point + Vector3.BACK * WOOD_SCREW_SEAT, "Screw")
+	Geo.drum(head, 0.023, 0.006, Vector3.ZERO, Geo.EDGE, axis, 16)
+	for arm: Vector3 in [Vector3(0.028, 0.006, 0.001), Vector3(0.006, 0.028, 0.001)]:
+		Geo.box(head, arm, Vector3.BACK * 0.0032, Geo.DARK)
+	_add_socket(head, point + Vector3.BACK * 0.033, Vector3(0.14, 0.14, 0.066))
+
 func _sheet_bolt(point: Vector3) -> void:
 	# Compact hardware fits the flange at both ends of a full-height sheet.
 	# The lower angle bracket seats the sheet against the recessed beam.
@@ -245,7 +259,7 @@ func update_bolt(index: int, amount: float) -> void:
 	if roof_plate:
 		head.position.z = data.size.z * 0.5 + PLATE_BOLT_SEAT + amount * 0.012
 		return
-	var seat := 0.084 if large_fasteners else 0.028
+	var seat := 0.084 if large_fasteners else WOOD_SCREW_SEAT if data.kind == "lining" else 0.028
 	head.position.z = data.size.z * 0.5 + seat + amount * 0.035
 	if not large_fasteners:
 		sockets[index].position.z = head.position.z + 0.005

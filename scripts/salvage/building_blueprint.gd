@@ -215,6 +215,12 @@ func _line(recipe: ModularBuilding, held: Dictionary) -> Dictionary:
 			var part := modules.lining(edge, index, at, to - from, 0.22 if kind == "panel" else 0.08)
 			if kind != "panel":
 				var hole := _opening(kind)
+				if kind == "window_panel":
+					# A window sill is at screw height. Keep the heads clear under its trim.
+					var points: PackedVector2Array = part.points
+					for i in points.size():
+						points[i].y -= 0.12
+					part.points = points
 				part.opening = hole[0]
 				part.opening_y = hole[1] + BuildingModules.HEIGHT * 0.5 - part.center.y
 				# The panel's own X runs backwards on the front and left.

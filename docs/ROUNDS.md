@@ -57,6 +57,8 @@ is kept, move it to Done as one line.
 - **Outdoor furniture.** A washing line with laundry still on it, a porch bench, a garden table, a garden chair and a
   charcoal grill, all in the furniture menu. The starting street has the bench by the front door and the rest behind
   the house.
+- **Wall screws.** The lining's screws are small flush wood screws, as easy to aim at as before. Beside a window they sit
+  just under the trim.
 
 ## Next
 
