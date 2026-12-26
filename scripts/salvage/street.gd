@@ -29,6 +29,8 @@ static func lay(layout: RefCounted) -> void:
 		var point := house * Vector3(row[1].x, 0, row[1].y)
 		var device := {"key": row[0], "x": roundi(point.x / layout.SNAP), "z": roundi(point.z / layout.SNAP),
 				"turn": row[2]}
+		if row.size() > 3:
+			device.ware = row[3]
 		var problem: String = layout.floor_problem(device)
 		assert(problem.is_empty(), "%s: %s" % [row[0], problem])
 		layout.floor_devices["device_%d" % (i + 1)] = device

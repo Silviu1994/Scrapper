@@ -68,6 +68,8 @@ is kept, move it to Done as one line.
   stripes and the paving no grey stains.
 - **Radiators.** Five steel radiators under windows in the Family house, two bolts each, 15 steel. They hold the
   lining behind them. Windows with furniture against them have none.
+- **Kitchen things.** A kettle, two pans and two stacks of plates stand on the counters and the dining table. Steel is
+  shredded, plates go to the Burner, and what they stand on stays until they are taken off.
 
 ## Next
 

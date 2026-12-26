@@ -36,6 +36,11 @@ func setup(model: ScrapLine, base: Node3D, tool: Node3D, station: ProcessingStat
 	add_child(Bench.new())
 	for id: String in line.catalog:
 		_spawn(id)
+	# Loose things still where they were put lock what they stand on.
+	for id: String in line.catalog:
+		var under: String = line.catalog[id].get("rests_on", "")
+		if under and not line.bolts.has(id):
+			_rest_on_shelf(id, under)
 	if line.held_device:
 		device.lift(self, line.held_device)
 	line.state.component_installed.connect(_install_part)

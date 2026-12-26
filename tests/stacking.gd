@@ -17,6 +17,7 @@ func run() -> void:
 	await _stack()
 	await _loose_part()
 	await _overhang()
+	await _kitchenware()
 	finish()
 
 func _lift(object_id: String, part := "top") -> bool:
@@ -93,3 +94,51 @@ func _overhang() -> void:
 	check(game.town.pick_up(legs) and game.town.drop_at(Vector3(-10, 0.4, -62)), "Take the legs off")
 	check(not line.mount_blocker(WASHER + "/rear").is_empty() and game.town.pick_up(top) and line.mount_blocker(WASHER + "/rear").is_empty(),
 		"The washer is free once the top is gone too")
+
+# The loose kitchen things of the street: they lock what they stand on and pay once.
+func _kitchenware() -> void:
+	slot = folder + "/street.json"
+	await restore(true)
+	var ware := parts.keys().filter(func(id: String) -> bool: return line.catalog[id].has("rests_on"))
+	var steel := ware.filter(func(id: String) -> bool: return line.waste_destination(id).is_empty())
+	var ceramic := ware.filter(func(id: String) -> bool: return line.waste_destination(id) == "Burner")
+	check(steel.size() == 3 and ceramic.size() == 2
+		and steel.all(func(id: String) -> bool: return ScrapLine.scrap_for(line.catalog[id]) == 5)
+		and ceramic.all(func(id: String) -> bool: return ScrapLine.scrap_for(line.catalog[id]) == 0),
+		"A kettle, two pans and two stacks of plates stand in the kitchen")
+	check(ware.all(func(id: String) -> bool:
+		var under: String = line.catalog[id].rests_on
+		var gap: float = (parts[id].global_position.y - line.catalog[id].size.y * 0.5) - preload("res://scripts/player/support_surface.gd").top_of(parts[under]).end.y
+		return (absf(gap) < 0.01 and line.blocker(under) == "Take the load off the top first"
+			and not game.town.pick_up_device(parts[under]))), "Each stands on a top and locks that piece")
+	var back: String = ceramic[0]
+	var under: String = line.catalog[back].rests_on
+	check(sight(back), "Aim at the plates")
+	var spot: Vector3 = parts[back].global_position + Vector3.DOWN * line.catalog[back].size.y * 0.5
+	press_e()
+	check(line.held == back and line.loaded_part(line.catalog[under].object_id).is_empty(), "Picked up by hand, the top is free")
+	await physics_frame
+	look(spot)
+	press_e()
+	await physics_frame
+	check(not line.hands_full() and line.loaded_part(line.catalog[under].object_id) == under, "Put back, they lock it again")
+	var saved := 0
+	for id: String in ware:
+		check(sight(id), "Aim at the " + line.catalog[id].title)
+		press_e()
+		await physics_frame
+		if id in steel:
+			saved += 5
+			check(await process_load(id, 0, saved), "Steel is shredded once")
+		else:
+			var held := line.held
+			game.use_station(game.get_node("Crawler/Burner"))
+			check(held == id and not line.hands_full() and not game.town.pick_up(parts[id]), "Plates are discarded once")
+	check(ware.all(func(id: String) -> bool: return line.loaded_part(line.catalog[line.catalog[id].rests_on].object_id).is_empty()),
+		"With the things gone the kitchen can be taken apart")
+	var copy := PlotLayout.new()
+	var rows: Dictionary = game.plot.floor_devices
+	check(rows.values().filter(func(row: Dictionary) -> bool: return row.has("ware")).size() == 5, "The layout remembers what stands where")
+	var data := {"version": PlotLayout.VERSION, "items": [], "storage": {},
+		"floor_devices": {"device_1": {"key": "sofa", "x": 0, "z": -700, "turn": 0, "ware": "kettle"}}}
+	check(not copy._decode(data), "A sofa carries no kettle")
