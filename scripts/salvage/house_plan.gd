@@ -51,8 +51,8 @@ const FACING := {"rear": 0, "left": 1, "front": 2, "right": 3}
 
 func _decorate(room: Room, at: Vector2i, span: Vector2i) -> void:
 	for row: Array in room.decor:
-		if row[0] == "picture":
-			_hang(row[0], room, at, span, row[1], row[2], 0.04)
+		if row[0] in Decor.DEPTH:
+			_hang(row[0], room, at, span, row[1], row[2], Decor.DEPTH[row[0]])
 		else:
 			fittings[Decor.slot(Vector2(at) + Vector2(room.size) * 0.5 + row[1], row[2])] = row[0]
 	if not room.curtains:

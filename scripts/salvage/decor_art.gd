@@ -1,6 +1,7 @@
 extends RefCounted
 
-# Rugs, curtains, pictures and floor lamps, in the colours of the workshop bunk. Local +Z is the front.
+# Rugs, curtains, pictures, floor lamps and the bathroom wall, in the colours of the workshop bunk.
+# Local +Z is the front.
 const Cabin := preload("res://scripts/factory/cabin.gd")
 const Furniture := preload("res://scripts/salvage/home_furniture_art.gd")
 const LINEN := "d8c39a"
@@ -20,6 +21,15 @@ static func build(root: Node3D, spec: Dictionary) -> void:
 		_rug(root, size)
 	elif spec.title == "Curtains":
 		_curtains(root, size)
+	elif spec.title == "Mirror glass":
+		_mirror_glass(root, size)
+	elif spec.title == "Mirror backing":
+		for section: AABB in part_sections(spec):
+			Geo.box(root, section.size, section.get_center(), Geo.STEEL)
+	elif spec.title == "Towel":
+		_towel(root, size)
+	elif spec.title == "Towel rail":
+		_towel_rail(root)
 	else:
 		_picture(root, size, absi(hash(key)) % PRINTS.size())
 
@@ -35,6 +45,19 @@ static func part_sections(spec: Dictionary) -> Array[AABB]:
 		for side: int in [-1, 1]:
 			result.append(_at(Vector3(side * (half.x - 0.1), -0.03, 0), Vector3(0.18, size.y - 0.06, 0.05)))
 		return result
+	if spec.title == "Mirror backing":
+		# A flat sheet, with a ledge under the glass and two clips over it.
+		var sheet: Array[AABB] = [_at(Vector3(0, 0, -half.z + 0.003), Vector3(size.x, size.y, 0.006)),
+				_at(Vector3(0, -half.y + 0.01, 0), Vector3(size.x, 0.02, size.z))]
+		for side: int in [-1, 1]:
+			sheet.append(_at(Vector3(side * 0.2, half.y - 0.01, 0), Vector3(0.06, 0.02, size.z)))
+		return sheet
+	if spec.title == "Towel rail":
+		var rail: Array[AABB] = [_at(Vector3(0, 0.02, 0.035), Vector3(0.55, 0.022, 0.022))]
+		for side: int in [-1, 1]:
+			rail.append(_at(Vector3(side * 0.275, 0, -half.z + 0.003), Vector3(0.05, 0.1, 0.006)))
+			rail.append(_at(Vector3(side * 0.275, 0.02, -0.005), Vector3(0.02, 0.02, 0.08)))
+		return rail
 	if spec.title == "Lamp stand":
 		return [_at(Vector3(0, -half.y + 0.025, 0), Vector3(size.x, 0.05, size.z)),
 				_at(Vector3.ZERO, Vector3(0.06, size.y, 0.06))]
@@ -82,6 +105,32 @@ static func _picture(root: Node3D, size: Vector3, print_index: int) -> void:
 	var card: Node3D = root.get_child(-1)
 	card.position = Vector3(0, -0.015, -0.004)
 	card.rotation = Vector3.ZERO
+
+static func _mirror_glass(root: Node3D, size: Vector3) -> void:
+	Geo.box(root, size, Vector3.ZERO, "a9c4cc")
+	# Two slanted streaks of light make it read as a mirror.
+	for streak: Array in [[-0.07, 0.07], [0.04, 0.025]]:
+		Geo.box(root, Vector3(streak[1], size.y * 0.62, 0.001), Vector3(streak[0], 0.03, size.z * 0.5 + 0.0005),
+				"dcebee", false, Vector3(0, 0, -32))
+
+# Folded over the tube: a short flap behind it and a longer one in front.
+static func _towel(root: Node3D, size: Vector3) -> void:
+	var half := size * 0.5
+	Furniture._cloth(root, Vector3(size.x, 0.022, size.z), Vector3(0, half.y - 0.011, 0), Cabin.TEAL, 0.01)
+	Furniture._cloth(root, Vector3(size.x, size.y * 0.6, 0.014), Vector3(0, half.y * 0.4, -half.z + 0.007),
+			Cabin.TEAL, 0.006)
+	Furniture._cloth(root, Vector3(size.x, size.y - 0.01, 0.016), Vector3(0, -0.005, half.z - 0.008),
+			Cabin.TEAL, 0.006)
+	for band: float in [0.07, 0.11]:
+		Geo.box(root, Vector3(size.x + 0.002, 0.018, 0.002), Vector3(0, -half.y + band, half.z), LINEN)
+
+static func _towel_rail(root: Node3D) -> void:
+	Geo.drum(root, 0.01, 0.55, Vector3(0, 0.02, 0.035), "bfc7cb", Vector3(0, 0, 90), 12)
+	for side: int in [-1, 1]:
+		var x := side * 0.275
+		Geo.box(root, Vector3(0.05, 0.1, 0.006), Vector3(x, 0, -0.047), Geo.STEEL)
+		Geo.drum(root, 0.01, 0.079, Vector3(x, 0.02, -0.0045), Geo.STEEL, Vector3(90, 0, 0), 10)
+		Geo.drum(root, 0.016, 0.02, Vector3(x, 0.02, 0.035), "bfc7cb", Vector3(0, 0, 90), 12)
 
 static func _shade(root: Node3D, size: Vector3) -> void:
 	var cloth := Geo.drum(root, size.x * 0.5, size.y, Vector3.ZERO, LINEN, Vector3.ZERO, 16, 0.66)
