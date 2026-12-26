@@ -1,5 +1,4 @@
-[gd_resource type="Resource" load_steps=27 format=3]
-[gd_resource type="Resource" load_steps=28 format=3]
+[gd_resource type="Resource" load_steps=29 format=3]
 
 [ext_resource type="Script" path="res://scripts/salvage/component_library.gd" id="1"]
 [ext_resource type="Resource" path="res://data/objects/components/motherboard.tres" id="2"]
@@ -10,7 +9,6 @@
 [ext_resource type="Resource" path="res://data/objects/components/heating_element.tres" id="7"]
 [ext_resource type="Resource" path="res://data/objects/components/transformer.tres" id="8"]
 [ext_resource type="Resource" path="res://data/objects/components/magnetron.tres" id="9"]
-
 [ext_resource type="Resource" path="res://data/objects/components/generic_pump.tres" id="10"]
 [ext_resource type="Resource" path="res://data/objects/components/compressor.tres" id="11"]
 [ext_resource type="Resource" path="res://data/objects/components/leg_frame.tres" id="12"]
@@ -25,12 +23,10 @@
 [ext_resource type="Resource" path="res://data/objects/components/shower_pipe.tres" id="22"]
 [ext_resource type="Resource" path="res://data/objects/components/cabinet_box.tres" id="23"]
 [ext_resource type="Resource" path="res://data/objects/components/gas_burner.tres" id="24"]
-
 [ext_resource type="Resource" path="res://data/objects/components/cupboard_box.tres" id="25"]
 [ext_resource type="Resource" path="res://data/objects/components/cupboard_front.tres" id="26"]
 [ext_resource type="Resource" path="res://data/objects/components/steel_shell.tres" id="steel_shell"]
 [ext_resource type="Resource" path="res://data/objects/components/wire_grate.tres" id="wire_grate"]
-
 [ext_resource type="Resource" path="res://data/objects/components/ground_post.tres" id="27"]
 
 [resource]
@@ -64,7 +60,7 @@ components = {
 "gas_burner": ExtResource("24"),
 "cupboard_box": ExtResource("25"),
 "cupboard_front": ExtResource("26"),
-"ground_post": ExtResource("27")
+"ground_post": ExtResource("27"),
 "steel_shell": ExtResource("steel_shell"),
 "wire_grate": ExtResource("wire_grate")
 }
