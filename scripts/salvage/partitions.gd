@@ -59,8 +59,24 @@ static func attach(recipe: ModularBuilding, modules: BuildingModules, slot: Stri
 					"points": PackedVector2Array([Vector2(-screw.x, screw.y), screw])}
 		part.center = center
 		part.rotation = Vector3(0, angle, 0)
+		var post := end + (Vector2.DOWN if along_z else Vector2.RIGHT) * BuildingModules.POST * 0.5
+		# Where two walls end at one post, the first one boxes it in.
+		if not door and _ends_at_post(end, along_z, bays) and not recipe.parts.any(
+				func(other: Dictionary) -> bool: return other.has("post_at") and other.post_at.is_equal_approx(post)):
+			part.post_at = post
+			# Which end of the panel, along its own width, boxes in the post.
+			var forward := Vector3(end.x - start.x, 0, end.y - start.y)
+			part.post_cover = signf(forward.dot(Vector3.RIGHT.rotated(Vector3.UP, deg_to_rad(angle))))
 		recipe.parts.append(part)
 		_stand_on_beams(part.key, start, end, along_z, bays, spans)
+
+# Posts stand where bay lines cross. Outer ones are already behind the lining.
+static func _ends_at_post(end: Vector2, along_z: bool, bays: Vector2i) -> bool:
+	var across := end.x if along_z else end.y
+	var post := (end.y if along_z else end.x) + BuildingModules.POST * 0.5
+	var bay := float(BuildingModules.FRAME_CELL)
+	return absf(across - roundf(across / bay) * bay) < 0.01 and absf(post - roundf(post / bay) * bay) < 0.01 \
+			and roundi(post / bay) > 0 and roundi(post / bay) < (bays.y if along_z else bays.x)
 
 # A ground beam under a wall cannot be cut away until the wall is gone.
 static func _stand_on_beams(key: String, start: Vector2, end: Vector2, along_z: bool,

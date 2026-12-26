@@ -7,6 +7,9 @@ const IVORY := "e7daba"
 const LINING_TRIM := "6b4830"
 const FRONT_DOOR := "a8553f" # Painted by whoever lived here.
 const INNER_DOOR := "d9c49a"
+const CEILING := "e9ddc2"
+# Underside of a ceiling: under the top beams and just over the lining.
+const CEILING_HEIGHT := 2.865
 const Wood := preload("res://scripts/salvage/home_furniture_art.gd")
 
 static func build(root: Node3D, spec: Dictionary) -> void:
@@ -51,6 +54,8 @@ static func _personnel_door(root: Node3D, spec: Dictionary) -> void:
 # and yellow ticks mark the 3 m boundaries from either side of the roof.
 static func _plate(root: Node3D, spec: Dictionary) -> void:
 	var size: Vector3 = spec.size
+	if spec.get("ceiling", false):
+		_ceiling(root, spec)
 	var face := size.z * 0.5
 	var lane: int = spec.index % BuildingModules.SHEETS
 	Geo.box(root, size, Vector3.ZERO, spec.paint)
@@ -65,6 +70,26 @@ static func _plate(root: Node3D, spec: Dictionary) -> void:
 		if boundary:
 			Geo.box(root, Vector3(seam, 0.38, size.z + 0.026), Vector3(side * (size.x - seam) * 0.5, 0, 0), SUN)
 		Geo.box(root, Vector3(size.x, 0.12, 0.016), Vector3(0, side * (size.y - 0.12) * 0.5, face), INK)
+
+# A painted board hung under the plate on two battens, with trim where boards meet.
+static func _ceiling(root: Node3D, spec: Dictionary) -> void:
+	var size: Vector3 = spec.size
+	var thick := 0.01
+	# The plate lies flat, so its own -Z points down.
+	var under: float = CEILING_HEIGHT - spec.center.y
+	Geo.box(root, Vector3(size.x, size.y, thick), Vector3(0, 0, under + thick * 0.5), CEILING)
+	var drop := -size.z * 0.5 - under - thick
+	for side: int in [-1, 1]:
+		Geo.box(root, Vector3(0.04, size.y - 0.3, drop), Vector3(side * 0.28, 0, -size.z * 0.5 - drop * 0.5), Geo.STEEL)
+		Geo.box(root, Vector3(0.012, size.y, 0.008), Vector3(side * (size.x * 0.5 - 0.006), 0, under - 0.002), LINING_TRIM)
+
+# Wooden boxing around a post, carried by the inner wall that ends against it.
+static func _post_cover(root: Node3D, spec: Dictionary) -> void:
+	var size: Vector3 = spec.size
+	var wide := BuildingModules.POST + 0.03
+	var at := Vector3(spec.post_cover * (size.x + BuildingModules.POST) * 0.5, 0, 0)
+	Wood._wood(root, Vector3(wide, size.y, wide), at, 0.006, true)
+	Geo.box(root, Vector3(wide + 0.02, 0.09, wide + 0.02), at + Vector3.DOWN * (size.y - 0.09) * 0.5, LINING_TRIM)
 
 # Upright boards with a skirting, on the face that looks into the room.
 static func _lining(root: Node3D, spec: Dictionary) -> void:
@@ -83,6 +108,8 @@ static func _lining(root: Node3D, spec: Dictionary) -> void:
 	# An inner wall is seen from both sides.
 	for side: int in [1, -1] if spec.get("two_sided", false) else [1]:
 		_boards(root, size, hole, face * side, side)
+	if spec.has("post_cover"):
+		_post_cover(root, spec)
 
 static func _boards(root: Node3D, size: Vector3, hole: AABB, face: float, out: int) -> void:
 	var boards := maxi(1, roundi(size.x / 0.25))

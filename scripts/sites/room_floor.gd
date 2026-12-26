@@ -3,7 +3,7 @@ extends RefCounted
 # What each room of a house stands on. Part of the ground, like the road: nothing to take,
 # and it stays behind when the house is gone.
 const PlotLayout := preload("res://scripts/salvage/plot_layout.gd")
-const TOP := 0.0165 # Just above the paving and below the ground beams.
+const TOP := 0.0195 # Just over the ground beams: the floor hides them and only their cut marks show.
 const THICK := 0.01
 # Light tone, dark tone, and whether it is laid as tiles.
 const FINISHES := {

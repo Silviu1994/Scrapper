@@ -77,8 +77,8 @@ func _floors(plot: PlotLayout) -> void:
 	var house := Vector2(plot.bounds(plot.items[0]).size) * PlotLayout.CELL
 	check(slabs.size() == rooms.size() and looks.size() == 4 and is_equal_approx(area, house.x * house.y),
 		"Every room of the house has a floor, in four finishes")
-	check(top < 0.018 and floors.find_children("*", "CollisionObject3D", true, false).is_empty(),
-		"The floors lie below the ground beams and trip nobody")
+	check(top > 0.018 and top < 0.02 and floors.find_children("*", "CollisionObject3D", true, false).is_empty(),
+		"The floors just cover the ground beams and trip nobody")
 
 # Low, solid and clear of everything the player uses.
 func _fences() -> void:

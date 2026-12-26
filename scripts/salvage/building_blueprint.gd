@@ -196,6 +196,8 @@ func _roof(recipe: ModularBuilding, slot: String, index: int, row: int, spans: D
 	spans[Vector4i(bay, end, bay + 1, end)][1].requires.append(part.key)
 	middle[Vector2i(bay, floori(z))].requires.append(part.key)
 	part.frame_slot = slot
+	# In a home the plate brings the ceiling, which hides the top beams until it is lifted off.
+	part.ceiling = fittings.has(LINING)
 	recipe.parts.append(part)
 
 # Plain sheets share a 2 m panel. A window or vent has its own, with a hole.

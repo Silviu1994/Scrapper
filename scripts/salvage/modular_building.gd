@@ -31,7 +31,7 @@ func mount(catalog: Dictionary, instance_id: String, origin: Vector3, yaw: float
 			spec.art = preload("res://scripts/salvage/frame_stair_art.gd")
 			spec.pitch = entry.pitch
 		for field: String in ["frame_slot", "right_hinge", "quadrant", "sheet", "edge", "index",
-				"two_sided", "inner_door"]:
+				"two_sided", "inner_door", "ceiling", "post_cover"]:
 			if entry.has(field):
 				spec[field] = entry[field]
 		# Roof bolts sit at the front eave, several metres from the frame origin.
