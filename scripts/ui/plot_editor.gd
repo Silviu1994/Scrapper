@@ -60,11 +60,12 @@ func setup(model: PlotLayout, font: Font, heavy: Font, start: Vector3) -> void:
 		_tabs.append(tab)
 	# Two columns keep a long list above the controls, and the rows close up as it grows.
 	@warning_ignore("integer_division")
-	var pitch := mini(41, 476 / maxi(1, (longest + 1) / 2))
+	var pitch := mini(26, 372 / maxi(1, (longest + 1) / 2))
 	for index in longest:
 		@warning_ignore("integer_division")
-		var rect := Rect2(SIDEBAR + index % 2 * 231, 190 + index / 2 * 26, 223, 24)
+		var rect := Rect2(SIDEBAR + index % 2 * 231, 190 + index / 2 * pitch, 223, pitch - 2)
 		var row := _button(rect, "", _select_row.bind(index))
+		row.add_theme_font_size_override("font_size", 16)
 		row.toggle_mode = true
 		row.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		_rows.append(row)

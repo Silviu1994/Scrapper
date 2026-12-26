@@ -24,14 +24,14 @@ func run() -> void:
 	await _waste()
 	finish()
 
-# The longest list has to stay clear of the buttons under it.
+# The longest list has to stay clear of the line and the text under it.
 func _menu() -> void:
 	game._edit_layout()
 	game.editor._select("dining_table")
 	var rows: Array = game.editor._rows.filter(func(row: Button) -> bool: return row.visible)
-	var controls: float = game.editor._rotate_button.position.y
+	var divider: float = game.editor._offset().y + 565
 	check(rows.size() == Devices.FURNITURE.size()
-		and rows.all(func(row: Button) -> bool: return row.position.y + row.size.y < controls),
+		and rows.all(func(row: Button) -> bool: return row.position.y + row.size.y < divider),
 		"Every piece of furniture can be picked from the menu")
 	game._cancel_edit()
 
