@@ -1,0 +1,45 @@
+# Taste
+
+What the developer likes, dislikes and decides, so the manager asks good questions and never the same one twice. **Said** has their words. **Guesses** are
+conclusions nobody confirmed yet: use them to suggest an answer, never as the answer. Newer lines win. Mood and story decisions are in [DIRECTION](DIRECTION.md), planned work
+in [ROUNDS](ROUNDS.md).
+
+## Said: the game
+
+- **Everything is modular.** "The end town will be built with modules, not from scratch." Parts make furniture and
+  appliances, those make rooms, rooms make houses, houses make the town. Each piece is made once, goes in its library
+  and is placed as it is. (25 and 26 Dec)
+- **It must not look like a construction kit.** "Soulless and gray", "too rough", "looks just like a construction kit".
+  After small furniture, decor and color: "good job, it looks better now". (25 and 26 Dec)
+- **Homes, not industry.** The yard edge "looks like a factory wall". Smaller furniture so it is "more like a house and less
+  like a container". (25 and 26 Dec)
+- **Screws must make sense.** Screws on a table top "make no sense", and at the side they "will screw nothing". They belong
+  underneath, so the player got a way to turn the table over. (25 Dec)
+- **Screws must not stand out.** The wall screws looked "too out of place". (26 Dec)
+- **No bolts on the road.** Make it look like asphalt. (25 Dec)
+- **Real room sizes.** A house was "too small", then "still too small". "Do some math first, how much space you would need
+  based on the appliances." Separate rooms. (25 Dec)
+- **Rooms come fully equipped.** A kitchen has a hob, cupboards and all its equipment. (25 Dec)
+- **Few machines.** Four waste stations became two. (25 Dec)
+- **A mechanic view** that lights up the screws or bolts for the tool in hand. Auto mode goes at the end. (26 Dec)
+- **No story for now.** "Lets not focus on the story for now." (26 Dec)
+- **Old saves don't matter.** "I don't care about save compatibility." (25 Dec)
+
+## Said: working together
+
+- Building is done by agents on Sonnet. (26 Dec)
+- One test at a time. The computer shuts down under load. (26 Dec)
+- Only affected suites while working, all of them before a commit. (25 Dec) Test "only if there is a change in the code".
+  (26 Dec)
+- "Inform me when everything is done." (26 Dec)
+- The manager should know what they want "even if I don't know yet". It asks "until everything is clear", with "no
+  assumptions". (26 Dec)
+
+## Guesses
+
+- Says what is wrong more easily than what would be right. Showing something works better than asking for a description.
+- Picks quickly from a few options, and often takes the suggested one.
+- When unsure about size, go bigger.
+- Prefers seeing a whole set at once (five outdoor pieces, eight small ones) over one piece per round.
+- Expects new things to be placed in the house already. "I can't find the TV."
+- Cares about looks and dismantling more than numbers. Iron amounts and prices rarely come up.

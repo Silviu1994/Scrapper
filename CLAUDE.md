@@ -12,11 +12,15 @@ will see in the game before you say what changed in the code. Say so when someth
 wasn't checked.
 
 This file replaces AGENTS.md, `.codex/` and `.agents/`, which belong to an earlier Codex setup. Don't
-follow their roles or delegate to a team.
+follow those roles.
+
+`/manager` is the developer's single contact for the game: it works out what they want, then runs the `requirements`,
+`builder` and `tester` agents in `.claude/agents/`.
 
 ## Where things are
 
 - `docs/DIRECTION.md`: mood, houses, families and story rules. Read it before anything visual or story related.
+- `docs/TASTE.md`: what the developer said they like, dislike and decided. Read it before proposing or designing anything.
 - `docs/ROUNDS.md`: what is done, what is next, and open decisions. Read it when starting work.
 - `PLANETARY_SALVAGER_GDD.md`: full design brief. Its Metal and Circuits economy is history.
 - `README.md`, `PROJECT.md` and `docs/DEVELOPMENT.md` still describe removed buildings, tests and save
@@ -31,6 +35,9 @@ follow their roles or delegate to a team.
 - Play: `.\Play.cmd`. It opens My Plot, the only scene
 - Screenshots: use the `look` skill
 - Anything the player takes apart: use the `appliance` skill before designing or changing it
+
+Only one Godot may run at a time, in all sessions: this PC shuts down under load. Agents run suites and screenshots through
+`.claude/scripts/godot_queue.ps1`, which waits for its turn.
 
 `verify.ps1` finds Godot through `GODOT4`, then the copy in Downloads, then PATH. Register new suites there.
 
@@ -56,8 +63,11 @@ follow their roles or delegate to a team.
 
 ## Rules
 
+- Everything is modular: parts, objects, rooms, houses, then the town. Reuse a library piece, or add the missing one to its
+  library and place it from there. Never build something for one spot only.
 - One small, playable change at a time. Never mix a cleanup with a feature.
-- While working, run `-Changed` before and after a change. Run all suites before each commit. Add a check for new
+- While working, run `-Changed` before and after a change. Run all suites before a commit that changes
+  code or game data. Skip tests when only documents, agents or skills changed. Add a check for new
   behavior.
 - Look at a screenshot of every visual change yourself before showing it.
 - Never touch the player's own files in `user://`. Tests use their own temporary paths.
