@@ -1,9 +1,11 @@
 extends RefCounted
 
-# The bare plot: paving and a fixed perimeter fence. World-space bounds.
+# The bare plot: paving and a fixed backyard fence around it. World-space bounds.
 const ORIGIN := Vector3(0, 0, -75)
 const BOUNDS := Rect2(-30, -100, 68, 50)
-const SAFETY := "eda12e"
+# The boards stop just under eye level. The collision goes on up, so nobody climbs out.
+const WOOD := ["8b745c", "7d6852", "96826b", "857059"]
+const POST := "5c4b3b"
 
 static func build(yard: Node3D, home_pose: Vector4) -> void:
 	yard.position = ORIGIN
@@ -40,17 +42,19 @@ static func _fence(yard: Node3D) -> void:
 static func _span(yard: Node3D, i: int, pos: Vector3, width: float, yaw: float) -> void:
 	var wall := Geo.solid(yard, Vector3(width, 3.65, 0.16), pos + Vector3.UP * 1.825, Vector3(0, yaw, 0))
 	var section := Geo.group(wall, Vector3.DOWN * 1.825, "Fence")
-	var paint := "576563" if i % 3 else "6c7772"
-	Geo.box(section, Vector3(width, 3.65, 0.16), Vector3(0, 1.825, 0), paint)
-	var trim := Geo.group(section, Vector3.ZERO, "Posts")
-	for side: int in [-1, 1]:
-		var x := side * (width * 0.5 - 0.11)
-		Geo.box(trim, Vector3(0.195, 4.05, 0.28), Vector3(x, 2.025, 0), "303b3e")
-		Geo.box(trim, Vector3(0.22, 0.18, 0.3), Vector3(x, 3.77, 0), SAFETY)
-	for y in [0.2, 2.89, 3.58]:
-		Geo.box(trim, Vector3(width, 0.11, 0.24), Vector3(0, y, 0), "354547")
-	for j in 18:
-		Geo.box(trim, Vector3(0.061, 3.56, 0.195), Vector3(width * ((j + 0.5) / 18.0 - 0.5), 1.8, 0), paint)
-	Geo.batch_static(trim)
-	for detail in trim.get_children():
-		detail.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# Local +Z faces into the plot, so the rails and posts show from the yard.
+	var boards := int(width / 0.18)
+	var step := width / boards
+	for j in boards:
+		var height := 1.44 + 0.02 * ((j * 7 + i * 3) % 5)
+		Geo.box(section, Vector3(step - 0.015, height, 0.025),
+			Vector3(step * (j + 0.5) - width * 0.5, height * 0.5 + 0.04, -0.03), WOOD[(j * 5 + j / 3 + i) % WOOD.size()])
+	for y: float in [0.32, 1.22]:
+		Geo.box(section, Vector3(width, 0.09, 0.04), Vector3(0, y, 0), POST)
+	# Each span leaves its far end to the next one, which also closes the corners.
+	var bays := roundi(width / 2.5)
+	for k in bays:
+		var x := width * (float(k) / bays - 0.5)
+		Geo.box(section, Vector3(0.12, 1.62, 0.12), Vector3(x, 0.81, 0.02), POST)
+		Geo.box(section, Vector3(0.15, 0.04, 0.15), Vector3(x, 1.63, 0.02), POST)
+	Geo.batch_static(section)

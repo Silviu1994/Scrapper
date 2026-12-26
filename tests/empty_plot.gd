@@ -19,6 +19,7 @@ func run() -> void:
 	_library()
 	_outdated()
 	_menu()
+	await _fence()
 	await _mounted_sheets()
 	await _waste()
 	finish()
@@ -51,6 +52,24 @@ func _library() -> void:
 			shared = shared and modules.has(spec.module)
 		shared = shared and ScrapLine.Slots.accepts(spec) == (spec.get("recovery") == "intact")
 	check(shared and seen.size() >= 8, "The appliances use %d shared components" % seen.size())
+
+# The fence looks low, but nothing gets over or between its spans.
+func _fence() -> void:
+	await physics_frame
+	var space: PhysicsDirectSpaceState3D = game.get_world_3d().direct_space_state
+	var yard: Rect2 = SiteManager.YARD.BOUNDS
+	var gaps := 0
+	for side: Array in [[yard.position, Vector2.RIGHT, Vector2.UP, yard.size.x], [yard.end, Vector2.LEFT, Vector2.DOWN, yard.size.x],
+			[yard.position, Vector2.DOWN, Vector2.LEFT, yard.size.y], [yard.end, Vector2.UP, Vector2.RIGHT, yard.size.y]]:
+		for step in int(side[3] * 4) + 1:
+			var at: Vector2 = side[0] + side[1] * step * 0.25
+			var out: Vector2 = side[2] * 0.5
+			for height: float in [0.1, 1.0, 3.5]:
+				var ray := PhysicsRayQueryParameters3D.create(Vector3(at.x - out.x, height, at.y - out.y),
+					Vector3(at.x + out.x, height, at.y + out.y))
+				if space.intersect_ray(ray).is_empty():
+					gaps += 1
+	check(gaps == 0, "The fence is closed all round, higher than a jump: %d gaps" % gaps)
 
 # A plan from before the catalog was cleared names objects that are gone.
 func _outdated() -> void:

@@ -51,12 +51,12 @@ is kept, move it to Done as one line.
 - **Grass.** Dry patches grow around the houses: scenery, with nothing to take or bump into.
 - **A room library.** The Family house is put together from four rooms: living room, kitchen, bathroom and two
   bedrooms. Placing rooms in the F6 editor is not built.
+- **Fences.** Low picket fences mark the yards. They are solid scenery and can't be taken apart.
 
 ## Next
 
 **Goal: a neighborhood.** [Map and rounds](requirements/neighborhood.md)
 
-- **Fences** (next). The street and its grass are built.
 - **Rooms, bathroom and living room** (agreed). Lining, sofa, low table, toilet, sink, shower and television are built.
   [Requirements](requirements/family-house-rooms.md)
 - **Pipes, round 2: take them** (agreed). [Requirements](requirements/pipes.md)

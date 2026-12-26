@@ -26,24 +26,12 @@ func _border(bounds: Rect2) -> void:
 		var edge := bounds.position if side < 0 else bounds.end
 		Geo.solid(self, Vector3(bounds.size.x + 2, 8, 1), Vector3(mid.x, 3, edge.y))
 		Geo.solid(self, Vector3(1, 8, bounds.size.y + 2), Vector3(edge.x, 3, mid.y))
-		# A low striped parapet marks the playable edge beyond the salvage fence.
-		for axis in 2:
-			var start := Vector3(mid.x, 0, edge.y) if axis == 0 else Vector3(edge.x, 0, mid.y)
-			var rail := Geo.group(self, start, "Boundary")
-			rail.rotation.y = axis * PI / 2
-			var width := bounds.size[axis]
-			Geo.box(rail, Vector3(width, 0.95, 0.94), Vector3(0, 0.475, 0), "685e52")
-			Geo.box(rail, Vector3(width, 0.18, 0.98), Vector3(0, 0.86, 0), Geo.DARK)
-			for i in int(width / 4):
-				var x := 2.0 + i * 4 - width / 2
-				Geo.box(rail, Vector3(1.7, 0.19, 0.99), Vector3(x, 0.86, 0), Geo.ORANGE)
-			Geo.batch_static(rail)
 		for i in 8:
 			var x := bounds.position.x + bounds.size.x * i / 7.0
 			var z := bounds.position.y + bounds.size.y * i / 7.0
 			_cliff(Vector3(x, 0, edge.y + side * 67))
 			_cliff(Vector3(edge.x + side * 67, 0, z))
-	# Both skyline silhouettes sit beyond the wall. Their lowest beams
+	# Both skyline silhouettes sit beyond the fence. Their lowest beams
 	# cannot be reached by walking past the crawler.
 	var horizon := Geo.group(self, Vector3.ZERO, "IndustrialHorizon")
 	for i in 2:

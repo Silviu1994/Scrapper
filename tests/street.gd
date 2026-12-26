@@ -2,6 +2,7 @@ extends "res://tests/play_fixture.gd"
 
 const Street := preload("res://scripts/salvage/street.gd")
 const WallPipes := preload("res://scripts/salvage/wall_pipes.gd")
+const Fence := preload("res://scripts/sites/fence.gd")
 
 # Pieces built after the street are not placed in its rooms yet.
 const FURNISHED := ["microwave", "washer", "fridge", "dryer", "dishwasher", "oven", "countertop_oven", "dining_table",
@@ -12,6 +13,7 @@ const FURNISHED := ["microwave", "washer", "fridge", "dryer", "dishwasher", "ove
 func run() -> void:
 	await restore(true)
 	_street()
+	_fences()
 	await _doors()
 	await _move_a_house()
 	_backups()
@@ -56,6 +58,27 @@ func _grass(plot: PlotLayout) -> void:
 			blades += 1
 	check(blades > 500 and grass.get_child_count() == 2, "Grass grows around the house in two batches, dirt and blades: %d pieces" % blades)
 	check(clear, "No grass on the road, the drive, in the house or in the workshop area")
+
+# Low, solid and clear of everything the player uses.
+func _fences() -> void:
+	var plot: PlotLayout = game.plot
+	var cells := Fence.cells(plot)
+	check(cells.size() == 10, "Fences stand along every marked cell")
+	var space := player.get_world_3d().direct_space_state
+	var solid := func(cell: Vector2i, height: float) -> bool:
+		var middle := plot.corner() + (Vector2(cell) + Vector2(0.5, 0.5)) * PlotLayout.CELL
+		var at := Vector3(middle.x, height, middle.y + 0.7)
+		return not space.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3.LEFT, at + Vector3.RIGHT)).is_empty()
+	check(cells.all(func(cell: Vector2i) -> bool: return solid.call(cell, 0.5) and not solid.call(cell, 1.3)),
+		"A fence stops the player and is low enough to see over")
+	var drive := Rect2i(Street.DRIVE, Vector2i(1, Street.ROAD_ROW - Street.DRIVE.y))
+	check(cells.all(func(cell: Vector2i) -> bool:
+		return not (plot.reserved.has_point(cell) or drive.has_point(cell) or cell.y == Street.ROAD_ROW)),
+		"The drive, the road and the workshop stay open")
+	var built := PlotLayout.new()
+	built.place({"key": "frame", "cell": Vector2i(16, 0), "turn": 0, "size": Vector2i.ONE})
+	check(Fence.cells(built).size() == 8 and Vector2i(16, 2) in Fence.cells(built),
+		"A building put on a fence opens it there and moves nothing")
 
 # Everything stands inside the lining, clear of everything else, with water where it is needed.
 func _furnished(plot: PlotLayout) -> void:
