@@ -42,6 +42,7 @@ func run() -> void:
 	await _garden_table()
 	await _grill()
 	await _porch_bench()
+	await _toy_box()
 	finish()
 
 func _stage() -> void:
@@ -914,3 +915,23 @@ func _turn_over_bench(seat: String) -> void:
 	check(game.town.device.upside_down() and game.town.drop_at(goal) and line.held_device.is_empty(), "Set it down upside down")
 	await physics_frame
 	await physics_frame
+
+# Toys out by hand, then the two ends are unscrewed; the open trough comes last.
+func _toy_box() -> void:
+	check(Devices.bounds("toy_box").is_equal_approx(AABB(Vector3(-0.4, 0, -0.2), Vector3(0.8, 0.445, 0.4))),
+		"The toy box takes up 0.8 by 0.4 m")
+	await _stage_one("toy_box")
+	var trough := TABLE + "/toy_box"
+	var ends := [TABLE + "/toy_box_left", TABLE + "/toy_box_right"]
+	check(parts.size() == 6 and ends.all(func(id: String) -> bool: return line.blocker(id, 0) == "Remove Teddy bear first"),
+		"The toys come out before anything is unscrewed")
+	_burn_fabric(TABLE + "/teddy_bear")
+	_burn_fabric(TABLE + "/toy_ball")
+	check(sight(TABLE + "/toy_train"), "Aim at the train")
+	_burn_wood(TABLE + "/toy_train")
+	check(line.blocker(trough) == "Remove Left end first", "Both ends before the rest")
+	for id: String in ends:
+		_four_screws(id)
+		_burn_wood(id)
+	_burn_wood(trough)
+	check(not game.town.pick_up(parts[trough]), "The box burns once")

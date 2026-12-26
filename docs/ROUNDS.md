@@ -66,6 +66,7 @@ is kept, move it to Done as one line.
 - **The house looks like a house.** A roof edge, window trim, corner boards and a doorstep outside; a ceiling, boxed
   posts and unbroken floors inside, with only the cut marks showing where the ground beams are. The cliffs have no
   stripes and the paving no grey stains.
+- **A toy box.** In the child's bedroom: a bear, a ball and a wooden train lift out, then the two screwed ends come off.
 
 ## Next
 

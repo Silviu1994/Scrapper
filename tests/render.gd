@@ -495,6 +495,10 @@ func run() -> void:
 		await _porch_bench()
 		quit()
 		return
+	if "--toy-box-only" in options:
+		await _toy_box()
+		quit()
+		return
 	if "--plot-only" in options:
 		await _plot()
 		quit()
@@ -1619,5 +1623,67 @@ func _porch_bench() -> void:
 		away += 1
 		await physics_frame
 		await shoot.call(step[0])
+	game.free()
+	await process_frame
+
+# The toy box in hand, whole, with the toys out, one end off and bare, then where it stands in the bedroom.
+func _toy_box() -> void:
+	var layout := Fixture.PlotLayout.new()
+	layout.floor_devices["device_1"] = {"key": "toy_box", "x": 0, "z": -700, "turn": 0}
+	var game := _open(layout)
+	await physics_frame
+	await physics_frame
+	game.hud.timer = 0
+	var town: ScrapTown = game.town
+	var pilot: FirstPersonController = game.player
+	pilot.set_physics_process(false)
+	var at := Vector3(0, 0, -70)
+	pilot.global_position = at + Vector3(0.3, 0.01, 1.1)
+	_aim(pilot, at + Vector3.UP * 0.25)
+	await capture("toy_box_hand")
+	var camera := Camera3D.new()
+	game.add_child(camera)
+	camera.fov = 35.0
+	var views := {"front": Vector3(0.7, 1.2, 1.4), "side": Vector3(1.5, 0.8, 0.3), "top": Vector3(0.05, 1.5, 0.55)}
+	var shoot := func(label: String) -> void:
+		game.hud.hide()
+		camera.make_current()
+		for view: String in views:
+			camera.look_at_from_position(at + views[view], at + Vector3.UP * 0.2)
+			await capture("toy_box_%s_%s" % [label, view])
+	await shoot.call("whole")
+	var away := 0
+	for step: Array in [["no_toys", ["teddy_bear", "toy_ball", "toy_train"]], ["one_end", ["toy_box_right"]],
+			["bare", ["toy_box_left"]]]:
+		for key: String in step[1]:
+			var part: ScrapComponent = town.parts["device_1/" + key]
+			for i in part.bolts.size():
+				town.turn(part, i, 10)
+			town.pick_up(part)
+			town.drop_at(Vector3(-12 + away, 0, -60))
+			away += 1
+		await physics_frame
+		await shoot.call(step[0])
+	game.free()
+	await process_frame
+	var street := Fixture.PlotLayout.new()
+	load("res://scripts/salvage/street.gd").lay(street)
+	game = _open(street)
+	await physics_frame
+	await physics_frame
+	game.hud.timer = 0
+	game.hud.hide()
+	game.player.set_physics_process(false)
+	for device: Dictionary in street.floor_devices.values():
+		if device.key == "toy_box":
+			at = street.floor_pose(device).origin
+	camera = Camera3D.new()
+	game.add_child(camera)
+	camera.fov = 70.0
+	camera.make_current()
+	camera.look_at_from_position(at + Vector3(2.0, 1.6, -2.4), at + Vector3.UP * 0.3)
+	await capture("toy_box_bedroom")
+	camera.look_at_from_position(at + Vector3(0.2, 1.6, -1.2), at + Vector3.UP * 0.2)
+	await capture("toy_box_bedroom_near")
 	game.free()
 	await process_frame
