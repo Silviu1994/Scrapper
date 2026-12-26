@@ -38,6 +38,7 @@ func _street() -> void:
 	_grass(plot)
 	_floors(plot)
 	_hung()
+	_radiators(plot)
 	_yard(plot)
 	_outside(plot)
 	check(not FileAccess.file_exists(slot), "Nothing is saved until the player changes the street")
@@ -148,6 +149,23 @@ func _hung() -> void:
 	check(boxes.all(func(box: String) -> bool:
 		return parts[box].bolts.all(func(bolt: Node3D) -> bool: return bolt.position.z < line.catalog[box].size.z * 0.5)),
 		"Their screws are inside, behind the door")
+
+# Radiators have open floor in front, clear of the furniture and of every other part on the walls.
+func _radiators(plot: PlotLayout) -> void:
+	var found := parts.values().filter(func(part: ScrapComponent) -> bool: return "_radiator_" in part.id)
+	var clashes := []
+	for part: ScrapComponent in found:
+		var box := part.global_transform * AABB(-part.data.size * 0.5, part.data.size).grow(-0.003)
+		var front := box.merge(part.global_transform * AABB(Vector3(-0.1, -0.1, 0), Vector3(0.2, 0.2, 0.4)))
+		for device: Dictionary in plot.floor_devices.values():
+			if front.intersects(plot.floor_pose(device) * Devices.bounds(device.key)):
+				clashes.append("%s: %s" % [part.id, device.key])
+		for other: ScrapComponent in parts.values():
+			if other != part and other.data.kind in ["part", "lining", "door"]:
+				if box.intersects(other.global_transform * AABB(-other.data.size * 0.5, other.data.size)) \
+						and other.data.get("object_id") == part.data.object_id:
+					clashes.append("%s: %s" % [part.id, other.id])
+	check(found.size() == 5 and clashes.is_empty(), "Every radiator hangs clear: %s" % [clashes])
 
 # Seen from the road it is a house: eaves, window sills and a step under the door.
 func _outside(plot: PlotLayout) -> void:

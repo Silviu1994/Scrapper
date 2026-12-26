@@ -66,6 +66,8 @@ is kept, move it to Done as one line.
 - **The house looks like a house.** A roof edge, window trim, corner boards and a doorstep outside; a ceiling, boxed
   posts and unbroken floors inside, with only the cut marks showing where the ground beams are. The cliffs have no
   stripes and the paving no grey stains.
+- **Radiators.** Five steel radiators under windows in the Family house, two bolts each, 15 steel. They hold the
+  lining behind them. Windows with furniture against them have none.
 
 ## Next
 
