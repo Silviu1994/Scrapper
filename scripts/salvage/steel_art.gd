@@ -3,7 +3,7 @@ extends RefCounted
 const WEB := "1c303c"
 const FLANGE := "547182"
 const BAND := "edab41"
-const PLASMA := "40edff"
+const PLASMA := "4a9d9a"
 
 # Roll the same I section along local X for a rail or Y for a column.
 # The exposed flange always faces +Z, even on the recessed entrance beam.
@@ -37,12 +37,12 @@ static func cut_mark(parent: Node3D, point: Vector3, vertical: bool) -> Node3D:
 	var mark := Geo.group(parent, point, "PlasmaCut")
 	if vertical:
 		mark.rotation.z = PI * 0.5
-	# One luminous stripe across the flange, bracketed by inward chevrons.
+	# One painted stripe across the flange, dark in a dark room, bracketed by inward chevrons.
 	Geo.box(mark, Vector3(0.038, 0.24, 0.006), Vector3(0, 0, 0.006),
-			PLASMA, false, Vector3.ZERO, true)
+			PLASMA)
 	for side: int in [-1, 1]:
 		for half: int in [-1, 1]:
 			Geo.box(mark, Vector3(0.021, 0.086, 0.006), Vector3(side * 0.063, half * 0.033, 0.006),
-					PLASMA, false, Vector3(0, 0, -side * half * 32), true)
+					PLASMA, false, Vector3(0, 0, -side * half * 32))
 	Geo.batch_static(mark)
 	return mark

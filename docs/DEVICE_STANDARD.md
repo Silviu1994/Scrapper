@@ -26,7 +26,7 @@ In **My Plot**, press **F → 6**. Cycle devices with **Q / E** or the wheel, ro
 
 ## Sol appliances
 
-The assembled models share chipped cream enamel, steel trim, charcoal guards and orange controls. The teal screws and orange bolts still identify which tool to use. The teardown illustrations below show the same mount locations with earlier finishes.
+The assembled models share chipped cream enamel, steel trim, charcoal guards and orange controls. Cross-head screws and hexagon bolts show which tool to use. The teardown illustrations below show the same mount locations with earlier finishes.
 
 | Washing machine | Dryer |
 | --- | --- |
@@ -180,7 +180,7 @@ The service face has its origin at the centre, with X to the right and Y up. Pat
 | Fastener | Head diameter | Head height | Target diameter | Identification |
 | --- | ---: | ---: | ---: | --- |
 | Screw | 20 mm | 10 mm | 50 mm | Teal cross |
-| Bolt | 40 mm | 20 mm | 70 mm | Orange hexagon |
+| Bolt | 40 mm | 20 mm | 70 mm | Steel hexagon |
 
 Steel channels and threaded seats stay on the frame. The component carries its mounting ears. Each visible fastener has its own progress. Empty seats cannot be collected or paid out independently.
 

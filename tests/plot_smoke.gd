@@ -308,6 +308,13 @@ func _fittings(game: Node) -> void:
 			await _aim(player, part.bolts[i].global_position)
 			player.tool.scan(0)
 			if player.tool.target == part and player.tool.bolt_index == i:
+				var glows := func() -> bool:
+					return part.bolts[i].find_children("*", "GeometryInstance3D", true, false).any(
+						func(mesh: GeometryInstance3D) -> bool: return mesh.material_overlay != null)
+				_check(glows.call(), "the aimed fastener lights up under the right tool " + key)
+				player.tool.clear_focus()
+				_check(not glows.call(), "and goes dark when the aim leaves " + key)
+				player.tool.scan(0)
 				game.town.turn(part, i, 5.0)
 		_check(game.state.line.ready.has(key) and not game.state.line.dropped.has(key)
 			and part.freeze and not part.packed, "release from service face and keep mounted " + key)

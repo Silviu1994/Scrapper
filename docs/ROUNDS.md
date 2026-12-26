@@ -59,6 +59,8 @@ is kept, move it to Done as one line.
   the house.
 - **Wall screws.** The lining's screws are small flush wood screws, as easy to aim at as before. Beside a window they sit
   just under the trim.
+- **Bolts, cut marks and aim glow.** Bolts are plain steel hexagons and cut marks are painted. A screw, bolt or mark
+  lights up only while the matching tool is aimed at it.
 
 ## Next
 

@@ -5,6 +5,9 @@ signal focus_changed(target: Node3D)
 signal notice(message: String)
 signal station_used(station: Station)
 
+const TURN_GLOW := Color(0.6, 0.36, 0.08)
+const CUT_GLOW := Color(0.1, 0.6, 0.65)
+
 @export var reach := 3.0
 
 var town: ScrapTown
@@ -25,6 +28,7 @@ var screwdriver := preload("res://scripts/player/screwdriver.gd").new()
 var cutter: Node3D
 var sparks: CPUParticles3D
 var beam: MeshInstance3D
+var _lit: Node3D # The fastener glowing under the aim.
 var tip: Node3D
 var power_kit: Node3D
 var plasma_coil: Node3D
@@ -94,10 +98,32 @@ func _equip() -> void:
 	screwdriver.visible = hands_free and active_tool == "screwdriver"
 	cutter.visible = hands_free and active_tool in ["powered", "plasma"]
 	var plasma := active_tool == "plasma"
+	var fits: bool = (hands_free and on_connection and target is ScrapComponent and bolt_index >= 0
+		and not town.line.detached(target.id) and active_tool in Connections.ACCEPTS.get(connection, []))
+	_light(target.bolts[bolt_index] if fits else null, connection)
 	if plasma_coil.visible != plasma:
 		plasma_coil.visible = plasma
 		beam.material_override = Geo.material("b68aff" if plasma else "90ffff", true, true)
 		sparks.material_override = Geo.material("61f5ff", true) if plasma else null
+
+# Fasteners are plain paint until the matching tool is on them.
+func _light(head: Node3D, connection := "") -> void:
+	var last: Node3D = _lit if is_instance_valid(_lit) else null
+	if head == last:
+		return
+	for pair: Array in [[last, null], [head, _glow(connection) if head else null]]:
+		if pair[0]:
+			for mesh: GeometryInstance3D in pair[0].find_children("*", "GeometryInstance3D", true, false):
+				mesh.material_overlay = pair[1]
+	_lit = head
+
+func _glow(connection: String) -> StandardMaterial3D:
+	var glow := StandardMaterial3D.new()
+	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	glow.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glow.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	glow.albedo_color = CUT_GLOW if connection == "steel" else TURN_GLOW
+	return glow
 
 func _camera_hit(distance: float) -> Dictionary:
 	var origin := eyes.global_position
@@ -339,6 +365,7 @@ func clear_focus() -> void:
 	target = null
 	bolt_index = -1
 	on_connection = false
+	_light(null)
 	focus_changed.emit(null)
 
 func _build_cutter() -> void:

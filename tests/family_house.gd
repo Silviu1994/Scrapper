@@ -80,6 +80,20 @@ func _lining() -> void:
 		return screw.find_children("*", "GeometryInstance3D", true, false).all(func(mesh: GeometryInstance3D) -> bool:
 			return mesh.get_aabb().size.x < 0.05 and mesh.get_aabb().size.y < 0.05))),
 		"The lining screws are small")
+	var bolts: Array[Node3D] = []
+	var marks: Array[Node] = []
+	for part: ScrapComponent in parts.values():
+		for n in part.bolts.size():
+			if part.data.connections[n] == "bolt":
+				bolts.append(part.bolts[n])
+			elif part.data.connections[n] == "steel":
+				marks.append_array(part.bolts[n].find_children("*", "GeometryInstance3D", true, false))
+	check(bolts.size() > 0 and bolts.all(func(bolt: Node3D) -> bool:
+		return bolt.find_children("*", "GeometryInstance3D", true, false).all(func(mesh: GeometryInstance3D) -> bool:
+			return mesh.get_aabb().size.x < 0.14 and mesh.get_aabb().size.y < 0.14)),
+		"Every bolt head is narrower than 14 cm")
+	check(marks.size() > 0 and marks.all(func(mesh: GeometryInstance3D) -> bool: return mesh.material_override is ShaderMaterial),
+		"The cut marks take the room's light")
 
 # F must leave a lined wall alone.
 func _frame_edit() -> void:
