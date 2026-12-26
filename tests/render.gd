@@ -527,6 +527,10 @@ func run() -> void:
 		await _television()
 		quit()
 		return
+	if "--garden-table-only" in options:
+		await _garden_table()
+		quit()
+		return
 	if "--furniture-only" in options:
 		await _furniture()
 		await _chair_and_bed()
@@ -1220,6 +1224,56 @@ func _chair_and_bed() -> void:
 			await capture("furniture_%s_%s" % [step[0], view])
 		camera.look_at_from_position(close + Vector3(1.1, 0.95, 0.75), close + Vector3.UP * 0.42)
 		await capture("furniture_%s_chair" % step[0])
+	game.free()
+	await process_frame
+
+# The garden table beside the dining table, turned over, and as its two loads.
+func _garden_table() -> void:
+	var layout := Fixture.PlotLayout.new()
+	layout.floor_devices["device_1"] = {"key": "garden_table", "x": 0, "z": -700, "turn": 0}
+	layout.floor_devices["device_2"] = {"key": "dining_table", "x": 18, "z": -700, "turn": 0}
+	var game := _open(layout)
+	await physics_frame
+	await physics_frame
+	game.hud.timer = 0
+	game.hud.hide()
+	var town: ScrapTown = game.town
+	game.player.set_physics_process(false)
+	game.player.global_position = Vector3(6, 0.01, -66)
+	var camera := Camera3D.new()
+	game.add_child(camera)
+	camera.fov = 40.0
+	camera.make_current()
+	var middle := Vector3(0, 0.35, -70)
+	camera.look_at_from_position(middle + Vector3(1.6, 1.3, 3.2), middle + Vector3(0.7, 0, 0))
+	await capture("garden_table_beside")
+	camera.look_at_from_position(middle + Vector3(-1.1, 1.0, 1.5), middle)
+	await capture("garden_table_whole")
+	camera.look_at_from_position(middle + Vector3(-0.9, -0.15, 1.4), middle)
+	await capture("garden_table_low")
+	town.pick_up_device(town.parts["device_1/legs"])
+	town.device.turn_over(town)
+	var goal := Vector3(0, 0, -68)
+	game.player.global_position = goal + Vector3(0, 0.01, 1.5)
+	game.player.eyes.look_at(goal + Vector3.UP * 0.4)
+	print("garden table turned over: ", town.drop_at(goal))
+	await physics_frame
+	camera.look_at_from_position(goal + Vector3(-0.8, 1.6, 1.0), goal + Vector3.UP * 0.2)
+	await capture("garden_table_turned")
+	var legs: ScrapComponent = town.parts["device_1/legs"]
+	for i in legs.bolts.size():
+		town.turn(legs, i, 10)
+	town.pick_up(legs)
+	town.drop_at(Vector3(-1.4, 0, -68))
+	await physics_frame
+	camera.look_at_from_position(goal + Vector3(-1.4, 1.7, 1.7), goal + Vector3(-0.6, 0.1, 0))
+	await capture("garden_table_legs_off")
+	game.hud.show()
+	camera.current = false
+	game.player.eyes.make_current()
+	game._edit_layout()
+	game.editor._select("garden_table")
+	await capture("garden_table_editor")
 	game.free()
 	await process_frame
 

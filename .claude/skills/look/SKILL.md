@@ -18,6 +18,7 @@ project root:
 | Appliances | `--sol-only` |
 | Appliance lids, front, back and opened | `--board-mounts-only` |
 | Dining table, standing and turned over | `--furniture-only` |
+| Garden table, whole, turned over and legs off | `--garden-table-only` |
 | Television, front, back and opened | `--television-only` |
 | Water heater, whole, opened and bare | `--water-heater-only` |
 | Heating boiler, whole, opened and bare | `--boiler-only` |
