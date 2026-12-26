@@ -1,0 +1,17 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/salvage/appliance.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/salvage/kitchen_unit_art.gd" id="2"]
+
+[resource]
+script = ExtResource("1")
+title = "Sink unit"
+map_symbol = "furniture"
+art = ExtResource("2")
+assembly = Array[Dictionary]([
+{"key":"door", "module":"cupboard_front", "title":"Cupboard door", "center":Vector3(0,0.53,0.47), "size":Vector3(0.98,0.84,0.02), "freestanding":true},
+{"key":"tap", "module":"tap", "title":"Tap", "center":Vector3(0,1.05,-0.17), "size":Vector3(0.18,0.14,0.08), "rotation":Vector3(-90,0,0), "points":PackedVector2Array(-0.065,0,0.065,0), "seat_depth":0.068},
+{"key":"basin", "module":"ceramic_piece", "title":"Basin", "center":Vector3(0,0.95,0), "size":Vector3(0.6,0.12,0.5), "requires":["tap"]},
+{"key":"sink_top", "module":"cupboard_front", "title":"Worktop", "center":Vector3(0,0.955,0), "size":Vector3(1,0.09,1), "points":PackedVector2Array(-0.3,-0.025,0.3,-0.025), "connection":"screw", "seat_depth":0.06, "requires":["door", "basin"]},
+{"key":"carcass", "module":"cupboard_box", "title":"Cupboard", "center":Vector3(0,0.455,-0.02), "size":Vector3(1,0.91,0.96), "freestanding":true}
+])

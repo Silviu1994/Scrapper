@@ -1,0 +1,115 @@
+extends "res://tests/play_fixture.gd"
+
+const Street := preload("res://scripts/salvage/street.gd")
+const WallPipes := preload("res://scripts/salvage/wall_pipes.gd")
+
+# Pieces built after the street are not placed in its rooms yet.
+const FURNISHED := ["microwave", "washer", "fridge", "dryer", "dishwasher", "oven", "countertop_oven", "dining_table",
+		"chair", "bed", "low_table", "sofa", "toilet", "sink", "television", "kitchen_base", "kitchen_drawers",
+		"kitchen_sink", "kitchen_tall"]
+
+# A first visit finds the street. It is an ordinary layout that can be changed and saved.
+func run() -> void:
+	await restore(true)
+	_street()
+	await _doors()
+	await _move_a_house()
+	_backups()
+	finish()
+
+func _street() -> void:
+	var plot: PlotLayout = game.plot
+	var houses := plot.items.filter(func(item: Dictionary) -> bool: return item.key == "frame")
+	var roads := plot.items.filter(func(item: Dictionary) -> bool: return item.key == "road")
+	check(houses.size() == 1 and roads.size() == 24 and plot.items.size() == 25,
+		"A first visit finds one house, the road and the drive")
+	var road: float = plot.corner().y + (Street.ROAD_ROW + 0.5) * PlotLayout.CELL
+	var facing := true
+	for index in houses.size():
+		var at := plot.pose(index)
+		facing = facing and signf(at.basis.z.z) == signf(road - at.origin.z)
+	check(facing, "The front door faces the road")
+	_furnished(plot)
+	_hung()
+	check(not FileAccess.file_exists(slot), "Nothing is saved until the player changes the street")
+	check(parts.size() == line.catalog.size() and parts.size() > 200
+		and parts.keys().all(func(id: String) -> bool: return line.catalog[id].kind != "road"),
+		"The house and its furniture can be taken apart: %d parts" % parts.size())
+	var tiles := game.get_node("Road").find_children("*", "CollisionObject3D", true, false)
+	check(game.has_node("Road") and tiles.is_empty(), "The road is flat ground with nothing to trip on")
+
+# Everything stands inside the lining, clear of everything else, with water where it is needed.
+func _furnished(plot: PlotLayout) -> void:
+	var devices := plot.floor_devices.values()
+	var keys := devices.map(func(device: Dictionary) -> String: return device.key)
+	check(devices.size() == game.plot.recipes.family_house.source.furnishings().size() and FURNISHED.all(func(key: String) -> bool: return key in keys),
+		"The house holds what the street was furnished with")
+	var inside := Rect2(plot.bounds(plot.items[0])).grow(-WallPipes.LINING_FACE / PlotLayout.CELL)
+	check(devices.all(func(device: Dictionary) -> bool:
+		return inside.encloses(plot.floor_area(device)) and plot.floor_problem(device.duplicate()) in ["", "Leave room between devices"]),
+		"Nothing sticks through a wall")
+	var apart := true
+	for i in devices.size():
+		for j in range(i + 1, devices.size()):
+			apart = apart and not plot.floor_area(devices[i]).grow(-0.001).intersects(plot.floor_area(devices[j]))
+	check(apart, "Nothing stands inside anything else")
+	var walls: Array[Rect2] = []
+	var house := Rect2(plot.bounds(plot.items[0]))
+	for slot: String in plot.items[0].fittings:
+		if slot.begins_with("inner:"):
+			var ends := slot.split_floats(":", false)
+			var from := Vector2(ends[1], ends[2]) * 0.01 / PlotLayout.CELL
+			var to := Vector2(ends[3], ends[4]) * 0.01 / PlotLayout.CELL
+			walls.append(Rect2(house.position + from, to - from).grow(0.05 / PlotLayout.CELL))
+	check(walls.size() > 8 and devices.all(func(device: Dictionary) -> bool:
+		return walls.all(func(wall: Rect2) -> bool: return not wall.intersects(plot.floor_area(device)))),
+		"Nothing sticks through an inner wall")
+	var runs := WallPipes.plan(plot)
+	var risers := runs.filter(func(run: Dictionary) -> bool: return run.capped and run.from.y > 0.1)
+	var piped := keys.filter(func(key: String) -> bool: return key in WallPipes.PIPED)
+	check(piped.size() == 5 and risers.size() == piped.size() * 2,
+		"Water and drain reach the washer, dishwasher, both sinks and the toilet")
+
+# A wall cupboard hangs on the lining, so the board behind it waits for the cupboard.
+func _hung() -> void:
+	var boxes := line.catalog.keys().filter(func(id: String) -> bool: return "_hung_" in id and id.ends_with("_box"))
+	var held := boxes.all(func(box: String) -> bool:
+		var door := box.trim_suffix("box") + "door"
+		return door in line.catalog[box].requires and line.catalog.values().any(func(spec: Dictionary) -> bool:
+			return spec.kind == "lining" and box in spec.get("requires", [])))
+	check(boxes.size() == 4 and held, "Four wall cupboards hang on the lining and hold it")
+	check(boxes.all(func(box: String) -> bool:
+		return parts[box].bolts.all(func(bolt: Node3D) -> bool: return bolt.position.z < line.catalog[box].size.z * 0.5)),
+		"Their screws are inside, behind the door")
+
+# The player waits out in the yard while every door swings.
+func _doors() -> void:
+	player.global_position = Vector3(0, 0.01, -62)
+	await physics_frame
+	var doors := parts.values().filter(func(part: ScrapComponent) -> bool: return part.data.get("inner_door", false))
+	var blocked := doors.map(func(part: ScrapComponent) -> String: return part.toggle_door())
+	check(doors.size() == 4 and blocked.all(func(reason: String) -> bool: return reason.is_empty()),
+		"No furniture stands in the way of an inner door: %s" % [blocked])
+
+func _move_a_house() -> void:
+	var plot: PlotLayout = game.plot
+	var first: Dictionary = plot.items[0]
+	check(plot.erase(first.cell), "The house of the street can be removed")
+	var moved := first.duplicate()
+	moved.cell = Vector2i(1, 10)
+	check(plot.place(moved) and plot.save(slot).is_empty(), "Move it and save")
+	await restore()
+	check(game.plot.items.size() == 25 and game.plot.items[-1].cell == Vector2i(1, 10)
+		and game.plot.floor_devices.size() == game.plot.recipes.family_house.source.furnishings().size(), "The changed street loads again as saved")
+
+func _backups() -> void:
+	var path := folder + "/previous.json"
+	for text: String in ["first", "second"]:
+		var file := FileAccess.open(path, FileAccess.WRITE)
+		file.store_string(JSON.stringify({"version": PlotLayout.VERSION - 1, "items": [], "note": text}))
+		file.close()
+		var layout := PlotLayout.new()
+		check(not layout.read(path) and layout.items.size() == 25 and not FileAccess.file_exists(path),
+			"The %s old layout is set aside for the street" % text)
+	check(FileAccess.get_file_as_string(path + ".old").contains("first")
+		and FileAccess.get_file_as_string(path + ".old2").contains("second"), "An earlier backup is kept")

@@ -27,17 +27,8 @@ The house is made only of existing components. A missing one gets a requirement 
 
 ## Floor plan
 
-12 × 6 m, two frame cells side by side. Measured from the rear left corner, X to the right and Y to the front.
-The front is the side with the entrance. Sizes are frame sizes: lining and inner walls make the rooms a bit smaller.
-
-| Room | X | Y |
-| --- | --- | --- |
-| Kitchen, open to the living room | 0 to 6 | 0 to 2.5 |
-| Living room | 0 to 6 | 2.5 to 6 |
-| Bathroom | 6 to 8 | 0 to 2 |
-| Hall | 6 to 8 | 2 to 6 |
-| Parents' bedroom | 8 to 12 | 0 to 3 |
-| Girl's bedroom | 8 to 12 | 3 to 6 |
+18 × 12 m with a living room in the middle, kitchen on the right, and a bathroom and two bedrooms on the left. The walls are data in
+`data/houses/family_house.tres`. This replaced the 12 × 6 m plan, which was too small; the steps below still describe it.
 
 ## Step 1: the shell
 

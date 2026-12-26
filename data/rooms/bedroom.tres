@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="Room" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/salvage/room.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Bedroom"
+size = Vector2i(6, 6)
+door_side = "right"
+door_at = 2.35
+windows = {"rear": [2], "front": [3], "left": [2]}
+furnishings = [["bed", Vector2(-1.7, 0), 1]]

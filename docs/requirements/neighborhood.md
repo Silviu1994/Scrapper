@@ -13,31 +13,26 @@ On My Plot, at its present size (63 × 45 m). The map is as the plot editor show
 ```
 .....|..........|....
 .....|.FFFFFFFFF|....
-.....|.FFFFFFFFF|....
-.AAAA|.FFFFFFFFF|BBBB
-.AAAA|....=.....|BBBB
-.....|....=.....|....
-.....|....=.....|....
+AAAAAA.FFFFFFFFF|....
+AAAAAA.FFFFFFFFF|....
+AAAAAA....=.....|....
+AAAAAA....=.....|....
+..........=.....|....
 =====================
 ..........|..........
-...CCCC...|...DDDD...
-...CCCC...|...DDDD...
-..........|..........
-..........|..........
-..........|..........
-..........|..........
 
-A-D  Family house, 12 × 6 m     F  workshop and ramp (kept clear)
-=    road plate                 |  fence                 .  ground
+A    Family house, 18 × 12 m    F  workshop and ramp (kept clear)
+=    asphalt road               |  fence (planned)        .  ground
 ```
 
 | Item | Cell of its top-left corner (column, row, from 0) |
 | --- | --- |
-| Houses A, B, C, D | 1,3 · 17,3 · 3,9 · 14,9 |
+| House A | 0,2 |
 | Road | Row 7, all 21 columns |
 | Drive to the workshop | Column 10, rows 4 to 6 |
 
-Every front door faces the road.
+One house for now, furnished. The front door is in the middle and opens into the living room. The kitchen is on the
+right. On the left, from the back: a bedroom, the bathroom and a second bedroom. All open off the living room.
 
 ## Rounds
 
@@ -45,8 +40,11 @@ One round is one change to play. Each waits for the developer's yes.
 
 ### 1. The street
 
-- With no saved layout, the game starts with the four houses, the road and the drive.
+- With no saved layout, the game starts with the house, the road and the drive.
+- The house holds every appliance and piece of furniture, with pipes to the washer, dishwasher, sink and toilet.
+  The shower is added once it is committed.
 - They are ordinary layout items: the plot editor can move and remove them.
+- The road is asphalt with a faded centre line: part of the ground, with no bolts and nothing to take.
 - A layout saved before this round is set aside as a backup, without overwriting an earlier backup. New layout version,
   no migration.
 - `CLAUDE.md` no longer says that the plot starts empty.
@@ -54,7 +52,7 @@ One round is one change to play. Each waits for the developer's yes.
 **Done when:** a check covers a first start, moving a house, saving and reloading, and setting an old layout aside.
 Screenshots from the start point and from the road have been looked at. Draw calls and frame rate are reported.
 
-**Playtest:** are the houses well spaced? Does the drive meet the ramp sensibly? Does it feel like a street?
+**Playtest:** are the rooms big enough? Can a washer be carried out through the doors? Does the drive meet the ramp sensibly?
 
 ### 2. Grass
 
@@ -86,9 +84,8 @@ A house is data, not code. Changing the data gives a different home from the sam
 
 ## Keep in mind
 
-- All four houses start identical: lined, with no furniture. Stripping one is 102 loads and 272 fasteners, so the
-  street is 408 loads.
-- Salvage resets each session, so the street cannot be emptied over several sittings until progress is saved.
+- More houses wait until the size of this one is settled.
+- Salvage resets each session until progress is saved.
 - Fences that can be taken apart, and saved progress, are not in these rounds.
 
 ## Keep it fast

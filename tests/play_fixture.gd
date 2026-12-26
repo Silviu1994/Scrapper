@@ -63,8 +63,11 @@ static func appliances() -> PlotLayout:
 static func device_id(key: String) -> String:
 	return "device_%d" % (Devices.KEYS.find(key) + 1)
 
-# Load My Plot from this test's own layout file. Without one it starts empty.
-func restore() -> void:
+# Load My Plot from this test's own layout file. Without one, the plot is left empty
+# unless the test asks for the street that a first visit finds.
+func restore(street := false) -> void:
+	if not street and not FileAccess.file_exists(slot):
+		PlotLayout.new().save(slot)
 	if game:
 		game.queue_free()
 		await process_frame

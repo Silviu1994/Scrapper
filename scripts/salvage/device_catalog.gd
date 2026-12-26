@@ -1,7 +1,7 @@
 extends RefCounted
 
-const KEYS := ["microwave", "washer", "fridge", "dryer", "dishwasher", "oven", "countertop_oven", "dining_table", "chair", "bed", "double_bed", "low_table", "sofa", "armchair", "toilet", "sink", "television", "shower", "wardrobe", "chest_of_drawers", "counter", "sink_counter", "bookshelf", "desk", "bedside_table", "water_heater", "boiler", "air_conditioner", "chest_freezer", "tv_cabinet"]
-const FURNITURE := ["dining_table", "chair", "bed", "double_bed", "low_table", "sofa", "armchair", "toilet", "sink", "shower", "wardrobe", "chest_of_drawers", "counter", "sink_counter", "bookshelf", "desk", "bedside_table", "tv_cabinet"]
+const KEYS := ["microwave", "washer", "fridge", "dryer", "dishwasher", "oven", "countertop_oven", "dining_table", "chair", "bed", "double_bed", "low_table", "sofa", "armchair", "toilet", "sink", "television", "shower", "wardrobe", "chest_of_drawers", "counter", "sink_counter", "bookshelf", "desk", "bedside_table", "water_heater", "boiler", "air_conditioner", "chest_freezer", "tv_cabinet", "kitchen_base", "kitchen_drawers", "kitchen_sink", "kitchen_tall"]
+const FURNITURE := ["dining_table", "chair", "bed", "double_bed", "low_table", "sofa", "armchair", "toilet", "sink", "shower", "wardrobe", "chest_of_drawers", "counter", "sink_counter", "bookshelf", "desk", "bedside_table", "tv_cabinet", "kitchen_base", "kitchen_drawers", "kitchen_sink", "kitchen_tall"]
 const FLOOR := {
 	"microwave": preload("res://data/objects/microwave.tres"),
 	"washer": preload("res://data/objects/washing_machine.tres"),
@@ -20,6 +20,10 @@ const FLOOR := {
 	"toilet": preload("res://data/objects/toilet.tres"),
 	"sink": preload("res://data/objects/sink.tres"),
 	"television": preload("res://data/objects/television.tres"),
+	"kitchen_base": preload("res://data/objects/kitchen_base.tres"),
+	"kitchen_drawers": preload("res://data/objects/kitchen_drawers.tres"),
+	"kitchen_sink": preload("res://data/objects/kitchen_sink.tres"),
+	"kitchen_tall": preload("res://data/objects/kitchen_tall.tres"),
 	"shower": preload("res://data/objects/shower.tres"),
 	"wardrobe": preload("res://data/objects/wardrobe.tres"),
 	"chest_of_drawers": preload("res://data/objects/chest_of_drawers.tres"),

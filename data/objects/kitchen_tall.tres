@@ -1,0 +1,15 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/salvage/appliance.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/salvage/kitchen_unit_art.gd" id="2"]
+
+[resource]
+script = ExtResource("1")
+title = "Tall cupboard"
+map_symbol = "furniture"
+art = ExtResource("2")
+assembly = Array[Dictionary]([
+{"key":"door_low", "module":"cupboard_front", "title":"Lower door", "center":Vector3(0,0.58,0.47), "size":Vector3(0.98,0.94,0.02), "freestanding":true},
+{"key":"door_high", "module":"cupboard_front", "title":"Upper door", "center":Vector3(0,1.52,0.47), "size":Vector3(0.98,0.92,0.02), "freestanding":true},
+{"key":"carcass", "module":"cupboard_box", "title":"Cupboard", "center":Vector3(0,1,-0.02), "size":Vector3(1,2,0.96), "freestanding":true}
+])

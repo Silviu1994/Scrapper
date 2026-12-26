@@ -58,10 +58,6 @@ func _spawn(id: String) -> void:
 	var spec: Dictionary = line.catalog[id]
 	device.restore_pose(spec, line)
 	part.build(id, spec, line)
-	if part.data.kind == "road" and not line.detached(id):
-		# Walk on the underlying level ground. The tool and loose loads still
-		# collide with the steel, but no seam or bolt can catch the player.
-		player.add_collision_exception_with(part)
 	if not line.detached(id) or id in line.ready:
 		return
 	if id in line.racked_parts:
@@ -209,8 +205,6 @@ func place_on_rack(part: ScrapComponent) -> void:
 	part.transform = Transform3D(pose, center)
 
 func _release(part: ScrapComponent, point: Vector3, turn := Basis.IDENTITY, on_shelf := false) -> void:
-	if part.data.kind == "road" and not part.packed:
-		player.remove_collision_exception_with(part)
 	part.pack()
 	if part.bundle.get_parent() != part:
 		part.bundle.reparent(part, false)

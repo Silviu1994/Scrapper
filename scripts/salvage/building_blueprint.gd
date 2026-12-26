@@ -2,6 +2,8 @@ class_name BuildingBlueprint
 extends Resource
 
 const Stairs := preload("res://scripts/salvage/frame_stairs.gd")
+const Partitions := preload("res://scripts/salvage/partitions.gd")
+const Hung := preload("res://scripts/salvage/hung_cupboards.gd")
 
 ## Expand a steel frame and its fittings into a normal salvage recipe. Grid
 ## coordinates run from the rear left corner towards local +X and +Z.
@@ -51,6 +53,10 @@ static func valid_frame_slot(slot: String, kind: String, bays: Vector2i) -> bool
 		return false
 	if slot == LINING:
 		return kind == "wood"
+	if Partitions.is_slot(slot):
+		return Partitions.valid(slot, kind, bays)
+	if Hung.is_slot(slot):
+		return Hung.valid(slot, kind, bays)
 	if slot.begins_with("stairs_"):
 		return Stairs.valid(slot, kind, bays)
 	var fields := slot.split(":")
@@ -144,7 +150,12 @@ func expand() -> ModularBuilding:
 			middle[Vector2i(x, z)] = rail
 			for side: int in [x, x + 1]:
 				spans[Vector4i(side, z, side, z + 1)][1].requires.append(rail.key)
-	var covers := _line(recipe) if fittings.has(LINING) else {}
+	# Cupboards hang on the lining, so they mount first and hold it.
+	var held := {}
+	for slot: String in fittings:
+		if Hung.is_slot(slot):
+			Hung.attach(recipe, slot, Vector2i(width, depth), held)
+	var covers := _line(recipe, held) if fittings.has(LINING) else {}
 	var slots := fittings.keys()
 	slots.erase(LINING)
 	slots.sort()
@@ -152,6 +163,11 @@ func expand() -> ModularBuilding:
 		var kind: String = fittings[slot]
 		if slot.begins_with("stairs_"):
 			Stairs.attach(recipe, modules, slot, kind == "stairs_reverse", Vector2i(width, depth), spans)
+			continue
+		if Hung.is_slot(slot):
+			continue
+		if Partitions.is_slot(slot):
+			Partitions.attach(recipe, modules, slot, kind, Vector2i(width, depth), spans)
 			continue
 		var fields := slot.split(":")
 		var index := fields[1].to_int()
@@ -177,7 +193,7 @@ func _roof(recipe: ModularBuilding, slot: String, index: int, row: int, spans: D
 
 # Plain sheets share a 2 m panel. A window or vent has its own, with a hole.
 # Doors stay bare. Returns the panel over each covered slot; they mount first.
-func _line(recipe: ModularBuilding) -> Dictionary:
+func _line(recipe: ModularBuilding, held: Dictionary) -> Dictionary:
 	var covers := {}
 	for edge: String in ["front", "rear", "left", "right"]:
 		var across := edge in ["front", "rear"]
@@ -205,6 +221,9 @@ func _line(recipe: ModularBuilding) -> Dictionary:
 				var side := 1.0 if edge in ["rear", "right"] else -1.0
 				part.opening_x = side * (index + 0.5 - (from + to) * 0.5)
 			for offset in count:
+				var wall := "%s:%d" % [edge, index + offset]
+				if held.has(wall):
+					part.requires = part.get("requires", []) + [held[wall]]
 				covers["%s:%d:0" % [edge, index + offset]] = part.key
 			recipe.parts.append(part)
 			index += count

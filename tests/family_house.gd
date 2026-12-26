@@ -2,10 +2,11 @@ extends "res://tests/play_fixture.gd"
 
 # The empty Family house: placed from the Buildings menu, walked into, saved and stripped to the ground.
 const HOUSE := "family_house"
-const DOOR := "plot_000_door_front_2"
+const DOOR := "plot_000_door_front_8"
 var at: Transform3D
 
 func run() -> void:
+	_library()
 	_place()
 	await restore()
 	at = game.plot.pose(0)
@@ -15,12 +16,24 @@ func run() -> void:
 	await _take_apart()
 	finish()
 
+# Library rooms go into any house as they are.
+func _library() -> void:
+	var bedroom: Room = load("res://data/rooms/bedroom.tres")
+	var living: Room = load("res://data/rooms/living_room.tres")
+	var small := HousePlan.new()
+	small.rooms = [{"room": bedroom, "at": Vector2i(0, 0)}, {"room": bedroom, "at": Vector2i(0, 6)},
+			{"room": living, "at": Vector2i(6, 0)}] as Array[Dictionary]
+	var doors := small.fittings.values().filter(func(kind: String) -> bool: return kind.begins_with("door"))
+	check(small.validation_error().is_empty() and Vector2i(small.width, small.depth) == Vector2i(2, 2)
+		and doors.size() == 2 and small.furnishings().size() == 2 + living.furnishings.size(),
+		"Three of the rooms make a smaller house")
+
 func _place() -> void:
 	var layout := PlotLayout.new()
-	var item := {"key": HOUSE, "cell": Vector2i(8, 7), "turn": 2, "size": layout.recipes[HOUSE].size}
+	var item := {"key": HOUSE, "cell": Vector2i(4, 7), "turn": 2, "size": layout.recipes[HOUSE].size}
 	check(layout.recipes[HOUSE].group == "Buildings" and layout.place(item), "Place the Family house")
-	check(layout.items[0].key == "frame" and layout.items[0].size == Vector2i(2, 1)
-		and layout.bounds(layout.items[0]).size == Vector2i(4, 2), "It is an ordinary 12 x 6 m frame")
+	check(layout.items[0].key == "frame" and layout.items[0].size == Vector2i(3, 2)
+		and layout.bounds(layout.items[0]).size == Vector2i(6, 4), "It is an ordinary 18 x 12 m frame")
 	layout.items[0].fittings.erase("front:0:0")
 	check(layout.recipes[HOUSE].source.fittings.has("front:0:0"), "Changing a placed house leaves the menu entry whole")
 	layout.undo()
@@ -30,19 +43,28 @@ func _saved() -> void:
 	var fittings: Dictionary = game.plot.items[0].fittings
 	var windows := fittings.keys().filter(func(key: String) -> bool: return fittings[key] == "window_panel")
 	windows.sort()
-	check(windows == ["left:4:0", "rear:2:0", "right:1:0", "right:4:0"], "Four windows after reloading")
+	check(windows.size() == 11, "Eleven windows after reloading: %d" % windows.size())
 	var fasteners := 0
 	for spec: Dictionary in line.catalog.values():
 		fasteners += spec.bolts
-	check(parts.size() == 102 and fasteners == 272, "102 loads and 272 fasteners: got %d and %d" % [parts.size(), fasteners])
+	check(parts.size() == 255 and fasteners == 618, "255 loads and 618 fasteners: got %d and %d" % [parts.size(), fasteners])
 	_lining()
+	_rooms()
+
+func _rooms() -> void:
+	var walls := parts.keys().filter(func(id: String) -> bool: return line.catalog[id].title == "Inner wall")
+	var doors := parts.keys().filter(func(id: String) -> bool: return line.catalog[id].get("inner_door", false))
+	check(doors.size() == 4 and walls.all(func(id: String) -> bool:
+		return line.catalog[id].requires.is_empty() and line.waste_destination(id) == "Burner"),
+		"Four inner doors, and wooden walls that stand on their own")
+	check(parts["plot_000_rail_z_2_0_0"].data.requires.size() > 0, "A beam under a wall waits for the wall")
 
 func _lining() -> void:
-	var boards := parts.keys().filter(func(id: String) -> bool: return line.catalog[id].kind == "lining")
+	var boards := parts.keys().filter(func(id: String) -> bool: return id.begins_with("plot_000_lining"))
 	var sheets := parts.keys().filter(func(id: String) -> bool: return line.catalog[id].kind == "wall")
-	check(boards.size() == 21 and sheets.all(func(id: String) -> bool:
+	check(boards.size() == 40 and sheets.all(func(id: String) -> bool:
 		return line.catalog[id].requires.size() == 1 and line.catalog[id].requires[0] in boards),
-		"Every wall sheet waits behind one of 21 lining panels")
+		"Every wall sheet waits behind one of 40 lining panels")
 	check(boards.all(func(id: String) -> bool:
 		var spec: Dictionary = line.catalog[id]
 		return (line.waste_destination(id) == "Burner" and spec.connections == ["screw", "screw"]
@@ -63,24 +85,43 @@ func _frame_edit() -> void:
 			== "Lined walls can't be changed", "F leaves a lined wall alone with " + mode)
 	check(item.fittings.has("front:0:0"), "The wall is still there")
 
-# Positions are in house space: +Z is the front, X runs from -6 to 6.
-func _walk_house(x: float, z: float) -> bool:
-	var goal := at * Vector3(x, 0, z)
-	return await walk_to(Vector2(goal.x, goal.z))
+# Positions are in house space: +Z is the front, X runs from -9 to 9.
+func _walk_house(points: Array) -> bool:
+	for point: Vector2 in points:
+		var goal := at * Vector3(point.x, 0, point.y)
+		if not await walk_to(Vector2(goal.x, goal.z)):
+			return false
+	return true
 
-func _door() -> void:
-	# Stand just outside the leaf's swing.
-	player.global_position = at * Vector3(-3, 0.01, 5.8)
+# Stand on one side of a door, look at it and press E.
+func _open(id: String, stand: Vector2) -> bool:
+	player.global_position = at * Vector3(stand.x, 0.01, stand.y)
 	await physics_frame
 	await physics_frame
-	look(at * Vector3(-3, 1.2, 3.16))
-	check(tool.target == parts[DOOR], "Aim at the front door")
+	var door: ScrapComponent = parts[id]
+	look(door.global_position + Vector3.UP * -0.25)
+	if tool.target != door:
+		print("FAIL: aiming at ", id, " hits ", tool.target.id if tool.target is ScrapComponent else tool.target, " from ", stand)
+		return false
 	press_e()
 	for i in 40:
 		await physics_frame
-	check(parts[DOOR].door_open, "The front door opens")
-	check(await _walk_house(-3, 1) and await _walk_house(3, 0) and await _walk_house(3, -2), "Walk in and across both halves")
-	check(await _walk_house(3, 0) and await _walk_house(-3, 1) and await _walk_house(-3, 5), "Walk back out")
+	return door.door_open
+
+func _door() -> void:
+	# Stand just outside the leaf's swing.
+	check(await _open(DOOR, Vector2(0, 8.8)), "The front door opens")
+	check(await _walk_house([Vector2(0, 4), Vector2(0, 2)]), "Walk into the living room")
+	# Door, its distance from the middle of the house towards the front, and which side it is on.
+	for room: Array in [["600_835_600_965", 3.0, -1.6, "front bedroom"], ["600_235_600_365", -3.0, -1.6, "back bedroom"],
+			["1200_660_1200_790", 1.25, 1.6, "kitchen"], ["1200_985_1200_1115", 4.5, 1.6, "bathroom"]]:
+		var z: float = room[1]
+		var side: float = room[2]
+		var near := Vector2(3.0 * signf(side) - side, z)
+		var beyond := Vector2(3.0 * signf(side) + side * 0.8, z)
+		check(await _walk_house([Vector2(near.x, 0), near]) and await _open("plot_000_inner_%s" % room[0], near)
+			and await _walk_house([beyond, near, Vector2(near.x, 0)]), "Walk into the %s and out" % room[3])
+	check(await _walk_house([Vector2(0, 4), Vector2(0, 7.5)]), "Walk back out")
 
 func _take_apart() -> void:
 	var left := parts.keys()

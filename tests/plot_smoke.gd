@@ -228,28 +228,14 @@ func _roads(game: Node) -> void:
 	game = current_scene
 	await physics_frame
 	await physics_frame
-	var tile := game.town.parts.get("plot_002/plate") as ScrapComponent
-	_check(tile != null and game.plot.items.size() == 7, "road intersection reaches frame")
-	if not tile:
-		return
+	var frame_parts: int = game.town.parts.size()
+	_check(game.plot.items.size() == 7 and game.has_node("Road") and game.state.line.catalog.size() == frame_parts
+		and not game.state.line.catalog.has("plot_002/plate"), "roads reach the frame and add nothing to salvage")
 	var player: FirstPersonController = game.player
-	var center := tile.global_position
-	player.global_position = center + Vector3(-4, 0.04, 0)
-	await _aim(player, center)
+	var middle: Vector2 = game.plot.corner() + (Vector2(game.plot.items[-1].cell) + Vector2(0.5, 0.5)) * 3.0
+	player.global_position = Vector3(middle.x - 4, 0.04, middle.y)
+	await _aim(player, Vector3(middle.x, 0, middle.y))
 	await _capture("roads")
-	player.global_position = center + Vector3(0, 0.04, 0.1)
-	for i in 4:
-		await _aim(player, tile.bolts[i].global_position)
-		player.tool.scan(0)
-		if player.tool.target == tile and player.tool.bolt_index == i:
-			game.town.turn(tile, i, 5.0)
-	var line: ScrapLine = game.state.line
-	_check(line.detached(tile.id) and not line.detached("plot_001/plate"), "detach only the center road plate")
-	await physics_frame
-	var carried: bool = game.town.pick_up(tile)
-	player.global_position = center + Vector3(1.7, 0.04, 0)
-	await _aim(player, center + Vector3(3, 0, 0))
-	_check(carried and player.tool.drop() and line.dropped.has(tile.id), "drop a load on a neighboring road")
 
 func _fittings(game: Node) -> void:
 	var player: FirstPersonController = game.player
@@ -474,17 +460,19 @@ func _run() -> void:
 	grid_parent.queue_free()
 	const Layout := preload("res://scripts/salvage/plot_layout.gd")
 	var fresh := Layout.new()
-	_check(fresh._decode({"version": 8, "items": [["frame", 0, 0, 0, 1, 1, {}]], "floor_devices": {}, "storage": {}})
+	_check(fresh._decode({"version": Layout.VERSION, "items": [["frame", 0, 0, 0, 1, 1, {}]], "floor_devices": {}, "storage": {}})
 		and fresh.items.size() == 1, "load a saved frame")
 	var outdated := "user://plot-outdated-%d.json" % Time.get_ticks_usec()
 	var file := FileAccess.open(outdated, FileAccess.WRITE)
 	file.store_string(JSON.stringify({"version": 4, "items": [["garage", 0, 0, 0, 2, 2]], "floor_devices": {}, "storage": {}}))
 	file.close()
 	var empty := Layout.new()
-	_check(not empty.read(outdated) and empty.items.is_empty() and FileAccess.file_exists(outdated + ".old")
-		and empty.save(outdated).is_empty(), "set an outdated layout aside and start an empty plot")
+	_check(not empty.read(outdated) and FileAccess.file_exists(outdated + ".old")
+		and empty.save(outdated).is_empty(), "set an outdated layout aside")
 	DirAccess.remove_absolute(outdated)
 	DirAccess.remove_absolute(outdated + ".old")
+	# These steps build on a cleared plot, not on the starting street.
+	Layout.new().save(path)
 	change_scene_to_file(SCENE)
 	await scene_changed
 	await process_frame

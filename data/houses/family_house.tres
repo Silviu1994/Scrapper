@@ -1,71 +1,18 @@
-[gd_resource type="Resource" script_class="BuildingBlueprint" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="HousePlan" load_steps=6 format=3]
 
-[ext_resource type="Script" path="res://scripts/salvage/building_blueprint.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/salvage/house_plan.gd" id="1"]
+[ext_resource type="Resource" path="res://data/rooms/living_room.tres" id="2"]
+[ext_resource type="Resource" path="res://data/rooms/kitchen.tres" id="3"]
+[ext_resource type="Resource" path="res://data/rooms/bedroom.tres" id="4"]
+[ext_resource type="Resource" path="res://data/rooms/bathroom.tres" id="5"]
 
 [resource]
 script = ExtResource("1")
-width = 2
-depth = 1
 title = "Family house"
-fittings = {
-"lining": "wood",
-"front:2:0": "single_door",
-"front:0:0": "panel",
-"front:1:0": "panel",
-"front:4:0": "panel",
-"front:5:0": "panel",
-"front:6:0": "panel",
-"front:7:0": "panel",
-"front:8:0": "panel",
-"front:9:0": "panel",
-"front:10:0": "panel",
-"front:11:0": "panel",
-"rear:0:0": "panel",
-"rear:1:0": "panel",
-"rear:2:0": "window_panel",
-"rear:3:0": "panel",
-"rear:4:0": "panel",
-"rear:5:0": "panel",
-"rear:6:0": "panel",
-"rear:7:0": "panel",
-"rear:8:0": "panel",
-"rear:9:0": "panel",
-"rear:10:0": "panel",
-"rear:11:0": "panel",
-"left:0:0": "panel",
-"left:1:0": "panel",
-"left:2:0": "panel",
-"left:3:0": "panel",
-"left:4:0": "window_panel",
-"left:5:0": "panel",
-"right:0:0": "panel",
-"right:1:0": "window_panel",
-"right:2:0": "panel",
-"right:3:0": "panel",
-"right:4:0": "window_panel",
-"right:5:0": "panel",
-"roof:0:0": "plate",
-"roof:0:1": "plate",
-"roof:1:0": "plate",
-"roof:1:1": "plate",
-"roof:2:0": "plate",
-"roof:2:1": "plate",
-"roof:3:0": "plate",
-"roof:3:1": "plate",
-"roof:4:0": "plate",
-"roof:4:1": "plate",
-"roof:5:0": "plate",
-"roof:5:1": "plate",
-"roof:6:0": "plate",
-"roof:6:1": "plate",
-"roof:7:0": "plate",
-"roof:7:1": "plate",
-"roof:8:0": "plate",
-"roof:8:1": "plate",
-"roof:9:0": "plate",
-"roof:9:1": "plate",
-"roof:10:0": "plate",
-"roof:10:1": "plate",
-"roof:11:0": "plate",
-"roof:11:1": "plate"
-}
+rooms = Array[Dictionary]([
+{"room": ExtResource("4"), "at": Vector2i(0, 0)},
+{"room": ExtResource("4"), "at": Vector2i(0, 6)},
+{"room": ExtResource("2"), "at": Vector2i(6, 0)},
+{"room": ExtResource("3"), "at": Vector2i(12, 0)},
+{"room": ExtResource("5"), "at": Vector2i(12, 9)}
+])

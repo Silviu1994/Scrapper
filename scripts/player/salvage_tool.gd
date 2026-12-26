@@ -198,7 +198,8 @@ func interact() -> void:
 			_equip()
 	elif target is ScrapComponent and target.roof_plate and eyes.global_position.y < target.global_position.y:
 		_access_roof(target)
-	elif target is ScrapComponent and target.data.kind == "door" and target.data.has("frame_slot"):
+	elif target is ScrapComponent and target.data.kind == "door" and (target.data.has("frame_slot")
+			or target.data.get("inner_door", false)):
 		stop()
 		var reason: String = target.toggle_door()
 		if reason:
@@ -296,11 +297,10 @@ func _drop_point(start: Vector3) -> Vector3:
 	var deck := hit.collider as ScrapComponent
 	var local := town.crawler.to_local(floor_point)
 	if deck:
-		if deck.packed or deck.data.kind not in ["floor", "road"]:
+		if deck.packed or deck.data.kind != "floor":
 			return Vector3.INF
-		if deck.data.kind == "floor":
-			if not town.deck_clearance(deck.data.footprint, floor_point) or town.line.detached(deck.data.object_id + "_stairs"):
-				return Vector3.INF
+		if not town.deck_clearance(deck.data.footprint, floor_point) or town.line.detached(deck.data.object_id + "_stairs"):
+			return Vector3.INF
 	elif absf(local.x) < 2.5 and local.z > -4.5 and local.z < 0.6:
 		return Vector3.INF
 	elif absf(floor_point.y) > 0.01 and (absf(local.y) > 0.01 or hit.collider.get_parent() != town.crawler):

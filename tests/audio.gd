@@ -26,7 +26,7 @@ func run() -> void:
 		quit(1)
 		return
 	var layout := appliances()
-	check(layout.place({"key": "frame", "cell": Vector2i(1, 10), "turn": 0, "size": Vector2i.ONE}), "Stage a steel frame")
+	check(layout.place({"key": "frame", "cell": Vector2i(1, 12), "turn": 0, "size": Vector2i.ONE}), "Stage a steel frame")
 	layout.items[0].fittings["front:2:0"] = "panel"
 	check(layout.save(slot).is_empty(), "Stage the appliances")
 	await restore()

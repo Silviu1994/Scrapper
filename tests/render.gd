@@ -495,6 +495,10 @@ func run() -> void:
 		await _house()
 		quit()
 		return
+	if "--street-only" in options:
+		await _street()
+		quit()
+		return
 	if "--bench-only" in options:
 		await _bench()
 		quit()
@@ -571,6 +575,45 @@ func _house() -> void:
 			["along", Vector3(5.4, 1.6, 0.6), Vector3(-6, 1.3, 0)]]:
 		camera.look_at_from_position(at * shot[1], at * shot[2])
 		await capture("house_" + shot[0])
+	game.free()
+	await process_frame
+
+# The street a first visit finds: from the start point, in the editor, from above and along the road.
+func _street() -> void:
+	var layout := Fixture.PlotLayout.new()
+	layout.build_street()
+	var game := _open(layout)
+	await physics_frame
+	await physics_frame
+	await capture("street_start")
+	game._edit_layout()
+	await capture("street_editor")
+	game._cancel_edit()
+	game.hud.hide()
+	var middle: Vector2 = game.plot.corner() + Vector2(game.plot.grid) * 1.5
+	var road: float = game.plot.corner().y + 22.5
+	var camera := Camera3D.new()
+	game.add_child(camera)
+	camera.fov = 70.0
+	camera.make_current()
+	for shot: Array in [["above", Vector3(middle.x, 46, middle.y + 30), Vector3(middle.x, 0, middle.y)],
+			["road", Vector3(-26, 1.7, road), Vector3(20, 1.4, road)],
+			["drive", Vector3(4, 1.7, road - 11), Vector3(4, 1.2, road + 6)],
+			["house", Vector3(-9, 4, road + 3), Vector3(-19, 1, road - 10)],
+			["living", Vector3(-18.5, 2.5, -80.5), Vector3(-18.5, 0.5, -90)],
+			["kitchen", Vector3(-14.8, 2.6, -81), Vector3(-12, 0.3, -90)],
+		["units", Vector3(-15.2, 1.9, -86.2), Vector3(-11, 0.9, -90.2)],
+		["sink", Vector3(-14.5, 1.9, -88.6), Vector3(-10, 0.9, -87.6)],
+			["bathroom", Vector3(-15.3, 2.7, -81.3), Vector3(-10.5, 0.2, -80.8)],
+			["bedroom", Vector3(-22, 2.6, -86.6), Vector3(-27, 0.3, -89.5)],
+			["plan", Vector3(-18.5, 22, -83), Vector3(-18.5, 0, -85.6)]]:
+		if shot[0] == "plan":
+			# Lift the lid to see the whole floor.
+			for id: String in game.town.parts:
+				if game.state.line.catalog[id].kind in ["plate", "beam", "roof"]:
+					game.town.parts[id].hide()
+		camera.look_at_from_position(shot[1], shot[2])
+		await capture("street_" + shot[0])
 	game.free()
 	await process_frame
 

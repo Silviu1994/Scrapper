@@ -44,15 +44,20 @@ is kept, move it to Done as one line.
 - **An air conditioner outdoor unit.** A fan behind a round grille, a compressor behind a side cover and a coil across the back.
 - **A heating boiler.** The control board is behind the control panel, the gas burner (a new shared part) behind the front
   door and the pump behind the back. The heat exchanger comes off last.
+- **The street.** A first visit finds a road and a furnished 18 x 12 m Family house with a living room, kitchen,
+  bathroom and two bedrooms.
+- **A fitted kitchen.** Base cupboards, drawers, sink unit, tall cupboard and four wall cupboards, which hold the wall
+  behind them until they are down.
+- **A room library.** The Family house is put together from four rooms: living room, kitchen, bathroom and two
+  bedrooms. Placing rooms in the F6 editor is not built.
 
 ## Next
 
 **Goal: a neighborhood.** [Map and rounds](requirements/neighborhood.md)
 
-- **The street** (next): four houses and a road already standing at the start. Then grass, then fences.
-- **Rooms, bathroom and living room** (agreed, after the street). Lining, sofa, low table, toilet, sink and
-  television are built. [Requirements](requirements/family-house-rooms.md)
-- **The Family house, step 3: inner walls.** Steps 1 and 2 are built. [Requirements](requirements/round-2-family-house.md)
+- **Grass** (next), then fences. The street itself is built.
+- **Rooms, bathroom and living room** (agreed). Lining, sofa, low table, toilet, sink, shower and television are built.
+  [Requirements](requirements/family-house-rooms.md)
 - **Pipes, round 2: take them** (agreed). [Requirements](requirements/pipes.md)
 - **Finish and furnish it.** [Home components](requirements/home-components.md)
 - **The family photo.** [Requirements](requirements/round-3-family-photo.md)
