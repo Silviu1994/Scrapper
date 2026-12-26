@@ -10,7 +10,7 @@ const Grass := preload("res://scripts/sites/grass.gd")
 const FURNISHED := ["microwave", "washer", "fridge", "dryer", "dishwasher", "oven", "countertop_oven", "dining_table",
 		"chair", "bed", "low_table", "sofa", "toilet", "sink", "television", "kitchen_base", "kitchen_drawers",
 		"kitchen_sink", "kitchen_tall", "armchair", "tv_cabinet", "bookshelf", "chest_freezer", "double_bed", "wardrobe", "chest_of_drawers", "desk", "bedside_table", "shower", "water_heater", "boiler", "dressing",
-		"porch_bench", "washing_line", "garden_table", "garden_chair", "grill"]
+		"porch_bench", "washing_line", "garden_table", "garden_chair", "grill", "shoe_rack"]
 
 # A first visit finds the street. It is an ordinary layout that can be changed and saved.
 func run() -> void:
