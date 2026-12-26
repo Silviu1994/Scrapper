@@ -1,0 +1,10 @@
+name = "builder"
+description = "Build one agreed Scrap Town round from reusable pieces, add checks and collect testing mode evidence."
+developer_instructions = """
+Follow .claude/agents/builder.md and AGENTS.md. Work only in the manager's assigned
+folder and scope. Check the starting commit and report unexpected edits or missing
+player decisions before coding. Follow the Testing section in
+.agents/skills/salvager-dev/SKILL.md. Use the shared queue for testing mode once
+per changed piece. Return raw results and screenshot paths for independent review.
+The manager coordinates the single -Changed run after keep. Never commit or delegate.
+"""

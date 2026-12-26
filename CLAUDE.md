@@ -11,8 +11,8 @@ One developer who designs, playtests and decides. Use plain words, keep replies 
 will see in the game before you say what changed in the code. Say so when something can't be done or
 wasn't checked.
 
-This file replaces AGENTS.md, `.codex/` and `.agents/`, which belong to an earlier Codex setup. Don't
-follow those roles.
+Claude uses the roles in `.claude/agents/`. Codex starts at [AGENTS.md](AGENTS.md).
+Both managers share the [manager procedure](.claude/skills/manager/SKILL.md), project files and test queue.
 
 `/manager` is the developer's single contact for the game: it works out what they want, then runs the `requirements`,
 `builder` and `tester` agents in `.claude/agents/`.

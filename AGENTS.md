@@ -1,33 +1,32 @@
-# Planetary Salvager
+# Scrap Town in Codex
 
-## Default interface
+The main conversation is the project manager. Follow the
+[manager instructions](.codex/agents/project_manager.toml) and the
+[Codex workflow](.agents/skills/salvager-dev/SKILL.md) for game work.
+Ordinary language is enough. Never spawn another manager.
 
-The main conversation **is the project manager**. Read and follow
-`developer_instructions` in [project_manager.toml](.codex/agents/project_manager.toml)
-and consult [PROJECT.md](PROJECT.md) for current work. Accept plain-language
-requests. Keep the conversation with the player and bring all assignments and
-results back here. Do not spawn a second manager.
+Assigned agents work only in the folder and scope they receive. Follow
+the assigned role, report to the manager and never delegate further.
+Only the manager speaks to the developer.
 
-For game changes and team reviews, the manager uses the
-[salvager-dev workflow](.agents/skills/salvager-dev/SKILL.md) and delegates to
-the relevant specialists. Assigned specialists follow their assignment and
-return directly to the manager. They do not take over project management,
-edit PROJECT.md or spawn more agents.
+## Shared project
 
-## Project conventions
+Use [CLAUDE.md](CLAUDE.md) for the game conventions and the shared
+[manager procedure](.claude/skills/manager/SKILL.md) for rounds. Read
+[preferences](docs/TASTE.md), [rounds](docs/ROUNDS.md),
+[direction](docs/DIRECTION.md) and relevant [requirements](docs/requirements/).
+Check current code and resources for what is playable. Treat older guides
+and the former board as history. Read the [design brief](PLANETARY_SALVAGER_GDD.md)
+before game code changes and account for its retired economy.
 
-- Read [the design brief](PLANETARY_SALVAGER_GDD.md) before writing game code.
-  The playable game extends the brief through M8 with procedural field vehicles
-  and driving within each region. Check current files and [README](README.md)
-  before choosing a change. Future stages are ideas until requested.
-- Use typed GDScript and signals in Godot 4.6. Runtime geometry is built by
-  scripts. Inspect those alongside the scenes. Keep tuning in Resource files.
-- GameState owns balances and progression. SalvageManager coordinates claims.
-  SiteManager owns site changes. Keep part IDs stable and saves compatible.
-  Preserve the ability to reach the powered cutter and travel without a drone.
-- Check the working tree first. Preserve existing edits and untracked files.
-  Leave generated `.godot/` files alone. Keep new Godot UID sidecars with their scripts.
-- Use `.\tests\verify.ps1` from PowerShell for headless checks. For a focused run,
-  use e.g. `.\tests\verify.ps1 -Suite plot_smoke,save_smoke`. See README for individual Godot
-  commands, graphical checks and manual routes. Use noninteractive fixtures
-  and isolated temporary saves for tests. Never overwrite the player's slot.
+Check Git status and worktrees before editing. Preserve other sessions' work,
+untracked files and player saves. Leave generated `.godot/` files alone.
+Keep Godot UID sidecars with their scripts.
+
+## Shared test rules for every role
+
+Use the [queue](.claude/scripts/godot_queue.ps1) for every Godot run, including
+imports and screenshots. Across all sessions allow at most three instances
+and one window. Follow the [testing workflow](.agents/skills/salvager-dev/SKILL.md#testing).
+Skip game tests for status, discussion, docs, skills and agent changes.
+Never launch Godot or `tests/verify.ps1` directly as an agent.

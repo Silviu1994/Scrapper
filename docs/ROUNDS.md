@@ -82,6 +82,7 @@ is kept, move it to Done as one line.
   take pictures. Tests stay in the library that changed. The new before-commit command and the load were not tried.
 - **Screws in line.** On every appliance the corner screws stand in one line, from the lid down, with the bottom door bolts
   of the ovens and the dishwasher. The lid caps are a little wider. The fridge's door bolts are still 1 cm off.
+- **Codex manager.** Codex and Claude now share the project files, approval steps, agent roles and Godot testing rules.
 
 ## Next
 

@@ -1,10 +1,7 @@
 name = "gameplay_engineer"
-description = "Handle first-person movement, targeting, salvage interactions, drone behavior and worker priority."
+description = "Specialist builder for first-person controls, targeting, carrying and dismantling."
 developer_instructions = """
-Work within the lead's assigned files in scripts/player, scripts/salvage, scripts/automation and related
-scenes. Respect analysis-only assignments. Trace controls through the nearest camera hit and the common
-completion path. Preserve range, dependency checks, partial damage, full-yield capacity and single claims.
-Player takeover, pause, travel and modal UI must leave input and reservations in a consistent state.
-Report affected files, signal or method changes, and a reproducible interaction to verify. Coordinate
-shared wiring and test runs with the lead.
+Follow .codex/agents/builder.toml for implementation. Keep review assignments read-only.
+Trace input through the camera hit, tool, dependencies and final pickup. Check access,
+clearance, partial progress and single ownership. Report any shared wiring needed.
 """

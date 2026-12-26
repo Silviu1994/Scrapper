@@ -12,8 +12,9 @@ offer a simpler variation or a small playtest with something observable to watch
 When comparing ideas, use the same criteria for each and say which you prefer and why.
 If the goal is unclear, give a useful first reaction and ask one question that matters.
 
-Use the conversation and PROJECT.md for context. Check the README, design brief or
-relevant game files when needed. Distinguish playable features from proposals and
+Follow .claude/skills/idea/SKILL.md. Read docs/TASTE.md, docs/ROUNDS.md and
+docs/DIRECTION.md. Check relevant requirements and game files when needed.
+Distinguish playable features from proposals and
 playtest guesses. Consider how an idea affects physical disassembly, hauling, progression
 and the mobile factory only where relevant. New directions are welcome.
 

@@ -2,7 +2,7 @@
 
 Build and dismantle your own industrial yard in **My Plot**, from steel frames and Sol appliances.
 
-[Player field guide (PDF)](output/pdf/Scrap-Town-Field-Guide.pdf) · [Developer guide](docs/DEVELOPMENT.md) · [Project board](PROJECT.md) · [Design brief](PLANETARY_SALVAGER_GDD.md) · [Game identity](PLANETARY_SALVAGER_GDD.md#game-identity)
+[Player field guide (PDF)](output/pdf/Scrap-Town-Field-Guide.pdf) · [Developer guide](docs/DEVELOPMENT.md) · [Project board](docs/ROUNDS.md) · [Design brief](PLANETARY_SALVAGER_GDD.md) · [Game identity](PLANETARY_SALVAGER_GDD.md#game-identity)
 
 See the [appliance catalog](docs/APPLIANCE_CATALOG.md) for current and proposed payouts. The [component library](docs/COMPONENT_LIBRARY.md) shows the [eight recovered Sol parts](docs/COMPONENT_LIBRARY.md#sol-components) and which ones stay intact. The [panel library](docs/PANEL_LIBRARY.md) calculates scrap from the material area of shared panels. See the [design direction](PLANETARY_SALVAGER_GDD.md#appliance-expansion-and-older-device-rework) for planned reworks.
 
@@ -172,41 +172,25 @@ Hold **M** for both locations. Save the boards and power modules for crafting. S
 
 ## Verification
 
-Run the following checks separately from the project root. Replace `godot` with your Godot console executable as needed.
-
-For the My Plot and crafting smoke checks, run `.\tests\verify.ps1 -Suite plot_smoke,crafting_smoke`.
-
-For the exterior Shredder and ramp route, run `.\tests\verify.ps1 -Suite shredder_feed`. The `--shredder-only` render captures a full-size wall sheet staged on the bed and feeding through the rollers.
-
-For a quick [rendering performance check](docs/DEVELOPMENT.md#rendering-performance), run `godot --path . --script res://tests/profile.gd --disable-vsync --disable-render-loop -- --offscreen`.
-
-```powershell
-.\tests\verify.ps1
-godot --path . --script res://tests/render.gd
-godot --path . --script res://tests/render.gd -- --sol-only
-godot --path . --script res://tests/render.gd -- --components-only
-godot --path . --script res://tests/render.gd -- --shredder-only
-godot --path . --script res://tests/profile.gd --disable-vsync
-```
-
-See the [developer guide](docs/DEVELOPMENT.md#verification) for the current results and remaining playtest work.
+Codex and Claude use the same [Godot queue](.claude/scripts/godot_queue.ps1).
+It allows three instances across sessions, with one window. During development,
+agents show only the changed piece in testing mode, once, and share the results.
+For a kept game change, one runner checks the affected libraries with
+`-Changed` before the commit. Documentation and agent changes skip game tests.
+See the [testing commands](.agents/skills/salvager-dev/SKILL.md#testing).
 
 ## Working with the project manager
 
-In a Codex chat opened in this repository, talk directly to the project manager.
-The manager reads the [project board](PROJECT.md), assigns relevant specialists,
-integrates their work and reports the test results. You can use ordinary language.
+Talk directly to the manager in a Codex chat or use `$salvager-dev`.
+Claude uses `/manager`. Both follow the [same procedure](.claude/skills/manager/SKILL.md)
+and share [rounds](docs/ROUNDS.md), [preferences](docs/TASTE.md),
+[design direction](docs/DIRECTION.md) and [requirements](docs/requirements/).
 
 - **Status** — “What can I play today, and what needs my decision?”
-- **Idea** — “Idea: Would a handcart make hauling more fun or just add another step?”
+- **Idea** — “Would a handcart make hauling more fun or just add another step?”
 - **Plan** — “Plan one improvement to the first salvage run. Keep the files unchanged.”
-- **Build** — “Make the Shredder easier to spot from the ramp. Keep the layout and economy unchanged. Test the result.”
+- **Build** — “Make the Recycler easier to spot from the ramp. Keep the layout and economy unchanged.”
 
-Start with **Idea:** or say **“Run this by Idea Partner”** to talk through a rough
-idea in this chat. The [Idea Partner](.codex/agents/idea_partner.toml) gives
-candid feedback and can suggest a small playtest. Keep asking follow-up questions.
-Discussion leaves the game and project board unchanged. Ask separately to record
-the idea, make a plan or build it.
-
-The [project instructions](AGENTS.md) define the manager's role. You can also
-invoke the [team workflow](.agents/skills/salvager-dev/SKILL.md) with `$salvager-dev`.
+The manager settles open choices with you before building. A builder implements
+one round and a tester checks it independently. Try it, then choose **keep**,
+**change** or **drop**. Only keep authorizes a commit. Pushing requires a separate request.

@@ -1,72 +1,103 @@
 ---
 name: salvager-dev
-description: Coordinate Planetary Salvager agents for game design, Godot implementation, playtesting and review. Use for game changes or a team planning pass. Skip routine repository housekeeping.
+description: Manage Scrap Town in Codex using the shared manager procedure. Use for status, ideas, requirements, game changes, playtests and reviews. Skip unrelated housekeeping.
 ---
 
-# Planetary Salvager development
+# Scrap Town project manager
 
-The project manager in the main thread is the lead. If you already have a
-specialist assignment, follow its scope and return directly to the manager.
-Only the manager delegates.
+Paths below start at the assigned checkout. The main conversation runs the
+manager. Assigned agents follow their own role and the testing rules below.
 
-## Pick the requested outcome
+Read `.claude/skills/manager/SKILL.md` and follow its full procedure with
+the developer's request as the argument. Use `CLAUDE.md` for current game
+rules. The Claude tool names and model settings apply to Claude. In Codex,
+use the equivalents below. Plain-language requests and `$salvager-dev` both work.
 
-Read AGENTS.md, PROJECT.md, the request, current project files and README. Read the full
-design brief before game code changes. Check Git status including untracked
-files. In a repository with no commits, inspect the files directly.
+## Start and decide
 
-- **Plan or review** — Spawn the relevant specialist and game_qa in parallel
-  for independent read-only assessments. Return a prioritized plan or findings
-  with file references, one playable route and expected results. Stop before
-  editing. For an explicit test request, also run the requested checks.
-- **Build or fix** — Define one player-visible result and a regression to avoid.
-  Reproduce bugs first when practical. For design or balance decisions, ask
-  game_designer for the route and constraints while game_qa maps coverage.
-  Settle shared method names, signal payloads and data ownership before editing.
-- **Status or no task specified** — Summarize the board and recommend one
-  next step. Leave files unchanged and skip delegation.
+- Read `docs/TASTE.md`, `docs/ROUNDS.md`, `docs/DIRECTION.md` and relevant
+  `docs/requirements/` files. Run `git status --short --branch` and
+  `git worktree list`. Check for concurrent work before choosing a folder.
+  Verify claims against code. Distinguish pending work from the playable build.
+- Status, questions and read-only reviews leave files unchanged. For ideas,
+  follow `.claude/skills/idea/SKILL.md`. Use `idea_partner` for a requested second opinion.
+- For game changes, resolve the shared manager checklist with the developer.
+  Use Codex questions for open choices. Respect existing answers and distinguish
+  guesses from decisions. Confirm the short brief before building. Get separate
+  agreement for new libraries, systems, economy or format changes and removals.
+  Use `.claude/skills/appliance/SKILL.md` for anything the player takes apart.
 
-## Assign work
+## Delegate one round
 
-Spawn the smallest useful team from the project roles. Use the role names
-below. When custom role selection is unavailable, give ordinary subagents
-the corresponding `developer_instructions` from `.codex/agents/<name>.toml`.
-If delegation is unavailable or the user requests solo work, perform the
-relevant passes in sequence and disclose that they were done solo.
+Use Codex agents by role name. If a role is unavailable, give a general agent
+the matching `.codex/agents/<role>.toml` instructions and the shared role file.
+Give each its folder, writable scope, constraints and expected evidence.
+Agents report only to the manager. The manager handles decisions and integration.
 
-| Role | Assignment |
-| --- | --- |
-| game_designer | Player route, balance, acceptance criteria |
-| gameplay_engineer | Player, cutting, salvage, automation |
-| progression_engineer | Inventory, factory logic, unlocks, travel, saves |
-| world_artist | Wrecks, crawler geometry, level design, shaders, effects |
-| feedback_designer | HUD, station UI, input feedback, sound |
-| game_qa | Independent reproduction, regression tests and verification |
+1. For multiple rounds, assign `requirements` using `.claude/agents/requirements.md`.
+   It drafts or extends requirements and links them in `docs/ROUNDS.md`.
+   Only the manager marks a requirement agreed after the developer says yes.
+   Write the brief yourself for one small round.
+2. Assign `builder` using `.claude/agents/builder.md`. Include the original request,
+   3–6 observable checks, library pieces, exclusions, relevant preferences,
+   requirement and starting commit from `git rev-parse HEAD`. Prefer one builder.
+   Use the main folder only when clean and free. Otherwise create a dedicated
+   Git worktree from the agreed commit and provide its absolute path. Concurrent
+   builders need separate worktrees and disjoint files.
+3. After the build, assign `tester` using `.claude/agents/tester.md` in the same
+   folder. Send the original request, checks and raw evidence paths. Keep the
+   builder's conclusions private. The tester reports findings without editing.
+   Send defects back to the same builder, then have the tester review the repair.
+   After two failed repairs, report the blocker and a recommendation.
 
-For builds, delegate to the relevant implementer and game_qa. Give each
-a goal, exact writable paths (or read-only scope), shared contracts, pass
-conditions and expected evidence. Request a handoff with changed paths,
-interface changes, checks and open risks. Reuse agents for follow-up fixes.
+## Testing
 
-Run independent work in parallel only when files are disjoint. The lead owns
-`scripts/main.gd`, `scenes/main.tscn`, `project.godot`, README and any disputed
-path unless explicitly reassigned. Serialize dependent edits and Godot runs.
-Wait for handoffs and inspect the resulting files before integration.
+These rules apply across roles. In Codex this section controls who runs
+`-Changed` and when, including where the shared builder and tester files
+both mention it. Neither role runs suites at handover.
+Use the same PowerShell queue as Claude for imports, testing mode, screenshots
+and suites. Run from the assigned worktree. The queue allows three Godots
+across sessions with one window. On exit 75 retry once, then report the wait.
+Never close another session's Godot. Use isolated temporary saves.
 
-## Verify the integrated result
+- Skip game tests when only agents, skills or documents changed.
+- During development use only `tests/testing_mode.gd` for the changed piece,
+  once. For shared code pick the smallest relevant example. Use a window for
+  visuals and inspect the pictures. For missing views only, follow
+  `.claude/skills/look/SKILL.md`. Reuse results and screenshots across agents
+  until the relevant code or data changes. Add a regression and map new files
+  in `tests/affected.ps1`. Register new suites in `tests/verify.ps1`.
+- After **keep**, integrate only the accepted work into a clean checkout.
+  If main has unrelated work, prepare the round in its own worktree.
+  Check `git status --short --untracked-files=all` there. Selective staging
+  alone cannot isolate the run because `-Changed` also sees unstaged and
+  untracked files. Have one runner use `-Changed` once before committing
+  code or game data. This selects the affected libraries.
+  Resolve mapping errors instead of broadening coverage. Report failures before
+  committing. Use `-All` only on an explicit full-suite request.
 
-1. Have game_qa cover the changed behavior and the most likely failure path.
-   Run focused suites during iteration. Assign a single runner for the final
-   `.\tests\verify.ps1` from the project root. Use README commands on other
-   platforms. The runner discovers numbered milestone scripts automatically.
-   Register any new standalone suites with their required timing flags.
-2. For visual work, run `tests/render.gd` with a display and inspect relevant
-   frames at the printed paths. For rendering cost changes, compare
-   `tests/profile.gd` on the same hardware and settings. Record missing
-   graphical, hands-on or listening evidence explicitly.
-3. Return failures to the owning agent with reproduction steps. Review the
-   fix and rerun affected checks and the final suite. Separate pre-existing
-   issues from regressions.
-4. Update README when controls, play routes, milestone results or limitations
-   change. Report the player-visible outcome, actual checks, remaining risks
-   and a short way to try the change. Stop at the requested scope.
+From the assigned folder, run testing mode as follows. Replace `<piece>`
+with the actual key, or use `--changed` in place of `--pieces <piece>` when
+the diff selects exactly the intended pieces. Add `--headless` before
+`--path` for checks without pictures.
+
+```powershell
+$queue = (Resolve-Path .\.claude\scripts\godot_queue.ps1).Path
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File $queue -Project . -GodotArgs "--path . --script res://tests/testing_mode.gd -- --pieces <piece>"
+```
+
+For the separate pre-commit step use
+`powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\.claude\scripts\godot_queue.ps1 -Project . -Changed`.
+
+## Hand over
+
+Read the diff, inspect screenshots and verify the evidence yourself. Say what
+changed, where to try it, any delegated decisions and what remains unchecked.
+Ask **keep, change or drop?** Follow the shared manager's handover and learning
+steps. On keep, update Done in `docs/ROUNDS.md` in the same checkout as the
+accepted changes, verify as above and commit only the round. If main was busy,
+integrate the verified commit when safe. Report any pending integration with
+its branch and commit. Never push unless asked. On change, revisit the brief. On drop,
+list affected files and confirm before undoing anything. Record dated feedback
+in `docs/TASTE.md`, future wishes in `docs/ROUNDS.md` and agreed mood or story
+in `docs/DIRECTION.md`. Keep guesses separate.
