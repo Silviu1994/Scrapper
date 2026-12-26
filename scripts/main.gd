@@ -2,6 +2,7 @@ extends Node3D
 
 const PlotLayout := preload("res://scripts/salvage/plot_layout.gd")
 const Asphalt := preload("res://scripts/sites/asphalt.gd")
+const Grass := preload("res://scripts/sites/grass.gd")
 const WallPipes := preload("res://scripts/salvage/wall_pipes.gd")
 const PlotEditor := preload("res://scripts/ui/plot_editor.gd")
 const FrameTool := preload("res://scripts/player/frame_tool.gd")
@@ -39,6 +40,7 @@ func _ready() -> void:
 	state.purchased.assign(["wrench", "powered", "radio"])
 	sites.prepare()
 	Asphalt.build(self, plot)
+	Grass.build(self, plot)
 	var recycler := _processing_station("Recycler", Vector3(3.2, -0.03, -4.4), PI / 2)
 	var bench := preload("res://scripts/factory/workbench.gd").new()
 	$Crawler.add_child(bench)
