@@ -2,6 +2,7 @@ extends RefCounted
 
 # Storage and kitchen pieces: wood fronts and tops over Sol steel.
 const Sol := preload("res://scripts/salvage/sol_component.gd")
+const Bedside := preload("res://scripts/salvage/bedside_art.gd")
 const Home := preload("res://scripts/salvage/home_furniture_art.gd")
 const Modules := preload("res://scripts/salvage/device_module_art.gd")
 const CHROME := "bfc7cb"
@@ -54,11 +55,11 @@ static func build(root: Node3D, spec: Dictionary) -> void:
 		"books_low", "books_high":
 			_books(root, spec)
 		"drawer":
-			_drawer(root, size)
+			Bedside.drawer(root, size)
 		"bedside_top":
-			Home._wood(root, size, Vector3.ZERO, 0.008)
+			Bedside.top(root, size)
 		"bedside_frame":
-			_bedside(root, spec)
+			Bedside.frame(root, spec, _bedside_sections(size))
 		"bookshelf_frame":
 			var sections := collision(spec)
 			for i in sections.size():
@@ -137,30 +138,6 @@ static func _bedside_sections(size: Vector3) -> Array[AABB]:
 	sections.append(_box(Vector3(0, floor_y + 0.11, 0), Vector3(size.x - POST * 2, 0.02, size.z - 0.04)))
 	sections.append(_box(Vector3(0, floor_y + 0.25, -z), Vector3(size.x - POST * 2, 0.04, 0.02)))
 	return sections
-
-static func _bedside(root: Node3D, spec: Dictionary) -> void:
-	var size: Vector3 = spec.size
-	var sections := _bedside_sections(size)
-	for i in sections.size():
-		var center := sections[i].get_center()
-		Sol.plate(root, sections[i].size, center, Sol.IRON if i < 4 else (Sol.CREAM if i < 8 else Sol.STEEL), 0.004)
-		if i < 4:
-			Geo.box(root, Vector3(POST + 0.008, 0.025, POST + 0.008), Vector3(center.x, -size.y * 0.5 + 0.0125, center.z), Geo.RUBBER)
-	# Where the top screws went through the side rails.
-	for tab: Dictionary in spec.get("lid_tabs", []):
-		Geo.drum(root, 0.009, 0.002, tab.rim, Sol.INK, Vector3(0, 0, 90), 12)
-	Sol.tag(root, Vector3(0, -size.y * 0.5 + 0.11, size.z * 0.5 - 0.02), 0.09, "N1")
-
-# A front with a knob, on an open wooden box.
-static func _drawer(root: Node3D, size: Vector3) -> void:
-	var half := size * 0.5
-	Home._wood(root, Vector3(size.x, size.y, 0.022), Vector3(0, 0, half.z - 0.011), 0.006)
-	var depth := size.z - 0.022
-	for side: int in [-1, 1]:
-		Home._wood(root, Vector3(0.014, size.y - 0.04, depth), Vector3(side * (half.x - 0.022), -0.01, -0.011), 0.003)
-	Home._wood(root, Vector3(size.x - 0.044, size.y - 0.04, 0.014), Vector3(0, -0.01, -half.z + 0.007), 0.003)
-	Home._wood(root, Vector3(size.x - 0.044, 0.012, depth), Vector3(0, -half.y + 0.022, -0.011), 0.003)
-	Geo.drum(root, 0.018, 0.022, Vector3(0, 0, half.z + 0.011), CHROME, Vector3(90, 0, 0), 16)
 
 static func _box(at: Vector3, size: Vector3) -> AABB:
 	return AABB(at - size * 0.5, size)

@@ -32,8 +32,8 @@ Sizes are W × H × D in metres. Loads are in the order they come off; loads joi
 | Television | 1 × 0.7 × 0.4 | Steel back, motherboard (kept whole), steel case | 6 screws | 15 |
 | TV cabinet | 1.4 × 0.5 × 0.5 | Wood doors and wood top, steel cabinet | 8 screws | 10 |
 | Bookshelf | 0.8 × 1.8 × 0.3 | Wood shelves, steel frame | 4 screws | 10 |
-| Bed | 1 × 0.9 × 2.1 | Bedding then mattress, and wood headboard; steel frame last | 4 screws | 15 |
-| Double bed | 1.6 × 0.9 × 2.1 | Bedding then mattress, and wood headboard; steel frame last | 4 screws | 15 |
+| Single bed | 1 × 0.9 × 2.1 | Bare mattress and wood headboard, steel frame last | 4 screws | 15 |
+| Double bed | 1.6 × 0.9 × 2.1 | Bare mattress and wood headboard, steel frame last | 4 screws | 15 |
 | Wardrobe | 1 × 2 × 0.6 | Wood doors, steel box | 4 screws | 15 |
 | Chest of drawers | 1 × 0.9 × 0.5 | Wood drawers (all three together) and wood top, steel chest | 4 screws | 10 |
 | Kitchen counter | 1 × 1 × 1 | Wood top, steel cabinet | 4 screws | 15 |

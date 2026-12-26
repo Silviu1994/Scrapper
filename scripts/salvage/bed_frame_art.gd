@@ -63,7 +63,7 @@ static func _wood(honey: String, grain: String) -> ShaderMaterial:
 	return mat
 
 # The separate board is turned 180 degrees in the recipe. Local +Z is
-# the flat back against the posts and -Z faces the pillows.
+# the flat back against the posts and -Z faces the mattress.
 static func headboard(root: Node3D, spec: Dictionary) -> void:
 	var size: Vector3 = spec.size
 	if not _backing:

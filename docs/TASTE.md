@@ -8,7 +8,8 @@ in [ROUNDS](ROUNDS.md).
 
 - **Seating trial.** Stylized realism with custom models for dismantlable objects and existing assets for decoration.
   Start with the sofa and armchair in a separate sandbox. On seeing the result, "this looks actually good". (26 Dec)
-- **Beds.** "I want a single bed and a double bed". Kept both sizes in the furniture sandbox. (26 Dec)
+- **Beds.** Keep both sizes in the furniture sandbox. "Keep only the mattress" on each frame. (26 Dec)
+- **Bedroom furniture.** Kept the matching bedside tables with fluted walnut fronts, brass pulls and dark steel frames. (26 Dec)
 - **Everything is modular.** "The end town will be built with modules, not from scratch." Parts make furniture and
   appliances, those make rooms, rooms make houses, houses make the town. Each piece is made once, goes in its library
   and is placed as it is. (25 and 26 Dec)

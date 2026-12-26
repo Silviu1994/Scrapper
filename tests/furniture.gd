@@ -189,46 +189,41 @@ func _chair() -> void:
 	_unscrew_back(TABLE + "/chair_back", 2, frame)
 	_take_frame(frame, 10)
 
-func _check_linen(pillows: int) -> void:
-	var bedding: ScrapComponent = parts[TABLE + "/bedding"]
-	check(bedding.shell.find_children("Pillow*", "MeshInstance3D", true, false).size() == pillows,
-		"%d pillow(s) come off with the bedding" % pillows)
-	for load_key: String in ["bedding", "mattress"]:
-		var part: ScrapComponent = parts[TABLE + "/" + load_key]
-		var bounds := AABB()
-		for mesh: MeshInstance3D in part.shell.find_children("*", "MeshInstance3D", true, false):
-			var local := part.global_transform.affine_inverse() * mesh.global_transform
-			bounds = bounds.merge(local * mesh.get_aabb())
-		var target := (part.shape.shape as BoxShape3D).size
-		check(AABB(-target * 0.5, target).grow(0.003).encloses(bounds) and (bounds.size - target).length() < 0.055,
-			"%s follows the bed size and fits its removable load" % load_key)
+func _check_mattress() -> void:
+	var part: ScrapComponent = parts[TABLE + "/mattress"]
+	check(not parts.has(TABLE + "/bedding") and line.blocker(part.id).is_empty(),
+		"The bare mattress lifts immediately with no separate bedding")
+	var meshes := part.shell.find_children("*", "MeshInstance3D", true, false)
+	check(meshes.size() == 1 and meshes[0].name == "Mattress", "Only the mattress sits on the slats")
+	var bounds := AABB()
+	for mesh: MeshInstance3D in meshes:
+		var local := part.global_transform.affine_inverse() * mesh.global_transform
+		bounds = bounds.merge(local * mesh.get_aabb())
+	var target := (part.shape.shape as BoxShape3D).size
+	check(AABB(-target * 0.5, target).grow(0.003).encloses(bounds) and (bounds.size - target).length() < 0.055,
+		"The mattress follows the bed size and fits its removable load")
 
 func _bed() -> void:
 	check(Devices.bounds("bed").is_equal_approx(AABB(Vector3(-0.5, 0, -1.05), Vector3(1, 0.9, 2.1))),
 		"The bed takes up 1 by 2.1 m")
 	await _stage_one("bed")
-	_check_linen(1)
+	_check_mattress()
 	var frame := TABLE + "/bed_frame"
-	var mattress: ScrapComponent = parts[TABLE + "/mattress"]
-	check(not game.town.pick_up(mattress) and line.blocker(mattress.id) == "Remove Bedding first",
-		"The bedding comes off before the mattress")
-	_burn_fabric(TABLE + "/bedding")
-	_burn_fabric(mattress.id)
+	_burn_fabric(TABLE + "/mattress")
 	check(line.blocker(frame) == "Remove Headboard first", "The headboard is still on the frame")
 	_unscrew_back(TABLE + "/headboard", 4, frame)
 	_take_frame(frame, 15)
 
-# The single bed's design, wider: two pillows and a middle leg.
+# The single bed's design, wider: with a middle leg.
 func _double_bed() -> void:
 	check(Devices.bounds("double_bed").is_equal_approx(AABB(Vector3(-0.8, 0, -1.05), Vector3(1.6, 0.9, 2.1))),
 		"The double bed takes up 1.6 by 2.1 m")
 	await _stage_one("double_bed")
-	_check_linen(2)
+	_check_mattress()
 	var frame := TABLE + "/bed_frame"
 	var middle_leg := AABB(Vector3(-0.03, -0.45, -0.03), Vector3(0.06, 0.24, 0.06))
 	check(Devices.recipe("double_bed").art.frame_sections(parts[frame].data).any(
 		func(section: AABB) -> bool: return section.is_equal_approx(middle_leg)), "A middle leg holds up the wide bed")
-	_burn_fabric(TABLE + "/bedding")
 	_burn_fabric(TABLE + "/mattress")
 	check(line.blocker(frame) == "Remove Headboard first", "The double headboard is still on the frame")
 	_unscrew_back(TABLE + "/headboard", 4, frame)
@@ -762,6 +757,13 @@ func _bedside_table() -> void:
 	var drawer := TABLE + "/drawer"
 	var top := TABLE + "/bedside_top"
 	var frame := TABLE + "/bedside_frame"
+	var face := parts[drawer].shell.find_child("DrawerFront", true, false) as MeshInstance3D
+	var tray := parts[drawer].shell.find_child("DrawerTray", true, false) as Node3D
+	check(face != null and face.mesh.get_surface_count() == 3 and tray != null and tray.get_child_count() == 4,
+		"The fluted front, pull and open tray lift out together")
+	var steel := parts[frame].shell.find_child("BedsideFrame", true, false) as MeshInstance3D
+	check(steel != null and steel.mesh.get_surface_count() == 2 and
+		parts[top].shell.find_child("BedsideTop", true, false) != null, "The wood top lifts separately from the metal frame")
 	check(line.blocker(frame) == "Remove Drawer first" and parts[drawer].bolts.is_empty(), "The frame comes off last")
 	# Its middle is behind the top from standing height, so aim at the front.
 	var front: Vector3 = parts[drawer].global_position + parts[drawer].global_basis.z * 0.19

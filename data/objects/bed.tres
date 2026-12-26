@@ -10,8 +10,7 @@ map_symbol = "furniture"
 art = ExtResource("2")
 holes_in_frame = true
 assembly = Array[Dictionary]([
-{"key":"bedding", "module":"cushion", "title":"Bedding", "center":Vector3(0,0.53,0.0175), "size":Vector3(0.92,0.1,1.92)},
-{"key":"mattress", "module":"cushion", "title":"Mattress", "center":Vector3(0,0.4,0.0175), "size":Vector3(0.94,0.16,1.935), "requires":["bedding"]},
+{"key":"mattress", "module":"cushion", "title":"Mattress", "center":Vector3(0,0.4,0.0175), "size":Vector3(0.94,0.16,1.935)},
 {"key":"headboard", "module":"wood_board", "title":"Headboard", "center":Vector3(0,0.66,-0.975), "size":Vector3(1.0,0.4,0.03), "rotation":Vector3(0,180,0), "points":PackedVector2Array(-0.47,0.13,0.47,0.13,0.47,-0.13,-0.47,-0.13), "seat_depth":-0.06},
 {"key":"bed_frame", "module":"tube_frame", "title":"Bed frame", "center":Vector3(0,0.45,0), "size":Vector3(1.0,0.9,2.1), "scrap_yield":15}
 ])

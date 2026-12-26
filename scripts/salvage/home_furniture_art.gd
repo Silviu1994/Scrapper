@@ -49,8 +49,8 @@ static func build(root: Node3D, spec: Dictionary) -> void:
 			Upholstery.build(root, size, spec.key == "sofa_seat", true)
 		"armchair_seat", "armchair_back":
 			Upholstery.build(root, size, spec.key == "armchair_seat", false)
-		"mattress", "bedding":
-			BedLinen.build(root, size, spec.key == "mattress")
+		"mattress":
+			BedLinen.build(root, size)
 		"screen":
 			_screen(root)
 		"shower_pipe":
