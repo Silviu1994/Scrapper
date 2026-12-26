@@ -189,10 +189,25 @@ func _chair() -> void:
 	_unscrew_back(TABLE + "/chair_back", 2, frame)
 	_take_frame(frame, 10)
 
+func _check_linen(pillows: int) -> void:
+	var bedding: ScrapComponent = parts[TABLE + "/bedding"]
+	check(bedding.shell.find_children("Pillow*", "MeshInstance3D", true, false).size() == pillows,
+		"%d pillow(s) come off with the bedding" % pillows)
+	for load_key: String in ["bedding", "mattress"]:
+		var part: ScrapComponent = parts[TABLE + "/" + load_key]
+		var bounds := AABB()
+		for mesh: MeshInstance3D in part.shell.find_children("*", "MeshInstance3D", true, false):
+			var local := part.global_transform.affine_inverse() * mesh.global_transform
+			bounds = bounds.merge(local * mesh.get_aabb())
+		var target := (part.shape.shape as BoxShape3D).size
+		check(AABB(-target * 0.5, target).grow(0.003).encloses(bounds) and (bounds.size - target).length() < 0.055,
+			"%s follows the bed size and fits its removable load" % load_key)
+
 func _bed() -> void:
 	check(Devices.bounds("bed").is_equal_approx(AABB(Vector3(-0.5, 0, -1.05), Vector3(1, 0.9, 2.1))),
 		"The bed takes up 1 by 2.1 m")
 	await _stage_one("bed")
+	_check_linen(1)
 	var frame := TABLE + "/bed_frame"
 	var mattress: ScrapComponent = parts[TABLE + "/mattress"]
 	check(not game.town.pick_up(mattress) and line.blocker(mattress.id) == "Remove Bedding first",
@@ -208,6 +223,7 @@ func _double_bed() -> void:
 	check(Devices.bounds("double_bed").is_equal_approx(AABB(Vector3(-0.8, 0, -1.05), Vector3(1.6, 0.9, 2.1))),
 		"The double bed takes up 1.6 by 2.1 m")
 	await _stage_one("double_bed")
+	_check_linen(2)
 	var frame := TABLE + "/bed_frame"
 	var middle_leg := AABB(Vector3(-0.03, -0.45, -0.03), Vector3(0.06, 0.24, 0.06))
 	check(Devices.recipe("double_bed").art.frame_sections(parts[frame].data).any(
@@ -274,10 +290,24 @@ func _set_on_low_table() -> void:
 	check(line.held_device.is_empty() and line.load_blocker(TOP) == "Take the load off the top first"
 		and not game.town.pick_up_device(parts[LEGS]), "The microwave rests on the low table")
 
+func _check_upholstery(key: String) -> void:
+	# Both sofa pads travel together. Dropped or mounted, the cloth and trim
+	# must stay inside the load's footprint and fill the space the player hits.
+	for suffix: String in ["_seat", "_back"]:
+		var part: ScrapComponent = parts[TABLE + "/" + key + suffix]
+		var art := AABB()
+		for mesh: MeshInstance3D in part.shell.find_children("*", "MeshInstance3D", true, false):
+			var local := part.global_transform.affine_inverse() * mesh.global_transform
+			art = art.merge(local * mesh.get_aabb())
+		var target := (part.shape.shape as BoxShape3D).size
+		check(art.get_center().length() < 0.01 and (art.size - target).length() < 0.015,
+			"%s%s upholstery follows its removable load" % [key, suffix])
+
 func _sofa() -> void:
 	check(Devices.bounds("sofa").is_equal_approx(AABB(Vector3(-0.95, 0, -0.45), Vector3(1.9, 0.8, 0.9))),
 		"The sofa takes up 1.9 by 0.9 m and is 0.8 m high")
 	await _stage_one("sofa")
+	_check_upholstery("sofa")
 	var frame := TABLE + "/sofa_frame"
 	check(line.blocker(frame) == "Remove Back cushions first", "The sofa frame comes off last")
 	_burn_fabric(TABLE + "/sofa_back")
@@ -302,6 +332,7 @@ func _armchair() -> void:
 	check(Devices.bounds("armchair").is_equal_approx(AABB(Vector3(-0.4, 0, -0.4), Vector3(0.8, 0.8, 0.8))),
 		"The armchair takes up 0.8 by 0.8 m and is 0.8 m high")
 	await _stage_one("armchair")
+	_check_upholstery("armchair")
 	var frame := TABLE + "/armchair_frame"
 	check(parts.size() == 3 and parts.values().all(func(part: ScrapComponent) -> bool: return part.bolts.is_empty())
 		and line.blocker(frame) == "Remove Back cushion first", "Two cushions and a frame, no fasteners")

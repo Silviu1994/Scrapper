@@ -72,6 +72,8 @@ function Get-Suites([string] $File) {
         '^scripts/salvage/device_catalog\.gd$' { 'empty_plot'; break }
 
         # Furniture and appliance art. Devices checked in furniture.gd count as furniture.
+        '^scripts/salvage/bed_(linen|frame)_art\.gd$|^data/materials/bed_linen\.gdshader$' { $furniture; break }
+        '^scripts/salvage/(upholstery|seating_frame)_art\.gd$|^data/materials/upholstery\.gdshader$' { $furniture; break }
         '^scripts/salvage/(home_furniture|cabinet|dressing|garden_chair|garden_table|grill|porch_bench|shoe_rack|toy_box|washing_line|television|water_heater|chest_freezer|air_conditioner)_art\.gd$|^data/materials/furniture_wood\.gdshader$' { $furniture; break }
         '^scripts/salvage/boiler_art\.gd$' { 'furniture', 'lids'; break }
         '^scripts/salvage/kitchen_unit_art\.gd$' { 'furniture', 'street'; break }

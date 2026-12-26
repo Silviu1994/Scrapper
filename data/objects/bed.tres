@@ -5,7 +5,7 @@
 
 [resource]
 script = ExtResource("1")
-title = "Bed"
+title = "Single bed"
 map_symbol = "furniture"
 art = ExtResource("2")
 holes_in_frame = true

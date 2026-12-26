@@ -84,6 +84,8 @@ is kept, move it to Done as one line.
   of the ovens and the dishwasher. The lid caps are a little wider. The fridge's door bolts are still 1 cm off.
 - **Codex manager.** Codex and Claude now share the project files, approval steps, agent roles and Godot testing rules.
 
+- **Furniture sandbox only.** Kept the [single bed](<../tools/Single bed.cmd>) and [double bed](<../tools/Double bed.cmd>) alongside the sofa and armchair trial.
+
 ## Next
 
 **Goal: a neighborhood.** [Map and rounds](requirements/neighborhood.md)

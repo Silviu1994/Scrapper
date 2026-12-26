@@ -2,8 +2,8 @@
 config_version=5
 
 [application]
-config/name="Scrap Town - The First Block"
-run/main_scene="res://scenes/plot.tscn"
+config/name="Scrap Town - Seating Sandbox"
+run/main_scene="res://tools/seating_preview.tscn"
 config/features=PackedStringArray("4.6", "Forward Plus")
 
 [display]

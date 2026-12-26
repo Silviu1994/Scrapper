@@ -1,0 +1,14 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/plot.tscn" id="1_plot"]
+
+[node name="MyPlot" instance=ExtResource("1_plot")]
+
+[node name="Player" parent="." index="6"]
+position = Vector3(-24.4, 0.02, -81.25)
+rotation = Vector3(0, 0.964, 0)
+
+[node name="Eyes" parent="Player" index="1"]
+rotation = Vector3(-0.49, 0, 0)
+
+[editable path="Player"]
