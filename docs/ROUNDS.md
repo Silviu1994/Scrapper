@@ -85,6 +85,7 @@ is kept, move it to Done as one line.
 - **Codex manager.** Codex and Claude now share the project files, approval steps, agent roles and Godot testing rules.
 - **Furniture sandbox only.** Kept the [single bed](<../tools/Single bed.cmd>) and [double bed](<../tools/Double bed.cmd>) alongside the sofa and armchair trial.
 - **Bedroom sandbox.** Both beds have bare mattresses that lift immediately and matching [bedside tables](<../tools/Bedside table.cmd>) with removable fluted walnut drawers.
+- **Furniture sandbox.** Kept the [wardrobe](<../tools/Wardrobe.cmd>), [chest and wide dressing cabinet](<../tools/Bedroom storage.cmd>) and [desk and chair](<../tools/Desk and chair.cmd>).
 
 ## Next
 

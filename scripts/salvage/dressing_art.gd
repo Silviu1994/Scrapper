@@ -3,9 +3,8 @@ extends RefCounted
 # The dressing: three bays in one steel frame. Tall double doors at both ends,
 # two small doors over five drawers in the middle.
 const Sol := preload("res://scripts/salvage/sol_component.gd")
-const Home := preload("res://scripts/salvage/home_furniture_art.gd")
-const PAINT := "a8927c"
-const HANDLE := "45484e"
+const Storage := preload("res://scripts/salvage/storage_art.gd")
+const Wardrobe := preload("res://scripts/salvage/wardrobe_art.gd")
 const WALL := 0.03
 # The two walls between the bays, from the middle.
 const DIVIDER := 0.333
@@ -28,11 +27,11 @@ static func build(root: Node3D, spec: Dictionary) -> void:
 	var size: Vector3 = spec.size
 	match spec.key:
 		"dressing_drawers":
-			_drawers(root, size)
+			Storage.drawers(root, size, 5)
 		"middle_doors":
 			_middle_doors(root, size)
 		"left_doors", "right_doors":
-			_tall_doors(root, size)
+			Wardrobe.doors(root, size)
 		"dressing_frame":
 			_frame(root, size)
 
@@ -65,76 +64,79 @@ static func part_sections(spec: Dictionary) -> Array[AABB]:
 static func _box(at: Vector3, size: Vector3) -> AABB:
 	return AABB(at - size * 0.5, size)
 
-# Five drawers in one load: a painted front with a handle, and an open tray behind it.
-static func _drawers(root: Node3D, size: Vector3) -> void:
-	var height := size.y / 5.0
-	var front := size.z * 0.5 - 0.015
-	var depth := size.z - 0.03
-	var back := -size.z * 0.5
-	var middle := back + depth * 0.5
-	for row in 5:
-		var floor_y := -size.y * 0.5 + row * height
-		var y := floor_y + height * 0.5
-		Geo.box(root, Vector3(size.x, height - 0.006, 0.03), Vector3(0, y, front), PAINT)
-		Geo.box(root, Vector3(0.14, 0.016, 0.016), Vector3(0, y + 0.03, size.z * 0.5 + 0.008), HANDLE)
-		Home._wood(root, Vector3(size.x - 0.05, 0.012, depth), Vector3(0, floor_y + 0.02, middle), 0.002)
-		for side: int in [-1, 1]:
-			Home._wood(root, Vector3(0.012, height - 0.07, depth), Vector3(side * (size.x * 0.5 - 0.031), y - 0.012, middle), 0.002)
-		Home._wood(root, Vector3(size.x - 0.05, height - 0.07, 0.012), Vector3(0, y - 0.012, back + 0.006), 0.002)
-
+# The mounting lip sits just behind the top drawer. Its screw seats show
+# once the bank is lifted, with a matching row of holes on the frame rail.
 static func _middle_doors(root: Node3D, size: Vector3) -> void:
 	var half := size * 0.5
-	var height := size.y - LIP_HEIGHT
-	var width := half.x - 0.003
-	for side: int in [-1, 1]:
-		Geo.box(root, Vector3(width, height, 0.03), Vector3(side * (width * 0.5 + 0.002), LIP_HEIGHT * 0.5, half.z - 0.015), PAINT)
-		Geo.box(root, Vector3(0.018, 0.17, 0.016), Vector3(side * 0.035, -half.y + LIP_HEIGHT + 0.13, half.z + 0.008), HANDLE)
-	Geo.box(root, Vector3(size.x, LIP_HEIGHT, LIP_DEPTH), Vector3(0, -half.y + LIP_HEIGHT * 0.5, LIP_Z), Geo.STEEL)
+	var at := Vector3(0, LIP_HEIGHT * 0.5, half.z - 0.015)
+	var pair := Geo.group(root, at, "UpperPair")
+	pair.rotation.z = PI * 0.5
+	Wardrobe.doors(pair, Vector3(size.y - LIP_HEIGHT, size.x, 0.03))
+	Wardrobe._board(root, Vector3(size.x, LIP_HEIGHT, LIP_DEPTH),
+			Vector3(0, -half.y + LIP_HEIGHT * 0.5, LIP_Z), Wardrobe._steel, 0.002)
 
-# Two doors in one load, turned so local X is up and -Y is the right.
-static func _tall_doors(root: Node3D, size: Vector3) -> void:
-	var upright := Geo.group(root, Vector3.ZERO, "Doors")
-	upright.basis = Basis(Vector3.BACK, -PI / 2)
-	var width := size.y * 0.5 - 0.002
-	for side: int in [-1, 1]:
-		Geo.box(upright, Vector3(width, size.x, size.z), Vector3(side * (width * 0.5 + 0.002), 0, 0), PAINT)
-		Geo.box(upright, Vector3(0.02, 1.05, 0.02), Vector3(side * 0.035, -0.28, size.z * 0.5 + 0.01), HANDLE)
+static func _shelf(root: Node3D, size: Vector3, at: Vector3) -> void:
+	var board := Wardrobe._board(root, size, at, Wardrobe._enamel, 0.004)
+	board.name = "Shelf" + str(root.get_child_count())
+	Wardrobe._board(root, Vector3(size.x, 0.027, 0.01), at + Vector3.BACK * size.z * 0.5, Wardrobe._steel, 0.003)
 
-# Painted steel: walls, a hat shelf and a rail in each end bay, shelves in the middle.
 static func _frame(root: Node3D, size: Vector3) -> void:
 	var half := size * 0.5
 	var floor_y := -half.y
 	var sections := collision({"size": size})
+	# Fit the visible boards between their neighbours. Keep the original
+	# collision sections, which extend through the joints.
+	var cap := sections[4]
+	var back := sections[6]
 	for i in sections.size():
-		# Outer walls and top show from outside; the rest is bare steel.
-		var outside := i == 0 or i == 2 or i == 4
-		var paint: String = PAINT if outside else (Sol.STEEL if i == 6 else Sol.CREAM)
-		if i != 5:
-			Sol.plate(root, sections[i].size, sections[i].get_center(), paint, 0.004)
-	Geo.box(root, Vector3(size.x, PLINTH, 0.02), Vector3(0, floor_y + PLINTH * 0.5, half.z - 0.05), PAINT)
+		var board := sections[i]
+		var finish: Material = Wardrobe._enamel if i in [1, 3, 6] else Wardrobe._steel
+		if i in [1, 3, 6]:
+			board.size.y -= cap.size.y
+		if i in [5, 6]:
+			board.position.x += WALL
+			board.size.x -= WALL * 2
+		if i in [1, 3, 5]:
+			board.position.z += back.size.z
+			board.size.z -= back.size.z
+		if i in [1, 3]:
+			board.position.y += PLINTH
+			board.size.y -= PLINTH
+		Wardrobe._board(root, board.size, board.get_center(), finish, 0.004)
+	# A narrow raised crown and matching plinth surround the door leaves.
+	for side: int in [-1, 1]:
+		var y := half.y - 0.01 if side > 0 else floor_y + PLINTH * 0.5
+		var height := 0.02 if side > 0 else PLINTH
+		var depth := 0.036 if side > 0 else 0.076
+		var edge := Vector3(0, y, half.z + 0.03)
+		Wardrobe._board(root, Vector3(size.x, height, depth), edge + Vector3.FORWARD * depth * 0.5,
+				Wardrobe._steel, 0.005)
+		Wardrobe._board(root, Vector3(size.x - 0.024, 0.005, 0.002), edge, Wardrobe._brass, 0.001)
 	var bay := half.x - WALL - DIVIDER - DIVIDER_WIDTH * 0.5
 	for side: int in [-1, 1]:
 		var x := side * (DIVIDER + DIVIDER_WIDTH * 0.5 + bay * 0.5)
-		Sol.plate(root, Vector3(bay, 0.02, size.z - 0.05), Vector3(x, floor_y + 1.66, -0.02), Sol.STEEL, 0.002)
-		Geo.drum(root, 0.014, bay, Vector3(x, floor_y + 1.56, 0), "bfc7cb", Vector3(0, 0, 90))
+		_shelf(root, Vector3(bay, 0.02, size.z - 0.05), Vector3(x, floor_y + 1.66, -0.02))
+		var center := Vector3(x, floor_y + 1.56, 0)
+		var bar := Geo.drum(root, 0.015, bay, center, Sol.STEEL, Vector3(0, 0, 90))
+		bar.material_override = Wardrobe._brass
+		bar.name = "HangingRail" + str(root.get_child_count())
+		for end: int in [-1, 1]:
+			var socket := center + Vector3.RIGHT * end * (bay * 0.5 - 0.01)
+			Wardrobe._board(root, Vector3(0.022, 0.074, 0.064), socket, Wardrobe._steel, 0.006)
 		# Steel tabs for the tall doors: one edge on the outer wall, one on the divider.
 		for edge: float in [half.x, DIVIDER]:
 			for height: float in HINGE_HEIGHTS:
 				var inward := -0.003 if is_equal_approx(edge, half.x) else 0.003
 				var at := Vector3(side * (edge + inward), floor_y + height, FRONT - 0.015)
-				Sol.plate(root, Vector3(0.006, 0.05, 0.06), at, Sol.IRON, 0.001)
+				Wardrobe._board(root, Vector3(0.006, 0.05, 0.06), at, Wardrobe._steel, 0.001)
 				var face := Vector3(side * edge, floor_y + height, FRONT)
 				Geo.drum(root, 0.009, 0.002, face, Sol.INK, Vector3(0, 0, 90), 12)
 	var middle := DIVIDER * 2 - DIVIDER_WIDTH
 	for height: float in [1.25, 1.62]:
-		Sol.plate(root, Vector3(middle, 0.02, size.z - 0.07), Vector3(0, floor_y + height, -0.035), Sol.STEEL, 0.002)
+		_shelf(root, Vector3(middle, 0.02, size.z - 0.07), Vector3(0, floor_y + height, -0.035))
 	# The rail under the middle doors, with the holes their screws leave.
 	Sol.plate(root, Vector3(middle, 0.05, 0.02), Vector3(0, floor_y + RAIL_HEIGHT, 0.255), Sol.IRON, 0.003)
 	for x: float in RAIL_SCREWS:
 		Geo.drum(root, 0.009, 0.002, Vector3(x, floor_y + RAIL_HEIGHT, 0.266), Sol.INK, Vector3(90, 0, 0), 12)
-	# Runners for the five drawers.
-	for side: int in [-1, 1]:
-		for row in 5:
-			var y := floor_y + PLINTH + 0.158 * row + 0.03
-			Geo.box(root, Vector3(0.008, 0.012, 0.4), Vector3(side * (DIVIDER - DIVIDER_WIDTH * 0.5 - 0.004), y, 0.04), "bfc7cb")
+	Storage.runners(root, middle, floor_y + PLINTH, 0.158, 5, 0.069)
 	Sol.tag(root, Vector3(0, half.y - 0.14, -half.z + 0.016), 0.14, "R2")

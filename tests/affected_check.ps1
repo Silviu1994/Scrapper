@@ -6,6 +6,9 @@ $appliance = 'appliance_smoke crafting_smoke panel_library countertop_clearance 
 $cases = @(
     @('', 'docs/ROUNDS.md', 'CLAUDE.md', '.claude/skills/look/SKILL.md'),
     @('furniture', 'data/objects/chair.tres', 'data/objects/components/seat_pad.tres'),
+    @('furniture', 'data/objects/wardrobe.tres', 'scripts/salvage/wardrobe_art.gd', 'scripts/salvage/wardrobe_art.gd.uid'),
+    @('furniture', 'scripts/salvage/storage_art.gd', 'scripts/salvage/storage_art.gd.uid'),
+    @('furniture', 'scripts/salvage/study_art.gd', 'scripts/salvage/study_art.gd.uid'),
     @('furniture', 'scripts/salvage/bedside_art.gd', 'scripts/salvage/bed_linen_art.gd', 'scripts/salvage/bed_frame_art.gd', 'data/materials/bed_linen.gdshader'),
     @('furniture', 'scripts/salvage/upholstery_art.gd', 'scripts/salvage/seating_frame_art.gd', 'data/materials/upholstery.gdshader'),
     @('furniture', 'data/objects/toy_box.tres', 'scripts/salvage/toy_box_art.gd', 'scripts/salvage/toy_box_art.gd.uid'),

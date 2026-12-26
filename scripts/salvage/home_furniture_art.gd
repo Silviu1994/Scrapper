@@ -12,8 +12,6 @@ const RAIL_DEPTH := 0.036
 const TAB := Vector3(0.14, 0.008, 0.2)
 # The legs face down, towards their screws. Draw them standing up.
 const STANDING := Basis(Vector3.RIGHT, Vector3.FORWARD, Vector3.UP)
-const TWILL := "696f54"
-const PIPING := "a2a283"
 const PILLOW := "ddd8c6"
 static var _wood_horizontal: ShaderMaterial
 static var _wood_vertical: ShaderMaterial
@@ -37,8 +35,6 @@ static func build(root: Node3D, spec: Dictionary) -> void:
 				Geo.box(root, Vector3(size.x - 0.045, 0.002, 0.001), Vector3(0, y, size.z * 0.5), "8c6241")
 			for hole: Vector3 in spec.get("holes", []):
 				Geo.drum(root, 0.009, 0.002, Vector3(hole.x, hole.y, -size.z * 0.5), Sol.INK, Vector3(90, 0, 0), 12)
-		"chair_seat":
-			_seat(root, size)
 		"bowl":
 			_toilet(root)
 		"tap":
@@ -64,15 +60,13 @@ static func build(root: Node3D, spec: Dictionary) -> void:
 			for x: float in [-0.16, 0.16]:
 				for z: float in [-0.16, 0.16]:
 					Geo.drum(root, 0.025, 0.009, Vector3(x, size.y * 0.5 - 0.004, z), Geo.RUBBER)
-		"chair_back":
-			_wood(root, size, Vector3.ZERO, 0.012)
 		"headboard":
 			BedFrame.headboard(root, spec)
 		"bed_frame":
 			BedFrame.build(root, spec, frame_sections(spec))
 		"sofa_frame", "armchair_frame":
 			SeatingFrame.build(root, spec, frame_sections(spec))
-		"chair_frame", "sink_stand":
+		"sink_stand":
 			_frame(root, spec)
 		_:
 			_wood(root, size, Vector3.ZERO, 0.012, true)
@@ -319,20 +313,7 @@ static func _frame(root: Node3D, spec: Dictionary) -> void:
 	# And where the seat screws went through the side rails.
 	for tab: Dictionary in spec.get("lid_tabs", []):
 		Geo.drum(root, 0.009, 0.002, tab.rim, Sol.INK, Vector3(0, 0, 90), 12)
-	var stand: bool = spec.key == "sink_stand"
-	var tag_height := size.y - 0.025 if stand else 0.39
-	Sol.tag(root, Vector3(0, floor_y + tag_height, size.z * 0.5 - 0.003), 0.12,
-		"W1" if stand else "C1")
-
-# The part lies on its side so its rim screws face left and right. Draw it flat.
-static func _seat(root: Node3D, part: Vector3) -> void:
-	var pad := Geo.group(root, Vector3.ZERO, "Seat")
-	pad.basis = Basis(Vector3.UP, Vector3.BACK, Vector3.RIGHT)
-	var size := Vector3(part.y, part.z, part.x)
-	_cloth(pad, size, Vector3.ZERO, TWILL, 0.025)
-	for side: int in [-1, 1]:
-		Geo.box(pad, Vector3(size.x - 0.07, 0.005, 0.004), Vector3(0, 0.018, side * (size.z * 0.5 - 0.002)), PIPING)
-		Geo.box(pad, Vector3(0.004, 0.005, size.z - 0.07), Vector3(side * (size.x * 0.5 - 0.002), 0.018, 0), PIPING)
+	Sol.tag(root, Vector3(0, floor_y + size.y - 0.025, size.z * 0.5 - 0.003), 0.12, "W1")
 
 static func _cloth(root: Node3D, size: Vector3, center: Vector3, color: String, radius: float) -> void:
 	if not _cloths.has(color):

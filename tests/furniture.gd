@@ -183,6 +183,10 @@ func _chair() -> void:
 		"The chair takes up 0.5 by 0.5 m and is 0.9 m high")
 	await _stage_one("chair")
 	var frame := TABLE + "/chair_frame"
+	check(_mesh_count(TABLE + "/chair_seat", "PipedSeat") == 1 and _mesh_count(TABLE + "/chair_back", "FlutedWalnut") == 1,
+		"The upholstery and walnut back are attached to their own removable loads")
+	check(_mesh_count(frame, "SeatBore*") == 4 and _mesh_count(frame, "BackBore*") == 2,
+		"The six seat and back mounts stay with the chair frame")
 	check(line.blocker(frame) == "Remove Seat first", "The frame comes off last")
 	_unscrew_seat(TABLE + "/chair_seat")
 	check(line.blocker(frame) == "Remove Chair back first", "The back is still on the frame")
@@ -229,6 +233,17 @@ func _double_bed() -> void:
 	_unscrew_back(TABLE + "/headboard", 4, frame)
 	_take_frame(frame, 15)
 
+func _mesh_count(id: String, pattern: String) -> int:
+	var part: ScrapComponent = parts[id]
+	return part.shell.find_children(pattern, "MeshInstance3D", true, false).size()
+
+func _check_drawer_bank(id: String, frame: String, count: int) -> void:
+	var part: ScrapComponent = parts[id]
+	var trays := part.shell.find_children("DrawerTray", "Node3D", true, false)
+	check(trays.size() == count and trays.all(func(tray: Node) -> bool: return tray.get_child_count() == 4)
+		and _mesh_count(id, "DrawerFront") == count, "Each drawer has an open tray and front on the same load")
+	check(_mesh_count(frame, "Runner*") == count * 2, "Two runners per drawer stay on the cabinet")
+
 # Drawers lift out by hand and the top is screwed on; the steel box comes last.
 func _chest_of_drawers() -> void:
 	check(Devices.bounds("chest_of_drawers").is_equal_approx(AABB(Vector3(-0.5, 0, -0.25), Vector3(1, 0.9, 0.5))),
@@ -237,6 +252,8 @@ func _chest_of_drawers() -> void:
 	var drawers := TABLE + "/drawers"
 	var top := TABLE + "/chest_top"
 	var box := TABLE + "/chest_box"
+	_check_drawer_bank(drawers, box, 3)
+	check(_mesh_count(top, "ChestTop") == 1, "The walnut top is a separate load")
 	check([drawers, top, box].all(func(id: String) -> bool: return not parts[id].shell.find_children("*", "MeshInstance3D", true, false).is_empty()),
 		"Drawers, top and box are all drawn")
 	check(line.blocker(box) == "Remove Drawers first", "Drawers and top before the box")
@@ -492,9 +509,25 @@ func _wardrobe() -> void:
 	await _stage_one("wardrobe")
 	var doors := TABLE + "/wardrobe_doors"
 	var box := TABLE + "/wardrobe_box"
+	var pair: ScrapComponent = parts[doors]
+	var casing: ScrapComponent = parts[box]
+	var pulls := pair.shell.find_children("Pull", "MeshInstance3D", true, false)
+	check(pulls.size() == 2 and pair.shell.find_children("FlutedWalnut", "MeshInstance3D", true, false).size() == 2,
+		"Both walnut fronts and their pulls travel on one load")
+	var bores := casing.shell.find_children("SideBore*", "MeshInstance3D", true, false)
+	var seated := bores.size() == 4
+	for screw: Node3D in pair.bolts:
+		var seat: Vector3 = screw.global_position - screw.global_basis.z * pair.data.hardware.height * 0.5
+		seated = seated and bores.any(func(bore: Node3D) -> bool: return bore.global_position.distance_to(seat) < 0.001)
+	check(seated, "Each wardrobe screw sits on a hole in the steel casing")
 	check(line.blocker(box) == "Remove Wardrobe doors first", "Doors before the box")
 	_side_screws(doors, 0.45)
 	_burn_wood(doors)
+	var rail := casing.shell.find_child("HangingRail", true, false) as MeshInstance3D
+	var shelf := casing.shell.find_child("HatShelf", true, false) as MeshInstance3D
+	check(rail != null and shelf != null and rail.global_position.y < shelf.global_position.y
+		and bores.all(func(bore: Node3D) -> bool: return bore.is_visible_in_tree()),
+		"The rail, shelf and empty screw holes stay with the open box")
 	_take_frame(box, 15)
 
 # Drawers first, then the small doors over them, then the tall doors, then the frame.
@@ -507,6 +540,24 @@ func _dressing() -> void:
 	var left := TABLE + "/left_doors"
 	var right := TABLE + "/right_doors"
 	var frame := TABLE + "/dressing_frame"
+	_check_drawer_bank(drawers, frame, 5)
+	# The top tray conceals the door screws until the player lifts the drawer bank.
+	var upper := parts[drawers].shell.find_child("Drawer4", true, false) as Node3D
+	var face: MeshInstance3D = upper.get_node_or_null("DrawerFront") as MeshInstance3D if upper else null
+	var covered: bool = face != null and parts[middle].bolts.size() == 4
+	for screw: Node3D in parts[middle].bolts:
+		if not covered:
+			break
+		var tip := screw.to_global(Vector3.BACK * (parts[middle].data.hardware.height * 0.5 + 0.001))
+		var point := face.to_local(tip)
+		var bounds := face.get_aabb()
+		covered = point.z < bounds.position.z and bounds.has_point(Vector3(point.x, point.y, bounds.get_center().z))
+	check(covered, "The middle door screw heads sit behind the drawer front")
+	for pair: String in [left, right]:
+		check(_mesh_count(pair, "FlutedWalnut") == 2 and _mesh_count(pair, "Pull") == 2,
+			"Both tall doors and pulls lift together")
+	check(_mesh_count(frame, "HangingRail*") == 2 and _mesh_count(frame, "Shelf*") == 4,
+		"The dressing cabinet retains the hanging rails and shelves")
 	check(line.blocker(middle) == "Remove Dressing drawers first" and line.blocker(left) == "Remove Middle doors first"
 		and line.blocker(right) == "Remove Middle doors first" and not line.blocker(frame).is_empty(),
 		"Drawers, middle doors, tall doors, frame")
@@ -719,6 +770,8 @@ func _desk() -> void:
 	check(Devices.bounds("desk").is_equal_approx(AABB(Vector3(-0.6, 0, -0.3), Vector3(1.2, 0.75, 0.6))),
 		"The desk takes up 1.2 by 0.6 m and is 0.75 m high")
 	await _stage_one("desk")
+	check(_mesh_count(TOP, "WalnutTop") == 1 and _mesh_count(TOP, "TopBore*") == 4
+		and _mesh_count(LEGS, "MountPlate*") == 4, "Four plates on the desk frame meet the underside of the walnut top")
 	check(line.blocker(LEGS) == "Turn it over first" and line.blocker(TOP) == "Turn it over first",
 		"Nothing comes off the desk while it stands on its legs")
 	await _turn_over(Vector3(0, 0, -66))
