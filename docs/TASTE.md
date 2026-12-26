@@ -9,7 +9,9 @@ in [ROUNDS](ROUNDS.md).
 - **Seating trial.** Stylized realism with custom models for dismantlable objects and existing assets for decoration.
   Start with the sofa and armchair in a separate sandbox. On seeing the result, "this looks actually good". (26 Dec)
 - **Beds.** Keep both sizes in the furniture sandbox. "Keep only the mattress" on each frame. (26 Dec)
-- **Bedroom furniture.** Kept the matching bedside tables with fluted walnut fronts, brass pulls and dark steel frames. (26 Dec)
+- **Bedroom furniture.** Kept the matching bedside tables with fluted walnut fronts, brass pulls and dark steel frames.
+  Kept the wardrobe, chest, dressing cabinet, desk and chair in the sandbox too. (26 Dec)
+- **Living room.** Kept the walnut coffee table with brass inlay, fluted TV cabinet and steel-framed bookshelves. (26 Dec)
 - **Everything is modular.** "The end town will be built with modules, not from scratch." Parts make furniture and
   appliances, those make rooms, rooms make houses, houses make the town. Each piece is made once, goes in its library
   and is placed as it is. (25 and 26 Dec)
@@ -44,6 +46,7 @@ in [ROUNDS](ROUNDS.md).
   runs only its own tests, never everything. (26 Dec)
 - "You dont need to test everything" and "things are already tested", said while the testing mode itself was being tried on
   many pieces. Stop once it has been seen working. (26 Dec)
+- **Furniture batches.** Test the upgraded pieces together in one session at the end. (26 Dec)
 - **A testing mode** with "only the parts that were developed or changed" in the last round. "This is only for agents":
   they take pictures and take the pieces apart. The reason is the load on the computer. A change that is not a piece is
   shown in the smallest place that has it. "This mode should be used when a new thing is added." (26 Dec)

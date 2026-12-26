@@ -268,6 +268,27 @@ func _low_table() -> void:
 	check(Devices.bounds("low_table").is_equal_approx(AABB(Vector3(-0.5, 0, -0.3), Vector3(1, 0.4, 0.6))),
 		"The low table takes up 1 by 0.6 m and is 0.4 m high")
 	await _stage_one("low_table")
+	var tabletop: ScrapComponent = parts[TOP]
+	var slab := tabletop.shell.find_child("InlaidWalnut", true, false) as MeshInstance3D
+	# The brass inlay has zero thickness. Measure the actual vertices rather
+	# than the rendering bounds, which can pad a planar surface for culling.
+	var surfaces := slab.mesh.get_surface_count() if slab != null and slab.mesh != null else 0
+	var bounds := AABB()
+	for i in surfaces:
+		var vertices: PackedVector3Array = slab.mesh.surface_get_arrays(i)[Mesh.ARRAY_VERTEX]
+		for vertex in vertices:
+			bounds = bounds.expand(slab.transform * vertex)
+	var target: Vector3 = tabletop.data.size
+	check(surfaces == 3 and bounds.is_equal_approx(AABB(-target * 0.5, target)),
+		"Walnut slab, edge and inlay match the top %s (got %d surfaces and bounds %s)" % [target, surfaces, bounds])
+	var bores := tabletop.shell.find_children("TopBore*", "MeshInstance3D", true, false)
+	var frame: ScrapComponent = parts[LEGS]
+	var plates := frame.shell.find_children("MountPlate*", "MeshInstance3D", true, false)
+	var seated := bores.size() == 4 and plates.size() == 4 and frame.bolts.size() == 4
+	for plate: MeshInstance3D in plates:
+		var contact := plate.to_global(Vector3.UP * plate.get_aabb().end.y)
+		seated = seated and bores.any(func(bore: Node3D) -> bool: return bore.global_position.distance_to(contact) < 0.001)
+	check(seated and _mesh_count(LEGS, "CoffeeFrame") == 1, "Each coffee table plate meets an underside bore")
 	check(line.blocker(LEGS) == "Turn it over first" and line.blocker(TOP) == "Turn it over first",
 		"Nothing comes off the low table while it stands on its legs")
 	await _turn_over(Vector3(0, 0, -66))
@@ -607,6 +628,10 @@ func _bookshelf() -> void:
 	await _stage_one("bookshelf")
 	var shelves := TABLE + "/shelves"
 	var frame := TABLE + "/bookshelf_frame"
+	check(_mesh_count(shelves, "WalnutShelf*") == 4 and _mesh_count(frame, "ShelfFrame") == 1,
+		"The four walnut boards lift together off the steel frame")
+	check(_mesh_count(TABLE + "/books_low", "BoundVolumes") == 1 and _mesh_count(TABLE + "/books_high", "BoundVolumes") == 1,
+		"Each collection of bound books travels with its own load")
 	check(line.blocker(frame) == "Remove Books first" and line.blocker(shelves) == "Remove Books first",
 		"The books come off before the shelves they stand on")
 	check(game.town.pick_up_device(parts[frame]) and game.town.device.members.size() == 4,
@@ -631,6 +656,10 @@ func _tv_cabinet() -> void:
 	var doors := TABLE + "/tv_doors"
 	var top := TABLE + "/tv_top"
 	var box := TABLE + "/tv_box"
+	check(_mesh_count(doors, "FlutedWalnut") == 2 and _mesh_count(doors, "BrassPull") == 2,
+		"Both fluted fronts and brass handles come off with the cabinet doors")
+	check(_mesh_count(top, "WalnutTop") == 1 and _mesh_count(box, "RecessedBase") == 1,
+		"The recessed base stays with the cabinet when the top lifts off")
 	check(line.blocker(box) == "Remove Cabinet doors first", "Doors and top before the box")
 	_side_screws(doors, 0.65)
 	_burn_wood(doors)
