@@ -25,7 +25,7 @@ func _library() -> void:
 			{"room": living, "at": Vector2i(6, 0)}] as Array[Dictionary]
 	var doors := small.fittings.values().filter(func(kind: String) -> bool: return kind.begins_with("door"))
 	check(small.validation_error().is_empty() and Vector2i(small.width, small.depth) == Vector2i(2, 2)
-		and doors.size() == 2 and small.furnishings().size() == 2 + living.furnishings.size(),
+		and doors.size() == 2 and small.furnishings().size() == bedroom.furnishings.size() * 2 + living.furnishings.size(),
 		"Three of the rooms make a smaller house")
 
 func _place() -> void:

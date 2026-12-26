@@ -1,16 +1,17 @@
-[gd_resource type="Resource" script_class="HousePlan" load_steps=6 format=3]
+[gd_resource type="Resource" script_class="HousePlan" load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://scripts/salvage/house_plan.gd" id="1"]
 [ext_resource type="Resource" path="res://data/rooms/living_room.tres" id="2"]
 [ext_resource type="Resource" path="res://data/rooms/kitchen.tres" id="3"]
 [ext_resource type="Resource" path="res://data/rooms/bedroom.tres" id="4"]
 [ext_resource type="Resource" path="res://data/rooms/bathroom.tres" id="5"]
+[ext_resource type="Resource" path="res://data/rooms/main_bedroom.tres" id="6"]
 
 [resource]
 script = ExtResource("1")
 title = "Family house"
 rooms = Array[Dictionary]([
-{"room": ExtResource("4"), "at": Vector2i(0, 0)},
+{"room": ExtResource("6"), "at": Vector2i(0, 0)},
 {"room": ExtResource("4"), "at": Vector2i(0, 6)},
 {"room": ExtResource("2"), "at": Vector2i(6, 0)},
 {"room": ExtResource("3"), "at": Vector2i(12, 0)},
