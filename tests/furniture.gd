@@ -38,6 +38,7 @@ func run() -> void:
 	await _desk()
 	await _bedside_table()
 	await _washing_line()
+	await _garden_table()
 	finish()
 
 func _stage() -> void:
@@ -788,3 +789,37 @@ func _room(room_key: String, count: int, row: Dictionary) -> void:
 	var saved := PlotLayout.new()
 	saved.read(slot)
 	check(not preload("res://scripts/salvage/wall_pipes.gd").plan(saved).is_empty(), "The %s gets pipes" % room_key)
+
+# Slats on two battens over one welded frame, turned over like the other tables.
+func _garden_table() -> void:
+	check(Devices.bounds("garden_table").is_equal_approx(AABB(Vector3(-0.4, 0, -0.4), Vector3(0.8, 0.72, 0.8))),
+		"The garden table takes up 0.8 by 0.8 m and is 0.72 m high")
+	check("garden_table" in Devices.FURNITURE, "The furniture menu offers the garden table")
+	await _stage_one("garden_table")
+	var top: ScrapComponent = parts[TOP]
+	var legs: ScrapComponent = parts[LEGS]
+	check(top.data.material == "wood" and top.bolts.is_empty() and legs.data.connections == ["screw", "screw", "screw", "screw"]
+		and legs.bolts.all(func(screw: Node3D) -> bool: return screw.global_position.y < 0.67 and screw.global_basis.z.y < -0.9),
+		"Four screws go up through the frame into the battens")
+	check(line.blocker(LEGS) == "Turn it over first" and line.blocker(TOP) == "Turn it over first"
+		and not game.town.turn(legs, 0, 10), "Nothing comes off the garden table while it stands on its legs")
+	await _turn_over(Vector3(0, 0, -66))
+	check(line.blocker(TOP) == "Remove Table legs first", "The frame comes off before the slat top")
+	for i in 4:
+		check(_reach(i), "Reach garden table screw %d while standing" % (i + 1))
+		turn_bolt(10)
+	_take_frame(LEGS, 10)
+	line.advance(30)
+	_burn_wood(TOP)
+	await _set_on_garden_table()
+
+func _set_on_garden_table() -> void:
+	var layout := PlotLayout.new()
+	layout.floor_devices[TABLE] = {"key": "garden_table", "x": 0, "z": -700, "turn": 0}
+	layout.floor_devices["device_2"] = {"key": "microwave", "x": 20, "z": -700, "turn": 0}
+	check(layout.save(slot).is_empty(), "Stage a microwave beside the garden table")
+	await restore()
+	check(game.town.pick_up_device(parts["device_2/shell"]), "Carry the microwave to the garden table")
+	await _set_down_on(TOP)
+	check(line.held_device.is_empty() and line.load_blocker(TOP) == "Take the load off the top first"
+		and not game.town.pick_up_device(parts[LEGS]), "The microwave rests on the garden table")
