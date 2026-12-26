@@ -644,6 +644,12 @@ func _house() -> void:
 			["along", Vector3(5.4, 1.6, 0.6), Vector3(-6, 1.3, 0)]]:
 		camera.look_at_from_position(at * shot[1], at * shot[2])
 		await capture("house_" + shot[0])
+	# The clock and calendar on the kitchen's left wall.
+	for shot: Array in [["kitchen_wall", Vector3(6.6, 1.6, -1.4), Vector3(3, 1.5, -1.4)],
+			["kitchen_clock", Vector3(4.2, 1.7, -4.3), Vector3(3, 1.95, -4.3)],
+			["kitchen_calendar", Vector3(3.9, 1.55, -0.5), Vector3(3, 1.48, -0.5)]]:
+		camera.look_at_from_position(at * shot[1], at * shot[2])
+		await capture("house_" + shot[0])
 	game.free()
 	await process_frame
 

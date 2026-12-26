@@ -50,7 +50,6 @@ func _assemble() -> void:
 
 # Quarter turns that face into the room from each side.
 const FACING := {"rear": 0, "left": 1, "front": 2, "right": 3}
-
 func _decorate(room: Room, at: Vector2i, span: Vector2i) -> void:
 	for row: Array in room.decor:
 		if row[0] in Decor.DEPTH:

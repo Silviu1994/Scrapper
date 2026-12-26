@@ -4,6 +4,7 @@ extends "res://tests/play_fixture.gd"
 const HOUSE := "family_house"
 const DOOR := "plot_000_door_front_8"
 var at: Transform3D
+var burned: Array[String] = []
 
 func run() -> void:
 	_library()
@@ -51,8 +52,7 @@ func _saved() -> void:
 	var fasteners := 0
 	for spec: Dictionary in line.catalog.values():
 		fasteners += spec.bolts
-	check(parts.size() == 295 and fasteners == 628, "295 loads and 628 fasteners: got %d and %d" % [parts.size(), fasteners])
-	check(parts.size() == 294 and fasteners == 622, "294 loads and 622 fasteners: got %d and %d" % [parts.size(), fasteners])
+	check(parts.size() == 306 and fasteners == 634, "306 loads and 634 fasteners: got %d and %d" % [parts.size(), fasteners])
 	_lining()
 	_rooms()
 	_hidden_frame()
@@ -141,22 +141,49 @@ func _decor() -> void:
 	var titles := {}
 	for id: String in decor:
 		titles[line.catalog[id].title] = titles.get(line.catalog[id].title, 0) + 1
-	check(titles == {"Rug": 5, "Curtains": 10, "Picture": 10, "Lamp shade": 5, "Lamp stand": 5},
-		"Every room but the bathroom has soft decor: %s" % titles)
+	check(titles == {"Rug": 5, "Curtains": 10, "Picture": 10, "Lamp shade": 5, "Lamp stand": 5,
+			"Wall clock": 1, "Calendar": 1},
+		"Every room but the bathroom is furnished: %s" % titles)
 	check(decor.all(func(id: String) -> bool:
 		var spec: Dictionary = line.catalog[id]
 		return spec.bolts == 0 and line.waste_destination(id) == "Burner" and ScrapLine.scrap_for(spec) == 0),
 		"They lift off by hand, burn and pay nothing")
-	var hung := decor.filter(func(id: String) -> bool: return line.catalog[id].title in ["Curtains", "Picture"])
+	var hung := decor.filter(func(id: String) -> bool: return line.catalog[id].title in ["Curtains", "Picture", "Wall clock", "Calendar"])
 	check(hung.all(func(id: String) -> bool:
 		return line.catalog.values().any(func(spec: Dictionary) -> bool:
 			return spec.kind == "lining" and id in spec.requires)),
 		"Everything on a wall holds that wall up")
+	_kitchen_wall(decor)
 	var stand: String = decor.filter(func(id: String) -> bool: return line.catalog[id].title == "Lamp stand")[0]
 	check(line.blocker(stand) == "Remove Lamp shade first", "The shade comes off the lamp first")
 	var bulb: Node3D = parts[stand].shell.get_node("Bulb")
 	check(bulb.visible and strip(stand) and not bulb.visible, "A lamp goes out when it is carried off")
 	check(game.town.drop_at(Vector3(-20, 0.3, -62)), "Set the lamp down outside")
+
+# The clock and the calendar: unhooked by hand, burned once, and the wall waits for both.
+func _kitchen_wall(decor: Array) -> void:
+	var walls := {}
+	for title: String in ["Wall clock", "Calendar"]:
+		var id: String = decor.filter(func(part: String) -> bool: return line.catalog[part].title == title)[0]
+		var at_part: Vector3 = at.affine_inverse() * parts[id].global_position
+		var held: Array = line.catalog.keys().filter(func(wall: String) -> bool:
+			return line.catalog[wall].kind == "lining" and id in line.catalog[wall].requires)
+		# Pictures on the other face of the same wall come down first.
+		for wall: String in held:
+			for other: String in line.catalog[wall].requires:
+				if other != id and not line.detached(other):
+					check(strip(other) and game.town.drop_at(Vector3(-22, 0.3, -62 + line.dropped.size())),
+						"A picture behind the %s comes down" % title)
+		check(at_part.x > 3.0 and at_part.x < 3.2 and held.size() == 1
+			and line.blocker(held[0], 0) == "Remove %s first" % title,
+			"The %s hangs in the kitchen and keeps its wall up" % title)
+		walls[held[0]] = id
+		burned.append(id)
+		check(strip(id) and line.dispose_waste("Burner") and not line.dispose_waste("Burner"),
+			"The %s is unhooked and burns once" % title)
+	check(walls.keys().all(func(wall: String) -> bool: return line.detached(walls[wall])), "Both are down")
+	var paper := preload("res://scripts/salvage/wall_paper_art.gd")
+	check(paper.BIRTHDAY == paper.EVACUATED + 4, "The birthday is circled four days after the evacuation")
 
 # The bathroom mirror and towel rail: by hand first, then the screwed steel, then the wall.
 func _bathroom_wall() -> void:
@@ -274,6 +301,7 @@ func _take_apart() -> void:
 	# One radiator has already been through the Recycler.
 	var left := parts.keys().filter(func(id: String) -> bool:
 		return not line.detached(id) or line.dropped.has(id) or id in line.ready)
+	var left := parts.keys().filter(func(id: String) -> bool: return id not in burned)
 	var stuck := false
 	var count := 0
 	while left and not stuck:

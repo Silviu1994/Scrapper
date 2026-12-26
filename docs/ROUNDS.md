@@ -73,6 +73,8 @@ is kept, move it to Done as one line.
 - **A coat rack.** Three coats hang by the Family house's front door. They lift off, then two screws free the board.
 - **A mirror and a towel rail.** In the Family house bathroom. The glass and the towel lift off by hand, then
   the steel backing and rail unscrew for the Recycler. The wall behind waits for them.
+- **A clock and a calendar.** They hang in the kitchen, come off by hand and hold the wall behind them. The calendar
+  has a birthday circled, four days after the evacuation.
 
 ## Next
 

@@ -6,9 +6,10 @@ extends RefCounted
 const Library := preload("res://data/objects/standard_components.tres")
 const Art := preload("res://scripts/salvage/decor_art.gd")
 const CoatRack := preload("res://scripts/salvage/coat_rack.gd")
-const KINDS := ["rug", "lamp", "curtain", "picture", "mirror", "towel_rail", "coats"]
+const PaperArt := preload("res://scripts/salvage/wall_paper_art.gd")
+const KINDS := ["rug", "lamp", "curtain", "picture", "mirror", "towel_rail", "coats", "clock", "calendar"]
 # The parts a wall waits for. What rests on them is held through them.
-const ON_WALL := ["Curtains", "Picture", "Mirror backing", "Towel rail", "Coat rail"]
+const ON_WALL := ["Curtains", "Picture", "Mirror backing", "Towel rail", "Coat rail", "Wall clock", "Calendar"]
 const MIRROR := Vector3(0.6, 0.7, 0.03)
 const GLASS := Vector3(0.56, 0.66, 0.01)
 const MIRROR_HEIGHT := 1.55
@@ -21,11 +22,15 @@ const CURTAIN := Vector3(0.9, 1.2, 0.1)
 const CURTAIN_HEIGHT := 1.77 # Middle of the cloth, around the window.
 const PICTURE := Vector3(0.66, 0.54, 0.04)
 const PICTURE_HEIGHT := 1.65
+const CLOCK := Vector3(0.34, 0.34, 0.05)
+const CLOCK_HEIGHT := 1.95
+const CALENDAR := Vector3(0.36, 0.52, 0.02)
+const CALENDAR_HEIGHT := 1.48
 const SHADE := Vector3(0.4, 0.3, 0.4)
 const STAND := Vector3(0.32, 1.5, 0.32)
 # What a room hangs by its wall side, and how far each stands out from it.
 const DEPTH := {"curtain": CURTAIN.z, "picture": PICTURE.z, "mirror": MIRROR.z, "towel_rail": RAIL.z,
-		"coats": CoatRack.RAIL.z}
+		"coats": CoatRack.RAIL.z, "clock": CLOCK.z, "calendar": CALENDAR.z}
 
 static func is_slot(slot: String) -> bool:
 	return slot.begins_with("decor:")
@@ -61,6 +66,11 @@ static func attach(recipe: ModularBuilding, name: String, kind: String, bays: Ve
 			_add(recipe, key, "Curtains", "fabric", CURTAIN, Vector3(at.x, CURTAIN_HEIGHT, at.y), turn)
 		"picture":
 			_add(recipe, key, "Picture", "wood", PICTURE, Vector3(at.x, PICTURE_HEIGHT, at.y), turn)
+		"clock":
+			_add(recipe, key, "Wall clock", "wood", CLOCK, Vector3(at.x, CLOCK_HEIGHT, at.y), turn, PaperArt)
+		"calendar":
+			# Paper burns with the wood.
+			_add(recipe, key, "Calendar", "wood", CALENDAR, Vector3(at.x, CALENDAR_HEIGHT, at.y), turn, PaperArt)
 		"lamp":
 			# The shade only rests on the stand, so it lifts off first.
 			_add(recipe, key + "_shade", "Lamp shade", "fabric", SHADE, Vector3(at.x, 1.45, at.y), turn)
@@ -91,9 +101,9 @@ static func _screwed(recipe: ModularBuilding, key: String, title: String, size: 
 			"requires": [under]})
 
 static func _add(recipe: ModularBuilding, key: String, title: String, material: String,
-		size: Vector3, center: Vector3, turn: Vector3) -> void:
+		size: Vector3, center: Vector3, turn: Vector3, art: GDScript = Art) -> void:
 	recipe.parts.append({"key": key, "title": title, "kind": "part", "material": material,
-			"freestanding": true, "art": Art, "size": size, "center": center, "rotation": turn})
+			"freestanding": true, "art": art, "size": size, "center": center, "rotation": turn})
 
 # A wall stays up while anything still hangs on it.
 static func hold_walls(recipe: ModularBuilding) -> void:
