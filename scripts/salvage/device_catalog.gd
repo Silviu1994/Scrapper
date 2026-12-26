@@ -1,7 +1,7 @@
 extends RefCounted
 
-const KEYS := ["microwave", "washer", "fridge", "dryer", "dishwasher", "oven", "countertop_oven", "dining_table", "chair", "bed", "double_bed", "low_table", "sofa", "armchair", "toilet", "sink", "television", "shower", "wardrobe", "dressing", "chest_of_drawers", "counter", "sink_counter", "bookshelf", "desk", "bedside_table", "water_heater", "boiler", "air_conditioner", "chest_freezer", "tv_cabinet", "kitchen_base", "kitchen_drawers", "kitchen_sink", "kitchen_tall", "washing_line", "garden_table", "garden_chair", "grill", "porch_bench", "toy_box"]
-const FURNITURE := ["dining_table", "chair", "bed", "double_bed", "low_table", "sofa", "armchair", "toilet", "sink", "shower", "wardrobe", "dressing", "chest_of_drawers", "counter", "sink_counter", "bookshelf", "desk", "bedside_table", "tv_cabinet", "kitchen_base", "kitchen_drawers", "kitchen_sink", "kitchen_tall", "washing_line", "garden_table", "garden_chair", "grill", "porch_bench", "toy_box"]
+const KEYS := ["microwave", "washer", "fridge", "dryer", "dishwasher", "oven", "countertop_oven", "dining_table", "chair", "bed", "double_bed", "low_table", "sofa", "armchair", "toilet", "sink", "television", "shower", "wardrobe", "dressing", "chest_of_drawers", "counter", "sink_counter", "bookshelf", "shoe_rack", "desk", "bedside_table", "water_heater", "boiler", "air_conditioner", "chest_freezer", "tv_cabinet", "kitchen_base", "kitchen_drawers", "kitchen_sink", "kitchen_tall", "washing_line", "garden_table", "garden_chair", "grill", "porch_bench", "toy_box"]
+const FURNITURE := ["dining_table", "chair", "bed", "double_bed", "low_table", "sofa", "armchair", "toilet", "sink", "shower", "wardrobe", "dressing", "chest_of_drawers", "counter", "sink_counter", "bookshelf", "shoe_rack", "desk", "bedside_table", "tv_cabinet", "kitchen_base", "kitchen_drawers", "kitchen_sink", "kitchen_tall", "washing_line", "garden_table", "garden_chair", "grill", "porch_bench", "toy_box"]
 const FLOOR := {
 	"microwave": preload("res://data/objects/microwave.tres"),
 	"washer": preload("res://data/objects/washing_machine.tres"),
@@ -31,6 +31,7 @@ const FLOOR := {
 	"counter": preload("res://data/objects/counter.tres"),
 	"sink_counter": preload("res://data/objects/sink_counter.tres"),
 	"bookshelf": preload("res://data/objects/bookshelf.tres"),
+	"shoe_rack": preload("res://data/objects/shoe_rack.tres"),
 	"desk": preload("res://data/objects/desk.tres"),
 	"bedside_table": preload("res://data/objects/bedside_table.tres"),
 	"water_heater": preload("res://data/objects/water_heater.tres"),

@@ -33,6 +33,7 @@ func run() -> void:
 	await _counter()
 	await _sink_counter()
 	await _bookshelf()
+	await _shoe_rack()
 	await _tv_cabinet()
 	await _room("kitchen", 10, {"fridge": -2, "counter": -1, "sink_counter": 0, "dishwasher": 1, "oven": 2})
 	await _room("bathroom", 5, {"shower": -2.3, "toilet": -1.2, "sink": -0.2, "washer": 1, "dryer": 2})
@@ -283,6 +284,19 @@ func _sofa() -> void:
 	check(line.blocker(frame) == "Remove Seat cushions first", "The seat cushions are still on it")
 	_burn_fabric(TABLE + "/sofa_seat")
 	_take_frame(frame, 15)
+
+# Three pairs lift off by hand, a child's among them; the steel rack comes last.
+func _shoe_rack() -> void:
+	check(Devices.bounds("shoe_rack").is_equal_approx(AABB(Vector3(-0.4, 0, -0.15), Vector3(0.8, 0.445, 0.3))),
+		"The shoe rack takes up 0.8 by 0.3 m and is 0.445 m high with its shoes")
+	await _stage_one("shoe_rack")
+	var frame := TABLE + "/shoe_frame"
+	check(parts.size() == 4 and parts.values().all(func(part: ScrapComponent) -> bool: return part.bolts.is_empty()),
+		"Three pairs and a rack, no fasteners")
+	for shoes: String in ["boots", "trainers", "child_shoes"]:
+		check(not game.town.pick_up(parts[frame]), "The rack stays while shoes are on it")
+		_burn_fabric(TABLE + "/" + shoes)
+	_take_frame(frame, 10)
 
 func _armchair() -> void:
 	check(Devices.bounds("armchair").is_equal_approx(AABB(Vector3(-0.4, 0, -0.4), Vector3(0.8, 0.8, 0.8))),
