@@ -5,6 +5,7 @@
 [resource]
 script = ExtResource("1")
 title = "Bedroom"
+floor_finish = "painted"
 size = Vector2i(6, 6)
 door_side = "right"
 door_at = 2.35

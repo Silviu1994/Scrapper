@@ -52,6 +52,8 @@ is kept, move it to Done as one line.
 - **A room library.** The Family house is put together from four rooms: living room, kitchen, bathroom and two
   bedrooms. Placing rooms in the F6 editor is not built.
 - **Fences.** Low picket fences mark the yards. They are solid scenery and can't be taken apart.
+- **A warmer look.** Sandy yard, dusty road, a floor finish in every room, a red front door and cream inner doors. Softer
+  light with contact shadows, on the Forward+ renderer. Floors are part of the ground and stay when the house is gone.
 
 ## Next
 
@@ -81,4 +83,5 @@ Build only what a requirements file asks for. If its status is still waiting or 
 - Only the table top gives wood, and nothing gives ceramic.
 - Which part is the most fun: taking things apart, hauling, or building up the workshop?
 - Should ceramic and glass ever give something back? (Wood and fabric: see the parked idea.)
-- Do shadows cost too much? One house view went from 259 to 303 draw calls. Frame rate is unmeasured.
+- Is the frame rate good enough? On the developer's PC the street start runs at about 90 FPS (1223 draw calls) and the
+  living room at about 55 (1703).

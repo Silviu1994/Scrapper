@@ -13,7 +13,10 @@ void fragment() {
 	// World coordinates keep the grain continuous from one square to the next.
 	float wash = texture(aggregate, world_xz * 0.051).r - 0.64;
 	float grain = texture(aggregate, world_xz * 0.9).r - 0.64;
-	ALBEDO = vec3(0.095, 0.095, 0.098) * (1.0 + 0.5 * wash + 0.9 * grain);
+	vec3 base = vec3(0.115, 0.105, 0.098) * (1.0 + 0.5 * wash + 0.9 * grain);
+	// The same dust as the yard, thinner because the road was used to the end.
+	float dust = smoothstep(-0.12, 0.2, wash + 0.5 * grain);
+	ALBEDO = mix(base, vec3(0.46, 0.31, 0.17), 0.12 + 0.38 * dust);
 	ROUGHNESS = 0.93;
 	SPECULAR = 0.2;
 }

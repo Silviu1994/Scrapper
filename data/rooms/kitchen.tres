@@ -5,6 +5,7 @@
 [resource]
 script = ExtResource("1")
 title = "Kitchen"
+floor_finish = "kitchen_tiles"
 size = Vector2i(6, 9)
 door_side = "left"
 door_at = 6.6

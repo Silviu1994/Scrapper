@@ -3,7 +3,7 @@ extends RefCounted
 # Dry patches in the open ground around the houses. Scenery only: nothing to take and nothing to bump into.
 const PlotLayout := preload("res://scripts/salvage/plot_layout.gd")
 const STRAW: Array[String] = ["a98f48", "8f793c", "b89f5c", "756b3a"]
-const DIRT := "837152" # Dust that has settled where the grass took hold.
+const DIRT := "a3906e" # Dust that has settled where the grass took hold.
 const REACH := 4 # Grid cells from a house that still grow grass.
 const TRIES := 3 # Patches a cell can hold.
 const BLADES := 80 # Blades in a patch one metre across.

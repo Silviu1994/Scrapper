@@ -18,7 +18,8 @@ static func _ground(yard: Node3D, home_pose: Vector4) -> void:
 	var concrete := ShaderMaterial.new()
 	concrete.shader = preload("res://data/materials/paving.gdshader")
 	concrete.set_shader_parameter("aggregate", preload("res://data/materials/quarry.png"))
-	concrete.set_shader_parameter("tint", Color("807f7a"))
+	concrete.set_shader_parameter("tint", Color("968d80"))
+	concrete.set_shader_parameter("sand", Color("b39d7e"))
 	concrete.set_shader_parameter("home_pose", home_pose)
 	# Flush slabs keep the desert from showing through the shaded joints.
 	for x: float in [-22.5, -7.5, 7.5, 22.5, 34.0]:

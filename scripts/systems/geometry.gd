@@ -116,7 +116,7 @@ static func material(hex: String, lit := false, box_face := false) -> Material:
 			finish.shader = ENAMEL
 			finish.set_shader_parameter("wear", WEAR)
 			# The alpha channel encodes the opaque material family in both the
-			# uniform and MultiMesh paths. Compatibility expects sRGB tint.
+			# uniform and MultiMesh paths. The shader makes the tint linear.
 			var paint := Color(hex)
 			paint.a = 0.0
 			if hex in [STEEL, EDGE, "64777e", "587381", "b6b9ae", "9cb3b8", "abb5b3", "c8cbc2"]:

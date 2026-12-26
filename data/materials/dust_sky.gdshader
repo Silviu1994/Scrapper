@@ -35,5 +35,6 @@ void sky() {
 	if (!AT_CUBEMAP_PASS) {
 		sky_color += vec3(1.0, 0.93, 0.79) * smoothstep(0.99976, 0.99984, sun);
 	}
-	COLOR = mix(vec3(0.25, 0.225, 0.205), sky_color, smoothstep(-0.23, 0.0, EYEDIR.y));
+	// The palette above is written in sRGB.
+	COLOR = pow(mix(vec3(0.25, 0.225, 0.205), sky_color, smoothstep(-0.23, 0.0, EYEDIR.y)), vec3(2.2));
 }

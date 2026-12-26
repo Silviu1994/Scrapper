@@ -33,6 +33,7 @@ func _street() -> void:
 	check(facing, "The front door faces the road")
 	_furnished(plot)
 	_grass(plot)
+	_floors(plot)
 	_hung()
 	check(not FileAccess.file_exists(slot), "Nothing is saved until the player changes the street")
 	check(parts.size() == line.catalog.size() and parts.size() > 200
@@ -58,6 +59,24 @@ func _grass(plot: PlotLayout) -> void:
 			blades += 1
 	check(blades > 500 and grass.get_child_count() == 2, "Grass grows around the house in two batches, dirt and blades: %d pieces" % blades)
 	check(clear, "No grass on the road, the drive, in the house or in the workshop area")
+
+# Each room has its own floor, flat enough to walk and work on.
+func _floors(plot: PlotLayout) -> void:
+	var floors := game.get_node("RoomFloors")
+	var slabs := floors.find_children("*", "MeshInstance3D", true, false)
+	var rooms: Array = plot.recipes.family_house.source.rooms
+	var looks := {}
+	var area := 0.0
+	var top := 0.0
+	for slab: MeshInstance3D in slabs:
+		looks[slab.material_override] = true
+		area += slab.mesh.size.x * slab.mesh.size.z
+		top = maxf(top, slab.global_position.y + slab.mesh.size.y * 0.5)
+	var house := Vector2(plot.bounds(plot.items[0]).size) * PlotLayout.CELL
+	check(slabs.size() == rooms.size() and looks.size() == 4 and is_equal_approx(area, house.x * house.y),
+		"Every room of the house has a floor, in four finishes")
+	check(top < 0.018 and floors.find_children("*", "CollisionObject3D", true, false).is_empty(),
+		"The floors lie below the ground beams and trip nobody")
 
 # Low, solid and clear of everything the player uses.
 func _fences() -> void:

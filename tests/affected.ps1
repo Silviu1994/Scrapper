@@ -57,7 +57,7 @@ foreach ($file in $Files) {
             $areas += $users; break
         }
         '^data/(houses|rooms)/' { $areas += 'building'; break }
-        '^(scripts/sites/(asphalt|grass|fence)\.gd(\.uid)?|data/materials/asphalt\.gdshader(\.uid)?)$' { $areas += 'building'; break }
+        '^(scripts/sites/(asphalt|grass|fence|room_floor)\.gd(\.uid)?|data/materials/(asphalt|floor)\.gdshader(\.uid)?)$' { $areas += 'building'; break }
         '^scripts/systems/game_audio\.gd$' { $suites += 'audio'; break }
         default { return 'all' }
     }

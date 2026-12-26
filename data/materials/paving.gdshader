@@ -3,6 +3,7 @@ render_mode diffuse_burley;
 
 uniform sampler2D aggregate : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform vec3 tint : source_color;
+uniform vec3 sand : source_color;
 uniform vec4 home_pose;
 
 varying vec2 world_xz;
@@ -24,6 +25,9 @@ void fragment() {
 	vec2 grain_uv = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)) * world_xz;
 	float grain = texture(aggregate, grain_uv * 0.43).r - 0.64;
 	vec3 base = tint * (1.0 + 0.28 * wash + 0.37 * grain);
+	// Desert sand has blown over the yard and settled in soft drifts.
+	float drift = texture(aggregate, world_xz * 0.019 + 0.31).r + 0.35 * wash + 0.25 * grain;
+	base = mix(base, sand * (1.0 + 0.5 * grain), 0.8 * smoothstep(0.56, 0.74, drift));
 	float roughness = 0.76;
 	// Shallow saw cuts divide each pour into panels. Filter subpixel
 	// joints as the floor recedes to avoid a flickering grid.

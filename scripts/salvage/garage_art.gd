@@ -5,6 +5,8 @@ const SUN := "edab41"
 const OXIDE := "ae482c"
 const IVORY := "e7daba"
 const LINING_TRIM := "6b4830"
+const FRONT_DOOR := "a8553f" # Painted by whoever lived here.
+const INNER_DOOR := "d9c49a"
 const Wood := preload("res://scripts/salvage/home_furniture_art.gd")
 
 static func build(root: Node3D, spec: Dictionary) -> void:
@@ -28,7 +30,8 @@ static func _personnel_door(root: Node3D, spec: Dictionary) -> void:
 	var jamb := hand * (0.05 - half)
 	var width := size.x - 0.14
 	Geo.box(root, size, Vector3.ZERO, INK)
-	Geo.box(root, Vector3(width, 2.86, size.z + 0.014), Vector3(hand * 0.015, 0, 0), "c9ac89")
+	Geo.box(root, Vector3(width, 2.86, size.z + 0.014), Vector3(hand * 0.015, 0, 0),
+			INNER_DOOR if spec.get("inner_door", false) else FRONT_DOOR)
 	Geo.box(root, Vector3(0.095, size.y, size.z + 0.036), Vector3(jamb, 0, 0), Geo.STEEL)
 	for hinge: Vector2 in spec.points:
 		Geo.box(root, Vector3(0.41, 0.28, 0.025), Vector3(hinge.x + hand * 0.03, hinge.y, face), Geo.STEEL)
@@ -40,11 +43,6 @@ static func _personnel_door(root: Node3D, spec: Dictionary) -> void:
 	if size.x > 1.0:
 		Geo.box(root, Vector3(0.04, 0.5, size.z + 0.064), window, INK)
 	Geo.box(root, Vector3(width, 0.29, size.z + 0.024), Vector3(hand * 0.015, -1.285, 0), INK)
-	var stripes := floori(width / 0.16)
-	for i in stripes:
-		var x := 0.02 + (i - (stripes - 1) * 0.5) * 0.16
-		Geo.box(root, Vector3(0.085, 0.21, size.z + 0.032), Vector3(hand * x, -1.285, 0),
-			SUN, false, Vector3(0, 0, -28 * hand))
 	for side: int in [-1, 1]:
 		Geo.box(root, Vector3(0.105, 0.21, 0.07), Vector3(hand * (half - 0.18), -0.36, side * (face + 0.036)), INK)
 		Geo.box(root, Vector3(0.22, 0.045, 0.038), Vector3(hand * (half - 0.25), -0.32, side * (face + 0.082)), IVORY)

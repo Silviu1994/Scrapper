@@ -37,7 +37,16 @@ func open(layout: RefCounted) -> Node:
 	return game
 
 func run() -> void:
-	var game := open(Fixture.PlotLayout.new())
+	var street := Fixture.PlotLayout.new()
+	street.build_street()
+	var game := open(street)
+	await sample("Street from the start")
+	game.player.position = Vector3(-18.5, 0.01, -80.5)
+	game.player.eyes.look_at(Vector3(-18.5, 1.0, -90))
+	await sample("Living room")
+	game.free()
+	await process_frame
+	game = open(Fixture.PlotLayout.new())
 	await sample("Empty plot")
 	game.free()
 	await process_frame
