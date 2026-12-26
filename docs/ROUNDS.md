@@ -87,6 +87,7 @@ is kept, move it to Done as one line.
 - **Bedroom sandbox.** Both beds have bare mattresses that lift immediately and matching [bedside tables](<../tools/Bedside table.cmd>) with removable fluted walnut drawers.
 - **Furniture sandbox.** Kept the [wardrobe](<../tools/Wardrobe.cmd>), [chest and wide dressing cabinet](<../tools/Bedroom storage.cmd>) and [desk and chair](<../tools/Desk and chair.cmd>).
 - **Living room sandbox.** Kept the rounded walnut coffee table, fluted TV cabinet and bookshelves with varied books in [the living room](../Play.cmd).
+- **Kitchen sandbox.** Kept the [base, tall and wall cupboards, drawer unit, sink unit and dining table](<../tools/Kitchen.cmd>) with the existing layout and appliances.
 
 ## Next
 

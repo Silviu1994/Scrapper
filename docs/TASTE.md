@@ -12,6 +12,7 @@ in [ROUNDS](ROUNDS.md).
 - **Bedroom furniture.** Kept the matching bedside tables with fluted walnut fronts, brass pulls and dark steel frames.
   Kept the wardrobe, chest, dressing cabinet, desk and chair in the sandbox too. (26 Dec)
 - **Living room.** Kept the walnut coffee table with brass inlay, fluted TV cabinet and steel-framed bookshelves. (26 Dec)
+- **Kitchen.** Kept warm cream panels, walnut worktops, brass pulls and dark steel on the fitted units, with a matching dining table. (26 Dec)
 - **Everything is modular.** "The end town will be built with modules, not from scratch." Parts make furniture and
   appliances, those make rooms, rooms make houses, houses make the town. Each piece is made once, goes in its library
   and is placed as it is. (25 and 26 Dec)

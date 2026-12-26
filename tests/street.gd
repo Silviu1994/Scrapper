@@ -38,6 +38,7 @@ func _street() -> void:
 	_grass(plot)
 	_floors(plot)
 	_hung()
+	_fitted_kitchen(plot)
 	_radiators(plot)
 	_yard(plot)
 	_outside(plot)
@@ -149,6 +150,58 @@ func _hung() -> void:
 	check(boxes.all(func(box: String) -> bool:
 		return parts[box].bolts.all(func(bolt: Node3D) -> bool: return bolt.position.z < line.catalog[box].size.z * 0.5)),
 		"Their screws are inside, behind the door")
+
+# Inspect the actual detachable loads in the house. The drawer must take
+# the whole tray, while the two worktop screws hide behind the upper front.
+func _fitted_kitchen(plot: PlotLayout) -> void:
+	for id: String in plot.floor_devices:
+		var key: String = plot.floor_devices[id].key
+		if key not in ["kitchen_base", "kitchen_tall", "kitchen_drawers", "kitchen_sink"]:
+			continue
+		var frame: ScrapComponent = parts[id + "/carcass"]
+		var plinth := frame.shell.find_child("ToeKick", true, false) as MeshInstance3D
+		check(plinth != null and plinth.position.z < 0, key + " has a recessed base on the frame")
+		if key == "kitchen_tall":
+			_panel(parts[id + "/door_low"], 1)
+			_panel(parts[id + "/door_high"], -1)
+			continue
+		var cover: ScrapComponent
+		if key == "kitchen_drawers":
+			for i in range(1, 4):
+				cover = parts[id + "/drawer_" + str(i)]
+				_panel(cover, 0)
+				var tray := cover.shell.find_child("DrawerTray", true, false)
+				check(tray != null and tray.get_child_count() == 4, "Drawer %d carries both sides, back and bottom" % i)
+		else:
+			cover = parts[id + "/door"]
+			_panel(cover, 1)
+		var sink := key == "kitchen_sink"
+		var top: ScrapComponent = parts[id + ("/sink_top" if sink else "/worktop")]
+		var wood := top.shell.find_child("WalnutWorktop", true, false)
+		check(wood != null and wood.get_child_count() == (4 if sink else 1), key + " keeps its walnut with the top")
+		var hidden: bool = cover.id in top.data.requires and top.bolts.size() == 2
+		for head: Node3D in top.bolts:
+			var at := cover.to_local(head.global_position)
+			var half: Vector3 = cover.data.size * 0.5
+			hidden = hidden and absf(at.x) < half.x and absf(at.y) < half.y and at.z + 0.007 < half.z - 0.02
+		check(hidden, key + " covers the worktop screws until the front comes away")
+		if sink:
+			var tap: ScrapComponent = parts[id + "/tap"]
+			var basin: ScrapComponent = parts[id + "/basin"]
+			check(tap.shell.find_child("MixerPlate", true, false) != null
+				and basin.shell.find_child("InsetBowl", true, false) != null
+				and tap.id in basin.data.requires and basin.id in top.data.requires,
+				"The mixer, ceramic bowl and sink top lift as three separate loads in order")
+	for id: String in parts:
+		if "_hung_" in id and id.ends_with("_door"):
+			_panel(parts[id], -1)
+
+func _panel(part: ScrapComponent, grip_side: int) -> void:
+	var panel := part.shell.find_child("CreamPanel", true, false) as MeshInstance3D
+	var pull := part.shell.find_child("BrassPull", true, false) as MeshInstance3D
+	check(panel != null and pull != null and signf(pull.position.y) == grip_side
+		and is_equal_approx(pull.position.z - panel.position.z, 0.01),
+		part.id + " carries its inset panel and a reachable brass pull")
 
 # Radiators have open floor in front, clear of the furniture and of every other part on the walls.
 func _radiators(plot: PlotLayout) -> void:

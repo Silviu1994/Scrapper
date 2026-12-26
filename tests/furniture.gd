@@ -67,6 +67,7 @@ func _placement() -> void:
 		"Both layers come from the library")
 
 func _take_apart() -> void:
+	_check_inlaid_table("dining table")
 	var top: ScrapComponent = parts[TOP]
 	var legs: ScrapComponent = parts[LEGS]
 	check(top.data.material == "wood" and top.bolts.is_empty() and legs.data.connections == ["screw", "screw", "screw", "screw"]
@@ -264,10 +265,7 @@ func _chest_of_drawers() -> void:
 	_burn_wood(top)
 	_take_frame(box, 10)
 
-func _low_table() -> void:
-	check(Devices.bounds("low_table").is_equal_approx(AABB(Vector3(-0.5, 0, -0.3), Vector3(1, 0.4, 0.6))),
-		"The low table takes up 1 by 0.6 m and is 0.4 m high")
-	await _stage_one("low_table")
+func _check_inlaid_table(label: String) -> void:
 	var tabletop: ScrapComponent = parts[TOP]
 	var slab := tabletop.shell.find_child("InlaidWalnut", true, false) as MeshInstance3D
 	# The brass inlay has zero thickness. Measure the actual vertices rather
@@ -288,7 +286,13 @@ func _low_table() -> void:
 	for plate: MeshInstance3D in plates:
 		var contact := plate.to_global(Vector3.UP * plate.get_aabb().end.y)
 		seated = seated and bores.any(func(bore: Node3D) -> bool: return bore.global_position.distance_to(contact) < 0.001)
-	check(seated and _mesh_count(LEGS, "CoffeeFrame") == 1, "Each coffee table plate meets an underside bore")
+	check(seated and _mesh_count(LEGS, "CoffeeFrame") == 1, "Each %s plate meets an underside bore" % label)
+
+func _low_table() -> void:
+	check(Devices.bounds("low_table").is_equal_approx(AABB(Vector3(-0.5, 0, -0.3), Vector3(1, 0.4, 0.6))),
+		"The low table takes up 1 by 0.6 m and is 0.4 m high")
+	await _stage_one("low_table")
+	_check_inlaid_table("coffee table")
 	check(line.blocker(LEGS) == "Turn it over first" and line.blocker(TOP) == "Turn it over first",
 		"Nothing comes off the low table while it stands on its legs")
 	await _turn_over(Vector3(0, 0, -66))
