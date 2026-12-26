@@ -9,6 +9,7 @@ title = "Refrigerator"
 map_symbol = "refrigerator"
 art = ExtResource("2")
 panel_inset = 0.04
+screw_line = 0.46
 assembly = Array[Dictionary]([
 {"key":"top", "panel":"full_sheet", "center":Vector3(0,1.985,0), "rotation":Vector3(-90,0,0), "edge_screws":true},
 {"key":"rear", "panel":"tall_sheet", "title":"Rear panel", "size":Vector3(1,1.91,0.03), "center":Vector3(0,1.015,-0.485), "rotation":Vector3(0,180,0)},

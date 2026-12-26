@@ -9,12 +9,13 @@ title = "Countertop oven"
 map_symbol = "countertop_oven"
 art = ExtResource("2")
 panel_inset = 0.04
+screw_line = 0.435
 assembly = Array[Dictionary]([
 {"key":"top", "panel":"small_sheet", "title":"Top panel", "center":Vector3(0,0.645,0), "rotation":Vector3(-90,0,0), "edge_screws":true},
 {"key":"rear", "panel":"small_sheet", "title":"Rear panel", "size":Vector3(0.98,0.58,0.02), "center":Vector3(0,0.335,-0.24), "rotation":Vector3(0,180,0)},
-{"key":"left", "panel":"small_sheet", "title":"Left panel", "size":Vector3(0.46,0.61,0.02), "center":Vector3(-0.49,0.32,0), "rotation":Vector3(0,-90,0)},
-{"key":"right", "panel":"small_sheet", "title":"Right panel", "size":Vector3(0.46,0.61,0.02), "center":Vector3(0.49,0.32,0), "rotation":Vector3(0,90,0)},
-{"key":"door", "kind":"part", "title":"Oven door", "center":Vector3(0,0.195,0.2275), "size":Vector3(0.95,0.30,0.045), "connection":"bolt", "points":PackedVector2Array(-0.40,-0.105,0.40,-0.105), "scrap":1, "scrap_yield":5},
+{"key":"left", "panel":"small_sheet", "title":"Left panel", "size":Vector3(0.46,0.61,0.02), "center":Vector3(-0.49,0.32,0), "rotation":Vector3(0,-90,0), "points":PackedVector2Array(-0.19,0.265,0.19,0.265,0.19,-0.235,-0.19,-0.235)},
+{"key":"right", "panel":"small_sheet", "title":"Right panel", "size":Vector3(0.46,0.61,0.02), "center":Vector3(0.49,0.32,0), "rotation":Vector3(0,90,0), "points":PackedVector2Array(-0.19,0.265,0.19,0.265,0.19,-0.235,-0.19,-0.235)},
+{"key":"door", "kind":"part", "title":"Oven door", "center":Vector3(0,0.195,0.2275), "size":Vector3(0.95,0.30,0.045), "connection":"bolt", "points":PackedVector2Array(-0.435,-0.105,0.435,-0.105), "scrap":1, "scrap_yield":5},
 {"key":"console", "panel":"control_strip", "size":Vector3(0.95,0.27,0.03), "center":Vector3(0,0.49,0.235)},
 {"key":"board", "module":"motherboard", "center":Vector3(0,0.60,0), "rotation":Vector3(-90,0,0), "requires":["top"]},
 {"key":"heating_element", "module":"heating_element", "center":Vector3(0,0.46,-0.075), "rotation":Vector3(0,180,0), "requires":["rear"]},

@@ -90,6 +90,9 @@ func _unfasten(player: FirstPersonController, part: ScrapComponent, expected := 
 			# Lid screws face the front and the back. Walk around for them.
 			var spot := part.bolts[i].global_position + part.bolts[i].global_basis.z * 1.3
 			player.global_position = Vector3(spot.x, stand.y, spot.z)
+			# The body dips for a moment after the jump. Aim once it stands still.
+			for frame in 6:
+				await physics_frame
 		await _aim(player, part.bolts[i].global_position)
 		var tool := player.tool
 		tool.scan(0)

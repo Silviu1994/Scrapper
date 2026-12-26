@@ -123,7 +123,7 @@ static func _door(root: Node3D, size: Vector3) -> void:
 	Geo.rounded_box(root, Vector3(0.421, 0.086, 0.013), grip + Vector3.BACK * 0.008, Sol.INK, 0.006)
 	Sol.Finish.plate(root, Vector3(0.444, 0.039, 0.04), grip + Vector3(0, 0.036, 0.021), Sol.Finish.STEEL, 0.011)
 	for x in [-1, 1]:
-		Sol.Finish.plate(root, Vector3(0.115, 0.087, 0.012), Vector3(x * 0.36, -0.28, face - 0.005), Sol.Finish.IRON, 0.006)
+		Sol.Finish.plate(root, Vector3(0.08, 0.087, 0.012), Vector3(x * 0.435, -0.28, face - 0.005), Sol.Finish.IRON, 0.006)
 	var vent := Vector3(0, -0.257, face)
 	Sol.Finish.plate(root, Vector3(0.52, 0.069, 0.012), vent, Sol.Finish.IRON, 0.006)
 	for i in 16:

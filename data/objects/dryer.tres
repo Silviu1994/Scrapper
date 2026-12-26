@@ -10,6 +10,7 @@ title = "Dryer"
 map_symbol = "dryer"
 art = ExtResource("2")
 panel_inset = 0.04
+screw_line = 0.435
 variant = {
 "template": ExtResource("3"),
 "parts": {

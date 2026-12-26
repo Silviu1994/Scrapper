@@ -62,7 +62,7 @@ static func _frame(root: Node3D, size: Vector3) -> void:
 		Geo.box(root, section.size, section.get_center(), Geo.STEEL)
 	for side: int in [-1, 1]:
 		Geo.box(root, Vector3(0.032, 0.664, 0.018), Vector3(side * 0.41, 0.36, 0.425), INK)
-		Geo.box(root, Vector3(0.09, 0.11, 0.023), Vector3(side * 0.36, 0.0925, 0.422), Geo.EDGE)
+		Geo.box(root, Vector3(0.05, 0.11, 0.023), Vector3(side * 0.435, 0.0925, 0.422), Geo.EDGE)
 	# Recess the convection fan behind the two wire racks.
 	Geo.drum(root, 0.15, 0.016, Vector3(0, 0.37, -0.099), INK, AXIS, 32)
 	for i in 12:
@@ -135,7 +135,7 @@ static func door(root: Node3D, spec: Dictionary, compact: bool) -> void:
 		Geo.box(root, Vector3(aperture.x, 0.018, size.z - 0.002), Vector3(0, y + side * (aperture.y * 0.5 - 0.008), 0), Geo.RUBBER)
 		Geo.box(root, Vector3(0.018, aperture.y, size.z - 0.004), Vector3(side * (aperture.x * 0.5 - 0.008), y, 0), Geo.RUBBER)
 	for bolt: Vector2 in spec.points:
-		Finish.plate(root, Vector3(0.091, 0.07, 0.014), Vector3(bolt.x, bolt.y, face - 0.006), Finish.IRON, 0.007)
+		Finish.plate(root, Vector3(0.08, 0.07, 0.014), Vector3(bolt.x, bolt.y, face - 0.006), Finish.IRON, 0.007)
 	var glass := QuadMesh.new()
 	glass.size = aperture - Vector2.ONE * 0.021
 	if not _glass:

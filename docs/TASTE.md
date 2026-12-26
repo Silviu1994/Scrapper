@@ -16,11 +16,16 @@ in [ROUNDS](ROUNDS.md).
 - **Screws must make sense.** Screws on a table top "make no sense", and at the side they "will screw nothing". They belong
   underneath, so the player got a way to turn the table over. (25 Dec)
 - **Screws must not stand out.** The wall screws looked "too out of place". (26 Dec)
+- **Screws line up.** "Some of them are not aligned." On appliances they "should be aligned in the corner", also the
+  door bolts at the bottom of the ovens and the dishwasher. (26 Dec)
 - **No bolts on the road.** Make it look like asphalt. (25 Dec)
 - **Real room sizes.** A house was "too small", then "still too small". "Do some math first, how much space you would need
   based on the appliances." Separate rooms. (25 Dec)
 - **Rooms come fully equipped.** A kitchen has a hob, cupboards and all its equipment. (25 Dec)
 - **Few machines.** Four waste stations became two. (25 Dec)
+- **Ingots by hand.** "I want to have a button to create the ingot", it "should hold only one ingot" and "that ingot has to
+  be bigger". One is worth five old ones, is carried one at a time and is stacked on the rack with its short end to the
+  aisle. Upgrade prices drop to match. (26 Dec)
 - **A mechanic view** that lights up the screws or bolts for the tool in hand. Auto mode goes at the end. (26 Dec)
 - **No story for now.** "Lets not focus on the story for now." (26 Dec)
 - **Old saves don't matter.** "I don't care about save compatibility." (25 Dec)

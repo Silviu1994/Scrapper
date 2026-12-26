@@ -9,7 +9,7 @@ title = "Heating boiler"
 map_symbol = "boiler"
 art = ExtResource("2")
 assembly = Array[Dictionary]([
-{"key":"lid", "kind":"part", "title":"Top lid", "center":Vector3(0,1.485,0), "size":Vector3(0.7,0.6,0.03), "rotation":Vector3(-90,0,0), "connection":"screw", "edge_screws":true, "points":PackedVector2Array(-0.29,0.27,0.29,0.27,-0.29,-0.27,0.29,-0.27), "scrap":1, "scrap_yield":5},
+{"key":"lid", "kind":"part", "title":"Top lid", "center":Vector3(0,1.485,0), "size":Vector3(0.7,0.6,0.03), "rotation":Vector3(-90,0,0), "connection":"screw", "edge_screws":true, "points":PackedVector2Array(-0.305,0.27,0.305,0.27,-0.305,-0.27,0.305,-0.27), "scrap":1, "scrap_yield":5},
 {"key":"console", "kind":"part", "title":"Control panel", "center":Vector3(0,1.315,0.285), "size":Vector3(0.7,0.31,0.03), "connection":"screw", "points":PackedVector2Array(-0.305,0,0.305,0), "scrap":1, "scrap_yield":5},
 {"key":"board", "module":"motherboard", "title":"Control board", "center":Vector3(0,1.315,0.23), "requires":["console"]},
 {"key":"door", "kind":"part", "title":"Front door", "center":Vector3(0,0.6,0.285), "size":Vector3(0.7,1.12,0.03), "connection":"bolt", "points":PackedVector2Array(-0.305,0.4,-0.305,-0.4), "scrap":1, "scrap_yield":10},

@@ -16,7 +16,9 @@ static func build(root: Node3D, spec: Dictionary) -> void:
 		"top":
 			Finish.plate(root, size, Vector3.ZERO, Finish.STEEL, 0.012)
 			for p: Vector2 in spec.points:
-				Finish.plate(root, Vector3(0.083, 0.083, 0.035), Vector3(p.x, p.y, -0.001), Finish.IRON, 0.01)
+				# Wide enough to wrap the corner and still hold the rim screw.
+				Finish.plate(root, Vector3(0.108, 0.083, 0.035),
+					Vector3(signf(p.x) * 0.4475, p.y, -0.001), Finish.IRON, 0.01)
 		"console": Oven.console(root, size, true)
 		"left", "right": _side(root, size)
 		"rear": Oven.rear(root, size, true)
@@ -45,6 +47,9 @@ static func frame_sections() -> Array[AABB]:
 		sections.append(AABB(Vector3(x, 0.02, -0.22), Vector3(0.03, 0.59, 0.42)))
 	sections.append(AABB(Vector3(-0.438, 0.02, -0.22), Vector3(0.876, 0.31, 0.018)))
 	sections.append(AABB(Vector3(-0.438, 0.315, -0.202), Vector3(0.876, 0.015, 0.402)))
+	# Above the back plate, a flange on each side wall takes the rear panel's upper screws.
+	for x: float in [-0.442, 0.398]:
+		sections.append(AABB(Vector3(x, 0.54, -0.23), Vector3(0.044, 0.05, 0.028)))
 	return sections
 
 static func _frame(root: Node3D, size: Vector3) -> void:
@@ -52,8 +57,12 @@ static func _frame(root: Node3D, size: Vector3) -> void:
 	for section: AABB in frame_sections():
 		Geo.box(root, section.size, section.get_center(), Geo.STEEL)
 	for side: int in [-1, 1]:
+		Geo.drum(root, 0.007, 0.001, Vector3(side * 0.435, 0.565, -0.2305), INK, AXIS, 12)
+	for side: int in [-1, 1]:
 		Geo.box(root, Vector3(0.046, 0.31, 0.018), Vector3(side * 0.416, 0.175, 0.19), INK)
 		Geo.box(root, Vector3(0.046, 0.22, 0.03), Vector3(side * 0.416, 0.44, 0.184), Geo.EDGE)
+		# The door's hinge bolts go into these.
+		Geo.box(root, Vector3(0.06, 0.07, 0.02), Vector3(side * 0.435, 0.07, 0.195), Geo.EDGE)
 	Geo.drum(root, 0.098, 0.014, Vector3(0, 0.17, -0.195), INK, AXIS, 32)
 	for i in 10:
 		var angle := i * 36.0

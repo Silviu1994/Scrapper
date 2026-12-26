@@ -2,6 +2,9 @@ extends "res://tests/play_fixture.gd"
 
 # Every appliance lid has a clean top. Its screws go through the rim into the frame.
 func run() -> void:
+	for key: String in Devices.KEYS:
+		if key not in Devices.FURNITURE:
+			_check_corner_lines(key)
 	check(appliances().save(slot).is_empty(), "Stage the appliances")
 	await restore()
 	for symbol: String in ["washer", "dryer", "dishwasher", "oven", "countertop_oven", "microwave", "fridge", "boiler"]:
@@ -27,3 +30,56 @@ func _tabs_meet(lid: ScrapComponent) -> bool:
 			return spec.lid_tabs.any(func(tab: Dictionary) -> bool:
 				return (pose * tab.rim).distance_to(screw.global_position) < 0.02))
 	return false
+
+# The screws near each corner stand in one line, mirrored left and right, and match
+# in height where a full side panel meets a full front or back panel. The bottom hinge
+# bolts of a front door share the line too. Side hinges and inner parts have their own places.
+func _check_corner_lines(key: String) -> void:
+	var catalog := {}
+	Devices.recipe(key).mount(catalog, key, Vector3.ZERO, 0.0)
+	var half: Vector3 = Devices.bounds(key).size * 0.5
+	var across := {} # Distance from the middle, on the front, back and lid rims.
+	var sides := {-1: {}, 1: {}} # Depth, on the left and right faces.
+	var flat: Array[Dictionary] = [] # Upright panels, with the heights of their screws.
+	var flank: Array[Dictionary] = []
+	for spec: Dictionary in catalog.values():
+		if spec.has("module"):
+			continue
+		var pose := Transform3D(spec.basis, spec.center)
+		var rim: bool = spec.get("edge_screws", false)
+		var heights := {}
+		var out := Vector3.ZERO
+		# Two bolts level with each other, one each side of the front: a bottom hinge.
+		var points: PackedVector2Array = spec.points
+		if (spec.bolts == 2 and spec.connections == ["bolt", "bolt"] and spec.basis.z.z > 0.9
+				and points[0].y == points[1].y and points[0].x * points[1].x < 0):
+			for point: Vector2 in points:
+				across[snappedf(absf((pose * Vector3(point.x, point.y, 0)).x), 0.001)] = true
+		for i in spec.bolts:
+			if spec.connections[i] != "screw":
+				continue
+			var point: Vector2 = spec.points[i]
+			var at := pose * Vector3(point.x, signf(point.y) * spec.rim if rim else point.y, 0)
+			out = spec.basis.y * signf(point.y) if rim else spec.basis.z
+			heights[snappedf(at.y, 0.005)] = true
+			if absf(out.z) > 0.9 and absf(at.x) > half.x - 0.1:
+				across[snappedf(absf(at.x), 0.001)] = true
+			elif absf(out.x) > 0.9 and absf(at.z) > half.z - 0.1:
+				sides[int(signf(out.x))][snappedf(at.z, 0.001)] = true
+		if heights and not rim:
+			var levels := heights.keys()
+			levels.sort()
+			var panel := {"key": spec.key, "height": spec.size.y, "levels": levels}
+			(flank if absf(out.x) > 0.9 else flat).append(panel)
+	check(across.size() <= 1, "%s: front, back, lid and bottom hinge fasteners share one line %s" % [key, across.keys()])
+	for side: int in sides:
+		check(sides[side].size() <= 2, "%s: each side has one line at the front and one at the back %s" %
+				[key, sides[side].keys()])
+	if sides[-1] and sides[1]:
+		check(sides[-1].keys().all(func(z: float) -> bool: return sides[1].has(z)) and sides[-1].size() == sides[1].size(),
+				"%s: the left and right sides mirror each other" % key)
+	for side: Dictionary in flank:
+		for panel: Dictionary in flat:
+			if panel.height >= side.height * 0.85:
+				check(panel.levels == side.levels, "%s: %s and %s screws sit at the same heights %s %s" %
+						[key, side.key, panel.key, side.levels, panel.levels])

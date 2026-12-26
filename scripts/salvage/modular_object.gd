@@ -12,6 +12,9 @@ const WorkshopSlots := preload("res://scripts/factory/workshop_slots.gd")
 @export var art: Script
 @export var parts: Array[Dictionary]
 @export var panel_inset := 0.095
+## How far from the middle the screws stand on the front, the back and the lid rims, so each
+## corner of a cabinet reads as one straight line. 0 leaves every panel to its own inset.
+@export var screw_line := 0.0
 @export var release_radius := 1.45
 
 func _corners(size: Vector3, inset: float) -> PackedVector2Array:
@@ -83,6 +86,12 @@ func mount(catalog: Dictionary, instance_id: String, origin: Vector3, yaw: float
 				var inset: float = entry.get("inset", panel_inset)
 				assert(inset > 0 and minf(size.x, size.y) > 2 * inset, id)
 				points = _corners(size, inset)
+			# Centred panels and lids that run across the cabinet, not its sides.
+			# One too narrow to reach the line keeps its own corners.
+			if (screw_line > 0 and screw_line < size.x / 2 and is_zero_approx(entry.center.x)
+					and absf(pose.basis.x.dot(root.basis.x)) > 0.9):
+				for i in points.size():
+					points[i].x = signf(points[i].x) * screw_line
 			assert(points.size() == 4 or (entry.has("panel") and points.size() == 2), id)
 		assert(points.is_empty() == entry.get("freestanding", false) and size[size.min_axis_index()] > 0.0, id)
 		assert(not entry.has("connections") or entry.connections.size() == points.size(), id)

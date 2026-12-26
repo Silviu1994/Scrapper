@@ -80,6 +80,8 @@ is kept, move it to Done as one line.
 - **A toy box.** In the child's bedroom: a bear, a ball and a wooden train lift out, then the two screwed ends come off.
 - **A testing mode for agents.** Only the new or changed thing stands in the yard; agents take it apart once, check it and
   take pictures. Tests stay in the library that changed. The new before-commit command and the load were not tried.
+- **Screws in line.** On every appliance the corner screws stand in one line, from the lid down, with the bottom door bolts
+  of the ovens and the dishwasher. The lid caps are a little wider. The fridge's door bolts are still 1 cm off.
 
 ## Next
 

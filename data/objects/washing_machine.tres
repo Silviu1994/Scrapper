@@ -9,6 +9,7 @@ title = "Washing machine"
 map_symbol = "washer"
 art = ExtResource("2")
 panel_inset = 0.04
+screw_line = 0.435
 assembly = Array[Dictionary]([{
 "key": "top", "panel": "washer_top",
 "center": Vector3(0, 0.98, -0.01), "rotation": Vector3(-90, 0, 0), "edge_screws": true

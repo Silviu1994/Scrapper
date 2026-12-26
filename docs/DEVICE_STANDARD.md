@@ -40,6 +40,8 @@ The assembled models share chipped cream enamel, steel trim, charcoal guards and
 
 **Lids.** Every lid is a folded tray with a clean top. Two screws go through its front rim and two through its back rim, into steel tabs on the frame.
 
+**Screw lines.** At each corner the screws stand in one line, from the lid rim down the front or back, mirrored left and right. A recipe's `screw_line` sets the distance from the middle: 0.435 m on the washer, dryer, dishwasher and both ovens, which have a 0.95 m control strip, and 0.46 m on the refrigerator. Where a full side panel meets a full front or back panel, their screws sit at the same heights. The bottom hinge bolts of the dishwasher and both ovens stand on the same line. Hinges at the side of a door stay at the hinge.
+
 ## Washing machine
 
 The washer has a **1 × 1 × 1 m cubic outer envelope**: 1 × 1 × 1 appliance units. Individual panels and the internal frame fit inside that envelope, so their dimensions can be slightly smaller. This cube is the reference for appliance sizes.

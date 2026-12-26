@@ -51,8 +51,9 @@ static func top(root: Node3D, size: Vector3) -> void:
 	Finish.plate(root, size, Vector3.ZERO, Finish.STEEL, 0.015)
 	for i in [-1, 1]:
 		for j in [-1, 1]:
-			Finish.plate(root, Vector3(0.093, 0.093, 0.049),
-				Vector3(i * 0.455, j * 0.445, -0.002), Finish.IRON, 0.013)
+			# Wide enough to wrap the corner and still hold the rim screw.
+			Finish.plate(root, Vector3(0.113, 0.093, 0.049),
+				Vector3(i * 0.445, j * 0.445, -0.002), Finish.IRON, 0.013)
 
 static func base(root: Node3D, size: Vector3) -> void:
 	# Leave daylight under the sill between the four impact guards.
