@@ -341,7 +341,7 @@ func _pack_device() -> void:
 	for section in wall_sections:
 		var size := (section.shape as BoxShape3D).size
 		bounds = bounds.merge(AABB(section.position - size * 0.5, size))
-	var turn := Slots.flat_basis(bounds.size)
+	var turn := Basis.IDENTITY if data.art.has_method("stands_upright") else Slots.flat_basis(bounds.size)
 	shell.transform = Transform3D(turn, -(turn * bounds.get_center()))
 	for section in rim_sections:
 		section.transform = shell.transform * section.transform

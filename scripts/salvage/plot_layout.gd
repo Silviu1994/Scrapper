@@ -4,11 +4,12 @@ const Storage := preload("res://scripts/salvage/storage_layout.gd")
 const Devices := preload("res://scripts/salvage/device_catalog.gd")
 const Stairs := preload("res://scripts/salvage/frame_stairs.gd")
 const Street := preload("res://scripts/salvage/street.gd")
+const Kitchenware := preload("res://scripts/salvage/kitchenware.gd")
 const SNAP := 0.1
 const CELL := BuildingModules.CELL
 const PATH := "user://custom_plot.json"
 # Raise this when the format changes or an item is removed. Older plans are set aside.
-const VERSION := 16
+const VERSION := 17
 # A centered grid leaves 2.5 m of walking space along each fence.
 var grid := Vector2i(21, 15)
 var reserved := Rect2i(7, 1, 9, 3) # Factory, ramp and player start.
@@ -246,6 +247,8 @@ func stair_problem(root: Transform3D) -> String:
 
 func mount_floor(parts: Dictionary, id: String, device: Dictionary) -> void:
 	Devices.recipe(device.key).mount(parts, id, floor_pose(device).origin, device.turn * PI / 2)
+	if device.has("ware"):
+		Kitchenware.mount(parts, id, device.key, device.ware, floor_pose(device))
 
 func mount(parts: Dictionary, index: int) -> void:
 	var item := items[index]
@@ -347,6 +350,8 @@ func _decode(data: Variant) -> bool:
 				return false
 			device[field] = int(device[field])
 		if device.turn < 0 or device.turn > 3:
+			return false
+		if device.has("ware") and not Kitchenware.fits(device.key, device.ware):
 			return false
 		if floor_problem(device):
 			return false

@@ -6,7 +6,7 @@ extends Resource
 @export var title := ""
 @export var size := Vector2i(6, 6) ## Metres of floor.
 @export var floor_finish := "boards" ## One of RoomFloor.FINISHES.
-## [device key, metres from the middle of the room, quarter turns].
+## [device key, metres from the middle of the room, quarter turns, set of Kitchenware on it if any].
 ## Turn 0 puts the piece's back to the rear wall, 1 to the left, 2 to the front and 3 to the right.
 @export var furnishings: Array = []
 ## Wall side ("front", "rear", "left", "right") to metres from the rear or left end of that side.

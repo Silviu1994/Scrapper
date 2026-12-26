@@ -1,0 +1,13 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/salvage/modular_object.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/salvage/kitchenware_art.gd" id="2"]
+
+[resource]
+script = ExtResource("1")
+title = "Saucepan"
+map_symbol = "furniture"
+art = ExtResource("2")
+parts = Array[Dictionary]([
+{"key":"saucepan", "kind":"part", "title":"Saucepan", "center":Vector3(0,0.05,0), "size":Vector3(0.39,0.1,0.21), "freestanding":true, "scrap":1, "scrap_yield":5}
+])

@@ -13,7 +13,7 @@ const JOIN := 5 # and this far from the middle of a wall it runs into.
 		rooms = value
 		_assemble()
 
-# Furniture of all rooms as [key, metres from the middle of the house, quarter turns].
+# Furniture of all rooms as [key, metres from the middle of the house, quarter turns, loose things if any].
 func furnishings() -> Array:
 	var half := Vector2(width, depth) * SPACING * 0.5
 	var result := []
@@ -21,7 +21,9 @@ func furnishings() -> Array:
 		var room: Room = entry.room
 		var middle := Vector2(entry.at) + Vector2(room.size) * 0.5 - half
 		for row: Array in room.furnishings:
-			result.append([row[0], middle + row[1], row[2]])
+			var piece := row.duplicate()
+			piece[1] = middle + row[1]
+			result.append(piece)
 	return result
 
 func _assemble() -> void:
