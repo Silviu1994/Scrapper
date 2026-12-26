@@ -10,4 +10,4 @@ size = Vector2i(6, 3)
 door_side = "left"
 door_at = 0.85
 windows = {"front": [2]}
-furnishings = [["toilet", Vector2(2.4, -0.7), 3], ["sink", Vector2(2.5, 0.4), 3], ["washer", Vector2(0.8, 0.7), 2], ["dryer", Vector2(-0.4, 0.7), 2]]
+furnishings = [["toilet", Vector2(2.4, -1), 3], ["sink", Vector2(2.5, -0.25), 3], ["shower", Vector2(2.3, 0.85), 3], ["washer", Vector2(0.8, 0.7), 2], ["dryer", Vector2(-0.4, 0.7), 2], ["water_heater", Vector2(1.3, -1.1), 0], ["boiler", Vector2(0.4, -1.1), 0]]
