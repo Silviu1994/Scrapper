@@ -1,0 +1,452 @@
+extends "res://tests/play_fixture.gd"
+
+# The testing mode, for agents. Only the named pieces stand in the yard, and each is taken apart
+# the way a player does it: reach, order and payout are checked. With a window it also takes pictures.
+#   -- --pieces toy_box,mirror,kettle      -- --changed      add --check-only to skip the pictures
+const Pieces := preload("res://tests/testing_pieces.gd")
+const Stage := preload("res://tests/testing_stage.gd")
+const PICTURES := "user://testing_mode"
+const FOV := 35.0
+
+var stage := Stage.new()
+var camera: Camera3D
+var pictures := false
+var _shot := 0
+
+func run() -> void:
+	var names := _names()
+	if not names or not _set_out(names):
+		finish()
+		return
+	await restore()
+	stage.finish(game)
+	await physics_frame
+	await physics_frame
+	_check_alone()
+	var arguments := OS.get_cmdline_user_args()
+	pictures = DisplayServer.get_name() != "headless" and "--check-only" not in arguments
+	if pictures:
+		_prepare_pictures()
+	for entry: Dictionary in stage.pieces:
+		_shot = 0
+		match entry.kind:
+			"road": await _road(entry)
+			"room": await _show_room(entry)
+			_: await _take_apart(entry)
+	finish()
+
+func _names() -> Array:
+	var arguments := OS.get_cmdline_user_args()
+	var at := arguments.find("--pieces")
+	if at >= 0 and at + 1 < arguments.size():
+		return Array(arguments[at + 1].split(",", false))
+	if "--changed" in arguments:
+		var found := Pieces.changed()
+		print("Changed in %s: %s" % [found.from, ", ".join(PackedStringArray(found.files))])
+		print("Loading: ", ",".join(PackedStringArray(found.names)))
+		check(not found.names.is_empty(), "Something to show for the change. Name it with --pieces")
+		return found.names
+	check(false, "Say what to load: --pieces toy_box,mirror or --changed")
+	return []
+
+func _set_out(names: Array) -> bool:
+	for name: String in names:
+		var found := Pieces.piece(name)
+		if not found:
+			check(false, "There is no piece called '%s'" % name)
+			return false
+		var problem := stage.add(found)
+		if problem:
+			check(false, "Cannot set out " + problem)
+			return false
+	var error := stage.layout.save(slot)
+	check(error.is_empty(), "Set out %s %s" % [names, error])
+	return error.is_empty()
+
+# Nothing but the pieces and what holds them.
+func _check_alone() -> void:
+	if not stage.rooms.is_empty():
+		return
+	var allowed := {}
+	for entry: Dictionary in stage.pieces:
+		for id: String in entry.get("ids", []):
+			allowed[id] = true
+		var holder: String = entry.get("holder", "")
+		if holder:
+			allowed[holder] = true
+			if entry.kind == "ware":
+				for id: String in parts:
+					if id.begins_with(entry.id + "/"):
+						allowed[id] = true
+	var extra := line.catalog.keys().filter(func(id: String) -> bool: return not allowed.has(id))
+	check(extra.is_empty() and parts.size() == line.catalog.size(), "Only the named pieces are loaded: %s" % [extra])
+
+func _take_apart(entry: Dictionary) -> void:
+	var name: String = entry.name
+	var left: Array = entry.ids.duplicate()
+	check(not left.is_empty(), name + " has parts")
+	var seen := {}
+	var expected_total := 0
+	var total_before := _scrap_total()
+	_check_holder_locked(entry)
+	await _whole(entry, "front", false)
+	await _whole(entry, "back", true)
+	var tool_shot := false
+	while left:
+		_check_order(name, left)
+		var open := left.filter(func(id: String) -> bool: return line.blocker(id).is_empty())
+		if not open:
+			var under := left.filter(func(id: String) -> bool: return line.blocker(id) == "Turn it over first")
+			if under and await _turn_over(entry, left):
+				await _step(entry, "turned_over")
+				continue
+			check(false, "%s: nothing more can be taken. Left: %s" % [name, _blockers(left)])
+			return
+		# Whatever the game lets the player take must be in reach at that moment, with nothing
+		# lying over its screws, and must not leave anything else in the air.
+		for id: String in open:
+			if not seen.has(id):
+				seen[id] = true
+				await _check_reach(entry, id, left)
+				_check_uncovered(name, id)
+				var floating := _floating(left, id)
+				check(floating.is_empty(), "%s: %s can come off now without leaving %s in the air" % [name,
+						parts[id].data.key, floating])
+		var id: String = open[0]
+		var part: ScrapComponent = parts[id]
+		for i in part.bolts.size():
+			if _reach(id, i):
+				if pictures and not tool_shot:
+					tool_shot = true
+					await _tool_shot(entry, id, i)
+				turn_bolt(10)
+			if line.progress(id, i) < 1:
+				game.town.turn(part, i, 10)
+		await physics_frame
+		if not _take(id):
+			check(false, "%s: cannot take %s" % [name, part.data.key])
+			return
+		expected_total += _dispose(entry, id)
+		left.erase(id)
+		await physics_frame
+		await _step(entry, String(part.data.title).to_snake_case())
+	check(_scrap_total() - total_before == expected_total,
+			"%s pays %d scrap in all" % [name, expected_total])
+	_check_holder_free(entry)
+
+# A part that still waits for another is refused, by hand and by tool.
+func _check_order(name: String, left: Array) -> void:
+	var wrong: Array[String] = []
+	for id: String in left:
+		var waits: Array = line.catalog[id].requires.filter(func(other: String) -> bool:
+			return not line.detached(other) or other in line.ready)
+		if not waits:
+			continue
+		var part: ScrapComponent = parts[id]
+		if game.town.pick_up(part) or (part.bolts.size() > 0 and game.town.turn(part, 0, 10)):
+			wrong.append(part.data.key)
+	check(wrong.is_empty(), "%s: what is still covered or holding stays put: %s" % [name, wrong])
+
+# Parts that would no longer touch the ground, a wall or anything that does, without `gone`.
+func _floating(left: Array, gone: String) -> Array[String]:
+	var boxes := {}
+	for id: String in parts:
+		var spec: Dictionary = parts[id].data
+		if id == gone or id not in left and (line.detached(id) or line.held == id):
+			continue
+		# An appliance frame carries posts and brackets all through its cabinet.
+		boxes[id] = (_bounds(line.catalog.keys().filter(func(other: String) -> bool:
+				return line.catalog[other].object_id == spec.object_id)) if spec.has("brackets")
+				else _bounds([id])).grow(0.02)
+	var held := boxes.keys().filter(func(id: String) -> bool:
+		return boxes[id].position.y < 0.03 or not id in left)
+	var more := true
+	while more:
+		more = false
+		for id: String in boxes:
+			if id not in held and held.any(func(other: String) -> bool: return boxes[id].intersects(boxes[other])):
+				held.append(id)
+				more = true
+	var result: Array[String] = []
+	for id: String in left:
+		if boxes.has(id) and id not in held:
+			result.append(parts[id].data.key)
+	return result
+
+# A cover has to be locked in front of what it covers, not just drawn over it.
+func _check_uncovered(name: String, id: String) -> void:
+	var part: ScrapComponent = parts[id]
+	var covers: Array[String] = []
+	var space := player.get_world_3d().direct_space_state
+	for head: Node3D in part.bolts:
+		var out := head.global_basis.z.normalized()
+		var ray := PhysicsRayQueryParameters3D.create(head.global_position, head.global_position + out * 0.04, 3,
+				[part.get_rid()])
+		ray.hit_from_inside = true
+		var over := space.intersect_ray(ray).get("collider") as ScrapComponent
+		if over and over.data.key not in covers:
+			covers.append(over.data.key)
+	if part.bolts:
+		check(covers.is_empty(), "%s: nothing lies over the screws of %s: %s" % [name, part.data.key, covers])
+
+func _check_reach(entry: Dictionary, id: String, left: Array) -> void:
+	var part: ScrapComponent = parts[id]
+	var missed: Array[String] = []
+	for i in maxi(part.bolts.size(), 1):
+		var bolt := i if part.bolts.size() else -1
+		if _reach(id, bolt):
+			continue
+		# On a piece lying upside down, try it standing again, and back.
+		var found := false
+		if game.town.line.device_flips.has(part.data.object_id) and await _turn_over(entry, left):
+			found = line.blocker(id).is_empty() and _reach(id, bolt)
+			await _turn_over(entry, left)
+		if not found:
+			missed.append("screw %d" % (bolt + 1) if bolt >= 0 else "the part itself")
+	check(missed.is_empty(), "%s: %s is in reach from where a player can stand%s" % [entry.name, part.data.key,
+			"" if missed.is_empty() else ": missed " + ", ".join(PackedStringArray(missed))])
+
+# The fixture's own sight first, then every standing spot around the point.
+func _reach(id: String, bolt := -1) -> bool:
+	return sight(id, bolt) or _search(id, bolt, [0.9, 1.4, 0.55, 2.0])
+
+func _search(id: String, bolt: int, distances: Array) -> bool:
+	var part: ScrapComponent = parts[id]
+	var points: Array[Vector3] = []
+	if bolt >= 0:
+		points.append(part.bolts[bolt].global_position)
+	else:
+		# A frame's middle is often inside something, so also aim at its sides and corners.
+		for child in part.get_children():
+			if child is CollisionShape3D and not child.disabled:
+				points.append(child.global_position)
+		for x: float in [-0.46, 0.0, 0.46]:
+			for y: float in [-0.46, 0.0, 0.46]:
+				for z: float in [-0.46, 0.0, 0.46]:
+					points.append(part.to_global(Vector3(x, y, z) * part.data.size))
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = player.get_node("Collider").shape
+	query.collision_mask = player.collision_mask
+	var space := player.get_world_3d().direct_space_state
+	for point: Vector3 in points:
+		for radius: float in distances:
+			for step in 16:
+				var spot := point + Vector3.FORWARD.rotated(Vector3.UP, step * TAU / 16) * radius
+				spot.y = 0.01
+				query.transform.origin = spot + player.get_node("Collider").position
+				if not space.intersect_shape(query, 1).is_empty():
+					continue
+				player.global_position = spot
+				look(point)
+				if tool.target == part and (bolt < 0 or tool.bolt_index == bolt):
+					return true
+	return false
+
+# By hand with E once it is free.
+func _take(id: String) -> bool:
+	var part: ScrapComponent = parts[id]
+	if _reach(id):
+		press_e()
+	if line.held != id:
+		game.town.pick_up(part)
+	return line.held == id
+
+func _scrap_total() -> int:
+	return (state.refined.metal + line.pending) * ScrapLine.SCRAP_PER_INGOT + line.scrap_remainder
+
+# Take the load where it belongs, and check that it pays once. Returns what it should pay.
+func _dispose(entry: Dictionary, id: String) -> int:
+	var part: ScrapComponent = parts[id]
+	var title: String = "%s: %s" % [entry.name, part.data.key]
+	var before := _scrap_total()
+	if line.is_valuable(id):
+		check(not game.town.use_machine("Recycler") and line.held == id and _scrap_total() == before,
+				title + " is kept whole and the Recycler refuses it")
+		check(game.town.drop_at(Vector3(-24 + line.dropped.size() % 20, 0.4, -99)) and line.dropped.has(id),
+				title + " has one place after it is set down")
+		part.hide()
+		return 0
+	var expected := ScrapLine.scrap_for(part.data)
+	if line.waste_destination(id):
+		var refused: bool = not game.town.use_machine("Recycler") and line.held == id
+		game.use_station(game.get_node("Crawler/Burner"))
+		check(refused and line.held.is_empty() and _scrap_total() == before and expected == 0,
+				title + " is burned and pays nothing")
+	else:
+		game.use_station(game.get_node("Crawler/Recycler"))
+		var loaded: bool = line.shredding == id
+		line.advance(30)
+		line.advance(60)
+		check(loaded and line.shredding.is_empty() and expected > 0 and _scrap_total() - before == expected,
+				"%s pays its %d scrap" % [title, expected])
+	var after := _scrap_total()
+	check(not game.town.pick_up(part) and not line.accept_component(id) and not line.dispose_waste("Burner")
+			and not line.hands_full() and not part.is_visible_in_tree() and _scrap_total() == after,
+			title + " cannot be paid again")
+	return expected
+
+func _check_holder_locked(entry: Dictionary) -> void:
+	var holder: String = entry.get("holder", "")
+	if not holder:
+		return
+	if entry.kind == "ware":
+		check(line.blocker(holder) == "Take the load off the top first", entry.name + " locks what it stands on")
+	else:
+		check(not line.blocker(holder, 0).is_empty(), entry.name + " holds its wall")
+
+func _check_holder_free(entry: Dictionary) -> void:
+	var holder: String = entry.get("holder", "")
+	if not holder:
+		return
+	if entry.kind == "ware":
+		check(line.loaded_part(line.catalog[holder].object_id).is_empty(), entry.name + " leaves its unit free")
+	else:
+		check(line.blocker(holder, 0).is_empty(), entry.name + " leaves its wall free")
+
+func _blockers(left: Array) -> Array:
+	return left.map(func(id: String) -> String: return "%s (%s)" % [parts[id].data.key, line.blocker(id)])
+
+# Carried whole and set down again the other way up, with E, T and the drop.
+func _turn_over(entry: Dictionary, left: Array) -> bool:
+	var id := left[0] as String
+	var object: String = parts[id].data.object_id
+	var origin: Vector3 = parts[id].data.origin
+	if _reach(id):
+		press_e()
+	if line.held_device != object and not (line.held_device.is_empty() and game.town.pick_up_device(parts[id])):
+		check(false, entry.name + " can be carried")
+		return false
+	var flipped: bool = line.device_flips.has(object)
+	select_key(KEY_T)
+	var done := false
+	# Where it stood, or else just in front of the row.
+	for shift: float in [0.0, -1.0, -2.0]:
+		var goal := Vector3(origin.x, 0, origin.z + shift)
+		player.global_position = goal + Vector3(0, 0.01, -1.4)
+		look(goal + Vector3.UP * 0.4)
+		if game.town.drop_at(goal):
+			done = true
+			break
+	await physics_frame
+	await physics_frame
+	check(done and line.held_device.is_empty() and line.device_flips.has(object) != flipped,
+			entry.name + " is turned over and set down")
+	return done
+
+# ---- Pictures ----
+
+func _prepare_pictures() -> void:
+	DirAccess.make_dir_recursive_absolute(PICTURES)
+	for file: String in DirAccess.get_files_at(PICTURES):
+		DirAccess.remove_absolute(PICTURES + "/" + file)
+	camera = Camera3D.new()
+	camera.fov = FOV
+	game.add_child(camera)
+
+func _capture(label: String) -> void:
+	await process_frame
+	await RenderingServer.frame_post_draw
+	var file := ProjectSettings.globalize_path("%s/%s.png" % [PICTURES, label.replace(":", "_")])
+	root.get_texture().get_image().save_png(file)
+	print(file)
+
+func _view(label: String, eye: Vector3, target: Vector3) -> void:
+	game.hud.hide()
+	camera.look_at_from_position(eye, target)
+	camera.make_current()
+	await _capture(label)
+	player.eyes.make_current()
+
+# The space these parts take where they are mounted.
+func _bounds(ids: Array) -> AABB:
+	var box := AABB()
+	var first := true
+	for id: String in ids:
+		var spec: Dictionary = line.catalog[id]
+		var own := Transform3D(spec.basis, spec.center) * AABB(-spec.size * 0.5, spec.size)
+		box = own if first else box.merge(own)
+		first = false
+	return box
+
+func _whole(entry: Dictionary, view: String, behind: bool) -> void:
+	if not pictures:
+		return
+	if not entry.has("frame"):
+		entry.frame = _bounds(entry.ids)
+	var box: AABB = entry.frame
+	var radius := maxf(box.size.length() * 0.5, 0.3)
+	var distance := radius / sin(deg_to_rad(FOV * 0.5)) * 1.05
+	# The front faces the ramp, which is towards -Z.
+	var way := Vector3(-0.45, 0.55, 1.0 if behind else -1.0).normalized()
+	await _view("%s_00_%s" % [entry.name, view], box.get_center() + way * distance, box.get_center())
+
+func _step(entry: Dictionary, label: String) -> void:
+	if not pictures:
+		return
+	_shot += 1
+	if label == "turned_over":
+		entry.frame = _bounds(entry.ids)
+	var box: AABB = entry.frame
+	var radius := maxf(box.size.length() * 0.5, 0.3)
+	var distance := radius / sin(deg_to_rad(FOV * 0.5)) * 1.05
+	await _view("%s_%02d_%s" % [entry.name, _shot, label],
+			box.get_center() + Vector3(-0.45, 0.9, -1.0).normalized() * distance, box.get_center())
+
+# What the player sees while working the first fastener, up close with the tool in hand.
+func _tool_shot(entry: Dictionary, id: String, bolt: int) -> void:
+	if not _search(id, bolt, [0.8, 1.1]):
+		_reach(id, bolt)
+	game.hud.show()
+	tool.trigger = true
+	tool.scan(0.15)
+	await _capture(entry.name + "_00_tool")
+	tool.trigger = false
+	tool.scan(0)
+	_reach(id, bolt)
+
+# ---- Places that are not pieces ----
+
+func _road(entry: Dictionary) -> void:
+	var road := game.get_node("Road")
+	var tiles := stage.layout.items.filter(func(item: Dictionary) -> bool: return item.key == "road")
+	check(road.get_child_count() > 0 and road.find_children("*", "CollisionObject3D", true, false).is_empty(),
+			"The road is laid and flat")
+	if not pictures:
+		return
+	var corner := stage.layout.corner()
+	var z: float = corner.y + (tiles[0].cell.y + 0.5) * PlotLayout.CELL
+	var from: float = corner.x + tiles[0].cell.x * PlotLayout.CELL
+	var to: float = from + tiles.size() * PlotLayout.CELL
+	await _view(entry.name + "_along", Vector3(from - 1.5, 1.7, z), Vector3(to, 0.3, z))
+	await _view(entry.name + "_above", Vector3((from + to) * 0.5, 12, z - 7), Vector3((from + to) * 0.5, 0, z))
+
+# A wall, floor or roof change is looked at, not taken apart: the house suites do that.
+func _show_room(entry: Dictionary) -> void:
+	var pose := stage.layout.pose(entry.item)
+	var size := Vector2(entry.plan.width, entry.plan.depth) * BuildingBlueprint.SPACING
+	var own := parts.keys().filter(func(id: String) -> bool: return id.begins_with("plot_%03d_" % entry.item))
+	check(not own.is_empty(), "%s is built: %d parts" % [entry.name, own.size()])
+	if not pictures:
+		return
+	var middle := pose.origin + Vector3.UP * 1.2
+	var far := maxf(size.x, size.y) * 1.6
+	await _view(entry.name + "_front", pose * Vector3(-far * 0.5, 4, size.y * 0.5 + far), middle)
+	await _view(entry.name + "_back", pose * Vector3(far * 0.5, 4, -size.y * 0.5 - far), middle)
+	# From one corner of each room to the other.
+	var rooms: Array = entry.plan.rooms if entry.plan is HousePlan else [{"at": Vector2i.ZERO, "room": {"size": size}}]
+	for i in rooms.size():
+		var area: Vector2 = rooms[i].room.size
+		var centre := Vector2(rooms[i].at) + area * 0.5 - size * 0.5
+		if entry.plan is HousePlan and rooms[i].room.title.is_empty():
+			continue # The empty strip that completes the bays.
+		var corner := Vector3(area.x * 0.5 - 0.4, 0, area.y * 0.5 - 0.4)
+		var at := Vector3(centre.x, 0, centre.y)
+		await _view("%s_inside_%d" % [entry.name, i], pose * (at + corner + Vector3.UP * 2.4),
+				pose * (at - corner * 0.5 + Vector3.UP * 0.5))
+	# Lift the lid to see the whole floor.
+	var lid := own.filter(func(id: String) -> bool: return line.catalog[id].kind in ["plate", "beam", "roof"])
+	for id: String in lid:
+		parts[id].hide()
+	await _view(entry.name + "_plan", pose * Vector3(0, maxf(size.x, size.y) * 2.2, 2.0), pose.origin)
+	for id: String in lid:
+		parts[id].show()

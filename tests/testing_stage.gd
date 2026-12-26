@@ -1,0 +1,213 @@
+extends RefCounted
+
+# Sets the named pieces out on the bare yard: objects in a row by the workshop, a short piece of
+# wall behind what hangs, a kitchen unit under what stands on one. Nothing else is placed.
+const PlotLayout := preload("res://scripts/salvage/plot_layout.gd")
+const Devices := preload("res://scripts/salvage/device_catalog.gd")
+const Decor := preload("res://scripts/salvage/decor.gd")
+const Radiators := preload("res://scripts/salvage/radiators.gd")
+const Hung := preload("res://scripts/salvage/hung_cupboards.gd")
+const Kitchenware := preload("res://scripts/salvage/kitchenware.gd")
+const RoomFloor := preload("res://scripts/sites/room_floor.gd")
+const MODULES := preload("res://data/objects/building_modules.tres")
+const SUPPORT := "kitchen_base"
+const ROW := Vector2(-6.0, -79.0) # West end of the row. The pieces face the ramp.
+const GAP := 0.9
+const WALL_MARGIN := 0.5
+const ROOM_CELL := Vector2i(0, 8)
+const ROAD_CELL := Vector2i(4, 12)
+const ROAD_LENGTH := 4
+const BAY := Vector2i.ONE # Hung things are built on the rear wall of one bay.
+
+var layout := PlotLayout.new()
+var pieces: Array[Dictionary] = []
+var rooms: Array[Dictionary] = []
+var _cursor := ROW.x
+var _devices := 0
+var _room_cell := ROOM_CELL
+
+# Returns what could not be set out, or nothing.
+func add(found: Dictionary) -> String:
+	var entry := found.duplicate()
+	match entry.kind:
+		"object", "ware":
+			return _floor(entry)
+		"hung", "loose":
+			_built(entry)
+		"room":
+			return _room(entry)
+		"road":
+			for x in ROAD_LENGTH:
+				if not layout.place({"key": "road", "cell": ROAD_CELL + Vector2i(x, 0), "turn": 0,
+						"size": Vector2i.ONE}):
+					return "road"
+			pieces.append(entry)
+	return ""
+
+func _floor(entry: Dictionary) -> String:
+	var key: String = entry.name if entry.kind == "object" else SUPPORT
+	var box := Devices.bounds(key)
+	var device := {"key": key, "x": roundi((_cursor + box.size.x * 0.5) / PlotLayout.SNAP),
+			"z": roundi(ROW.y / PlotLayout.SNAP), "turn": 2}
+	if entry.kind == "ware":
+		# The set of the same name, or the first that holds the piece.
+		var ware: String = entry.name
+		for name: String in Kitchenware.SETS:
+			if not Kitchenware.SETS.has(ware) and Kitchenware.SETS[name][0][0] == entry.name:
+				ware = name
+		if not Kitchenware.fits(key, ware):
+			return entry.name
+		device.ware = ware
+	var problem := layout.floor_problem(device)
+	if problem:
+		return "%s (%s)" % [entry.name, problem]
+	_devices += 1
+	entry.id = "device_%d" % _devices
+	layout.floor_devices[entry.id] = device
+	_cursor += box.size.x + GAP
+	pieces.append(entry)
+	return ""
+
+# A decor thing, radiator or wall cupboard, built the way a house builds it.
+func _built(entry: Dictionary) -> void:
+	var recipe := ModularBuilding.new()
+	recipe.title = "Testing " + entry.name
+	recipe.map_symbol = "building"
+	recipe.art = MODULES.art
+	recipe.release_radius = 1.18
+	var held := {}
+	var half := Vector2(BAY) * BuildingModules.FRAME_CELL * 0.5
+	var face := BuildingModules.LINING_INSET + BuildingModules.BOARD * 0.5
+	match entry.name:
+		"radiator":
+			Radiators.attach(recipe, "radiator:rear:2", BAY, held)
+		"cupboard":
+			Hung.attach(recipe, "hung:rear:2", BAY, held)
+		_:
+			# Middle of the bay, or with its back against the face of the lining.
+			var at := Vector2(half.x, half.y)
+			if Decor.DEPTH.has(entry.name):
+				at = Vector2(half.x - 0.5, face + Decor.DEPTH[entry.name] * 0.5)
+			Decor.attach(recipe, Decor.slot(at, 0), entry.name, BAY)
+	var box := AABB()
+	for i in recipe.parts.size():
+		var part: Dictionary = recipe.parts[i]
+		var turn := Basis.from_euler(part.get("rotation", Vector3.ZERO) * (PI / 180.0))
+		var shape := Transform3D(turn, part.center) * AABB(-part.size * 0.5, part.size)
+		box = shape if i == 0 else box.merge(shape)
+	entry.own = recipe.parts.map(func(part: Dictionary) -> String: return part.key)
+	var wall := ""
+	if entry.kind == "hung":
+		var width := box.size.x + WALL_MARGIN
+		var lining := MODULES.lining("rear", 2, Vector3(box.get_center().x, 0, -half.y), width,
+				minf(0.22, width * 0.25))
+		for names: Array in held.values():
+			lining.requires = names
+		recipe.parts.append(lining)
+		Decor.hold_walls(recipe)
+		wall = lining.key
+		box = box.merge(AABB(Vector3(lining.center.x - width * 0.5, 0, lining.center.z), Vector3(width, 0.1, 0)))
+	# Turned to face the ramp like the rest of the row.
+	var origin := Vector3(_cursor + box.size.x * 0.5, 0, ROW.y)
+	var middle := Vector3(box.get_center().x, 0, box.get_center().z)
+	for part: Dictionary in recipe.parts:
+		part.center -= middle
+	entry.id = "testing_%s" % entry.name
+	entry.recipe = recipe
+	entry.origin = origin
+	entry.ids = entry.own.map(func(key: String) -> String: return entry.id + "_" + key)
+	entry.holder = entry.id + "_" + wall if wall else ""
+	_cursor += box.size.x + GAP
+	pieces.append(entry)
+
+# One room, or a whole house file. A room smaller than whole frame bays gets an empty strip beside it.
+func _room(entry: Dictionary) -> String:
+	var source: Resource = load(entry.path)
+	var plan := source as BuildingBlueprint
+	if source is Room:
+		plan = _one_room(source, entry.bare)
+	if not plan:
+		return entry.name
+	var item := {"key": "frame", "cell": _room_cell, "turn": 0, "size": Vector2i(plan.width, plan.depth),
+			"fittings": plan.fittings.duplicate()}
+	if not layout.place(item):
+		return "%s (no space for it)" % entry.name
+	_room_cell.x += plan.width * 2 + 1
+	entry.plan = plan
+	entry.item = layout.items.size() - 1
+	if not entry.bare:
+		var house := layout.pose(entry.item)
+		var rows: Array = plan.furnishings() if plan is HousePlan else plan.devices.map(
+				func(row: Dictionary) -> Array: return [row.key, Vector2(row.x, row.z) * PlotLayout.SNAP, row.turn])
+		for row: Array in rows:
+			var point := house * Vector3(row[1].x, 0, row[1].y)
+			var device := {"key": row[0], "x": roundi(point.x / PlotLayout.SNAP),
+					"z": roundi(point.z / PlotLayout.SNAP), "turn": row[2]}
+			if row.size() > 3:
+				device.ware = row[3]
+			var problem := layout.floor_problem(device)
+			if problem:
+				return "%s in %s (%s)" % [row[0], entry.name, problem]
+			_devices += 1
+			layout.floor_devices["device_%d" % _devices] = device
+	rooms.append(entry)
+	pieces.append(entry)
+	return ""
+
+func _one_room(library: Room, bare: bool) -> HousePlan:
+	var room: Room = library.duplicate()
+	if bare:
+		room.furnishings = []
+	var bay := BuildingModules.FRAME_CELL
+	var span := Vector2i(ceili(float(room.size.x) / bay), ceili(float(room.size.y) / bay)) * bay
+	var pad := span - room.size
+	# The strip goes behind the room, or in front when the back wall has more on it.
+	var front_busy: bool = room.front_door >= 0 or _busy(room, "front") >= _busy(room, "rear")
+	var at := Vector2i(0, pad.y if front_busy else 0)
+	var list: Array[Dictionary] = [{"room": room, "at": at}]
+	var side := ""
+	if pad.y:
+		side = "rear" if front_busy else "front"
+		list.append(_strip(Vector2i(room.size.x, pad.y), Vector2i(0, 0 if front_busy else room.size.y)))
+	if pad.x:
+		side = "right"
+		list.append(_strip(Vector2i(pad.x, span.y), Vector2i(room.size.x, 0)))
+	# There is no next room for the door to lead to.
+	if room.door_side != side:
+		room.door_side = ""
+	var plan := HousePlan.new()
+	plan.title = room.title
+	plan.rooms = list
+	return plan
+
+static func _busy(room: Room, side: String) -> int:
+	return room.windows.get(side, []).size() + room.radiators.get(side, []).size() \
+			+ room.cupboards.get(side, []).size()
+
+static func _strip(size: Vector2i, at: Vector2i) -> Dictionary:
+	var room := Room.new()
+	room.size = size
+	return {"room": room, "at": at}
+
+# After the plot is loaded: the built things, and each room's own floor.
+func finish(game: Node) -> void:
+	for entry: Dictionary in pieces:
+		if entry.kind in ["hung", "loose"]:
+			var mounted := {}
+			entry.recipe.mount(mounted, entry.id, entry.origin, PI)
+			game.town.sync_frame(entry.id, mounted)
+	if rooms:
+		for entry: Dictionary in rooms:
+			game.plot.recipes["testing_" + entry.name] = {"source": entry.plan}
+		game.get_node("RoomFloors").free()
+		RoomFloor.build(game, game.plot)
+	for entry: Dictionary in pieces:
+		if entry.kind == "object":
+			entry.ids = _ids(game, entry.id + "/")
+			entry.holder = ""
+		elif entry.kind == "ware":
+			entry.ids = _ids(game, entry.id + "_ware")
+			entry.holder = game.state.line.catalog[entry.ids[0]].rests_on
+
+static func _ids(game: Node, prefix: String) -> Array:
+	return game.town.parts.keys().filter(func(id: String) -> bool: return id.begins_with(prefix))

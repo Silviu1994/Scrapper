@@ -84,6 +84,10 @@ on. Don't answer for them.
 
 ## 4. Test
 
+A new or changed thing is shown in the testing mode, only that thing, once (the command is under Commands in `CLAUDE.md`).
+Once it has been seen working, stop: no repeat runs and no extra pieces. A new thing also gets its mapping in
+`tests/affected.ps1` in the same round.
+
 When the builder reports, start the `tester` agent in the same folder. Give it the developer's words and the done points, and
 **not** the builder's explanation, so it judges the game and not the story about it. If it needs the builder's
 worktree, give it that path.

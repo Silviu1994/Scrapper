@@ -1,5 +1,5 @@
 # Run from any directory. With no arguments, run every suite.
-# -Changed runs only the suites that the uncommitted files need (see affected.ps1).
+# -Changed runs only the suites that the uncommitted files need (see affected.ps1), never all of them.
 param(
     [ValidatePattern('^(audio|empty_plot|furniture|stacking|lids|bench|family_house|pipes|street|plot_smoke|appliance_smoke|crafting_smoke|panel_library|countertop_clearance|shredder_feed)$')]
     [string[]] $Suite,
@@ -7,6 +7,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+$pieces = @()
 $root = Split-Path -Parent $PSScriptRoot
 & (Join-Path $PSScriptRoot 'affected_check.ps1')
 if ($Changed) {
@@ -16,11 +17,14 @@ if ($Changed) {
     $files = @($status | ForEach-Object { $_.Substring(3).Trim('"') })
     $chosen = @()
     if ($files) { $chosen = @(& (Join-Path $PSScriptRoot 'affected.ps1') -Files $files) }
-    if ($chosen -contains 'all') { Write-Host 'Changed files need every suite.' }
-    elseif ($chosen) { $Suite = $chosen; Write-Host "Changed files need: $($chosen -join ', ')" }
-    else { Write-Host 'No changed file needs a suite.' }
-}
-if (-not $Suite -and (-not $Changed -or $chosen -contains 'all')) {
+    if ($chosen) {
+        Write-Host "Changed files need: $($chosen -join ', ')"
+        # Shared code with no suite of its own is tried in the testing mode, on a simple object.
+        $pieces = @($chosen -like 'testing:*' -replace '^testing:')
+        $named = @($chosen -notlike 'testing:*')
+        if ($named) { $Suite = $named }
+    } else { Write-Host 'No changed file needs a suite.' }
+} elseif (-not $Suite) {
     $Suite = 'audio', 'empty_plot', 'furniture', 'stacking', 'lids', 'bench', 'family_house', 'pipes', 'street', 'plot_smoke', 'appliance_smoke', 'crafting_smoke', 'panel_library', 'countertop_clearance', 'shredder_feed'
 }
 $engine = $env:GODOT4
@@ -62,7 +66,11 @@ Write-Host "Using $engine"
 Invoke-SalvagerCheck 'Import' @('--import')
 Invoke-SalvagerCheck 'Startup' @('--quit-after', '10')
 $total = 0
-foreach ($name in ($Suite | Select-Object -Unique)) {
+if ($pieces) {
+    $options = '--fixed-fps', '60', '--script', 'res://tests/testing_mode.gd', '--', '--pieces', ($pieces -join ',')
+    $total += Invoke-SalvagerCheck "testing $($pieces -join ', ')" $options -ExpectChecks
+}
+foreach ($name in ($Suite | Select-Object -Unique | Where-Object { $_ })) {
     $options = if ($name -eq 'audio') { '--audio-driver', 'Dummy' } else { '--fixed-fps', '60' }
     $options += '--script', "res://tests/$($name.ToLowerInvariant()).gd"
     $total += Invoke-SalvagerCheck $name $options -ExpectChecks

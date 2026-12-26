@@ -78,6 +78,8 @@ is kept, move it to Done as one line.
 - **Books and a dead plant.** Books on the bookshelves come off before the shelves, and a dried potted plant stands in a
   living room corner. Both are taken by hand, burned and pay nothing.
 - **A toy box.** In the child's bedroom: a bear, a ball and a wooden train lift out, then the two screwed ends come off.
+- **A testing mode for agents.** Only the new or changed thing stands in the yard; agents take it apart once, check it and
+  take pictures. Tests stay in the library that changed. The new before-commit command and the load were not tried.
 
 ## Next
 

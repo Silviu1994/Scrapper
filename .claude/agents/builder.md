@@ -29,8 +29,11 @@ version that it doesn't mention, stop and report instead of choosing.
   a house or the street. If the round can't be done that way, stop and report it.
 - Only this round. Mention anything else you notice in the report; don't fix it.
 - Save to disk early and often. This computer can shut down, and unsaved work is lost.
-- Add or update a check for the new behavior. Register a new suite in `tests/verify.ps1` and `tests/affected.ps1`.
-- Test only the library you changed, never everything by default. No code or game data changed: no tests.
+- Add or update a check for the new behavior. Register a new suite in `tests/verify.ps1` and `tests/affected.ps1`, and map
+  every new file there.
+- When you add or change a thing, show it in the testing mode: only that thing, once (the command is under Commands in
+  `CLAUDE.md`). Seen working, stop: no repeat runs, no extra pieces.
+- While working, use only the testing mode. Run `-Changed` once, when the round is ready to commit: your library's suites and no others. No code or game data changed: no tests.
 - Delete what your change makes unused.
 - Never weaken a check to make it pass. If a check is wrong, say why in the report.
 - Never commit, push, switch branch or touch the player's files in `user://`.
@@ -40,8 +43,6 @@ version that it doesn't mention, stop and report instead of choosing.
 At most three Godots may run on this computer, and the queue sees to that. Never start it, or `verify.ps1`, directly. From the project folder:
 
     powershell -NoProfile -ExecutionPolicy Bypass -File D:\GitHub\Alone\.claude\scripts\godot_queue.ps1 -Project . -Changed
-    powershell -NoProfile -ExecutionPolicy Bypass -File D:\GitHub\Alone\.claude\scripts\godot_queue.ps1 -Project . -Suite "furniture,bench"
-    powershell -NoProfile -ExecutionPolicy Bypass -File D:\GitHub\Alone\.claude\scripts\godot_queue.ps1 -Project . -GodotArgs "--path . --script res://tests/render.gd -- --house-only"
 
 It can wait a long time for its turn, so run it in the background and keep working on code meanwhile. Exit 75 means it never
 got a turn: try once more, then report it. Never close a Godot you didn't start; the developer may be playing.

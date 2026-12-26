@@ -1,74 +1,137 @@
-# Which suites do these changed files need? Returns 'all', or a list that may be empty.
-# Anything this does not recognise needs every suite.
+# Which checks do these changed files need? Returns a list that may be empty, never everything.
+# 'testing:<piece>' is the testing mode on one simple object, for shared code with no suite of its own.
+# A file that is not mapped here stops the run: add it to its library's line.
 param(
     [string[]] $Files,
     [string] $Root = (Split-Path -Parent $PSScriptRoot)
 )
 
-$appliance = 'appliance_smoke', 'crafting_smoke', 'panel_library', 'countertop_clearance', 'lids', 'stacking',
-    'bench', 'audio', 'empty_plot'
-$building = 'plot_smoke', 'family_house', 'pipes', 'street', 'empty_plot'
+# The suites of each library.
+$furniture = @('furniture')
+$appliance = 'appliance_smoke', 'crafting_smoke', 'panel_library', 'countertop_clearance', 'lids'
+$frame = 'plot_smoke', 'family_house'
+$house = 'family_house', 'street'      # Rooms and the houses made of them.
+$hung = @('family_house')              # Decor, coat rack and radiators.
+$ware = @('stacking')                  # Loose things on a worktop.
+$processing = 'crafting_smoke', 'shredder_feed'
+$shared = @('testing:toy_box')
 
-# 'furniture', 'appliance', 'building' or nothing, from what the recipe says it is.
+# 'furniture', 'appliance' or nothing, from what the recipe says it is.
 function Get-Area([string] $Recipe) {
     if (-not (Test-Path -LiteralPath $Recipe)) { return }
-    if ((Split-Path -Leaf $Recipe) -eq 'building_modules.tres') { return 'building' }
+    if ((Split-Path -Leaf $Recipe) -match '^(kettle|saucepan|cooking_pot|plate_stack)\.tres$') { return 'ware' }
     $line = Select-String -LiteralPath $Recipe -Pattern '^map_symbol = "(\w+)"' | Select-Object -First 1
     if (-not $line) { return }
     switch -Regex ($line.Matches[0].Groups[1].Value) {
-        '^furniture$' { return 'furniture' }
-        '^building$' { return 'building' }
+        '^(furniture|television|water_heater|boiler|chest_freezer|air_conditioner)$' { return 'furniture' }
         '^(washer|dryer|dishwasher|oven|countertop_oven|refrigerator|microwave)$' { return 'appliance' }
     }
 }
 
-$suites = @()
-$areas = @()
-$sharedList = $false
-foreach ($file in $Files) {
-    switch -Regex ($file) {
-        '^(docs|\.claude)/|\.md$' { break }
-        '^tests/(render|profile|grid_render)\.gd(\.uid)?$' { break }
-        '^tests/(audio|empty_plot|furniture|stacking|lids|bench|family_house|pipes|street|plot_smoke|appliance_smoke|crafting_smoke|panel_library|countertop_clearance|shredder_feed)\.gd(\.uid)?$' {
-            $suites += $Matches[1]; break
-        }
-        # Every new object adds a line to these two lists.
-        '^(scripts/salvage/device_catalog\.gd|data/objects/standard_components\.tres)$' { $sharedList = $true; break }
-        '^(scripts/salvage/home_furniture_art\.gd(\.uid)?|data/materials/furniture_wood\.gdshader(\.uid)?)$' {
-            $areas += 'furniture'; break
-        }
-        '^scripts/salvage/(appliance_art|kitchen_art|oven_art|countertop_oven_art|service_art|device_module_art|sol_drive_art|sol_electronics)\.gd(\.uid)?$' {
-            $areas += 'appliance'; break
-        }
-        '^data/objects/(standard_panels|panels/[^/]+)\.tres$' { $areas += 'appliance'; break }
-        '^scripts/salvage/(frame_stair_art|steel_art|garage_art)\.gd(\.uid)?$' { $areas += 'building'; break }
-        '^data/objects/[^/]+\.tres$' {
-            $area = Get-Area (Join-Path $Root $file)
-            if (-not $area) { return 'all' }
-            $areas += $area; break
-        }
+function Get-RecipeSuites([string] $Recipe) {
+    switch (Get-Area $Recipe) {
+        'furniture' { $furniture; if ($Recipe -match 'boiler\.tres$') { 'lids' } }
+        'appliance' { $appliance }
+        'ware' { $ware }
+    }
+}
+
+# The suites for one file, $null if nobody mapped it, or an empty list if it needs none.
+function Get-Suites([string] $File) {
+    $path = $File
+    $found = switch -Regex ($path) {
+        # Godot writes these itself, also on a plain import. Whatever they belong to counts.
+        '\.(uid|import)$' { , @(); break }
+        '^(docs|\.claude|\.codex|\.agents|output|tools)/|\.md$|^\.git|^Play\.cmd$' { , @(); break }
+        '^tests/(verify|affected|affected_check)\.ps1$|^tests/(render|profile|grid_render)\.gd$' { , @(); break }
+        '^tests/testing_(mode|stage|pieces)\.gd$' { 'testing:toy_box', 'testing:mirror', 'testing:kettle'; break }
+        '^tests/play_fixture\.gd$' { $shared; break }
+        '^tests/smoke_base\.gd$' { 'plot_smoke', 'appliance_smoke'; break }
+        '^tests/(audio|empty_plot|furniture|stacking|lids|bench|family_house|pipes|street|plot_smoke|appliance_smoke|crafting_smoke|panel_library|countertop_clearance|shredder_feed)\.gd$' { $Matches[1]; break }
+        '^project\.godot$' { 'empty_plot'; break }
+
+        # Recipes and the component library.
+        '^data/objects/building_modules\.tres$' { $frame; break }
+        '^data/objects/standard_components\.tres$|^scripts/salvage/(component_definition|component_library|panel_library)\.gd$' { 'panel_library'; break }
+        '^data/objects/(standard_panels|panels/[^/]+)\.tres$' { $appliance; break }
         # A component belongs to whatever is built from it.
         '^data/objects/components/([^/]+)\.tres$' {
             $module = '"module"\s*:\s*"' + [regex]::Escape($Matches[1]) + '"'
             $users = @(Get-ChildItem (Join-Path $Root 'data/objects') -Filter *.tres |
                 Where-Object { Select-String -LiteralPath $_.FullName -Pattern $module -Quiet } |
-                ForEach-Object { "$(Get-Area $_.FullName)" } | Select-Object -Unique)
-            if (-not $users -or $users -contains '') { return 'all' }
-            $areas += $users; break
+                ForEach-Object { Get-RecipeSuites $_.FullName })
+            if ($users) { $users } else { $shared }
+            break
         }
-        '^data/(houses|rooms)/' { $areas += 'building'; break }
-        '^(scripts/sites/(asphalt|grass|fence|room_floor)\.gd(\.uid)?|data/materials/(asphalt|floor)\.gdshader(\.uid)?)$' { $areas += 'building'; break }
-        '^scripts/systems/game_audio\.gd$' { $suites += 'audio'; break }
-        default { return 'all' }
+        '^data/objects/[^/]+\.tres$' {
+            $recipe = Join-Path $Root $path
+            # A removed recipe leaves the menu.
+            if (-not (Test-Path -LiteralPath $recipe)) { 'empty_plot' } else { Get-RecipeSuites $recipe }
+            break
+        }
+        '^scripts/salvage/device_catalog\.gd$' { 'empty_plot'; break }
+
+        # Furniture and appliance art. Devices checked in furniture.gd count as furniture.
+        '^scripts/salvage/(home_furniture|cabinet|dressing|garden_chair|garden_table|grill|porch_bench|shoe_rack|toy_box|washing_line|television|water_heater|chest_freezer|air_conditioner)_art\.gd$|^data/materials/furniture_wood\.gdshader$' { $furniture; break }
+        '^scripts/salvage/boiler_art\.gd$' { 'furniture', 'lids'; break }
+        '^scripts/salvage/kitchen_unit_art\.gd$' { 'furniture', 'street'; break }
+        '^scripts/salvage/(appliance_art|kitchen_art|oven_art|countertop_oven_art|service_art|device_module_art|sol_drive_art|sol_electronics|porthole_panel|washer_casing|washer_finish|washer_window)\.gd$|^scripts/salvage/washer_(glass|liner)\.gdshader$|^data/materials/(washer\.gdshader|sol_washer\.svg)$' { $appliance; break }
+        '^scripts/salvage/sol_component\.gd$' { 'testing:microwave'; break }
+
+        # Loose things, and what hangs in a house.
+        '^scripts/salvage/kitchenware(_art)?\.gd$' { $ware; break }
+        '^scripts/salvage/(coat_rack|decor|decor_art|wall_paper_art|radiators|radiator_art)\.gd$' { $hung; break }
+        '^scripts/salvage/hung_cupboards\.gd$' { 'street'; break }
+        '^scripts/salvage/wall_pipes\.gd$' { 'pipes'; break }
+
+        # Frames, rooms, houses and the ground.
+        '^scripts/salvage/(building_blueprint|building_modules|frame_stair_art|frame_stairs|modular_building|steel_art|garage_art)\.gd$' { $frame; break }
+        '^data/rooms/[^/]+\.tres$|^data/houses/family_house\.tres$|^scripts/salvage/(partitions|house_plan|room)\.gd$' { $house; break }
+        # furniture.gd builds the two ready-made rooms of the plot editor.
+        '^data/houses/(kitchen|bathroom)\.tres$' { $furniture; break }
+        '^scripts/salvage/street\.gd$|^scripts/sites/(asphalt|fence|grass|room_floor)\.gd$|^data/materials/(asphalt|floor)\.gdshader$' { 'street'; break }
+        '^scripts/sites/plot_yard\.gd$' { 'empty_plot'; break }
+        '^scripts/sites/(desert|industrial_horizon)\.gd$|^scripts/systems/site_manager\.gd$|^data/materials/(paving|dust|dust_sky|rock|quarry)\.gdshader$|^data/materials/quarry\.png$' { 'testing:road'; break }
+
+        # The plot, its editor and the workshop.
+        '^scripts/salvage/plot_layout\.gd$|^scripts/ui/plot_editor\.gd$' { 'plot_smoke', 'empty_plot'; break }
+        '^scripts/main\.gd$|^scenes/plot\.tscn$|^scripts/factory/waste_station\.gd$' { 'empty_plot'; break }
+        '^scripts/factory/(cabin|mobile_factory)\.gd$|^scenes/factory/mobile_factory\.tscn$' { 'empty_plot', 'shredder_feed'; break }
+        '^scripts/factory/processing_station\.gd$|^data/materials/shredder_(enamel|feed)\.gdshader$' { 'shredder_feed'; break }
+        '^scripts/factory/line_settings\.gd$|^data/line\.tres$' { $processing; break }
+        '^scripts/factory/(upgrade_definition|workbench)\.gd$|^scripts/systems/game_state\.gd$|^scripts/ui/upgrade_panel\.gd$|^data/upgrades/(powered|shredder|smelter|speed|wrench)\.tres$' { 'crafting_smoke'; break }
+        '^scripts/factory/(radio_art|radio_settings|workshop_radio)\.gd$|^data/radio\.tres$|^data/upgrades/radio\.tres$|^audio/radio/' { 'plot_smoke'; break }
+        '^scripts/factory/workshop_(rack|rack_art|slots)\.gd$' { 'appliance_smoke', 'plot_smoke'; break }
+        '^scripts/salvage/rack_art\.gd$' { 'plot_smoke', 'furniture'; break }
+        '^scripts/salvage/storage_layout\.gd$|^scripts/player/(storage_tool|frame_tool|device_tool|ground_grid|first_person_controller)\.gd$|^scenes/player/player\.tscn$' { 'plot_smoke'; break }
+        '^scripts/factory/service_bench\.gd$' { 'bench'; break }
+        '^scripts/player/(shelf_drop|support_surface)\.gd$' { 'stacking'; break }
+        '^scripts/systems/game_audio\.gd$' { 'audio'; break }
+
+        # Shared code with no suite of its own: the testing mode on one simple object.
+        '^scripts/player/wrench\.gd$' { 'testing:radiator'; break }
+        '^scripts/salvage/device_carry\.gd$' { 'testing:low_table'; break }
+        '^scripts/player/(screwdriver|salvage_tool)\.gd$|^scripts/salvage/(appliance|connections|modular_object|scrap_component|scrap_town)\.gd$' { $shared; break }
+        '^scripts/factory/(scrap_line|station)\.gd$|^scripts/systems/geometry\.gd$|^scripts/ui/hud\.gd$|^scenes/(salvage/scrap_component|ui/hud)\.tscn$' { $shared; break }
+        '^data/materials/(paint\.gdshader|paint_finish\.gdshaderinc|wear\.png)$' { $shared; break }
     }
+    if ($null -eq $found) { return $null }
+    , @($found)
 }
-if ($sharedList) {
-    # On its own, or beside something that is not an object, a list change can break anything.
-    if ($areas -notcontains 'furniture' -and $areas -notcontains 'appliance') { return 'all' }
-    # Checks that the editor still offers everything and the library is still shared.
-    $suites += 'empty_plot'
+
+$suites = @()
+$unmapped = @()
+foreach ($file in $Files) {
+    $found = Get-Suites $file
+    if ($null -eq $found) {
+        # A removed file has nothing left to check; whatever used it changed too.
+        if (Test-Path -LiteralPath (Join-Path $Root $file)) { $unmapped += $file }
+        else { Write-Warning "Removed and never mapped: $file" }
+        continue
+    }
+    $suites += $found
 }
-if ($areas -contains 'furniture') { $suites += 'furniture' }
-if ($areas -contains 'appliance') { $suites += $appliance }
-if ($areas -contains 'building') { $suites += $building }
+if ($unmapped) {
+    throw "No checks are mapped for: $($unmapped -join ', '). Add each to its library's line in tests/affected.ps1."
+}
 $suites | Select-Object -Unique

@@ -1,27 +1,54 @@
 # Checks the choice of suites. verify.ps1 runs it every time.
 $ErrorActionPreference = 'Stop'
-$appliance = 'appliance_smoke crafting_smoke panel_library countertop_clearance lids stacking bench audio empty_plot'
-$building = 'plot_smoke family_house pipes street empty_plot'
+$root = Split-Path -Parent $PSScriptRoot
+$affected = Join-Path $PSScriptRoot 'affected.ps1'
+$appliance = 'appliance_smoke crafting_smoke panel_library countertop_clearance lids'
 $cases = @(
     @('', 'docs/ROUNDS.md', 'CLAUDE.md', '.claude/skills/look/SKILL.md'),
     @('furniture', 'data/objects/chair.tres', 'data/objects/components/seat_pad.tres'),
-    @('empty_plot furniture', 'data/objects/bed.tres', 'scripts/salvage/device_catalog.gd', 'data/objects/standard_components.tres'),
+    @('furniture', 'data/objects/toy_box.tres', 'scripts/salvage/toy_box_art.gd', 'scripts/salvage/toy_box_art.gd.uid'),
+    @('', 'data/materials/quarry.png.import', 'scripts/salvage/room.gd.uid'),
+    @('empty_plot furniture panel_library', 'data/objects/bed.tres', 'scripts/salvage/device_catalog.gd', 'data/objects/standard_components.tres'),
     @($appliance, 'data/objects/microwave.tres'),
-    @($appliance, 'data/objects/components/drum.tres', 'data/objects/standard_components.tres'),
     @($appliance, 'data/objects/panels/full_sheet.tres', 'scripts/salvage/oven_art.gd'),
-    @($building, 'data/houses/family_house.tres'),
-    @($building, 'data/objects/building_modules.tres', 'scripts/sites/asphalt.gd'),
-    @('all', 'scripts/salvage/device_catalog.gd'),
-    @('all', 'data/objects/chair.tres', 'scripts/salvage/scrap_town.gd'),
-    @('all', 'data/objects/removed.tres'),
+    @('stacking', 'scripts/salvage/kitchenware.gd', 'data/objects/kettle.tres'),
+    @('family_house', 'scripts/salvage/radiators.gd'),
+    @('testing:toy_box', 'scripts/player/screwdriver.gd'),
+    @('testing:radiator testing:low_table', 'scripts/player/wrench.gd', 'scripts/salvage/device_carry.gd'),
+    @('family_house street', 'data/rooms/kitchen.tres'),
+    @('plot_smoke family_house street', 'data/objects/building_modules.tres', 'scripts/sites/asphalt.gd'),
     @('audio', 'scripts/systems/game_audio.gd'),
     @('lids', 'tests/lids.gd'),
-    @('all', 'tests/play_fixture.gd'),
-    @('all', 'tests/smoke_base.gd')
+    @('testing:toy_box', 'tests/play_fixture.gd'),
+    @('plot_smoke appliance_smoke', 'tests/smoke_base.gd'),
+    @('empty_plot', 'data/objects/removed.tres')
 )
 foreach ($case in $cases) {
     $expected, $files = $case
-    $got = @(& (Join-Path $PSScriptRoot 'affected.ps1') -Files $files) -join ' '
+    $got = @(& $affected -Files $files) -join ' '
     if ((($got -split ' ' | Sort-Object) -join ' ') -ne (($expected -split ' ' | Sort-Object) -join ' ')) { throw "affected.ps1: $($files -join ', ') chose '$got', expected '$expected'." }
 }
-Write-Host "Suite choice $($cases.Count)/$($cases.Count) passed"
+
+# A file nobody mapped stops the run and is named.
+$stray = 'scripts/salvage/nobody_mapped_this.gd'
+$probe = Join-Path ([IO.Path]::GetTempPath()) "affected-check-$PID"
+New-Item -ItemType Directory -Force (Join-Path $probe 'scripts/salvage') | Out-Null
+try {
+    Set-Content -LiteralPath (Join-Path $probe $stray) -Value ''
+    $said = ''
+    try { $null = & $affected -Files $stray -Root $probe } catch { $said = "$_" }
+    if ($said -notmatch [regex]::Escape($stray)) { throw "affected.ps1: an unmapped file passed quietly. $said" }
+} finally {
+    Remove-Item -LiteralPath $probe -Recurse -Force
+}
+
+# Every current file has a mapping, and a mapping only names checks that exist.
+$files = @(git -C $root -c core.quotepath=false ls-files --cached --others --exclude-standard)
+if ($LASTEXITCODE -ne 0) { throw 'Could not ask Git for the files.' }
+$files = @($files | Where-Object { Test-Path -LiteralPath (Join-Path $root $_) })
+foreach ($name in @(& $affected -Files $files)) {
+    if ($name -notmatch '^testing:\w+$' -and -not (Test-Path -LiteralPath (Join-Path $PSScriptRoot "$name.gd"))) {
+        throw "affected.ps1 names '$name', which is not a suite."
+    }
+}
+Write-Host "Suite choice $($cases.Count)/$($cases.Count) passed, $($files.Count) files mapped"

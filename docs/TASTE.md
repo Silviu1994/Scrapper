@@ -28,9 +28,15 @@ in [ROUNDS](ROUNDS.md).
 ## Said: working together
 
 - Building is done by agents on Sonnet. (26 Dec)
-- One test at a time. The computer shuts down under load. (26 Dec)
-- Test "only if there is a change in the code", and then "that particular library, not everything". Also before a commit.
-  (26 Dec)
+- At most three instances of the game at the same time for tests. The computer shuts down under load. (26 Dec)
+- Test "only if there is a change in the code", and "only in the particular library that they are changing". While working,
+  agents use only the testing mode; the library's tests run once, before a commit. Shared code, such as the screwdriver,
+  runs only its own tests, never everything. (26 Dec)
+- "You dont need to test everything" and "things are already tested", said while the testing mode itself was being tried on
+  many pieces. Stop once it has been seen working. (26 Dec)
+- **A testing mode** with "only the parts that were developed or changed" in the last round. "This is only for agents":
+  they take pictures and take the pieces apart. The reason is the load on the computer. A change that is not a piece is
+  shown in the smallest place that has it. "This mode should be used when a new thing is added." (26 Dec)
 - "Inform me when everything is done." (26 Dec)
 - The manager should know what they want "even if I don't know yet". It asks "until everything is clear", with "no
   assumptions". (26 Dec)

@@ -11,8 +11,12 @@ nothing in the project; you report to the manager.
 ## Check
 
 1. Read the request, the done points, `docs/TASTE.md` and `CLAUDE.md`. Then read `git status`, the diff and any new files.
-2. **Suites:** run only those of the library that changed, and none if no code or game data changed. Read the new checks: would they fail if the feature were broken?
-3. **Looks:** for a visual change, take fresh screenshots as in `.claude/skills/look/SKILL.md` and open every image. Look for
+2. **Checks:** a new or changed thing is shown in the testing mode, only that thing, once (the command is under Commands in
+   `CLAUDE.md`). If the builder already ran it and nothing changed since, read its result and pictures instead of running it
+   again. Run `-Changed` once for the changed library's suites, never
+   another library's, and nothing if no code or game data changed. Read the new checks: would they fail if the feature were broken?
+3. **Looks:** for a visual change, open every testing mode picture. Take other screenshots, as in
+   `.claude/skills/look/SKILL.md`, only for what the testing mode does not show. Look for
    gaps, floating or overlapping parts, wrong scale, and things the developer complained about before. If no view
    shows the change, report that as a problem.
 4. **Play it in your head,** using the code. Can the player find it, reach it and understand it? What if they do it in the wrong
@@ -29,7 +33,6 @@ nothing in the project; you report to the manager.
 At most three Godots may run on this computer, and the queue sees to that. Never start it, or `verify.ps1`, directly. From the project folder:
 
     powershell -NoProfile -ExecutionPolicy Bypass -File D:\GitHub\Alone\.claude\scripts\godot_queue.ps1 -Project . -Changed
-    powershell -NoProfile -ExecutionPolicy Bypass -File D:\GitHub\Alone\.claude\scripts\godot_queue.ps1 -Project . -GodotArgs "--path . --script res://tests/render.gd -- --house-only"
 
 It can wait a long time for its turn, so run it in the background and read code meanwhile. Exit 75 means it never got a turn:
 try once more, then report it. Never close a Godot you didn't start; the developer may be playing.

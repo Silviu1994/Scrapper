@@ -28,9 +28,14 @@ follow those roles.
 
 ## Commands (PowerShell, from the project root)
 
-- All checks: `.\tests\verify.ps1`
-- Checks for what you changed: `.\tests\verify.ps1 -Changed`. `tests/affected.ps1` picks the suites from the
-  uncommitted files and runs all of them when unsure
+- Testing mode, for agents, through the queue:
+  `powershell -NoProfile -ExecutionPolicy Bypass -File D:\GitHub\Alone\.claude\scripts\godot_queue.ps1 -Project . -GodotArgs "--path . --script res://tests/testing_mode.gd -- --pieces <thing>"`
+  (`-- --changed` picks the things from the changed files). Only those pieces stand in the yard; each is taken apart with reach, order and payout checked. With a window it also saves
+  pictures (see the `look` skill); `--headless` only checks. Names: catalog keys, decor, `radiator`, `cupboard`, kitchen
+  things, `road`, `room:<name>` or `walls:<name>` from `data/rooms`, `house:<name>`
+- Checks for what you changed: `.\tests\verify.ps1 -Changed`. `tests/affected.ps1` maps every file to its own
+  library's suites and stops on a file it doesn't know
+- All checks, only when the developer asks: `.\tests\verify.ps1`
 - Some checks: `.\tests\verify.ps1 -Suite plot_smoke,appliance_smoke`
 - Play: `.\Play.cmd`. It opens My Plot, the only scene
 - Screenshots: use the `look` skill
@@ -66,9 +71,11 @@ At most three Godots may run at a time, in all sessions, and only one with a win
 - Everything is modular: parts, objects, rooms, houses, then the town. Reuse a library piece, or add the missing one to its
   library and place it from there. Never build something for one spot only.
 - One small, playable change at a time. Never mix a cleanup with a feature.
-- While working, run `-Changed` before and after a change. Test only the library that changed, also before a commit,
-  never everything by default. Skip tests when only documents, agents or skills changed. Add a check for new
-  behavior.
+- When a new thing is added, or an existing one is changed, show it in the testing mode: load only that thing, once. Once
+  it has been seen working, stop: no repeat runs and no extra pieces. A new thing also gets its library mapping in
+  `tests/affected.ps1` in the same round.
+- While working, use only the testing mode. Run `-Changed` once, before a commit: the changed library's suites and no
+  others. Skip tests when only documents, agents or skills changed. Add a check for new behavior.
 - Look at a screenshot of every visual change yourself before showing it.
 - Never touch the player's own files in `user://`. Tests use their own temporary paths.
 - A part must pay out exactly once and always have one owner.

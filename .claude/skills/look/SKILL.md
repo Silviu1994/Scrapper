@@ -6,10 +6,13 @@ argument-hint: "[plot, appliances, components, workshop or a description]"
 
 Show: $ARGUMENTS
 
-Run Godot with a window, not `--headless`. Find the executable the same way `tests/verify.ps1` does, then from the
-project root:
+Run Godot with a window, not `--headless`, through `.claude/scripts/godot_queue.ps1`. For a new or changed thing, use the
+testing mode (the command is under Commands in `CLAUDE.md`): only that thing, once. It takes it apart and saves pictures
+whole and after each step. Seen working, stop.
 
-    & $engine --path . --script res://tests/render.gd -- --plot-only
+The views below are for what the testing mode does not show, such as the workshop or the whole street:
+
+    -GodotArgs "--path . --script res://tests/render.gd -- --plot-only"
 
 | To see | Option |
 | --- | --- |
