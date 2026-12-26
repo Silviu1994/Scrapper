@@ -1,0 +1,17 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/salvage/appliance.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/salvage/dressing_art.gd" id="2"]
+
+[resource]
+script = ExtResource("1")
+title = "Dressing"
+map_symbol = "furniture"
+art = ExtResource("2")
+assembly = Array[Dictionary]([
+{"key":"dressing_drawers", "module":"wood_top", "title":"Dressing drawers", "center":Vector3(0,0.475,0.075), "size":Vector3(0.64,0.79,0.45)},
+{"key":"middle_doors", "module":"wood_board", "title":"Middle doors", "center":Vector3(0,1.395,0.275), "size":Vector3(0.662,1.17,0.05), "points":PackedVector2Array(-0.26,-0.555,-0.08,-0.555,0.08,-0.555,0.26,-0.555), "seat_depth":0.034, "requires":["dressing_drawers"]},
+{"key":"left_doors", "module":"wood_board", "title":"Left doors", "center":Vector3(-0.667,1.03,0.285), "size":Vector3(1.9,0.664,0.03), "rotation":Vector3(0,0,90), "points":PackedVector2Array(-0.7,0.33,0.7,0.33,0.7,-0.33,-0.7,-0.33), "edge_screws":true, "rim":0.332, "requires":["middle_doors"]},
+{"key":"right_doors", "module":"wood_board", "title":"Right doors", "center":Vector3(0.667,1.03,0.285), "size":Vector3(1.9,0.664,0.03), "rotation":Vector3(0,0,90), "points":PackedVector2Array(-0.7,0.33,0.7,0.33,0.7,-0.33,-0.7,-0.33), "edge_screws":true, "rim":0.332, "requires":["middle_doors"]},
+{"key":"dressing_frame", "module":"cabinet_box", "title":"Dressing frame", "center":Vector3(0,1,-0.015), "size":Vector3(2,2,0.57), "scrap_yield":15}
+])

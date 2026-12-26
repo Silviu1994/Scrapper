@@ -27,6 +27,7 @@ func run() -> void:
 	await _shower()
 	_bathroom_room()
 	await _wardrobe()
+	await _dressing()
 	await _chest_of_drawers()
 	await _counter()
 	await _sink_counter()
@@ -439,6 +440,32 @@ func _wardrobe() -> void:
 	_side_screws(doors, 0.45)
 	_burn_wood(doors)
 	_take_frame(box, 15)
+
+# Drawers first, then the small doors over them, then the tall doors, then the frame.
+func _dressing() -> void:
+	check(Devices.bounds("dressing").is_equal_approx(AABB(Vector3(-1, 0, -0.3), Vector3(2, 2, 0.6))),
+		"The dressing takes up 2 by 0.6 m and is 2 m high")
+	await _stage_one("dressing")
+	var drawers := TABLE + "/dressing_drawers"
+	var middle := TABLE + "/middle_doors"
+	var left := TABLE + "/left_doors"
+	var right := TABLE + "/right_doors"
+	var frame := TABLE + "/dressing_frame"
+	check(line.blocker(middle) == "Remove Dressing drawers first" and line.blocker(left) == "Remove Middle doors first"
+		and line.blocker(right) == "Remove Middle doors first" and not line.blocker(frame).is_empty(),
+		"Drawers, middle doors, tall doors, frame")
+	check(parts[drawers].bolts.is_empty() and sight(drawers), "Aim at the drawers, no screws on them")
+	_burn_wood(drawers)
+	check(parts[middle].bolts.size() == 4 and parts[middle].bolts.all(func(screw: Node3D) -> bool: return screw.global_position.y < 0.87),
+		"The middle doors' screws are under the doors, behind the drawers")
+	_unfasten_reached(middle)
+	_burn_wood(middle)
+	_side_screws(left, 0.3)
+	_burn_wood(left)
+	check(line.blocker(frame) == "Remove Right doors first", "The frame waits for the last doors")
+	_side_screws(right, 0.3)
+	_burn_wood(right)
+	_take_frame(frame, 15)
 
 func _counter() -> void:
 	check(Devices.bounds("counter").is_equal_approx(AABB(Vector3(-0.5, 0, -0.5), Vector3(1, 1, 1))),

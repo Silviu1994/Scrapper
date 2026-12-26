@@ -527,6 +527,10 @@ func run() -> void:
 		await _television()
 		quit()
 		return
+	if "--dressing-only" in options:
+		await _dressing()
+		quit()
+		return
 	if "--furniture-only" in options:
 		await _furniture()
 		await _chair_and_bed()
@@ -864,6 +868,48 @@ func _desk_and_bedside() -> void:
 	game._edit_layout()
 	game.editor._select("bedside_table")
 	await capture("desk_editor")
+	game.free()
+	await process_frame
+
+# The dressing whole, then with each load off, and the editor list.
+func _dressing() -> void:
+	var layout := Fixture.PlotLayout.new()
+	layout.floor_devices["device_1"] = {"key": "dressing", "x": 0, "z": -700, "turn": 0}
+	layout.floor_devices["device_2"] = {"key": "wardrobe", "x": 22, "z": -700, "turn": 0}
+	var game := _open(layout)
+	await physics_frame
+	await physics_frame
+	game.hud.timer = 0
+	game.hud.hide()
+	var town: ScrapTown = game.town
+	game.player.set_physics_process(false)
+	game.player.global_position = Vector3(8, 0.01, -64)
+	var camera := Camera3D.new()
+	game.add_child(camera)
+	camera.fov = 45.0
+	camera.make_current()
+	var views := {"front": [Vector3(1.3, 1.6, -66.4), Vector3(0.2, 0.95, -70)],
+		"near": [Vector3(0.5, 1.6, -68.5), Vector3(0, 0.8, -69.7)]}
+	var away := 0
+	for step: Array in [["whole", []], ["no_drawers", ["dressing_drawers"]], ["no_middle", ["middle_doors"]],
+			["bare", ["left_doors", "right_doors"]]]:
+		for key: String in step[1]:
+			var part: ScrapComponent = town.parts["device_1/" + key]
+			for i in part.bolts.size():
+				town.turn(part, i, 10)
+			town.pick_up(part)
+			town.drop_at(Vector3(-14 + away * 3, 0, -58))
+			away += 1
+		await physics_frame
+		for view: String in views:
+			camera.look_at_from_position(views[view][0], views[view][1])
+			await capture("dressing_%s_%s" % [step[0], view])
+	game.hud.show()
+	camera.current = false
+	game.player.eyes.make_current()
+	game._edit_layout()
+	game.editor._select("dressing")
+	await capture("dressing_editor")
 	game.free()
 	await process_frame
 
