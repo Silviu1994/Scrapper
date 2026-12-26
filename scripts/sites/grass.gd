@@ -2,6 +2,7 @@ extends RefCounted
 
 # Dry patches in the open ground around the houses. Scenery only: nothing to take and nothing to bump into.
 const PlotLayout := preload("res://scripts/salvage/plot_layout.gd")
+const RoomFloor := preload("res://scripts/sites/room_floor.gd")
 const STRAW: Array[String] = ["a98f48", "8f793c", "b89f5c", "756b3a"]
 const DIRT := "a3906e" # Dust that has settled where the grass took hold.
 const REACH := 4 # Grid cells from a house that still grow grass.
@@ -13,6 +14,7 @@ static func build(parent: Node3D, plot: PlotLayout) -> void:
 	var grass := Geo.group(parent, Vector3.ZERO, "Grass")
 	var houses: Array[Rect2i] = []
 	var bare: Array[Rect2i] = [plot.reserved] # Cells that stay clear.
+	var steps := RoomFloor.step_areas(plot) # In metres from the plot corner.
 	for item: Dictionary in plot.items:
 		if item.key == "road":
 			bare.append(plot.bounds(item))
@@ -30,15 +32,17 @@ static func build(parent: Node3D, plot: PlotLayout) -> void:
 			for i in TRIES:
 				var middle := (Vector2(cell) + Vector2(rng.randf(), rng.randf())) * PlotLayout.CELL
 				var radius := rng.randf_range(0.35, 1.0)
-				if rng.randf() < 0.65 and _open(plot, bare, middle, radius + LEAN):
+				if rng.randf() < 0.65 and _open(plot, bare, steps, middle, radius + LEAN):
 					_patch(grass, rng, plot.corner() + middle, radius)
 	Geo.batch_static(grass)
 	for piece in grass.get_children():
 		piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
-# Is a circle, in metres from the plot corner, inside the plot and off every bare cell?
-static func _open(plot: PlotLayout, bare: Array[Rect2i], middle: Vector2, radius: float) -> bool:
+# Is a circle, in metres from the plot corner, inside the plot, off every bare cell and off the doorsteps?
+static func _open(plot: PlotLayout, bare: Array[Rect2i], steps: Array[Rect2], middle: Vector2, radius: float) -> bool:
 	if not Rect2(Vector2.ZERO, Vector2(plot.grid) * PlotLayout.CELL).grow(-radius).has_point(middle):
+		return false
+	if steps.any(func(area: Rect2) -> bool: return middle.distance_to(middle.clamp(area.position, area.end)) < radius):
 		return false
 	return not bare.any(func(cells: Rect2i) -> bool:
 		var area := Rect2(Vector2(cells.position) * PlotLayout.CELL, Vector2(cells.size) * PlotLayout.CELL)

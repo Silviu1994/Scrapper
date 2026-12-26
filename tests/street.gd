@@ -3,6 +3,8 @@ extends "res://tests/play_fixture.gd"
 const Street := preload("res://scripts/salvage/street.gd")
 const WallPipes := preload("res://scripts/salvage/wall_pipes.gd")
 const Fence := preload("res://scripts/sites/fence.gd")
+const RoomFloor := preload("res://scripts/sites/room_floor.gd")
+const Grass := preload("res://scripts/sites/grass.gd")
 
 # Pieces built after the street are not placed in its rooms yet.
 const FURNISHED := ["microwave", "washer", "fridge", "dryer", "dishwasher", "oven", "countertop_oven", "dining_table",
@@ -37,6 +39,7 @@ func _street() -> void:
 	_floors(plot)
 	_hung()
 	_yard(plot)
+	_outside(plot)
 	check(not FileAccess.file_exists(slot), "Nothing is saved until the player changes the street")
 	check(parts.size() == line.catalog.size() and parts.size() > 200
 		and parts.keys().all(func(id: String) -> bool: return line.catalog[id].kind != "road"),
@@ -145,6 +148,45 @@ func _hung() -> void:
 	check(boxes.all(func(box: String) -> bool:
 		return parts[box].bolts.all(func(bolt: Node3D) -> bool: return bolt.position.z < line.catalog[box].size.z * 0.5)),
 		"Their screws are inside, behind the door")
+
+# Seen from the road it is a house: eaves, window sills and a step under the door.
+func _outside(plot: PlotLayout) -> void:
+	var front: ScrapComponent
+	var eaves := true
+	var sills := true
+	for id: String in parts:
+		var spec: Dictionary = line.catalog[id]
+		if spec.kind == "roof":
+			var span: Vector2 = spec.footprint.size
+			var edge: bool = spec.index in [0, roundi(span.x) - 1] or spec.quadrant.y in [0, roundi(span.y / spec.size.y) - 1]
+			var reach := _reach(parts[id])
+			eaves = eaves and edge == (maxf(reach.size.x - spec.size.x, reach.size.y - spec.size.y) > 0.3)
+		elif spec.kind == "wall" and spec.has("opening") and spec.opening.y > 0.5:
+			sills = sills and _reach(parts[id]).end.z > spec.size.z * 0.5 + 0.1
+		elif spec.kind == "door" and not spec.get("inner_door", false):
+			front = parts[id]
+	check(eaves, "The plates at the edge of the roof carry the eaves, and only those")
+	check(sills, "Every window has a sill that stands out")
+	var steps := game.get_node("RoomFloors").get_children().filter(
+			func(node: Node) -> bool: return node.name.begins_with("Doorstep"))
+	var under: float = _reach(front).position.y + front.data.center.y
+	check(steps.size() == 1 and steps[0].find_children("*", "CollisionObject3D", true, false).is_empty()
+		and Vector2(steps[0].global_position.x - front.global_position.x, steps[0].global_position.z - front.global_position.z).length() < 0.3
+		and under > RoomFloor.MAT_TOP, "A step lies before the front door, and the door swings over it: %.3f" % under)
+	var areas := RoomFloor.step_areas(plot)
+	var mat := Vector2(steps[0].global_position.x, steps[0].global_position.z) - plot.corner() + Vector2(0, 0.5)
+	check(areas.size() == 1 and areas[0].has_point(mat) and not Grass._open(plot, [], areas, mat, 0.1)
+		and Grass._open(plot, [], [], mat, 0.1), "No grass grows over the step")
+
+# Everything a part draws, in its own space. Drawn afresh: headless keeps nothing of a batched mesh.
+func _reach(part: ScrapComponent) -> AABB:
+	var model := Node3D.new()
+	part.data.art.build(model, part.data)
+	var box := AABB()
+	for mesh: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		box = box.merge(mesh.transform * mesh.get_aabb())
+	model.free()
+	return box
 
 # The outdoor pieces stand outside, off the road.
 func _yard(plot: PlotLayout) -> void:
