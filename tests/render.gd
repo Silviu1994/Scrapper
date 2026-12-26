@@ -523,6 +523,10 @@ func run() -> void:
 		await _boiler()
 		quit()
 		return
+	if "--washing-line-only" in options:
+		await _washing_line()
+		quit()
+		return
 	if "--television-only" in options:
 		await _television()
 		quit()
@@ -1320,5 +1324,46 @@ func _plot() -> void:
 	camera.make_current()
 	camera.look_at_from_position(Vector3(-4, 7, -90), Vector3(-6, 0, -73))
 	await capture("library_on_plot")
+	game.free()
+	await process_frame
+
+# The washing line, then without its laundry, then as two bare posts, and a foot close up.
+func _washing_line() -> void:
+	var layout := Fixture.PlotLayout.new()
+	layout.floor_devices["device_1"] = {"key": "washing_line", "x": 0, "z": -700, "turn": 0}
+	var game := _open(layout)
+	await physics_frame
+	await physics_frame
+	game.hud.timer = 0
+	var town: ScrapTown = game.town
+	var pilot: FirstPersonController = game.player
+	pilot.set_physics_process(false)
+	pilot.global_position = Vector3(0.4, 0.01, -67.2)
+	_aim(pilot, Vector3(0, 1.2, -70))
+	await capture("washing_line_hand")
+	game.hud.hide()
+	var camera := Camera3D.new()
+	game.add_child(camera)
+	camera.fov = 45.0
+	camera.make_current()
+	var views := {"front": [Vector3(0.4, 1.6, -66.2), Vector3(0, 0.95, -70)],
+		"side": [Vector3(-3.4, 2.1, -68.0), Vector3(0, 0.95, -70)],
+		"foot": [Vector3(-0.55, 0.9, -69.2), Vector3(-1.15, 0.05, -70)]}
+	var away := 0
+	for step: Array in [["whole", []], ["open", ["device_1/sheet", "device_1/shirt"]], ["bare", ["device_1/line"]]]:
+		for id: String in step[1]:
+			town.pick_up(town.parts[id])
+			town.drop_at(Vector3(-1.2 + away * 1.3, 0.1, -68.4) if step[0] == "open" else Vector3(1.5, 0.1, -68.6))
+			away += 1
+		await physics_frame
+		for view: String in views:
+			camera.look_at_from_position(views[view][0], views[view][1])
+			await capture("washing_line_%s_%s" % [step[0], view])
+	game.hud.show()
+	camera.current = false
+	pilot.eyes.make_current()
+	game._edit_layout()
+	game.editor._select("washing_line")
+	await capture("washing_line_editor")
 	game.free()
 	await process_frame

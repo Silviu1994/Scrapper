@@ -42,6 +42,7 @@ The washer is a **1 × 1 × 1 appliance-unit cube**, with each side measuring 1 
 | Tap | Sink tap | Set by each recipe | 2 bolts through its base plate | 5 scrap | Sink |
 | Glass screen | Shower screen | Set by each recipe | None, lifts off by hand | Burner (glass) | Shower |
 | Shower pipe | Shower head, riser and mixer | Set by each recipe | 2 bolts through its base plate | 5 scrap | Shower |
+| Ground post | Upright steel post on a foot plate; washing line | Set by each recipe | 4 bolts down through the foot plate | 10 scrap | Washing line |
 | Cabinet box | Wardrobe box, kitchen cabinets and TV cabinet | Set by each recipe | None, free once everything on it is off | 15 scrap, set by the recipe | Wardrobe, counters, TV cabinet |
 | Tube frame | Holds a chair, bed, sofa, sink or bookshelf together | Set by each recipe | None, free once everything on it is off | 10 or 15 scrap, set by the recipe | Shared by furniture |
 

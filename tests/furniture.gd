@@ -36,6 +36,7 @@ func run() -> void:
 	await _room("bathroom", 5, {"shower": -2.3, "toilet": -1.2, "sink": -0.2, "washer": 1, "dryer": 2})
 	await _desk()
 	await _bedside_table()
+	await _washing_line()
 	finish()
 
 func _stage() -> void:
@@ -685,6 +686,38 @@ func _bedside_table() -> void:
 	await _set_down_on(top)
 	check(line.held.is_empty() and line.load_blocker(top) == "Take the load off the top first"
 		and not game.town.pick_up(parts[drawer]), "A loose part rests on the bedside table and locks it")
+
+# Laundry by hand, then the line, then the two posts in either order.
+func _washing_line() -> void:
+	check(Devices.bounds("washing_line").is_equal_approx(AABB(Vector3(-1.28, 0, -0.18), Vector3(2.56, 1.9, 0.36))),
+		"The washing line takes up 2.56 by 0.36 m and is 1.9 m high")
+	await _stage_one("washing_line")
+	var cord := TABLE + "/line"
+	var left := TABLE + "/left_post"
+	var right := TABLE + "/right_post"
+	var goal := Vector3(6, 0, -62)
+	check(game.town.pick_up_device(parts[left]), "Carry the washing line whole")
+	player.global_position = goal + Vector3(0, 0.01, 1.8)
+	look(goal)
+	check(game.town.drop_at(goal) and line.held_device.is_empty(), "Set it down on the open yard")
+	await physics_frame
+	await physics_frame
+	check(line.blocker(cord) == "Remove Sheet first" and line.blocker(left, 0) == "Remove Line first"
+		and line.blocker(right, 0) == "Remove Line first" and not game.town.pick_up(parts[cord]),
+		"The laundry holds the line and the line holds the posts")
+	_burn_fabric(TABLE + "/sheet")
+	check(line.blocker(cord) == "Remove Child's shirt first", "The shirt is still on the line")
+	_burn_fabric(TABLE + "/shirt")
+	check(parts[cord].bolts.is_empty() and sight(cord), "The line unhooks by hand")
+	_take_frame(cord, 5)
+	line.advance(30)
+	# Either post may go first.
+	for id: String in [right, left]:
+		var post: ScrapComponent = parts[id]
+		check(post.bolts.size() == 4 and post.bolts.all(func(bolt: Node3D) -> bool:
+				return bolt.global_position.y < 0.05 and bolt.global_basis.z.y > 0.9) and not game.town.pick_up(post),
+			"Four bolts hold the %s down through its foot" % post.data.title.to_lower())
+		_take_screwed(id, 10)
 
 # Ready-made rooms: one 6 by 6 m frame with its things already standing against the back wall.
 func _room(room_key: String, count: int, row: Dictionary) -> void:

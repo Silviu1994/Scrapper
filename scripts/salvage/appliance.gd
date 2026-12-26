@@ -21,6 +21,9 @@ const ModuleArt := preload("res://scripts/salvage/device_module_art.gd")
 			parts.append(part)
 		# The final entry is the supporting frame. A new component always
 		# locks it, even if a designer adds that component to an existing recipe.
+		# A last entry that is one of a pair of supports keeps its own list.
+		if parts.back().get("own_requires", false):
+			return
 		var supported: Array[String] = []
 		for i in range(parts.size() - 1):
 			supported.append(parts[i].key)
