@@ -503,6 +503,10 @@ func run() -> void:
 		await _bench()
 		quit()
 		return
+	if "--garden-chair-only" in options:
+		await _garden_chair()
+		quit()
+		return
 	if "--stacking-only" in options:
 		await _stacking()
 		quit()
@@ -550,6 +554,51 @@ func run() -> void:
 		await _appliances()
 		await _factory()
 	quit()
+
+# Two garden chairs beside a dining chair, then one as a bare frame.
+func _garden_chair() -> void:
+	var layout := Fixture.PlotLayout.new()
+	layout.floor_devices["device_1"] = {"key": "garden_chair", "x": 0, "z": -700, "turn": 0}
+	layout.floor_devices["device_2"] = {"key": "garden_chair", "x": 9, "z": -700, "turn": 3}
+	layout.floor_devices["device_3"] = {"key": "chair", "x": -10, "z": -700, "turn": 0}
+	var game := _open(layout)
+	await physics_frame
+	await physics_frame
+	game.hud.timer = 0
+	var town: ScrapTown = game.town
+	var pilot: FirstPersonController = game.player
+	pilot.set_physics_process(false)
+	pilot.global_position = Vector3(0, 0.01, -68.6)
+	_aim(pilot, Vector3(0, 0.4, -70.1))
+	await capture("garden_chair_hand")
+	game.hud.hide()
+	var camera := Camera3D.new()
+	game.add_child(camera)
+	camera.fov = 40.0
+	camera.make_current()
+	var chair := Vector3(0, 0.4, -70)
+	var views := {"front": Vector3(1.1, 0.9, 1.6), "side": Vector3(-1.9, 0.15, 0.001), "back": Vector3(-1.1, 0.8, -1.5)}
+	camera.look_at_from_position(chair + Vector3(0.6, 1.4, 3.0), chair)
+	await capture("garden_chair_row")
+	# The others step aside for the close views.
+	for id: String in town.parts:
+		if id.begins_with("device_2/") or id.begins_with("device_3/"):
+			town.parts[id].hide()
+	for view: String in views:
+		camera.look_at_from_position(chair + views[view], chair)
+		await capture("garden_chair_" + view)
+	town.pick_up(town.parts["device_1/garden_cloth"])
+	town.drop_at(Vector3(-9, 0, -55))
+	await physics_frame
+	for view: String in views:
+		camera.look_at_from_position(chair + views[view], chair)
+		await capture("garden_chair_bare_" + view)
+	game.hud.show()
+	game._edit_layout()
+	game.editor._select("garden_chair")
+	await capture("garden_chair_menu")
+	game.free()
+	await process_frame
 
 # The empty Family house: in the editor, from outside and from inside.
 func _house() -> void:
