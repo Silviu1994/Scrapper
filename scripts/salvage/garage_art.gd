@@ -7,6 +7,8 @@ const IVORY := "e7daba"
 const LINING_TRIM := "6b4830"
 const FRONT_DOOR := "a8553f" # Painted by whoever lived here.
 const INNER_DOOR := "d9c49a"
+const EAVE := 0.34 # How far the roof reaches past the frame line.
+const DOOR_GAP := 0.06 # Under an outer door, so that it swings over its doorstep.
 const Wood := preload("res://scripts/salvage/home_furniture_art.gd")
 
 static func build(root: Node3D, spec: Dictionary) -> void:
@@ -29,10 +31,12 @@ static func _personnel_door(root: Node3D, spec: Dictionary) -> void:
 	var half := size.x * 0.5
 	var jamb := hand * (0.05 - half)
 	var width := size.x - 0.14
-	Geo.box(root, size, Vector3.ZERO, INK)
+	var gap := 0.0 if spec.get("inner_door", false) else DOOR_GAP
+	var body := Vector3(0, gap * 0.5, 0)
+	Geo.box(root, size - Vector3(0, gap, 0), body, INK)
 	Geo.box(root, Vector3(width, 2.86, size.z + 0.014), Vector3(hand * 0.015, 0, 0),
 			INNER_DOOR if spec.get("inner_door", false) else FRONT_DOOR)
-	Geo.box(root, Vector3(0.095, size.y, size.z + 0.036), Vector3(jamb, 0, 0), Geo.STEEL)
+	Geo.box(root, Vector3(0.095, size.y - gap, size.z + 0.036), body + Vector3(jamb, 0, 0), Geo.STEEL)
 	for hinge: Vector2 in spec.points:
 		Geo.box(root, Vector3(0.41, 0.28, 0.025), Vector3(hinge.x + hand * 0.03, hinge.y, face), Geo.STEEL)
 		Geo.drum(root, 0.04, 0.32, Vector3(jamb, hinge.y, face + 0.024), INK)
@@ -65,6 +69,36 @@ static func _plate(root: Node3D, spec: Dictionary) -> void:
 		if boundary:
 			Geo.box(root, Vector3(seam, 0.38, size.z + 0.026), Vector3(side * (size.x - seam) * 0.5, 0, 0), SUN)
 		Geo.box(root, Vector3(size.x, 0.12, 0.016), Vector3(0, side * (size.y - 0.12) * 0.5, face), INK)
+	if spec.has("footprint"):
+		_eaves(root, spec)
+
+# A plate at the edge of the roof carries its own length of overhang and fascia, so both
+# leave with it. Local -Y faces the front of the house.
+static func _eaves(root: Node3D, spec: Dictionary) -> void:
+	var size: Vector3 = spec.size
+	var span: Vector2 = spec.footprint.size
+	var left: bool = spec.index == 0
+	var right: bool = spec.index == roundi(span.x) - 1
+	var rear: bool = spec.quadrant.y == 0
+	var front: bool = spec.quadrant.y == roundi(span.y / size.y) - 1
+	var deck := -size.z * 0.5 + 0.03
+	var fascia := -size.z * 0.5 + 0.085
+	for side: int in [-1, 1]:
+		if (side == -1 and front) or (side == 1 and rear):
+			var from := -size.x * 0.5 - (EAVE if left else 0.0)
+			var to := size.x * 0.5 + (EAVE if right else 0.0)
+			Geo.box(root, Vector3(to - from, EAVE, 0.06),
+					Vector3((from + to) * 0.5, side * (size.y + EAVE) * 0.5, deck), INK)
+			from -= 0.05 if left else 0.0
+			to += 0.05 if right else 0.0
+			Geo.box(root, Vector3(to - from, 0.05, 0.17),
+					Vector3((from + to) * 0.5, side * (size.y * 0.5 + EAVE + 0.025), fascia), OXIDE)
+		if (side == -1 and left) or (side == 1 and right):
+			Geo.box(root, Vector3(EAVE, size.y, 0.06), Vector3(side * (size.x + EAVE) * 0.5, 0, deck), INK)
+			var from := -size.y * 0.5 - (EAVE if front else 0.0)
+			var to := size.y * 0.5 + (EAVE if rear else 0.0)
+			Geo.box(root, Vector3(0.05, to - from, 0.17),
+					Vector3(side * (size.x * 0.5 + EAVE + 0.025), (from + to) * 0.5, fascia), OXIDE)
 
 # Upright boards with a skirting, on the face that looks into the room.
 static func _lining(root: Node3D, spec: Dictionary) -> void:
@@ -111,6 +145,8 @@ static func _sheet(root: Node3D, spec: Dictionary) -> void:
 				Vector3(0, side * (size.y - 0.19) * 0.5, 0), INK)
 	Geo.box(root, Vector3(span, 0.28, size.z + 0.04), Vector3(0, -0.78, 0), IVORY)
 	Geo.box(root, Vector3(span, 0.095, size.z + 0.04), Vector3(0, -0.99, 0), OXIDE)
+	if spec.has("footprint") and spec.has("edge"):
+		_corners(root, spec)
 	if spec.has("opening"):
 		_cutout(root, size, spec.opening, spec.opening_y, spec.paint)
 		return
@@ -123,6 +159,20 @@ static func _sheet(root: Node3D, spec: Dictionary) -> void:
 	var slope := -1.0 if spec.sheet == 1 else 1.0
 	Geo.box(root, Vector3(Vector2(run, 1.72).length(), 0.072, 0.036), Vector3(0, 0.4, -face - 0.012),
 			INK, false, Vector3(0, 0, slope * rad_to_deg(atan2(1.72, run))))
+
+# The last sheet of a wall carries a board that closes the corner of the house. The front
+# and rear boards run past the side ones.
+static func _corners(root: Node3D, spec: Dictionary) -> void:
+	var size: Vector3 = spec.size
+	var across: bool = spec.edge in ["front", "rear"]
+	var length := roundi(spec.footprint.size.x if across else spec.footprint.size.y)
+	# The rear and right sheets have their local X against the wall's numbering.
+	var way := 1.0 if spec.edge in ["front", "left"] else -1.0
+	var reach := 0.23 if across else 0.12
+	for end: int in [-1, 1]:
+		if spec.index == (0 if end < 0 else length - 1):
+			Geo.box(root, Vector3(0.09 + reach, size.y + 0.002, size.z + 0.03),
+					Vector3(end * way * (size.x * 0.5 + (reach - 0.09) * 0.5), 0, 0.015), IVORY)
 
 # The four sections follow ScrapComponent's collision boxes. Stop the
 # corrugations at the folded lip and leave the inner face clear as well.
@@ -140,7 +190,16 @@ static func _cutout(root: Node3D, size: Vector3, opening: Vector2, y: float, pai
 				Geo.box(root, Vector3(0.048, height, 0.034), Vector3(x, center, size.z * 0.5), paint)
 			elif side > 0:
 				Geo.box(root, Vector3(0.048, size.y, 0.034), Vector3(x, 0, size.z * 0.5), paint)
-	_frame(root, opening, 0.115, size.z + 0.1, Vector3(0, y, 0.015), INK)
+	if opening.y < 0.5:
+		_frame(root, opening, 0.115, size.z + 0.1, Vector3(0, y, 0.015), INK)
+		return
+	# A window gets a pale casing, glazing bars, a drip cap and a sill that stands out.
+	_frame(root, opening, 0.09, size.z + 0.1, Vector3(0, y, 0.015), IVORY)
+	Geo.box(root, Vector3(0.035, opening.y, 0.03), Vector3(0, y, 0.02), IVORY)
+	Geo.box(root, Vector3(opening.x, 0.035, 0.03), Vector3(0, y, 0.02), IVORY)
+	var half := opening.y * 0.5
+	Geo.box(root, Vector3(0.96, 0.05, 0.11), Vector3(0, y + half + 0.115, size.z * 0.5 + 0.045), OXIDE)
+	Geo.box(root, Vector3(0.96, 0.065, 0.16), Vector3(0, y - half - 0.03, size.z * 0.5 + 0.07), OXIDE)
 
 static func _frame(root: Node3D, clear: Vector2, width: float, depth: float, center: Vector3, paint: String) -> void:
 	for side: int in [-1, 1]:
