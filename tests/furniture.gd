@@ -85,12 +85,13 @@ func _take_apart() -> void:
 	for i in 4:
 		check(_reach(i), "Reach screw %d while standing" % (i + 1))
 		turn_bolt(10)
-	check(LEGS in line.ready and game.town.pick_up(legs) and line.held == LEGS and process_load(LEGS, 0, 10),
+	check(LEGS in line.ready and game.town.pick_up(legs) and line.held == LEGS and process_load(LEGS, 10),
 		"The legs give 10 scrap, once")
 	check(game.town.pick_up(top) and line.held == TOP, "Take the wood top")
 	check(not game.town.use_machine("Recycler") and line.held == TOP, "Only the Burner takes it")
+	var collected := line.scrap
 	game.use_station(game.get_node("Crawler/Burner"))
-	check(line.held.is_empty() and not line.pending and not game.town.pick_up(top), "Burning wood pays nothing")
+	check(line.held.is_empty() and line.scrap == collected and not game.town.pick_up(top), "Burning wood pays nothing")
 
 # Walk around the table until the screw is in view.
 func _reach(index: int) -> bool:
@@ -142,8 +143,9 @@ func _burn_fabric(id: String) -> void:
 	press_e()
 	check(line.held == id and not game.town.use_machine("Recycler")
 		and line.held == id, "Fabric stays in hand at the wrong station")
+	var collected := line.scrap
 	game.use_station(game.get_node("Crawler/Burner"))
-	check(line.held.is_empty() and not line.pending and not game.town.pick_up(part), "Fabric burns once and pays nothing")
+	check(line.held.is_empty() and line.scrap == collected and not game.town.pick_up(part), "Fabric burns once and pays nothing")
 
 # Screws go in from behind, through the posts, and every one can be reached standing.
 func _unscrew_back(id: String, count: int, frame: String) -> void:
@@ -175,8 +177,9 @@ func _unscrew_seat(id: String) -> void:
 		check(sight(id, i), "Reach seat screw %d while standing" % (i + 1))
 		turn_bolt(10)
 	check(id in line.ready and game.town.pick_up(seat) and line.held == id, "Lift the seat out")
+	var collected := line.scrap
 	game.use_station(game.get_node("Crawler/Burner"))
-	check(line.held.is_empty() and not line.pending, "The seat burns and pays nothing")
+	check(line.held.is_empty() and line.scrap == collected, "The seat burns and pays nothing")
 
 func _chair() -> void:
 	check(Devices.bounds("chair").is_equal_approx(AABB(Vector3(-0.25, 0, -0.25), Vector3(0.5, 0.9, 0.5))),
@@ -327,8 +330,9 @@ func _discard(id: String) -> void:
 	press_e()
 	check(line.held == id and not game.town.use_machine("Recycler") and line.held == id,
 		"The Recycler refuses the " + part.data.title.to_lower())
+	var collected := line.scrap
 	game.use_station(game.get_node("Crawler/Burner"))
-	check(line.held.is_empty() and not line.pending and not game.town.pick_up(part),
+	check(line.held.is_empty() and line.scrap == collected and not game.town.pick_up(part),
 		"The %s is discarded once and pays nothing" % part.data.title.to_lower())
 
 func _unscrew(id: String) -> void:
@@ -457,8 +461,9 @@ func _four_screws(id: String) -> void:
 func _burn_wood(id: String) -> void:
 	check(parts[id].data.material == "wood" and game.town.pick_up(parts[id]) and line.held == id,
 		"Lift off the " + parts[id].data.title.to_lower())
+	var collected := line.scrap
 	game.use_station(game.get_node("Crawler/Burner"))
-	check(line.held.is_empty() and not line.pending, "The wood burns and pays nothing")
+	check(line.held.is_empty() and line.scrap == collected, "The wood burns and pays nothing")
 
 func _wardrobe() -> void:
 	check(Devices.bounds("wardrobe").is_equal_approx(AABB(Vector3(-0.5, 0, -0.3), Vector3(1, 2, 0.6))),
@@ -539,8 +544,9 @@ func _bookshelf() -> void:
 		check(sight(books), "Aim at the books between the shelves")
 		press_e()
 		check(line.held == books, "E takes the books, not the bookshelf")
+		var collected := line.scrap
 		game.use_station(game.get_node("Crawler/Burner"))
-		check(line.held.is_empty() and not line.pending and not game.town.pick_up(parts[books]),
+		check(line.held.is_empty() and line.scrap == collected and not game.town.pick_up(parts[books]),
 			"They burn once and pay nothing")
 	_side_screws(shelves, 0.38)
 	_burn_wood(shelves)

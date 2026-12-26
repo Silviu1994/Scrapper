@@ -175,6 +175,8 @@ func _draw() -> void:
 		_text(pos + Vector2(17, 30), rack.title, 21, WHITE, true)
 		_text(pos + Vector2(203, 30), rack.status(), 17, TEAL, false, 190)
 		_text(pos + Vector2(17, 58), rack.prompt(), 18, WHITE)
+	elif not carrying_device and target is FurnaceButton:
+		_furnace_card(mid)
 	elif not carrying_device and target is Station:
 		_machine_card(mid, target.title)
 	var task := _line_hint()
@@ -238,7 +240,7 @@ func _line_hint() -> String:
 	if target is WorkshopRack and not line.held_device:
 		return ""
 	if line.held_iron:
-		return "%d iron   /   [ E ] Iron rack or Recycler" % line.held_iron
+		return "Iron ingot   /   [ E ] Iron rack" + ("" if line.return_blocker() else " or Recycler")
 	if line.held and target is ScrapComponent and target.id in line.racked_parts:
 		return "Aim at a free shelf space"
 	if line.hands_full() and tool.shelf_hint:
@@ -260,7 +262,8 @@ func _line_hint() -> String:
 		return "%s  /  %s  •  %s" % [title, action, destination]
 	if target is WorkshopRadio:
 		return ""
-	if target is Station and (target.title in ["Recycler", "Workbench"] or ScrapLine.WASTE_STATIONS.has(target.title)):
+	if target is FurnaceButton or target is Station and (target.title in ["Recycler", "Workbench"]
+			or ScrapLine.WASTE_STATIONS.has(target.title)):
 		return ""
 	if target is ScrapComponent and target.data.has("object_id") and not line.detached(target.id):
 		if target.data.get("freestanding", false) and line.blocker(target.id).is_empty():
@@ -277,8 +280,8 @@ func _line_hint() -> String:
 		return "0 Auto     1 Wrench     4 Screwdriver"
 	if line.shredding:
 		return "Shredding %s   /   %d%%" % [line.catalog[line.shredding].title, floori(100 * line.shred_fraction)]
-	if line.pending:
-		return "Smelting   /   %d queued   •   %d iron stored" % [line.pending, state.refined.metal]
+	if line.melting:
+		return "Melting   /   %d%%" % floori(100 * line.melt_fraction)
 	if not target:
 		for id: String in line.dropped:
 			if id not in line.racked_parts and tool.town.parts[id].global_position.distance_to(player.global_position) < 3.0:
@@ -393,7 +396,7 @@ func _machine_card(mid: Vector2, title: String) -> void:
 	var recycler := title == "Recycler"
 	var pos := mid + Vector2(-204, -172 if recycler else -144)
 	var progress := line.melt_fraction
-	var active := line.pending > 0
+	var active := line.melting
 	var status := "%d iron stored" % state.refined.metal
 	var action := "Bring a salvage load"
 	var waste := line.waste_destination(line.held)
@@ -408,8 +411,11 @@ func _machine_card(mid: Vector2, title: String) -> void:
 		action = "Take this load to the " + waste
 	elif line.held_iron:
 		active = false
-		status = "%d in hand" % line.held_iron
-		action = "[ E ]   Return ingots" if recycler else "Put the ingots away first"
+		status = "Ingot in hand"
+		action = "Put the ingot away first"
+		if recycler:
+			var blocked := line.return_blocker()
+			action = blocked if blocked else "[ E ]   Put it back in the tray"
 	elif title == "Workbench":
 		active = false
 		status = "%d parts on rack" % line.racked_parts.size()
@@ -425,20 +431,22 @@ func _machine_card(mid: Vector2, title: String) -> void:
 			progress = line.shred_fraction
 			active = true
 		if line.ready_iron:
-			status = "%d iron ready" % line.ready_iron
+			status = "Ingot in the tray"
 		if line.is_valuable(line.held):
 			action = "Keep intact   /   Workbench or rack"
 		elif line.held and not shredding:
 			action = "[ E ]   Deposit " + line.catalog[line.held].title
 			status = "+%d scrap" % ScrapLine.scrap_for(line.catalog[line.held])
 		elif line.ready_iron and not line.hands_full():
-			action = "[ E ]   Take %d for the iron rack" % mini(line.ready_iron, ScrapLine.SETTINGS.iron_batch)
+			action = "[ E ]   Take the ingot"
 		elif shredding:
 			action = "Shredding " + line.catalog[line.shredding].title
-		elif line.pending:
-			action = "Making ingots   /   %d queued" % line.pending
-		elif line.scrap_remainder:
-			action = "Add %d more scrap for an ingot" % (ScrapLine.SCRAP_PER_INGOT - line.scrap_remainder)
+		elif line.melting:
+			action = "Melting an ingot"
+		elif not line.furnace_blocker():
+			action = "Press the button by the furnace door"
+		elif line.scrap:
+			action = line.furnace_blocker()
 	var height := 94 if active else 76
 	_panel(Rect2(pos, Vector2(408, height + 28 if recycler else height)))
 	_text(pos + Vector2(17, 30), title, 21, WHITE, true)
@@ -446,8 +454,22 @@ func _machine_card(mid: Vector2, title: String) -> void:
 	_text(pos + Vector2(17, 58), action, 18, WHITE)
 	if recycler:
 		_text(pos + Vector2(17, 85), "%d scrap = 1 iron ingot" % ScrapLine.SCRAP_PER_INGOT, 17, MUTED)
-		_text(pos + Vector2(203, 85), "%d scrap saved" % line.scrap_remainder, 17, TEAL, false, 190)
+		_text(pos + Vector2(203, 85), "%d / %d scrap" % [line.scrap, ScrapLine.SCRAP_PER_INGOT], 17, TEAL, false, 190)
 		pos.y += 28
 	if active:
-		draw_rect(Rect2(pos + Vector2(17, 72), Vector2(374, 6)), Color("415660"))
-		draw_rect(Rect2(pos + Vector2(17, 72), Vector2(374 * progress, 6)), ACCENT)
+		_progress_bar(pos, progress)
+
+func _progress_bar(pos: Vector2, fraction: float) -> void:
+	draw_rect(Rect2(pos + Vector2(17, 72), Vector2(374, 6)), Color("415660"))
+	draw_rect(Rect2(pos + Vector2(17, 72), Vector2(374 * fraction, 6)), ACCENT)
+
+func _furnace_card(mid: Vector2) -> void:
+	var line := state.line
+	var pos := mid + Vector2(-204, -172)
+	var reason := line.furnace_blocker()
+	_panel(Rect2(pos, Vector2(408, 94 if line.melting else 76)))
+	_text(pos + Vector2(17, 30), "Furnace", 21, WHITE, true)
+	_text(pos + Vector2(203, 30), "%d / %d scrap" % [line.scrap, ScrapLine.SCRAP_PER_INGOT], 17, TEAL, false, 190)
+	_text(pos + Vector2(17, 58), reason if reason else "[ E ]   Melt one ingot", 18, ACCENT if reason else WHITE)
+	if line.melting:
+		_progress_bar(pos, line.melt_fraction)

@@ -5,6 +5,6 @@
 [resource]
 script = ExtResource("1")
 title = "Ratchet wrench"
-metal = 4
+metal = 1
 speed_multiplier = 2.0
 speed_target = "bolt removal"

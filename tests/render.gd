@@ -349,7 +349,7 @@ func _factory() -> void:
 	var town: ScrapTown = game.town
 	await _unfasten(town, WASHER + "/rear")
 	town.pick_up(town.parts[WASHER + "/rear"])
-	game.state.line.scrap_remainder = 10
+	var line: ScrapLine = game.state.line
 	pilot.global_position = crawler.to_global(Vector3(0, -0.5, -1.9))
 	_aim(pilot, crawler.to_global(Vector3(0.15, 1.84, 3.2)))
 	await capture("entry")
@@ -358,20 +358,58 @@ func _factory() -> void:
 	pilot.tool.interact()
 	await create_timer(0.7).timeout
 	await capture("processing")
-	game.state.line.advance(4)
-	await create_timer(0.65).timeout
-	await capture("furnace")
-	game.state.line.advance(10)
-	pilot.global_position = mill.to_global(Vector3(-0.49, 0, -2.5))
-	pilot.global_position.y = 0.02
-	_aim(pilot, mill.to_global(Vector3(-0.49, -0.45, -1.1)))
-	await create_timer(0.2).timeout
-	await capture("output")
+	line.advance(10)
+	await _furnace(game, mill as ProcessingStation)
+	await _iron_stock(game)
 	game.set_paused(true)
 	await capture("pause")
 	game.set_paused(false)
 	game.free()
 	await process_frame
+
+# The button dark and lit, the melt, then the one ingot in the tray and in hand.
+func _furnace(game: Node, mill: ProcessingStation) -> void:
+	var pilot: FirstPersonController = game.player
+	var line: ScrapLine = game.state.line
+	game.hud.timer = 0
+	pilot.global_position = mill.to_global(Vector3(0.45, 0, -2.15))
+	pilot.global_position.y = 0.02
+	_aim(pilot, mill.button.global_position)
+	await create_timer(0.2).timeout
+	await capture("button_dark")
+	line.scrap = 140
+	game.state.inventory_changed.emit()
+	await create_timer(0.2).timeout
+	await capture("button_lit")
+	pilot.tool.interact()
+	await create_timer(2.0).timeout
+	await capture("melting")
+	line.advance(10)
+	game.hud.timer = 0
+	_aim(pilot, mill.tray_ingot.global_position + Vector3.UP * 0.08)
+	await create_timer(0.6).timeout
+	await capture("ingot_tray")
+	pilot.tool.interact()
+	game.hud.timer = 0
+	_aim(pilot, mill.to_global(Vector3(0.3, 0.1, -1.0)))
+	await create_timer(0.2).timeout
+	await capture("ingot_carried")
+
+# Eleven ingots, then a full rack, seen from the aisle.
+func _iron_stock(game: Node) -> void:
+	var pilot: FirstPersonController = game.player
+	var line: ScrapLine = game.state.line
+	var rack: WorkshopRack = game.town.iron_rack
+	game.hud.timer = 0
+	line.held_iron = 0
+	for count: int in [11, ScrapLine.SETTINGS.iron_capacity]:
+		line.racked_iron = count
+		game.state.refined.metal = count
+		game.state.inventory_changed.emit()
+		pilot.global_position = rack.to_global(Vector3(0.35, 0.02, 2.0))
+		_aim(pilot, rack.to_global(Vector3(0, 0.75, 0)))
+		await create_timer(0.3).timeout
+		await capture("iron_rack_%d" % count)
 
 func _shredder_wall() -> bool:
 	var game := _open(Fixture.PlotLayout.new())

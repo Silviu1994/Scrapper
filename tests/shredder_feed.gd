@@ -95,17 +95,36 @@ func feed_wall(spec: Dictionary, mode: String) -> void:
 	var before := int(state.refined.metal)
 	line.advance(10.0)
 	await process_frame
-	check(line.shredding.is_empty() and line.pending == 2 and not is_instance_valid(visual),
-		mode + " clears the physical feed and sends 40 scrap straight to the furnace")
+	check(line.shredding.is_empty() and line.scrap == 40 and not is_instance_valid(visual),
+		mode + " clears the physical feed and collects 40 scrap in the furnace")
 	line.advance(30.0)
-	check(state.refined.metal == before + 2 and line.pending == 0 and line.scrap_remainder == 0
-		and not line.pick_up(WALL), mode + " smelts two ingots from the sheet once")
-	look(grinder.to_global(Vector3(-0.49, -0.75, -1.25)))
-	player.global_position = grinder.to_global(Vector3(-0.49, 0, -2.6))
-	player.global_position.y = 0.02
-	look(grinder.to_global(Vector3(-0.49, -0.75, -1.30)))
+	check(state.refined.metal == before and line.scrap == 40 and not line.melting
+		and not grinder.button.lit and not line.pick_up(WALL), mode + " pays the sheet once and melts nothing")
+	await _furnace(grinder)
+
+# Press the real button, then take the ingot from the tray.
+func _furnace(grinder: ProcessingStation) -> void:
+	var stand := grinder.to_global(Vector3(-0.49, 0, -2.6))
+	stand.y = 0.02
+	player.global_position = stand
+	await physics_frame
+	look(grinder.button.global_position)
 	press_e()
-	check(tool.target == grinder and line.held_iron == 2, mode + " takes the ingots from the same machine")
+	check(tool.target == grinder.button and line.scrap == 40 and not line.melting,
+		"Aim at the dark button: E starts nothing")
+	line.scrap = 240
+	state.inventory_changed.emit()
+	check(grinder.button.lit, "The button lights at 100 scrap")
+	press_e()
+	check(line.melting and line.scrap == 140 and not grinder.button.lit,
+		"E on the button takes 100 scrap and darkens it")
+	line.advance(5.0)
+	check(line.ready_iron == 1 and grinder.tray_ingot.visible and not grinder.button.lit,
+		"One ingot drops into the tray and the button stays dark")
+	look(grinder.tray_ingot.global_position + Vector3.UP * 0.08)
+	press_e()
+	check(tool.target == grinder and line.held_iron == 1 and not grinder.tray_ingot.visible
+		and grinder.button.lit, "Take the ingot with E and the button lights again")
 
 func walk_ramp(base: Vector3, aisle: Vector3) -> bool:
 	return (await walk_to(Vector2(base.x, base.z)) and await walk_to(Vector2(aisle.x, aisle.z))

@@ -10,6 +10,9 @@ const Finish := Sol.Finish
 const INK := Sol.INK
 const AMBER := "efa035"
 const TEAL := "349c92"
+# The one cast ingot: width, height and length. Its length runs along Z.
+const INGOT_SIZE := Vector3(0.30, 0.15, 0.60)
+const PILE_PITCH := 0.32
 
 static var _casting: ArrayMesh
 
@@ -79,25 +82,26 @@ static func _plate(frame: Node3D, height: float, row: int, iron: bool, accent: S
 		Geo.label(frame, "%d U" % Slots.COLUMNS, lip + Vector3(0.75, 0, 0.003), 0.04, light)
 	else:
 		for column in range(-2, 3):
-			Geo.box(frame, Vector3(0.012, 0.024, 0.005), lip + Vector3(0.33 * column, 0, 0.001), light)
+			Geo.box(frame, Vector3(0.012, 0.024, 0.005), lip + Vector3(PILE_PITCH * column, 0, 0.001), light)
 
-static func ingot(root: Node3D) -> void:
+static func ingot(root: Node3D) -> MeshInstance3D:
 	var instance := MeshInstance3D.new()
 	instance.mesh = ingot_mesh()
 	root.add_child(instance)
+	return instance
 
 # One cached surface for both carried bars and MultiMesh shelf stacks.
-# The tapered casting measures 30 x 10 x 18 cm with its pivot at the base.
+# The tapered casting measures 60 x 30 x 15 cm with its pivot at the base.
 static func ingot_mesh() -> ArrayMesh:
 	if _casting:
 		return _casting
 	var mesh := SurfaceTool.new()
 	mesh.begin(Mesh.PRIMITIVE_TRIANGLES)
 	mesh.set_smooth_group(-1)
-	var base := _rim(0.008, 0)
-	var foot := _rim(0, 0.01)
-	var shoulder := _rim(0.015, 0.085)
-	var top := _rim(0.030, 0.10)
+	var base := _rim(0.012, 0)
+	var foot := _rim(0, 0.015)
+	var shoulder := _rim(0.022, 0.128)
+	var top := _rim(0.045, INGOT_SIZE.y)
 	_band(mesh, base, foot, Color("465058"))
 	_band(mesh, foot, shoulder, Color("8c9ba1"))
 	_band(mesh, shoulder, top, Color("c0c9ca"))
@@ -107,7 +111,7 @@ static func ingot_mesh() -> ArrayMesh:
 		mesh.add_vertex(base[i])
 		mesh.add_vertex(base[i - 1])
 		mesh.set_color(Color("a0afb4"))
-		mesh.add_vertex(Vector3.UP * 0.10)
+		mesh.add_vertex(Vector3.UP * INGOT_SIZE.y)
 		mesh.add_vertex(top[i - 1])
 		mesh.add_vertex(top[i])
 	_stamp(mesh)
@@ -123,9 +127,9 @@ static func ingot_mesh() -> ArrayMesh:
 	return _casting
 
 static func _rim(inset: float, y: float) -> PackedVector3Array:
-	var x := 0.15 - inset
-	var z := 0.09 - inset
-	var c := 0.012
+	var x := INGOT_SIZE.x * 0.5 - inset
+	var z := INGOT_SIZE.z * 0.5 - inset
+	var c := 0.018
 	return PackedVector3Array([
 		Vector3(x - c, y, -z), Vector3(x, y, -z + c), Vector3(x, y, z - c), Vector3(x - c, y, z),
 		Vector3(-x + c, y, z), Vector3(-x, y, z - c), Vector3(-x, y, -z + c), Vector3(-x + c, y, -z)])
@@ -136,7 +140,7 @@ static func _band(mesh: SurfaceTool, low: PackedVector3Array, high: PackedVector
 		for p: Vector3 in [low[i - 1], low[i], high[i], low[i - 1], high[i], high[i - 1]]:
 			mesh.add_vertex(p)
 
-# Cast the Fe mark directly into the front face mesh so every bar shares it.
+# Cast the Fe mark into the end face of the mesh, so every bar shows it to the aisle.
 static func _stamp(mesh: SurfaceTool) -> void:
 	mesh.set_color(Color("26333b"))
 	for stroke: Rect2 in [
@@ -146,5 +150,5 @@ static func _stamp(mesh: SurfaceTool) -> void:
 		var a := stroke.position
 		var b := stroke.end
 		for p: Vector2 in [a, Vector2(a.x, b.y), b, a, b, Vector2(b.x, a.y)]:
-			var y := 0.024 + p.y * 0.008
-			mesh.add_vertex(Vector3(p.x * 0.008, y, 0.091 - (y - 0.01) * 0.20))
+			var y := 0.036 + p.y * 0.012
+			mesh.add_vertex(Vector3(p.x * 0.012, y, INGOT_SIZE.z * 0.5 + 0.001 - (y - 0.015) * 0.195))

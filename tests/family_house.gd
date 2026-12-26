@@ -250,8 +250,7 @@ func _radiators() -> void:
 			if not sight(other, bolt):
 				unseen.append([other, bolt])
 	check(unseen.is_empty(), "Every radiator bolt can be aimed at while standing: %s" % [unseen])
-	var per := ScrapLine.SCRAP_PER_INGOT
-	check(strip(id) and process_load(id, (line.scrap_remainder + 15) / per, (line.scrap_remainder + 15) % per),
+	check(strip(id) and process_load(id, 15),
 		"Carry it to the Recycler, which pays once")
 
 # F must leave a lined wall alone.
@@ -332,8 +331,5 @@ func _paid_once() -> void:
 		and line.held.is_empty(), "The towel goes to the Burner once")
 	var rail := _titled("Towel rail")
 	var scrap := ScrapLine.scrap_for(line.catalog[rail])
-	@warning_ignore("integer_division")
-	check(game.town.pick_up(parts[rail])
-		and process_load(rail, (line.scrap_remainder + scrap) / ScrapLine.SCRAP_PER_INGOT,
-			(line.scrap_remainder + scrap) % ScrapLine.SCRAP_PER_INGOT),
+	check(game.town.pick_up(parts[rail]) and process_load(rail, scrap),
 		"The rail pays for its steel once")

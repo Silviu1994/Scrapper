@@ -32,12 +32,13 @@ var device_flips: Dictionary = {}
 var crafted: Dictionary = {}
 var shredding := ""
 var shred_fraction := 0.0
-# Shredded scrap goes straight to the furnace. The unfilled portion of the next
-# ingot is kept in scrap; only complete ingots enter the timed melting queue.
-var scrap_remainder := 0
-var pending := 0
+# Shredded scrap collects in the furnace, without limit, until the button melts
+# enough for one ingot.
+var scrap := 0
+var melting := false
 var melt_fraction := 0.0
-# Ingots occupy one of three locations within the same spendable Metal balance.
+# Ingots are in the tray, in the hands or on the rack, all within the same spendable
+# Metal balance. The tray and the hands each hold one at most.
 var racked_iron := 0
 var held_iron := 0
 var ready_iron: int:
@@ -88,7 +89,7 @@ static func scrap_for(spec: Dictionary) -> int:
 		if spec.kind == "panel" or key == "console":
 			return SETTINGS.panel_scrap
 	# Other loads retain the size and weight grades of their recipes.
-	return int(spec.metal) * SCRAP_PER_INGOT
+	return int(spec.metal) * SETTINGS.scrap_per_metal
 
 func hands_full() -> bool:
 	return held != "" or held_device != "" or held_iron > 0
@@ -99,9 +100,9 @@ func take_iron(from_rack: bool) -> bool:
 	var available := racked_iron if from_rack else ready_iron
 	if available <= 0:
 		return false
-	held_iron = mini(available, SETTINGS.iron_batch)
+	held_iron = 1
 	if from_rack:
-		racked_iron -= held_iron
+		racked_iron -= 1
 	state.inventory_changed.emit()
 	return true
 
@@ -109,13 +110,40 @@ func put_iron(to_rack: bool) -> bool:
 	if held_iron <= 0:
 		return false
 	if to_rack:
-		var amount := mini(held_iron, SETTINGS.iron_capacity - racked_iron)
-		if amount <= 0:
+		if racked_iron >= SETTINGS.iron_capacity:
 			return false
-		racked_iron += amount
-		held_iron -= amount
-	else:
-		held_iron = 0
+		racked_iron += 1
+	elif return_blocker():
+		return false
+	held_iron = 0
+	state.inventory_changed.emit()
+	return true
+
+# Why a carried ingot can't go back into the tray.
+func return_blocker() -> String:
+	if melting:
+		return "Melting"
+	return "The tray is taken" if ready_iron else ""
+
+# Why the furnace button is dark.
+func furnace_blocker() -> String:
+	if melting:
+		return "Melting"
+	if ready_iron:
+		return "Take the ingot first"
+	var missing := SCRAP_PER_INGOT - scrap
+	if missing > 0:
+		return "Add %d more scrap" % missing
+	# A second ingot would leave the carried one nowhere to go.
+	if held_iron and racked_iron >= SETTINGS.iron_capacity:
+		return "Rack full   /   Put the ingot back"
+	return ""
+
+func press_furnace() -> bool:
+	if furnace_blocker():
+		return false
+	scrap -= SCRAP_PER_INGOT
+	melting = true
 	state.inventory_changed.emit()
 	return true
 
@@ -173,7 +201,7 @@ func blocker(id: String, index := -1, mode := "auto") -> String:
 	if not catalog.has(id) or detached(id):
 		return "Already removed"
 	if held_iron > 0:
-		return "Store the ingots first"
+		return "Store the ingot first"
 	if held_device != "":
 		return "Put down the device first"
 	if held != "":
@@ -270,25 +298,20 @@ func deposit() -> bool:
 func advance(delta: float) -> void:
 	if delta <= 0 or not is_finite(delta):
 		return
-	# Melt first: a load shredded in this step starts melting in the next one.
-	if pending > 0:
-		var work := melt_fraction + delta * melt_rate
-		var count := floori(minf(pending, work + 1e-9))
-		pending -= count
-		melt_fraction = maxf(0.0, work - count) if pending > 0 else 0.0
-		if count > 0:
-			state.refined.metal += count
+	if melting:
+		melt_fraction += delta * melt_rate
+		if melt_fraction >= 1.0 - 1e-9:
+			melting = false
+			melt_fraction = 0.0
+			state.refined.metal += 1
 			state.inventory_changed.emit()
-			smelted.emit(count)
+			smelted.emit(1)
 	if shredding != "":
 		shred_fraction += delta * shred_rate
 		if shred_fraction >= 1.0 - 1e-9:
 			var id := shredding
 			shredding = ""
 			shred_fraction = 0.0
-			var available := scrap_remainder + scrap_for(catalog[id])
-			@warning_ignore("integer_division")
-			pending += available / SCRAP_PER_INGOT
-			scrap_remainder = available % SCRAP_PER_INGOT
+			scrap += scrap_for(catalog[id])
 			state.inventory_changed.emit()
 			shredded.emit(id)

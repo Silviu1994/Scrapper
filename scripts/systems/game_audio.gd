@@ -69,7 +69,7 @@ func _physics_process(_delta: float) -> void:
 	if not playback_enabled or not state.sound_enabled:
 		return
 	_loop(grinders, state.line.shredding != "", "shredder" in state.purchased)
-	_loop(furnace, state.line.pending > 0, "smelter" in state.purchased)
+	_loop(furnace, state.line.melting, "smelter" in state.purchased)
 	var clip := clips.ratchet if tool.wrenching else clips.cut
 	if tool.wrenching and tool.active_tool == "screwdriver":
 		clip = clips.screw

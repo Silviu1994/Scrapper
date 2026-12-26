@@ -18,7 +18,8 @@ const FEED_ENAMEL := preload("res://data/materials/shredder_enamel.gdshader")
 var inlet: Node3D
 var line: ScrapLine
 var rollers: Array[Node3D] = []
-var iron_output: Array[Node3D] = []
+var tray_ingot: Node3D
+var button := FurnaceButton.new()
 var embers := CPUParticles3D.new()
 var glow := StandardMaterial3D.new()
 var firelight: OmniLight3D
@@ -129,8 +130,8 @@ func _ingot_port(frame: Node3D) -> void:
 	var port := Vector3(-0.49, -0.68, -1.055)
 	_shredder_hitbox(Vector3(0.72, 0.30, 0.16), port)
 	Geo.box(frame, Vector3(0.70, 0.31, 0.035), port + Vector3(0, 0.04, 0.011), Geo.RUBBER)
-	Finish.plate(frame, Vector3(0.56, 0.16, 0.030), port + Vector3(0, 0.28, -0.024), Finish.CREAM, 0.012)
-	readout = Geo.label(frame, "", port + Vector3(0, 0.28, -0.044), 0.087, Sol.INK, 180)
+	Finish.plate(frame, Vector3(0.66, 0.16, 0.030), port + Vector3(0, 0.28, -0.024), Finish.CREAM, 0.012)
+	readout = Geo.label(frame, "", port + Vector3(0, 0.28, -0.044), 0.07, Sol.INK, 180)
 
 # The disposable feed visual stays at the part's real size if it fits the bed.
 func stage_load(visual: Node3D, fallback_bounds := AABB()) -> void:
@@ -220,17 +221,23 @@ func _furnace() -> void:
 	for i in 4:
 		Geo.box(door, Vector3(0.036, 0.029, 0.485), Vector3(0.088, (i - 1.5) * 0.101, 0), Geo.DARK)
 	Geo.batch_static(door)
-	# Stage the next handful of finished bars below the door. The tray protrudes,
-	# so aiming at the bars up close should collect them.
-	var mouth := Vector3(-0.49, -0.80, -1.25)
-	_shredder_hitbox(Vector3(0.69, 0.30, 0.34), mouth + Vector3(0, 0.08, 0))
+	# The finished ingot lies along the housing below the door. The tray protrudes,
+	# so aiming at the ingot up close should collect it.
+	var mouth := Vector3(-0.49, -0.80, -1.27)
+	_shredder_hitbox(Vector3(0.72, 0.30, 0.42), mouth + Vector3(0, 0.08, 0))
 	var output := Geo.group(self, mouth, "IronTray")
-	Geo.box(output, Vector3(0.69, 0.046, 0.39), Vector3(0, -0.023, 0), Geo.DARK)
-	Geo.box(output, Vector3(0.69, 0.022, 0.022), Vector3(0, -0.014, -0.19), Geo.ORANGE)
-	for i in ScrapLine.SETTINGS.iron_batch:
-		var bar := Geo.group(output, Vector3((i % 2 - 0.5) * 0.32, floorf(i / 2.0) * 0.10, -0.04), "Ingot")
-		preload("res://scripts/factory/workshop_rack_art.gd").ingot(bar)
-		iron_output.append(bar)
+	Geo.box(output, Vector3(0.72, 0.046, 0.43), Vector3(0, -0.023, 0), Geo.DARK)
+	Geo.box(output, Vector3(0.72, 0.036, 0.022), Vector3(0, 0.006, -0.204), Geo.ORANGE)
+	for side: int in [-1, 1]:
+		Geo.box(output, Vector3(0.024, 0.036, 0.43), Vector3(side * 0.348, 0.006, 0), Geo.STEEL)
+	tray_ingot = Geo.group(output, Vector3(0, 0, -0.01), "Ingot")
+	# Its stamped end faces the aisle.
+	tray_ingot.rotation.y = PI / 2
+	preload("res://scripts/factory/workshop_rack_art.gd").ingot(tray_ingot)
+	# Beside the door on the aisle side, where the player takes the ingots.
+	add_child(button)
+	button.position = Vector3(-0.035, 0.20, -1.04)
+	button.setup("Furnace button")
 	gauge = Geo.box(self, Vector3(0.64, 0.035, 0.02), Vector3(-0.49, -0.085, -1.066), "ffb74f", false, Vector3.ZERO, true)
 	firelight = OmniLight3D.new()
 	firelight.position = Vector3(-0.49, 0.30, -1.40)
@@ -257,9 +264,9 @@ func _sparks() -> void:
 	add_child(embers)
 
 func _refresh_line() -> void:
-	readout.text = "IRON   %02d" % line.ready_iron
-	for i in iron_output.size():
-		iron_output[i].visible = i < line.ready_iron
+	readout.text = "SCRAP  %d / %d" % [line.scrap, ScrapLine.SCRAP_PER_INGOT]
+	tray_ingot.visible = line.ready_iron > 0
+	button.set_lit(line.furnace_blocker().is_empty())
 	embers.emitting = not line.shredding.is_empty()
 	set_process(true)
 
@@ -271,12 +278,12 @@ func _process(delta: float) -> void:
 		rollers[i].rotation.z = distance / 0.065
 	rollers[-2].rotation.z = distance / 0.155
 	rollers[-1].rotation.z = -distance / 0.155
-	# The bar under the furnace door fills as the next ingot melts.
+	# The bar under the furnace door fills as the ingot melts.
 	gauge.visible = line.melt_fraction > 0
 	gauge.scale.x = maxf(0.001, line.melt_fraction)
 	gauge.position.x = -0.49 + (1.0 - line.melt_fraction) * 0.32
-	heat = move_toward(heat, 1.0 if line.pending > 0 else 0.0, delta * 2.3)
+	heat = move_toward(heat, 1.0 if line.melting else 0.0, delta * 2.3)
 	glow.emission_energy_multiplier = heat * (1.1 + 1.1 * line.melt_fraction)
 	firelight.light_energy = heat * (0.65 + 0.4 * line.melt_fraction)
 	firelight.visible = heat > 0
-	set_process(not line.shredding.is_empty() or line.pending > 0 or heat > 0)
+	set_process(not line.shredding.is_empty() or line.melting or heat > 0)

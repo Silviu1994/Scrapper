@@ -252,7 +252,7 @@ func _take(id: String) -> bool:
 	return line.held == id
 
 func _scrap_total() -> int:
-	return (state.refined.metal + line.pending) * ScrapLine.SCRAP_PER_INGOT + line.scrap_remainder
+	return state.refined.metal * ScrapLine.SCRAP_PER_INGOT + line.scrap
 
 # Take the load where it belongs, and check that it pays once. Returns what it should pay.
 func _dispose(entry: Dictionary, id: String) -> int:

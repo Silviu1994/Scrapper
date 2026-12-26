@@ -112,18 +112,15 @@ func select_key(code: Key) -> void:
 
 # Only use station E interactions for transfers. Advance processing clocks
 # explicitly so no simulated travel time can hide a missing delivery.
-func process_load(id: String, ingots: int, remainder := 0) -> bool:
-	var before := state.refined.metal
-	var scrap := ingots * ScrapLine.SCRAP_PER_INGOT + remainder - line.scrap_remainder
+func process_load(id: String, yielded: int) -> bool:
+	var iron := state.refined.metal
+	var before := line.scrap
 	if line.held != id or not use_machine("Recycler") or line.shredding != id or line.held:
 		return false
-	line.advance(10)
-	if line.pending > ingots or (scrap and line.shredding):
-		return false
 	line.advance(30)
-	return (state.refined.metal == before + ingots
-		and line.scrap_remainder == remainder
-		and line.held.is_empty() and not line.pending
+	# Shredding only collects scrap. Nothing melts without the button.
+	return (state.refined.metal == iron and line.scrap == before + yielded
+		and line.shredding.is_empty() and line.held.is_empty() and not line.melting
 		and not line.accept_component(id))
 
 func look(point: Vector3) -> void:

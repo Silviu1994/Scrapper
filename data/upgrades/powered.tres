@@ -5,6 +5,6 @@
 [resource]
 script = ExtResource("1")
 title = "Powered cutter"
-metal = 20
+metal = 4
 ingredients = PackedStringArray("Power unit")
 description = "Plasma for structural steel"

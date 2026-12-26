@@ -83,6 +83,8 @@ is kept, move it to Done as one line.
 - **Screws in line.** On every appliance the corner screws stand in one line, from the lid down, with the bottom door bolts
   of the ovens and the dishwasher. The lid caps are a little wider. The fridge's door bolts are still 1 cm off.
 - **Codex manager.** Codex and Claude now share the project files, approval steps, agent roles and Godot testing rules.
+- **Ingots by hand.** Scrap collects in the Recycler. At 100 a button by the furnace door lights up and melts one big ingot,
+  worth five old ones. It is carried alone and stacked on the iron rack, short end out, 54 in all. Upgrade prices match.
 
 ## Next
 
@@ -107,7 +109,7 @@ Build only what a requirements file asks for. If its status is still waiting or 
 
 ## Open questions for the developer
 
-- "Wreck salvage I" costs 20 iron, a motor and a motherboard, and does nothing now that there are no wrecks. Remove it or
+- "Wreck salvage I" costs 4 iron, a motor and a motherboard, and does nothing now that there are no wrecks. Remove it or
   give it a new job? The same goes for tool 3, the powered cutter: only its plasma mode (5) has something to cut.
 - Only the table top gives wood, and nothing gives ceramic.
 - Which part is the most fun: taking things apart, hauling, or building up the workshop?

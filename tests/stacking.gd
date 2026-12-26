@@ -122,14 +122,12 @@ func _kitchenware() -> void:
 	press_e()
 	await physics_frame
 	check(not line.hands_full() and line.loaded_part(line.catalog[under].object_id) == under, "Put back, they lock it again")
-	var saved := 0
 	for id: String in ware:
 		check(sight(id), "Aim at the " + line.catalog[id].title)
 		press_e()
 		await physics_frame
 		if id in steel:
-			saved += 5
-			check(await process_load(id, 0, saved), "Steel is shredded once")
+			check(await process_load(id, 5), "Steel is shredded once")
 		else:
 			var held := line.held
 			game.use_station(game.get_node("Crawler/Burner"))

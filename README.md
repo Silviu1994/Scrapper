@@ -110,7 +110,7 @@ Use the **mouse wheel** to adjust depth in steps of 1 U. Press **E** to place th
 
 ### Scrap and smelting
 
-The Smelter makes **1 iron ingot from 20 scrap**. It keeps any extra scrap for the next delivery.
+Press the button by the furnace door to make **1 iron ingot from 100 scrap**. The Recycler keeps any extra scrap.
 
 | Load | Scrap | Loads for one ingot |
 | --- | ---: | --- |

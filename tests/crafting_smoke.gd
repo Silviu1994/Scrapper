@@ -34,7 +34,9 @@ func _yields() -> void:
 		check(total == (40 if microwave else 115) and count == (10 if microwave else 12)
 			and line.catalog[machine + "/shell"].requires.size() == count - 1
 			and line.is_valuable(machine + "/board"), key + " has the expected loads, frame lock and scrap")
-	check(ScrapLine.SCRAP_PER_INGOT == 20, "One ingot takes 20 scrap")
+	check(ScrapLine.SCRAP_PER_INGOT == 100, "One ingot takes 100 scrap")
+	check(ScrapLine.scrap_for({"material": "metal", "metal": 2, "kind": "part"}) == 40,
+		"A metal 2 part still yields 40 scrap")
 	var frame: Dictionary = line.catalog[washer + "/base"]
 	check(frame.title == "Washer frame" and ScrapLine.scrap_for(frame) == 15,
 		"Show Washer frame with a 15 scrap yield")
@@ -51,7 +53,9 @@ func run() -> void:
 	_yields()
 	await _rack_board()
 	if not failures:
-		_smelt_panels()
+		_collect_scrap()
+	if not failures:
+		_furnace()
 	if not failures:
 		_craft_from_hand()
 	finish()
@@ -80,27 +84,83 @@ func _rack_board() -> void:
 	press_e()
 	check(line.racked_parts.has(id) and not line.hands_full(), "Store it again")
 
-func _process_panel(key: String, ingots: int, remainder: int) -> bool:
+func _process_panel(key: String, yielded: int) -> bool:
 	var id := washer + "/" + key
 	var panel: ScrapComponent = parts[id]
 	var taken: bool = game.town.pick_up(panel) if line.dropped.has(id) else strip(id)
-	return taken and process_load(id, ingots, remainder) and not panel.shell.is_visible_in_tree()
+	return taken and process_load(id, yielded) and not panel.shell.is_visible_in_tree()
 
-func _smelt_panels() -> void:
-	check(_process_panel("top", 0, 10), "Keep 10 scrap from the washer top")
-	check(not line.pending and state.refined.metal == 0, "Half an ingot does not pay early")
-	check(_process_panel("rear", 1, 0), "Combine the rear panel with saved scrap for one ingot")
-	check(_process_panel("door", 0, 5), "Recover 5 scrap from the washer door")
-	check(_process_panel("console", 0, 10), "Add 5 scrap from the washer control panel")
+func _collect_scrap() -> void:
+	check(_process_panel("top", 10), "Keep 10 scrap from the washer top")
+	check(_process_panel("rear", 10), "Add 10 scrap from the rear panel")
+	check(_process_panel("door", 5), "Recover 5 scrap from the washer door")
+	check(_process_panel("console", 5), "Add 5 scrap from the washer control panel")
+	check(line.scrap == 30 and state.refined.metal == 0, "Scrap collects and no ingot is made by itself")
+
+# The furnace rules alone. The button itself is pressed in shredder_feed.gd.
+func _furnace() -> void:
+	check(not line.press_furnace() and line.furnace_blocker() == "Add 70 more scrap" and line.scrap == 30,
+		"The button stays dark below 100 scrap")
+	line.scrap = 240
+	line.advance(100)
+	check(state.refined.metal == 0 and not line.melting, "Nothing melts until the button is pressed")
+	check(line.press_furnace() and line.scrap == 140 and line.melting, "A press takes exactly 100 scrap")
+	check(not line.press_furnace() and line.furnace_blocker() == "Melting" and line.scrap == 140,
+		"Refuse a second press while melting")
+	line.advance(4.9)
+	check(state.refined.metal == 0, "The ingot is not ready before 5 seconds")
+	line.advance(0.1)
+	check(state.refined.metal == 1 and line.ready_iron == 1 and not line.melting, "One ingot after 5 seconds")
+	line.advance(100)
+	check(state.refined.metal == 1 and not line.press_furnace()
+		and line.furnace_blocker() == "Take the ingot first" and line.scrap == 140,
+		"The next ingot waits until the tray is empty")
+	check(line.take_iron(false) and line.held_iron == 1 and not line.take_iron(false) and not line.take_iron(true),
+		"The hands hold one ingot")
+	check(line.press_furnace() and line.scrap == 40, "The button works again once the ingot is taken")
+	check(not line.put_iron(false) and line.return_blocker() == "Melting", "No return to the tray while melting")
+	line.advance(5)
+	check(not line.put_iron(false) and line.ready_iron == 1 and line.held_iron == 1,
+		"The tray never holds two")
+	check(line.put_iron(true) and line.racked_iron == 1 and state.refined.metal == 2, "Stack the carried ingot")
+	check(line.take_iron(false) and line.put_iron(false) and line.ready_iron == 1 and state.refined.metal == 2,
+		"Put a carried ingot back into an empty tray, counted once")
+	# Fill the rack to its capacity.
+	line.racked_iron = 54
+	state.refined.metal = 55
+	check(ScrapLine.SETTINGS.iron_capacity == 54 and line.take_iron(false) and not line.put_iron(true)
+		and line.racked_iron == 54, "The rack holds 54 ingots and no more")
+	line.scrap = 100
+	check(not line.press_furnace() and line.furnace_blocker() == "Rack full   /   Put the ingot back"
+		and line.scrap == 100 and not line.melting, "Refuse a press with an ingot in hand and a full rack")
+	check(line.put_iron(false) and line.ready_iron == 1 and not line.hands_full() and state.refined.metal == 55,
+		"The carried ingot can still go back into the tray")
+	line.held_iron = 0
+	line.racked_iron = 0
+	line.scrap = 0
+	state.refined.metal = 0
 
 func _craft_from_hand() -> void:
 	var id := device_id("microwave") + "/transformer"
 	check(strip(id) and not state.purchase("smelter"), "A transformer alone cannot pay for the Smelter upgrade")
-	line.pending = 6
-	line.advance(100)
-	var iron: int = state.refined.metal
+	line.scrap = 100
 	var rate := line.melt_rate
-	check(install("smelter") and line.held.is_empty() and line.crafted.get("smelter") == [id],
-		"Craft Smelter I with the transformer in hand")
-	check(state.refined.metal == iron - 6 and is_equal_approx(line.melt_rate, rate * 2) and not line.pick_up(id)
-		and not parts[id].shell.is_visible_in_tree(), "Spend the exact transformer and iron once")
+	check(line.press_furnace(), "Melt an ingot to pay with")
+	line.advance(5)
+	check(state.refined.metal == 1 and install("smelter") and line.held.is_empty()
+		and line.crafted.get("smelter") == [id], "Craft Smelter I with the transformer in hand")
+	check(state.refined.metal == 0 and line.ready_iron == 0 and is_equal_approx(line.melt_rate, rate * 2)
+		and not line.pick_up(id) and not parts[id].shell.is_visible_in_tree(),
+		"Spend the exact transformer and ingot once")
+	line.scrap = 100
+	check(line.press_furnace(), "Press with Smelter I installed")
+	line.advance(2.4)
+	check(state.refined.metal == 0, "Smelter I is not done before 2.5 seconds")
+	line.advance(0.1)
+	check(state.refined.metal == 1 and not line.melting, "Smelter I melts in 2.5 seconds")
+	check(line.take_iron(false) and line.put_iron(true) and line.racked_iron == 1 and line.ready_iron == 0,
+		"Stack the ingot and leave the tray empty")
+	# The game starts with the wrench, the only upgrade that needs nothing but iron.
+	state.purchased.erase("wrench")
+	check(state.purchase("wrench") and state.refined.metal == 0 and line.racked_iron == 0
+		and line.ready_iron == 0, "An upgrade takes its ingot from the rack")

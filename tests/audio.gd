@@ -85,8 +85,12 @@ func run() -> void:
 	check(await peak() > 0.001 and sound.grinders.playing and not sound.furnace.playing, "Recycler rollers mix during processing")
 	line.advance(3)
 	await create_timer(0.48).timeout
-	check(await peak() > 0.001 and not sound.grinders.playing
-		and sound.furnace.playing, "The furnace takes over from the rollers without a second delivery")
+	check(await peak(0.1) == 0.0 and not sound.grinders.playing
+		and not sound.furnace.playing, "Shredding ends quietly: nothing melts by itself")
+	line.scrap = ScrapLine.SCRAP_PER_INGOT
+	check(line.press_furnace(), "Press the furnace button")
+	await create_timer(0.48).timeout
+	check(await peak() > 0.001 and sound.furnace.playing, "The furnace is heard while the ingot melts")
 	line.advance(10)
 	check(await peak(0.16) == 0 and not sound.furnace.playing, "Processing loops stop when idle")
 	sound.cue("upgrade")

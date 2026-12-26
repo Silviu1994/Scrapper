@@ -362,7 +362,15 @@ func _finish(id: String) -> void:
 	part.bundle.reparent(part, false)
 	part.bundle.show()
 	cue.emit("pickup")
-	notice.emit("Smelting   /   %d queued   ·   %d scrap saved" % [line.pending, line.scrap_remainder])
+	notice.emit("Recycler   /   %d / %d scrap" % [line.scrap, ScrapLine.SCRAP_PER_INGOT])
+
+func press_furnace() -> bool:
+	if not line.press_furnace():
+		notice.emit(line.furnace_blocker())
+		return false
+	cue.emit("open")
+	notice.emit("")
+	return true
 
 func use_machine(title: String) -> bool:
 	if line.held_device:
@@ -401,15 +409,17 @@ func use_machine(title: String) -> bool:
 	if not moved:
 		if rack:
 			notice.emit(iron_rack.prompt())
+		elif storing:
+			notice.emit(line.return_blocker())
 		elif not line.hands_full():
-			if line.shredding:
+			if line.melting:
+				notice.emit("Melting")
+			elif not line.furnace_blocker():
+				notice.emit("Press the button by the furnace door")
+			elif line.shredding:
 				notice.emit("Shredding in progress")
-			elif line.pending:
-				notice.emit("Smelting in progress")
-			elif line.scrap_remainder:
-				notice.emit("Add %d more scrap for an ingot" % (ScrapLine.SCRAP_PER_INGOT - line.scrap_remainder))
 			else:
-				notice.emit("Bring a salvage load")
+				notice.emit(line.furnace_blocker())
 		return false
 	cue.emit("deposit" if storing else "pickup")
 	notice.emit("")

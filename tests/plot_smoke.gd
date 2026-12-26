@@ -27,30 +27,32 @@ func _iron_rack(game: Node) -> void:
 	var line: ScrapLine = game.state.line
 	var start := player.global_transform
 	var eyes := player.eyes.transform
-	line.pending = 7
-	line.advance(10.0)
-	var recycler := crawler.get_node("Recycler") as Station
+	line.scrap = 200
+	game.state.inventory_changed.emit()
+	var recycler := crawler.get_node("Recycler") as ProcessingStation
 	var approach := PlayFixture.machine_approach(recycler)
 	player.global_position = approach
+	await _aim(player, recycler.button.global_position)
+	_use(player)
+	_check(line.melting and line.scrap == 100, "press the furnace button from where the ingots are taken")
+	line.advance(10.0)
 	await _aim(player, PlayFixture.machine_target(recycler))
 	_use(player)
-	_check(line.held_iron == 5 and line.ready_iron == 2 and line.hands_full(),
-		"collect five of seven smelted ingots with E")
+	_check(line.held_iron == 1 and line.ready_iron == 0 and line.hands_full(), "take the ingot with E")
 	player.global_position = crawler.to_global(Vector3(0, 0.02, 9.25))
 	var shelf := crawler.to_global(Vector3(1.94, 1, 9.25))
 	await _aim(player, shelf)
 	_use(player)
-	_check(line.racked_iron == 5 and not line.hands_full() and line.ready_iron == 2,
-		"place the batch on the workshop iron rack")
+	_check(line.racked_iron == 1 and not line.hands_full(), "stack the ingot on the workshop iron rack")
 	await _capture("iron_rack")
 	await _aim(player, shelf)
 	_use(player)
-	_check(line.racked_iron == 0 and line.held_iron == 5, "retrieve the same batch from the rack")
+	_check(line.racked_iron == 0 and line.held_iron == 1, "retrieve the same ingot from the rack")
 	player.global_position = approach
 	await _aim(player, PlayFixture.machine_target(recycler))
 	_use(player)
-	_check(line.ready_iron == 7 and not line.hands_full() and game.state.refined.metal == 7,
-		"return ingots to the Recycler without duplicating Metal")
+	_check(line.ready_iron == 1 and not line.hands_full() and game.state.refined.metal == 1,
+		"return the ingot to the Recycler without duplicating Metal")
 	player.global_transform = start
 	player.eyes.transform = eyes
 	player.velocity = Vector3.ZERO

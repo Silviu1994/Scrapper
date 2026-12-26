@@ -148,8 +148,8 @@ func _crafting(game: Node) -> void:
 	var id := motor.id
 	var rate := line.shred_rate
 	# The motor released during the washer check is still lying in the yard.
-	line.pending = 7
-	line.advance(10.0)
+	line.racked_iron = 6
+	state.refined.metal = 7
 	_check(id in line.dropped and not state.purchase("shredder") and state.refined.metal == 7,
 		"crafting cannot spend a loose motor in the yard")
 	if not town.pick_up(motor):
@@ -181,13 +181,13 @@ func _crafting(game: Node) -> void:
 	_click_viewport(button.get_global_rect().get_center())
 	await process_frame
 	_check("shredder" in state.purchased and line.shred_rate > rate and button.disabled
-		and line.crafted.get("shredder") == [id] and state.refined.metal == 1
+		and line.crafted.get("shredder") == [id] and state.refined.metal == 6
 		and id not in line.racked_parts and id not in line.dropped
 		and (not is_instance_valid(motor) or not motor.shell.is_visible_in_tree()),
-		"craft Shredder I with six ingots and remove the exact motor from the rack")
+		"craft Shredder I with one ingot and remove the exact motor from the rack")
 	_key(KEY_ESCAPE)
 	_check(not panel.visible and not state.purchase("shredder") and not line.pick_up(id)
-		and state.refined.metal == 1, "close crafting without a second charge or a reusable motor")
+		and state.refined.metal == 6, "close crafting without a second charge or a reusable motor")
 
 func _move_microwave(player: FirstPersonController, target: ScrapComponent, destination: Vector3, partial := false) -> void:
 	var tool := player.tool

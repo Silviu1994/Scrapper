@@ -97,7 +97,7 @@ function Get-Suites([string] $File) {
         '^scripts/salvage/plot_layout\.gd$|^scripts/ui/plot_editor\.gd$' { 'plot_smoke', 'empty_plot'; break }
         '^scripts/main\.gd$|^scenes/plot\.tscn$|^scripts/factory/waste_station\.gd$' { 'empty_plot'; break }
         '^scripts/factory/(cabin|mobile_factory)\.gd$|^scenes/factory/mobile_factory\.tscn$' { 'empty_plot', 'shredder_feed'; break }
-        '^scripts/factory/processing_station\.gd$|^data/materials/shredder_(enamel|feed)\.gdshader$' { 'shredder_feed'; break }
+        '^scripts/factory/(processing_station|furnace_button)\.gd$|^data/materials/shredder_(enamel|feed)\.gdshader$' { 'shredder_feed'; break }
         '^scripts/factory/line_settings\.gd$|^data/line\.tres$' { $processing; break }
         '^scripts/factory/(upgrade_definition|workbench)\.gd$|^scripts/systems/game_state\.gd$|^scripts/ui/upgrade_panel\.gd$|^data/upgrades/(powered|shredder|smelter|speed|wrench)\.tres$' { 'crafting_smoke'; break }
         '^scripts/factory/(radio_art|radio_settings|workshop_radio)\.gd$|^data/radio\.tres$|^data/upgrades/radio\.tres$|^audio/radio/' { 'plot_smoke'; break }

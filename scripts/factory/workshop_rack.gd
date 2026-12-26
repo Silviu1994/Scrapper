@@ -4,13 +4,16 @@ extends Station
 const Slots := preload("res://scripts/factory/workshop_slots.gd")
 const Art := preload("res://scripts/factory/workshop_rack_art.gd")
 const IRON_HEIGHTS := [0.20, 0.82, 1.44]
+# On each shelf, piles of ingots stand side by side, short ends to the aisle.
+const IRON_PILES := 6
+const IRON_STACK := 3
 
 var iron := false
 var _depth := 0
 var _previous := ""
 var line: ScrapLine
 var _stack := MultiMesh.new()
-var _batch: Array[Node3D] = []
+var _carried: Node3D
 var _preview: MeshInstance3D
 var _slot: Array = []
 var _issue := ""
@@ -61,27 +64,30 @@ func _build_stock(tool: Node3D) -> void:
 	_stack.transform_format = MultiMesh.TRANSFORM_3D
 	_stack.mesh = Art.ingot_mesh()
 	_stack.instance_count = ScrapLine.SETTINGS.iron_capacity
-	# Six across, four deep, five layers on each of three shelves.
+	# A pile fills upward before the next one begins, from the bottom shelf.
+	var per_shelf := IRON_PILES * IRON_STACK
 	for i in _stack.instance_count:
-		var row := floori(i / 120.0)
-		var layer := floori((i % 120) / 24.0)
-		var depth := floori((i % 24) / 6.0)
-		var pos := Vector3((i % 6 - 2.5) * 0.33, IRON_HEIGHTS[row] + layer * 0.10, 0.28 - depth * 0.185)
+		@warning_ignore("integer_division")
+		var pile := i % per_shelf / IRON_STACK
+		@warning_ignore("integer_division")
+		var pos := Vector3((pile - (IRON_PILES - 1) * 0.5) * Art.PILE_PITCH,
+			IRON_HEIGHTS[i / per_shelf] + i % IRON_STACK * Art.INGOT_SIZE.y, 0.07)
 		_stack.set_instance_transform(i, Transform3D(Basis.IDENTITY, pos))
 	bars.multimesh = _stack
 	add_child(bars)
-	var load_root := Geo.group(tool, Vector3(0.39, -0.40, -0.86), "CarriedIron")
-	load_root.rotation_degrees = Vector3(11, -16, 0)
-	for i in ScrapLine.SETTINGS.iron_batch:
-		var pos := Vector3(0, floorf(i / 2.0) * 0.10, -(i % 2) * 0.18)
-		var bar := Geo.group(load_root, pos, "Ingot")
-		Art.ingot(bar)
-		_batch.append(bar)
+	# Held low to the right, long side running away from the player.
+	_carried = Geo.group(tool, Vector3(0.45, -0.43, -0.94), "CarriedIron")
+	_carried.rotation_degrees = Vector3(8, 14, 0)
+	var bar := Art.ingot(_carried)
+	# It reaches further than the player's body. Draw it in front of walls and racks.
+	var close := _stack.mesh.surface_get_material(0).duplicate() as StandardMaterial3D
+	close.use_z_clip_scale = true
+	close.z_clip_scale = 0.5
+	bar.material_override = close
 
 func _refresh() -> void:
 	_stack.visible_instance_count = line.racked_iron
-	for i in _batch.size():
-		_batch[i].visible = i < line.held_iron
+	_carried.visible = line.held_iron > 0
 
 func status() -> String:
 	if iron:
@@ -94,14 +100,13 @@ func status() -> String:
 func prompt() -> String:
 	if iron:
 		if line.held_iron:
-			var room := ScrapLine.SETTINGS.iron_capacity - line.racked_iron
-			if room <= 0:
-				return "Rack full   /   Return bars to Recycler"
-			return "[ E ]   Stack %d" % mini(line.held_iron, room)
+			if line.racked_iron >= ScrapLine.SETTINGS.iron_capacity:
+				return "Rack full   /   Return it to the Recycler"
+			return "[ E ]   Stack the ingot"
 		if line.hands_full():
 			return "Iron only   /   Components opposite"
 		if line.racked_iron:
-			return "[ E ]   Take %d" % mini(line.racked_iron, ScrapLine.SETTINGS.iron_batch)
+			return "[ E ]   Take an ingot"
 		return "Collect iron at the Recycler"
 	if line.held_iron:
 		return "Iron rack opposite"

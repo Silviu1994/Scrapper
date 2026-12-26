@@ -62,7 +62,7 @@ func purchase_blocker(id: String) -> String:
 	if id in purchased:
 		return "Installed"
 	if line.held_iron > 0:
-		return "Store the ingots first"
+		return "Store the ingot first"
 	var item := UPGRADES[id]
 	if item.prerequisite != "" and item.prerequisite not in purchased:
 		return "Requires " + UPGRADES[item.prerequisite].title

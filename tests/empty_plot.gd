@@ -110,5 +110,5 @@ func _waste() -> void:
 	check(ScrapLine.scrap_for(line.catalog[id]) == 0 and not game.town.use_machine("Recycler")
 		and line.held == id, "The Recycler refuses ceramic")
 	game.use_station(game.get_node("Crawler/Burner"))
-	check(line.held.is_empty() and not line.pending and not line.scrap_remainder and not parts[id].visible and not game.town.pick_up(parts[id]),
+	check(line.held.is_empty() and not line.scrap and not parts[id].visible and not game.town.pick_up(parts[id]),
 		"The burner clears ceramic without paying scrap")

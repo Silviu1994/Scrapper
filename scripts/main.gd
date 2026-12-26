@@ -134,6 +134,9 @@ func use_station(station: Station) -> void:
 		if state.line.held:
 			station.store(town, player.tool._camera_hit(player.tool.reach))
 		return
+	if station is FurnaceButton:
+		town.press_furnace()
+		return
 	if station == town.iron_rack or state.line.held_iron:
 		town.use_machine(station.title)
 		return

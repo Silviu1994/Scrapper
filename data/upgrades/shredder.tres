@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1")
 title = "Shredder I"
-metal = 6
+metal = 1
 ingredients = PackedStringArray("Motor")
 speed_multiplier = 2.0
 speed_target = "shredding"

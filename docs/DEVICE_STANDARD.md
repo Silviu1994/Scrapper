@@ -10,7 +10,7 @@ The washer and dishwasher share the [generic pump](APPLIANCE_CATALOG.md#shared-p
 
 Give the player a choice of what to recover first. The same green motherboard sits beneath the top cover above the washer drum and microwave cavity. The player learns its two teal screws once. Removing it exposes two empty mounting holes on the steel frame.
 
-**Recovery.** Store valuable parts whole or use them at the [Workbench](../README.md#workbench-crafting). The Shredder accepts the remaining metal loads. The [Smelter](../README.md#scrap-and-smelting) uses 20 scrap per iron ingot and keeps leftovers.
+**Recovery.** Store valuable parts whole or use them at the [Workbench](../README.md#workbench-crafting). The Shredder accepts the remaining metal loads. The [Smelter](../README.md#scrap-and-smelting) uses 100 scrap per iron ingot when its button is pressed, and keeps leftovers.
 
 | Appliance | Width × depth × height | Loads | Fasteners | Scrap | Intact components |
 | --- | --- | ---: | ---: | ---: | ---: |
