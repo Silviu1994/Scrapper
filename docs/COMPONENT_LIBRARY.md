@@ -43,6 +43,8 @@ The washer is a **1 × 1 × 1 appliance-unit cube**, with each side measuring 1 
 | Glass screen | Shower screen | Set by each recipe | None, lifts off by hand | Burner (glass) | Shower |
 | Shower pipe | Shower head, riser and mixer | Set by each recipe | 2 bolts through its base plate | 5 scrap | Shower |
 | Cabinet box | Wardrobe box, kitchen cabinets and TV cabinet | Set by each recipe | None, free once everything on it is off | 15 scrap, set by the recipe | Wardrobe, counters, TV cabinet |
+| Steel shell | Grill lid and bowl | Set by each recipe | Bolts through a hinge leaf or through tabs | 5 scrap | Grill |
+| Wire grate | Charcoal grate | Set by each recipe | None, lifts out by hand | 5 scrap | Grill |
 | Tube frame | Holds a chair, bed, sofa, sink or bookshelf together | Set by each recipe | None, free once everything on it is off | 10 or 15 scrap, set by the recipe | Shared by furniture |
 
 Spacing is in appliance units between fastener centres on the service face. See the [device standard](DEVICE_STANDARD.md#mounting-points) for mounting patterns and hardware. Dimensions, mounting and recovery should remain consistent when a component is reused; the appliance determines where it sits and which cover protects it.

@@ -499,6 +499,10 @@ func run() -> void:
 		await _street()
 		quit()
 		return
+	if "--grill-only" in options:
+		await _grill()
+		quit()
+		return
 	if "--bench-only" in options:
 		await _bench()
 		quit()
@@ -1320,5 +1324,45 @@ func _plot() -> void:
 	camera.make_current()
 	camera.look_at_from_position(Vector3(-4, 7, -90), Vector3(-6, 0, -73))
 	await capture("library_on_plot")
+	game.free()
+	await process_frame
+
+# The grill whole from front and back, with the lid off, and its bare stand.
+func _grill() -> void:
+	var layout := Fixture.PlotLayout.new()
+	layout.floor_devices["device_1"] = {"key": "grill", "x": 0, "z": -700, "turn": 0}
+	var game := _open(layout)
+	await physics_frame
+	await physics_frame
+	game.hud.timer = 0
+	game.hud.hide()
+	var town: ScrapTown = game.town
+	game.player.set_physics_process(false)
+	game.player.global_position = Vector3(6, 0.01, -66)
+	var camera := Camera3D.new()
+	game.add_child(camera)
+	camera.fov = 36.0
+	camera.make_current()
+	var middle := Vector3(0, 0.5, -70)
+	var front := Vector3(0.9, 1.0, 1.8)
+	var back := Vector3(-0.8, 0.8, -1.8)
+	camera.look_at_from_position(middle + front, middle)
+	await capture("grill_front")
+	camera.look_at_from_position(middle + back, middle)
+	await capture("grill_back")
+	var away := 0
+	for step: Array in [["grill_lid", "lid_off"], ["grill_grate", "bowl"], ["grill_bowl", "bare"]]:
+		var part: ScrapComponent = town.parts["device_1/" + step[0]]
+		for i in part.bolts.size():
+			town.turn(part, i, 10)
+		town.pick_up(part)
+		town.drop_at(Vector3(-12 + away * 3, 0, -60))
+		away += 1
+		await physics_frame
+		camera.look_at_from_position(middle + front, middle)
+		await capture("grill_" + step[1])
+		if step[1] == "lid_off":
+			camera.look_at_from_position(middle + back, middle)
+			await capture("grill_lid_off_back")
 	game.free()
 	await process_frame
