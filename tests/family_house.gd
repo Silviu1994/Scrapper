@@ -5,7 +5,6 @@ const HOUSE := "family_house"
 const DOOR := "plot_000_door_front_8"
 var at: Transform3D
 var burned: Array[String] = []
-var burned := ""
 
 func run() -> void:
 	_library()
@@ -159,7 +158,7 @@ func _decor() -> void:
 	check(strip(plant) and line.waste_destination(plant) == "Burner", "The dead plant goes in one hand")
 	game.use_station(game.get_node("Crawler/Burner"))
 	check(line.held.is_empty() and not game.town.pick_up(parts[plant]), "It burns once")
-	burned = plant
+	burned.append(plant)
 	var stand: String = decor.filter(func(id: String) -> bool: return line.catalog[id].title == "Lamp stand")[0]
 	check(line.blocker(stand) == "Remove Lamp shade first", "The shade comes off the lamp first")
 	var bulb: Node3D = parts[stand].shell.get_node("Bulb")
@@ -304,12 +303,9 @@ func _door() -> void:
 	check(await _walk_house([Vector2(0, 4), Vector2(0, 7.5)]), "Walk back out")
 
 func _take_apart() -> void:
-	# One radiator has already been through the Recycler.
+	# One radiator has already been through the Recycler, and some decor through the Burner.
 	var left := parts.keys().filter(func(id: String) -> bool:
-		return not line.detached(id) or line.dropped.has(id) or id in line.ready)
-	var left := parts.keys().filter(func(id: String) -> bool: return id not in burned)
-	var left := parts.keys()
-	left.erase(burned)
+		return id not in burned and (not line.detached(id) or line.dropped.has(id) or id in line.ready))
 	var stuck := false
 	var count := 0
 	while left and not stuck:

@@ -1,0 +1,18 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/salvage/appliance.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/salvage/toy_box_art.gd" id="2"]
+
+[resource]
+script = ExtResource("1")
+title = "Toy box"
+map_symbol = "furniture"
+art = ExtResource("2")
+assembly = Array[Dictionary]([
+{"key":"teddy_bear", "module":"cushion", "title":"Teddy bear", "center":Vector3(-0.235,0.235,0), "size":Vector3(0.2,0.42,0.18)},
+{"key":"toy_ball", "module":"cushion", "title":"Ball", "center":Vector3(0,0.115,0.03), "size":Vector3(0.18,0.18,0.18)},
+{"key":"toy_train", "module":"wood_top", "title":"Toy train", "center":Vector3(0.235,0.095,-0.03), "size":Vector3(0.28,0.14,0.11)},
+{"key":"toy_box_left", "module":"wood_board", "title":"Left end", "center":Vector3(-0.389,0.2,0), "size":Vector3(0.4,0.4,0.022), "rotation":Vector3(0,-90,0), "points":PackedVector2Array(-0.189,0.13,0.189,0.13,0.189,-0.13,-0.189,-0.13), "requires":["teddy_bear","toy_ball","toy_train"]},
+{"key":"toy_box_right", "module":"wood_board", "title":"Right end", "center":Vector3(0.389,0.2,0), "size":Vector3(0.4,0.4,0.022), "rotation":Vector3(0,90,0), "points":PackedVector2Array(-0.189,0.13,0.189,0.13,0.189,-0.13,-0.189,-0.13), "requires":["teddy_bear","toy_ball","toy_train"]},
+{"key":"toy_box", "module":"wood_top", "title":"Toy box", "center":Vector3(0,0.2,0), "size":Vector3(0.756,0.4,0.4)}
+])

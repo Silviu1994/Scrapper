@@ -77,6 +77,7 @@ is kept, move it to Done as one line.
   has a birthday circled, four days after the evacuation.
 - **Books and a dead plant.** Books on the bookshelves come off before the shelves, and a dried potted plant stands in a
   living room corner. Both are taken by hand, burned and pay nothing.
+- **A toy box.** In the child's bedroom: a bear, a ball and a wooden train lift out, then the two screwed ends come off.
 
 ## Next
 
