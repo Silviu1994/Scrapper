@@ -13,6 +13,7 @@ func run() -> void:
 	_saved()
 	_decor()
 	_coat_rack()
+	_bathroom_wall()
 	_frame_edit()
 	_radiators()
 	await _door()
@@ -51,6 +52,7 @@ func _saved() -> void:
 	for spec: Dictionary in line.catalog.values():
 		fasteners += spec.bolts
 	check(parts.size() == 295 and fasteners == 628, "295 loads and 628 fasteners: got %d and %d" % [parts.size(), fasteners])
+	check(parts.size() == 294 and fasteners == 622, "294 loads and 622 fasteners: got %d and %d" % [parts.size(), fasteners])
 	_lining()
 	_rooms()
 	_hidden_frame()
@@ -133,13 +135,14 @@ func _lining() -> void:
 
 # Curtains, pictures, rugs and lamps: loose things of cloth and wood that pay nothing.
 func _decor() -> void:
+	var others := ["Coat", "Coat rail", "Mirror glass", "Mirror backing", "Towel", "Towel rail"]
 	var decor := parts.keys().filter(func(id: String) -> bool:
-		return "_decor_" in id and not line.catalog[id].title.begins_with("Coat"))
+		return "_decor_" in id and line.catalog[id].title not in others)
 	var titles := {}
 	for id: String in decor:
 		titles[line.catalog[id].title] = titles.get(line.catalog[id].title, 0) + 1
 	check(titles == {"Rug": 5, "Curtains": 10, "Picture": 10, "Lamp shade": 5, "Lamp stand": 5},
-		"Every room but the bathroom is furnished: %s" % titles)
+		"Every room but the bathroom has soft decor: %s" % titles)
 	check(decor.all(func(id: String) -> bool:
 		var spec: Dictionary = line.catalog[id]
 		return spec.bolts == 0 and line.waste_destination(id) == "Burner" and ScrapLine.scrap_for(spec) == 0),
@@ -154,6 +157,24 @@ func _decor() -> void:
 	var bulb: Node3D = parts[stand].shell.get_node("Bulb")
 	check(bulb.visible and strip(stand) and not bulb.visible, "A lamp goes out when it is carried off")
 	check(game.town.drop_at(Vector3(-20, 0.3, -62)), "Set the lamp down outside")
+
+# The bathroom mirror and towel rail: by hand first, then the screwed steel, then the wall.
+func _bathroom_wall() -> void:
+	for pair: Array in [["Mirror glass", "Mirror backing"], ["Towel", "Towel rail"]]:
+		var soft := _titled(pair[0])
+		var steel := _titled(pair[1])
+		check(line.catalog[soft].bolts == 0 and line.waste_destination(soft) == "Burner"
+			and line.blocker(steel, 0) == "Remove %s first" % pair[0], "%s lifts off before %s" % [pair[0], pair[1]])
+		check(line.catalog[steel].connections == ["screw", "screw"] and line.waste_destination(steel).is_empty()
+			and ScrapLine.scrap_for(line.catalog[steel]) == 5 and ScrapLine.scrap_for(line.catalog[soft]) == 0,
+			"%s is two screws of steel for the Recycler" % pair[1])
+		check(line.catalog.values().any(func(spec: Dictionary) -> bool:
+			return spec.kind == "lining" and steel in spec.requires), "%s holds its wall up" % pair[1])
+		check(strip(soft) and game.town.drop_at(Vector3(-22, 0.3, -62 - passed % 5)), "Take the %s by hand" % pair[0])
+		check(sight(steel, 0) and sight(steel, 1), "Both screws of the %s are in reach standing" % pair[1])
+
+func _titled(title: String) -> String:
+	return parts.keys().filter(func(id: String) -> bool: return line.catalog[id].title == title)[0]
 
 # Coats lift off their hooks, then the screwed rail, and only then the lining behind it.
 func _coat_rack() -> void:
@@ -270,3 +291,16 @@ func _take_apart() -> void:
 				stuck = false
 			await physics_frame
 	check(left.is_empty(), "Strip the house to bare ground: left %s" % [left])
+	_paid_once()
+
+# The towel burns once and the rail is shredded once.
+func _paid_once() -> void:
+	var towel := _titled("Towel")
+	check(game.town.pick_up(parts[towel]) and line.dispose_waste("Burner") and not line.dispose_waste("Burner")
+		and line.held.is_empty(), "The towel goes to the Burner once")
+	var rail := _titled("Towel rail")
+	var scrap := ScrapLine.scrap_for(line.catalog[rail])
+	@warning_ignore("integer_division")
+	check(game.town.pick_up(parts[rail])
+		and process_load(rail, scrap / ScrapLine.SCRAP_PER_INGOT, scrap % ScrapLine.SCRAP_PER_INGOT),
+		"The rail pays for its steel once")

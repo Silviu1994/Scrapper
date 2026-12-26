@@ -71,6 +71,8 @@ is kept, move it to Done as one line.
 - **Kitchen things.** A kettle, two pans and two stacks of plates stand on the counters and the dining table. Steel is
   shredded, plates go to the Burner, and what they stand on stays until they are taken off.
 - **A coat rack.** Three coats hang by the Family house's front door. They lift off, then two screws free the board.
+- **A mirror and a towel rail.** In the Family house bathroom. The glass and the towel lift off by hand, then
+  the steel backing and rail unscrew for the Recycler. The wall behind waits for them.
 
 ## Next
 
