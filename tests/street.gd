@@ -7,7 +7,7 @@ const Fence := preload("res://scripts/sites/fence.gd")
 # Pieces built after the street are not placed in its rooms yet.
 const FURNISHED := ["microwave", "washer", "fridge", "dryer", "dishwasher", "oven", "countertop_oven", "dining_table",
 		"chair", "bed", "low_table", "sofa", "toilet", "sink", "television", "kitchen_base", "kitchen_drawers",
-		"kitchen_sink", "kitchen_tall"]
+		"kitchen_sink", "kitchen_tall", "shower", "water_heater", "boiler"]
 
 # A first visit finds the street. It is an ordinary layout that can be changed and saved.
 func run() -> void:
@@ -109,8 +109,8 @@ func _furnished(plot: PlotLayout) -> void:
 	var runs := WallPipes.plan(plot)
 	var risers := runs.filter(func(run: Dictionary) -> bool: return run.capped and run.from.y > 0.1)
 	var piped := keys.filter(func(key: String) -> bool: return key in WallPipes.PIPED)
-	check(piped.size() == 5 and risers.size() == piped.size() * 2,
-		"Water and drain reach the washer, dishwasher, both sinks and the toilet")
+	check(piped.size() == 6 and risers.size() == piped.size() * 2,
+		"Water and drain reach the washer, dishwasher, both sinks, the toilet and the shower")
 
 # A wall cupboard hangs on the lining, so the board behind it waits for the cupboard.
 func _hung() -> void:
