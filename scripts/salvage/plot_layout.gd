@@ -8,7 +8,7 @@ const SNAP := 0.1
 const CELL := BuildingModules.CELL
 const PATH := "user://custom_plot.json"
 # Raise this when the format changes or an item is removed. Older plans are set aside.
-const VERSION := 13
+const VERSION := 14
 # A centered grid leaves 2.5 m of walking space along each fence.
 var grid := Vector2i(21, 15)
 var reserved := Rect2i(7, 1, 9, 3) # Factory, ramp and player start.
