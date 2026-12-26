@@ -36,7 +36,7 @@ follow those roles.
 - Screenshots: use the `look` skill
 - Anything the player takes apart: use the `appliance` skill before designing or changing it
 
-Only one Godot may run at a time, in all sessions: this PC shuts down under load. Agents run suites and screenshots through
+At most three Godots may run at a time, in all sessions, and only one with a window: this PC shuts down under load. Agents run suites and screenshots through
 `.claude/scripts/godot_queue.ps1`, which waits for its turn.
 
 `verify.ps1` finds Godot through `GODOT4`, then the copy in Downloads, then PATH. Register new suites there.

@@ -26,7 +26,7 @@ nothing in the project; you report to the manager.
 
 ## Run the game only through the queue
 
-Only one Godot may run on this computer. Never start it, or `verify.ps1`, directly. From the project folder:
+At most three Godots may run on this computer, and the queue sees to that. Never start it, or `verify.ps1`, directly. From the project folder:
 
     powershell -NoProfile -ExecutionPolicy Bypass -File D:\GitHub\Alone\.claude\scripts\godot_queue.ps1 -Project . -Changed
     powershell -NoProfile -ExecutionPolicy Bypass -File D:\GitHub\Alone\.claude\scripts\godot_queue.ps1 -Project . -GodotArgs "--path . --script res://tests/render.gd -- --house-only"

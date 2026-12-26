@@ -1,4 +1,5 @@
-# One Godot run at a time on this computer. It shuts down under heavy load.
+# At most three Godot runs at a time on this computer. It shuts down under heavy load.
+# Only one of them may have a window, because all screenshots go to the same folder.
 # Godot:         godot_queue.ps1 -Project <folder> -GodotArgs "--headless --path . --import"
 # Changed files: godot_queue.ps1 -Project <folder> -Changed
 # Some suites:   godot_queue.ps1 -Project <folder> -Suite "bench,furniture"
@@ -20,27 +21,58 @@ if (@($GodotArgs, $Suite, $Changed, $All | Where-Object { $_ }).Count -ne 1) {
 if ($Suite -and $Suite -notmatch '^[a-z_]+(,[a-z_]+)*$') { throw 'Write suites as "bench,furniture".' }
 $Project = (Resolve-Path -LiteralPath $Project).Path
 $until = (Get-Date).AddSeconds($WaitSec)
-$mutex = New-Object System.Threading.Mutex($false, 'Local\ScrapTownGodotQueue')
-$mine = $false
+$slots = @('Local\ScrapTownGodotQueue', 'Local\ScrapTownGodotQueue2', 'Local\ScrapTownGodotQueue3') |
+    ForEach-Object { New-Object System.Threading.Mutex($false, $_) }
+$gate = New-Object System.Threading.Mutex($false, 'Local\ScrapTownGodotStart')
+$window = New-Object System.Threading.Mutex($false, 'Local\ScrapTownGodotWindow')
+$first = $false
+$slot = -1
+$windowed = $GodotArgs -and $GodotArgs -notmatch '--headless'
+
+function Enter-Mutex($mutex, [int] $ms) {
+    try { return $mutex.WaitOne($ms) }
+    catch [System.Threading.AbandonedMutexException] { return $true }
+}
+
+# Every run is one of these. The console launcher beside it is not counted.
+function Get-Game { @(Get-Process -Name 'Godot*' -ErrorAction SilentlyContinue | Where-Object { $_.Name -notlike '*_console' }) }
+
+function Test-Room {
+    $games = Get-Game
+    if ($games.Count -ge $slots.Count) { return $false }
+    return -not ($windowed -and ($games | Where-Object { $_.MainWindowHandle -ne 0 }))
+}
+
 $out = [IO.Path]::GetTempFileName()
 $err = [IO.Path]::GetTempFileName()
 $code = 1
 try {
-    try { $mine = $mutex.WaitOne([TimeSpan]::FromSeconds($WaitSec)) }
-    catch [System.Threading.AbandonedMutexException] { $mine = $true }
-    # The turn is ours. Also wait for any Godot that did not come through this queue.
-    while ($mine -and (Get-Process -Name 'Godot*' -ErrorAction SilentlyContinue)) {
-        if ((Get-Date) -gt $until) { $mutex.ReleaseMutex(); $mine = $false; break }
+    # Runs with a window line up here first, so the one that came first goes first.
+    if ($windowed) {
+        $first = Enter-Mutex $window ($WaitSec * 1000)
+        if (-not $first) { Write-Host 'BUSY: another run still has the window. Nothing was run.'; exit 75 }
+    }
+    # Take a free place, then start only while there is room. The gate lets one run start at a time.
+    $ready = $false
+    while (-not $ready) {
+        for ($i = 0; $slot -lt 0 -and $i -lt $slots.Count; $i++) { if (Enter-Mutex $slots[$i] 0) { $slot = $i } }
+        if ($slot -ge 0 -and (Enter-Mutex $gate 0)) {
+            $ready = Test-Room
+            if (-not $ready) { $gate.ReleaseMutex() }
+        }
+        if ($ready) { break }
+        # Leave the place to a run that can use it.
+        if ($slot -ge 0) { $slots[$slot].ReleaseMutex(); $slot = -1 }
+        if ((Get-Date) -gt $until) { Write-Host 'BUSY: no free place for another Godot. Nothing was run.'; exit 75 }
         Start-Sleep -Seconds 3
     }
-    if (-not $mine) { Write-Host 'BUSY: another Godot is still running. Nothing was run.'; exit 75 }
 
-    # Child processes inherit both: low priority, half of the processor.
+    # Child processes inherit both: low priority, and all places together get half of the processor.
     $self = Get-Process -Id $PID
     $self.PriorityClass = 'BelowNormal'
     $cores = [Environment]::ProcessorCount
-    $use = [Math]::Max(1, [Math]::Floor($cores / 2))
-    $self.ProcessorAffinity = [IntPtr][int64]([Math]::Pow(2, $use) - 1)
+    $use = [Math]::Max(1, [Math]::Floor($cores / 2 / $slots.Count))
+    $self.ProcessorAffinity = [IntPtr][int64](([Math]::Pow(2, $use) - 1) * [Math]::Pow(2, $use * $slot))
 
     if ($GodotArgs) {
         $file = $env:GODOT4
@@ -57,6 +89,10 @@ try {
     $run = Start-Process -FilePath $file -ArgumentList $line -WorkingDirectory $Project -NoNewWindow -PassThru `
         -RedirectStandardOutput $out -RedirectStandardError $err
     $null = $run.Handle # Without this, ExitCode stays empty.
+    # Until its game, and its window, can be seen by the next in line.
+    Start-Sleep -Seconds 6
+    $gate.ReleaseMutex()
+    $ready = $false
     if ($run.WaitForExit($TimeoutSec * 1000)) {
         $run.WaitForExit()
         $code = $run.ExitCode
@@ -68,10 +104,18 @@ try {
     Get-Content -LiteralPath $out | Write-Host
     Get-Content -LiteralPath $err | Write-Host
     Write-Host "EXIT $code at $(Get-Date -Format HH:mm:ss)"
+    # One line per run, for the progress page. A run never fails because of it.
+    try {
+        $seen = @(Get-Content -LiteralPath $out, $err | Where-Object { $_ -match '\d+/\d+ passed|^\s*FAIL|failed' } | Select-Object -Last 25 | ForEach-Object { "$_" })
+        $entry = @{ time = (Get-Date).ToString('s'); project = $Project; line = $line; exit = $code; seen = $seen } | ConvertTo-Json -Compress
+        [IO.File]::AppendAllText((Join-Path ([IO.Path]::GetTempPath()) 'ScrapTownQueue.jsonl'), "$entry`n")
+    } catch { Write-Host "Result not logged: $_" }
     Start-Sleep -Seconds 5 # Let the computer cool down before the next turn.
 } finally {
     Remove-Item -LiteralPath $out, $err -ErrorAction SilentlyContinue
-    if ($mine) { $mutex.ReleaseMutex() }
-    $mutex.Dispose()
+    if ($ready) { $gate.ReleaseMutex() }
+    if ($slot -ge 0) { $slots[$slot].ReleaseMutex() }
+    if ($first) { $window.ReleaseMutex() }
+    $slots + $gate + $window | ForEach-Object { $_.Dispose() }
 }
 exit $code
