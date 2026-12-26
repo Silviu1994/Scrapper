@@ -1,0 +1,117 @@
+extends RefCounted
+
+# Rugs, curtains, pictures and floor lamps, in the colours of the workshop bunk. Local +Z is the front.
+const Cabin := preload("res://scripts/factory/cabin.gd")
+const Furniture := preload("res://scripts/salvage/home_furniture_art.gd")
+const LINEN := "d8c39a"
+const WARM := "ffb36b"
+# Sky, sun and ridge of each print.
+const PRINTS := [["557e95", "e79956", "9a513c"], ["bb6853", "ffdc8a", "505377"], ["8fb0a6", "efe0b0", "4f6b4a"]]
+static var _glow: StandardMaterial3D
+
+static func build(root: Node3D, spec: Dictionary) -> void:
+	var key: String = spec.key
+	var size: Vector3 = spec.size
+	if key.ends_with("shade"):
+		_shade(root, size)
+	elif key.ends_with("stand"):
+		_stand(root, size)
+	elif spec.title == "Rug":
+		_rug(root, size)
+	elif spec.title == "Curtains":
+		_curtains(root, size)
+	else:
+		_picture(root, size, absi(hash(key)) % PRINTS.size())
+
+# Only what is really there can be aimed at: a rug is flat, and a window stays open between curtains.
+static func part_sections(spec: Dictionary) -> Array[AABB]:
+	var size: Vector3 = spec.size
+	var half := size * 0.5
+	if spec.title == "Rug":
+		# Thin enough to stand furniture on and to walk over.
+		return [_at(Vector3(0, -half.y + 0.004, 0), Vector3(size.x, 0.008, size.z))]
+	if spec.title == "Curtains":
+		var result: Array[AABB] = [_at(Vector3(0, half.y - 0.03, 0), Vector3(size.x, 0.06, size.z))]
+		for side: int in [-1, 1]:
+			result.append(_at(Vector3(side * (half.x - 0.1), -0.03, 0), Vector3(0.18, size.y - 0.06, 0.05)))
+		return result
+	if spec.title == "Lamp stand":
+		return [_at(Vector3(0, -half.y + 0.025, 0), Vector3(size.x, 0.05, size.z)),
+				_at(Vector3.ZERO, Vector3(0.06, size.y, 0.06))]
+	return [AABB(-half, size)]
+
+static func _rug(root: Node3D, size: Vector3) -> void:
+	var half := size * 0.5
+	Furniture._cloth(root, Vector3(size.x, 0.008, size.z), Vector3(0, half.y - 0.006, 0), Cabin.TEAL, 0.003)
+	var top := half.y - 0.001
+	for side: int in [-1, 1]:
+		for band: Array in [[0.1, 0.07, Cabin.CLAY], [0.19, 0.03, Cabin.OCHRE]]:
+			Geo.box(root, Vector3(band[1], 0.002, size.z - 0.04), Vector3(side * (half.x - band[0]), top, 0), band[2])
+			Geo.box(root, Vector3(size.x - 0.04, 0.002, band[1]), Vector3(0, top + 0.001, side * (half.z - band[0])), band[2])
+		# A fringe at both ends.
+		for i in int(size.z / 0.08):
+			Geo.box(root, Vector3(0.07, 0.003, 0.018), Vector3(side * (half.x + 0.03), 0.004, -half.z + 0.05 + i * 0.08), LINEN)
+	for i in [-1, 0, 1]:
+		Geo.box(root, Vector3(0.2, 0.003, 0.2), Vector3(i * size.x * 0.2, top, 0), Cabin.CLAY if i == 0 else Cabin.OCHRE,
+				false, Vector3(0, 45, 0))
+
+static func _curtains(root: Node3D, size: Vector3) -> void:
+	var half := size * 0.5
+	var rod := half.y - 0.03
+	Furniture._wood(root, Vector3(size.x, 0.028, 0.028), Vector3(0, rod, 0.015), 0.012)
+	for side: int in [-1, 1]:
+		Geo.box(root, Vector3(0.025, 0.04, half.z + 0.015), Vector3(side * (half.x - 0.012), rod, -0.02), Geo.DARK)
+		# Folds, then a band that ties them back.
+		for i in 4:
+			var x := side * (half.x - 0.035 - i * 0.045)
+			Furniture._cloth(root, Vector3(0.052, size.y - 0.07, 0.04), Vector3(x, -0.035, 0.012 + (i % 2) * 0.018),
+					Cabin.CLAY, 0.018)
+		Geo.box(root, Vector3(0.19, 0.045, 0.08), Vector3(side * (half.x - 0.1), -0.23, 0.02), Cabin.OCHRE)
+	# A short frill between them.
+	Furniture._cloth(root, Vector3(size.x - 0.04, 0.11, 0.02), Vector3(0, rod - 0.07, 0.04), Cabin.CLAY, 0.008)
+
+static func _picture(root: Node3D, size: Vector3, print_index: int) -> void:
+	var half := size * 0.5
+	Geo.box(root, Vector3(size.x - 0.04, size.y - 0.04, 0.012), Vector3(0, 0, -half.z + 0.008), LINEN)
+	for side: int in [-1, 1]:
+		Furniture._wood(root, Vector3(0.04, size.y, size.z), Vector3(side * (half.x - 0.02), 0, 0), 0.008)
+		Furniture._wood(root, Vector3(size.x - 0.08, 0.04, size.z), Vector3(0, side * (half.y - 0.02), 0), 0.008)
+	# The print is one of the postcards over the bunk.
+	var colors: Array = PRINTS[print_index]
+	Cabin._postcard(root, 0, 0, colors[0], colors[1], colors[2])
+	var card: Node3D = root.get_child(-1)
+	card.position = Vector3(0, -0.015, -0.004)
+	card.rotation = Vector3.ZERO
+
+static func _shade(root: Node3D, size: Vector3) -> void:
+	var cloth := Geo.drum(root, size.x * 0.5, size.y, Vector3.ZERO, LINEN, Vector3.ZERO, 16, 0.66)
+	if not _glow:
+		_glow = StandardMaterial3D.new()
+		_glow.albedo_color = Color(LINEN)
+		_glow.emission_enabled = true
+		_glow.emission = Color(WARM)
+		_glow.emission_energy_multiplier = 0.55
+		_glow.roughness = 0.95
+	cloth.material_override = _glow
+	# It only glows while it sits on its lamp.
+	cloth.tree_exiting.connect(func() -> void: cloth.material_override = Geo.material(LINEN), CONNECT_ONE_SHOT)
+	for side: int in [-1, 1]:
+		var radius := size.x * 0.5 if side < 0 else size.x * 0.33
+		Geo.drum(root, radius + 0.004, 0.018, Vector3(0, side * (size.y * 0.5 - 0.009), 0), Cabin.CLAY, Vector3.ZERO, 16)
+
+static func _stand(root: Node3D, size: Vector3) -> void:
+	var half := size * 0.5
+	Geo.drum(root, half.x, 0.05, Vector3(0, -half.y + 0.025, 0), "6e4529", Vector3.ZERO, 16)
+	Geo.drum(root, 0.022, size.y - 0.06, Vector3(0, 0.0, 0), "9e6843", Vector3.ZERO, 10)
+	Geo.drum(root, 0.045, 0.06, Vector3(0, -half.y + 0.08, 0), "6e4529", Vector3.ZERO, 10, 0.5)
+	# The light goes out once the stand is carried off.
+	var bulb := Geo.group(root, Vector3(0, half.y - 0.07, 0), "Bulb")
+	Geo.drum(bulb, 0.04, 0.08, Vector3.ZERO, "ffe2b0", Vector3.ZERO, 10).material_override = Geo.material("ffe2b0", true)
+	Geo.lamp(bulb, Vector3.ZERO, WARM, 1.1, 3.2)
+	var light: OmniLight3D = bulb.get_child(-1)
+	light.distance_fade_enabled = true
+	light.distance_fade_begin = 20.0
+	bulb.tree_exiting.connect(bulb.hide, CONNECT_ONE_SHOT)
+
+static func _at(center: Vector3, size: Vector3) -> AABB:
+	return AABB(center - size * 0.5, size)

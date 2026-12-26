@@ -11,6 +11,7 @@ func run() -> void:
 	await restore()
 	at = game.plot.pose(0)
 	_saved()
+	_decor()
 	_frame_edit()
 	await _door()
 	await _take_apart()
@@ -47,7 +48,7 @@ func _saved() -> void:
 	var fasteners := 0
 	for spec: Dictionary in line.catalog.values():
 		fasteners += spec.bolts
-	check(parts.size() == 255 and fasteners == 618, "255 loads and 618 fasteners: got %d and %d" % [parts.size(), fasteners])
+	check(parts.size() == 290 and fasteners == 618, "290 loads and 618 fasteners: got %d and %d" % [parts.size(), fasteners])
 	_lining()
 	_rooms()
 
@@ -55,8 +56,9 @@ func _rooms() -> void:
 	var walls := parts.keys().filter(func(id: String) -> bool: return line.catalog[id].title == "Inner wall")
 	var doors := parts.keys().filter(func(id: String) -> bool: return line.catalog[id].get("inner_door", false))
 	check(doors.size() == 4 and walls.all(func(id: String) -> bool:
-		return line.catalog[id].requires.is_empty() and line.waste_destination(id) == "Burner"),
-		"Four inner doors, and wooden walls that stand on their own")
+		return (line.catalog[id].requires.all(func(required: String) -> bool: return "_decor_" in required)
+			and line.waste_destination(id) == "Burner")),
+		"Four inner doors, and wooden walls that wait only for what hangs on them")
 	check(parts["plot_000_rail_z_2_0_0"].data.requires.size() > 0, "A beam under a wall waits for the wall")
 
 func _lining() -> void:
@@ -74,6 +76,29 @@ func _lining() -> void:
 	check(line.blocker(sheet, 0) == "Remove %s first" % line.catalog[cover].title, "A covered sheet names its lining")
 	var bare := BuildingBlueprint.new()
 	check(bare.expand().parts.all(func(part: Dictionary) -> bool: return part.kind != "lining"), "A plain frame has no lining")
+
+# Curtains, pictures, rugs and lamps: loose things of cloth and wood that pay nothing.
+func _decor() -> void:
+	var decor := parts.keys().filter(func(id: String) -> bool: return "_decor_" in id)
+	var titles := {}
+	for id: String in decor:
+		titles[line.catalog[id].title] = titles.get(line.catalog[id].title, 0) + 1
+	check(titles == {"Rug": 5, "Curtains": 10, "Picture": 10, "Lamp shade": 5, "Lamp stand": 5},
+		"Every room but the bathroom is furnished: %s" % titles)
+	check(decor.all(func(id: String) -> bool:
+		var spec: Dictionary = line.catalog[id]
+		return spec.bolts == 0 and line.waste_destination(id) == "Burner" and ScrapLine.scrap_for(spec) == 0),
+		"They lift off by hand, burn and pay nothing")
+	var hung := decor.filter(func(id: String) -> bool: return line.catalog[id].title in ["Curtains", "Picture"])
+	check(hung.all(func(id: String) -> bool:
+		return line.catalog.values().any(func(spec: Dictionary) -> bool:
+			return spec.kind == "lining" and id in spec.requires)),
+		"Everything on a wall holds that wall up")
+	var stand: String = decor.filter(func(id: String) -> bool: return line.catalog[id].title == "Lamp stand")[0]
+	check(line.blocker(stand) == "Remove Lamp shade first", "The shade comes off the lamp first")
+	var bulb: Node3D = parts[stand].shell.get_node("Bulb")
+	check(bulb.visible and strip(stand) and not bulb.visible, "A lamp goes out when it is carried off")
+	check(game.town.drop_at(Vector3(-20, 0.3, -62)), "Set the lamp down outside")
 
 # F must leave a lined wall alone.
 func _frame_edit() -> void:

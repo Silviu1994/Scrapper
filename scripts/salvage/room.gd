@@ -13,6 +13,11 @@ extends Resource
 ## A window or cupboard only goes in where that side is an outer wall of the house.
 @export var windows: Dictionary = {}
 @export var cupboards: Dictionary = {}
+## A pair of curtains at every window that goes in.
+@export var curtains := false
+## ["rug" or "lamp", metres from the middle of the room, quarter turns] or
+## ["picture", wall side, metres from the rear or left end of that side].
+@export var decor: Array = []
 @export var front_door := -1 ## Metre of the front side, or -1 for none.
 ## The door to the rest of the house: its side, and metres to where it starts.
 @export var door_side := ""

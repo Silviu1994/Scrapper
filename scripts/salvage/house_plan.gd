@@ -43,6 +43,38 @@ func _assemble() -> void:
 	for entry: Dictionary in rooms:
 		_outer(entry.room, entry.at, span)
 	_inner(span)
+	for entry: Dictionary in rooms:
+		_decorate(entry.room, entry.at, span)
+
+# Quarter turns that face into the room from each side.
+const FACING := {"rear": 0, "left": 1, "front": 2, "right": 3}
+
+func _decorate(room: Room, at: Vector2i, span: Vector2i) -> void:
+	for row: Array in room.decor:
+		if row[0] == "picture":
+			_hang(row[0], room, at, span, row[1], row[2], 0.04)
+		else:
+			fittings[Decor.slot(Vector2(at) + Vector2(room.size) * 0.5 + row[1], row[2])] = row[0]
+	if not room.curtains:
+		return
+	for side: String in room.windows:
+		if _outside(side, at, room.size, span):
+			for metre: int in room.windows[side]:
+				_hang("curtain", room, at, span, side, metre + 0.5, Decor.CURTAIN.z)
+
+# Against the face of the lining, or of the inner wall.
+func _hang(kind: String, room: Room, at: Vector2i, span: Vector2i, side: String, along: float, deep: float) -> void:
+	var face := BuildingModules.LINING_INSET + BuildingModules.BOARD * 0.5 \
+			if _outside(side, at, room.size, span) else Partitions.THICK * 0.5
+	var out := face + deep * 0.5
+	var low := Vector2(at)
+	var high := Vector2(at + room.size)
+	var point := Vector2(low.x + along, low.y + out)
+	match side:
+		"front": point.y = high.y - out
+		"left": point = Vector2(low.x + out, low.y + along)
+		"right": point = Vector2(high.x - out, low.y + along)
+	fittings[Decor.slot(point, FACING[side])] = kind
 
 # Which outer wall of the house this side of a room is, or nothing.
 static func _outside(side: String, at: Vector2i, size: Vector2i, span: Vector2i) -> bool:

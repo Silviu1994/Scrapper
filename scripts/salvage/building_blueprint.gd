@@ -4,6 +4,7 @@ extends Resource
 const Stairs := preload("res://scripts/salvage/frame_stairs.gd")
 const Partitions := preload("res://scripts/salvage/partitions.gd")
 const Hung := preload("res://scripts/salvage/hung_cupboards.gd")
+const Decor := preload("res://scripts/salvage/decor.gd")
 
 ## Expand a steel frame and its fittings into a normal salvage recipe. Grid
 ## coordinates run from the rear left corner towards local +X and +Z.
@@ -57,6 +58,8 @@ static func valid_frame_slot(slot: String, kind: String, bays: Vector2i) -> bool
 		return Partitions.valid(slot, kind, bays)
 	if Hung.is_slot(slot):
 		return Hung.valid(slot, kind, bays)
+	if Decor.is_slot(slot):
+		return Decor.valid(slot, kind, bays)
 	if slot.begins_with("stairs_"):
 		return Stairs.valid(slot, kind, bays)
 	var fields := slot.split(":")
@@ -150,7 +153,10 @@ func expand() -> ModularBuilding:
 			middle[Vector2i(x, z)] = rail
 			for side: int in [x, x + 1]:
 				spans[Vector4i(side, z, side, z + 1)][1].requires.append(rail.key)
-	# Cupboards hang on the lining, so they mount first and hold it.
+	# Decor and cupboards hang on the walls, so they mount first and hold them.
+	for slot: String in fittings:
+		if Decor.is_slot(slot):
+			Decor.attach(recipe, slot, fittings[slot], Vector2i(width, depth))
 	var held := {}
 	for slot: String in fittings:
 		if Hung.is_slot(slot):
@@ -164,7 +170,7 @@ func expand() -> ModularBuilding:
 		if slot.begins_with("stairs_"):
 			Stairs.attach(recipe, modules, slot, kind == "stairs_reverse", Vector2i(width, depth), spans)
 			continue
-		if Hung.is_slot(slot):
+		if Hung.is_slot(slot) or Decor.is_slot(slot):
 			continue
 		if Partitions.is_slot(slot):
 			Partitions.attach(recipe, modules, slot, kind, Vector2i(width, depth), spans)
@@ -175,6 +181,7 @@ func expand() -> ModularBuilding:
 			_roof(recipe, slot, index, fields[2].to_int(), spans, middle)
 		else:
 			_wall(recipe, slot, fields[0], index, kind, spans, covers)
+	Decor.hold_walls(recipe)
 	recipe.parts.append_array(middle.values())
 	_attach_frame(recipe, spans, joints)
 	_add_columns(recipe, joints)
