@@ -17,6 +17,7 @@ func run() -> void:
 	await _low_table()
 	await _sofa()
 	await _armchair()
+	await _garden_chair()
 	await _toilet()
 	await _sink()
 	await _television()
@@ -290,6 +291,16 @@ func _armchair() -> void:
 	_burn_fabric(TABLE + "/armchair_back")
 	check(line.blocker(frame) == "Remove Seat cushion first", "The seat cushion is still on it")
 	_burn_fabric(TABLE + "/armchair_seat")
+	_take_frame(frame, 10)
+
+func _garden_chair() -> void:
+	check(Devices.bounds("garden_chair").is_equal_approx(AABB(Vector3(-0.27, 0, -0.31), Vector3(0.54, 0.85, 0.62))),
+		"The garden chair takes up 0.54 by 0.62 m and is 0.85 m high")
+	await _stage_one("garden_chair")
+	var frame := TABLE + "/garden_frame"
+	check(parts.size() == 2 and parts.values().all(func(part: ScrapComponent) -> bool: return part.bolts.is_empty())
+		and line.blocker(frame) == "Remove Chair cloth first", "A slung cloth and a frame, no fasteners")
+	_burn_fabric(TABLE + "/garden_cloth")
 	_take_frame(frame, 10)
 
 # Ceramic and glass lift off by hand, pay nothing and only the Burner takes it.
