@@ -61,7 +61,7 @@ func setup(model: PlotLayout, font: Font, heavy: Font, start: Vector3) -> void:
 	# Two columns keep a long list above the controls.
 	for index in longest:
 		@warning_ignore("integer_division")
-		var rect := Rect2(SIDEBAR + index % 2 * 231, 190 + index / 2 * 32, 223, 29)
+		var rect := Rect2(SIDEBAR + index % 2 * 231, 190 + index / 2 * 26, 223, 24)
 		var row := _button(rect, "", _select_row.bind(index))
 		row.toggle_mode = true
 		row.alignment = HORIZONTAL_ALIGNMENT_LEFT

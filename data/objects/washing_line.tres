@@ -1,0 +1,17 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/salvage/appliance.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/salvage/washing_line_art.gd" id="2"]
+
+[resource]
+script = ExtResource("1")
+title = "Washing line"
+map_symbol = "furniture"
+art = ExtResource("2")
+assembly = Array[Dictionary]([
+{"key":"sheet", "module":"cushion", "title":"Sheet", "center":Vector3(-0.35,1.355,0), "size":Vector3(1.2,1.0,0.08)},
+{"key":"shirt", "module":"cushion", "title":"Child's shirt", "center":Vector3(0.62,1.62,0), "size":Vector3(0.46,0.48,0.06)},
+{"key":"line", "kind":"part", "recovery":"scrap", "freestanding":true, "scrap":1, "scrap_yield":5, "title":"Line", "center":Vector3(0,1.82,0), "size":Vector3(2.24,0.04,0.04), "requires":["sheet","shirt"]},
+{"key":"left_post", "module":"ground_post", "title":"Left post", "center":Vector3(-1.15,0.95,0), "size":Vector3(0.26,0.36,1.9), "rotation":Vector3(-90,0,0), "points":PackedVector2Array(-0.09,0.09,0.09,0.09,0.09,-0.09,-0.09,-0.09), "seat_depth":1.865, "requires":["line"]},
+{"key":"right_post", "module":"ground_post", "title":"Right post", "center":Vector3(1.15,0.95,0), "size":Vector3(0.26,0.36,1.9), "rotation":Vector3(-90,0,0), "points":PackedVector2Array(-0.09,0.09,0.09,0.09,0.09,-0.09,-0.09,-0.09), "seat_depth":1.865, "requires":["line"], "own_requires":true}
+])

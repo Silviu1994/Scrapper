@@ -1,4 +1,4 @@
-[gd_resource type="Resource" load_steps=26 format=3]
+[gd_resource type="Resource" load_steps=27 format=3]
 
 [ext_resource type="Script" path="res://scripts/salvage/component_library.gd" id="1"]
 [ext_resource type="Resource" path="res://data/objects/components/motherboard.tres" id="2"]
@@ -27,6 +27,8 @@
 
 [ext_resource type="Resource" path="res://data/objects/components/cupboard_box.tres" id="25"]
 [ext_resource type="Resource" path="res://data/objects/components/cupboard_front.tres" id="26"]
+
+[ext_resource type="Resource" path="res://data/objects/components/ground_post.tres" id="27"]
 
 [resource]
 script = ExtResource("1")
@@ -58,5 +60,6 @@ components = {
 "cabinet_box": ExtResource("23"),
 "gas_burner": ExtResource("24"),
 "cupboard_box": ExtResource("25"),
-"cupboard_front": ExtResource("26")
+"cupboard_front": ExtResource("26"),
+"ground_post": ExtResource("27")
 }
