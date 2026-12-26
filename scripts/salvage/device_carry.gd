@@ -74,8 +74,12 @@ func rotate_quarter(town: ScrapTown) -> void:
 	orientation = QUARTER * orientation
 	align_hand(town)
 
+# Something on it is undone from below, or it is already upside down.
+func can_turn_over() -> bool:
+	return upside_down() or members.any(func(part: ScrapComponent) -> bool: return part.data.get("underside", false))
+
 func turn_over(town: ScrapTown) -> bool:
-	if not members[0].data.get("underside", false):
+	if not can_turn_over():
 		return false
 	var id := town.line.held_device
 	if not town.line.device_flips.erase(id):

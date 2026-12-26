@@ -62,7 +62,8 @@ func mount(catalog: Dictionary, instance_id: String, origin: Vector3, yaw: float
 		var spec: Dictionary = catalog[prefix + entry.key]
 		if spec.bolts > 0:
 			spec.hardware = Library.hardware[entry.connection]
-		if undone_from_below:
+		# One part can be screwed from below on its own, marked "from_below".
+		if undone_from_below or entry.get("from_below", false):
 			spec.underside = true
 		if spec.bolts > 0 and (undone_from_below or holes_in_frame) and not entry.has("edge_screws"):
 			# The empty holes show on the piece the screws went into.

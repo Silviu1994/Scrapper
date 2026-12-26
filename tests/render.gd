@@ -491,6 +491,10 @@ func run() -> void:
 		await _grill()
 		quit()
 		return
+	if "--porch-bench-only" in options:
+		await _porch_bench()
+		quit()
+		return
 	if "--plot-only" in options:
 		await _plot()
 		quit()
@@ -1558,5 +1562,59 @@ func _grill() -> void:
 		if step[1] == "lid_off":
 			camera.look_at_from_position(middle + back, middle)
 			await capture("grill_lid_off_back")
+	game.free()
+	await process_frame
+
+# The porch bench whole, from behind, turned over, half open and bare.
+func _porch_bench() -> void:
+	var layout := Fixture.PlotLayout.new()
+	layout.floor_devices["device_1"] = {"key": "porch_bench", "x": 0, "z": -700, "turn": 0}
+	var game := _open(layout)
+	await physics_frame
+	await physics_frame
+	game.hud.timer = 0
+	var town: ScrapTown = game.town
+	var pilot: FirstPersonController = game.player
+	pilot.set_physics_process(false)
+	var at := Vector3(0, 0, -70)
+	pilot.global_position = at + Vector3(0.6, 0.01, 1.7)
+	_aim(pilot, at + Vector3.UP * 0.45)
+	await capture("porch_bench_hand")
+	var camera := Camera3D.new()
+	game.add_child(camera)
+	camera.fov = 40.0
+	var views := {"front": Vector3(1.5, 1.6, 2.2), "back": Vector3(-1.5, 1.5, -2.2)}
+	var shoot := func(label: String) -> void:
+		game.hud.hide()
+		camera.make_current()
+		for view: String in views:
+			camera.look_at_from_position(at + views[view], at + Vector3.UP * 0.42)
+			await capture("porch_bench_%s_%s" % [label, view])
+	await shoot.call("whole")
+	town.pick_up_device(town.parts["device_1/bench_frame"])
+	town.device.turn_over(town)
+	pilot.global_position = at + Vector3(0, 0.01, 1.4)
+	pilot.rotation.y = 0
+	pilot.eyes.look_at(at + Vector3.UP * 0.4)
+	town.drop_at(at)
+	await physics_frame
+	await physics_frame
+	await shoot.call("over")
+	var seat := town.parts["device_1/bench_seat"]
+	pilot.eyes.make_current()
+	game.hud.show()
+	pilot.global_position = at + Vector3(0.3, 0.01, 0.9)
+	_aim(pilot, seat.bolts[2].global_position)
+	await capture("porch_bench_screw")
+	var away := 0
+	for step: Array in [["half", "device_1/bench_back"], ["bare", "device_1/bench_seat"]]:
+		var part: ScrapComponent = town.parts[step[1]]
+		for i in part.bolts.size():
+			town.turn(part, i, 10)
+		town.pick_up(part)
+		town.drop_at(Vector3(-12 + away * 3, 0, -60))
+		away += 1
+		await physics_frame
+		await shoot.call(step[0])
 	game.free()
 	await process_frame
