@@ -50,7 +50,7 @@ follow their roles or delegate to a team.
 - Rooms are a library in `data/rooms/*.tres` (floor size and finish, door, windows, wall cupboards, furniture). A `HousePlan`
   such as `data/houses/family_house.tres` only lists rooms and where they go; its walls and roof follow from that.
   `data/houses/kitchen.tres` and `bathroom.tres` are single ready-made rooms for the plot editor.
-- `material` on a part is `metal`, `wood`, `fabric`, `ceramic` or `glass`. All but metal go to the Burner; metal to the Recycler, which shreds and smelts it. The furniture is a dining table, a chair, a bed, a double bed, a low table, a sofa, an armchair, a toilet, a sink, a shower, a wardrobe, a dressing, a chest of drawers, two kitchen counters, a bookshelf, a TV cabinet, a desk, a bedside table and four fitted kitchen units (base, drawers, sink, tall cupboard); wall cupboards are part of the house frame (`hung_cupboards.gd`). The toilet, basins
+- `material` on a part is `metal`, `wood`, `fabric`, `ceramic` or `glass`. All but metal go to the Burner; metal to the Recycler, which shreds and smelts it. The furniture is a dining table, a chair, a bed, a double bed, a low table, a sofa, an armchair, a toilet, a sink, a shower, a wardrobe, a dressing, a chest of drawers, two kitchen counters, a bookshelf, a shoe rack, a toy box, a TV cabinet, a desk, a bedside table and four fitted kitchen units (base, drawers, sink, tall cupboard); wall cupboards are part of the house frame (`hung_cupboards.gd`). The toilet, basins
   and shower tray are ceramic.
 - A first visit finds the street: a furnished Family house and a road. Only the layout is saved. Salvage resets each session.
 

@@ -334,5 +334,6 @@ func _paid_once() -> void:
 	var scrap := ScrapLine.scrap_for(line.catalog[rail])
 	@warning_ignore("integer_division")
 	check(game.town.pick_up(parts[rail])
-		and process_load(rail, scrap / ScrapLine.SCRAP_PER_INGOT, scrap % ScrapLine.SCRAP_PER_INGOT),
+		and process_load(rail, (line.scrap_remainder + scrap) / ScrapLine.SCRAP_PER_INGOT,
+			(line.scrap_remainder + scrap) % ScrapLine.SCRAP_PER_INGOT),
 		"The rail pays for its steel once")
