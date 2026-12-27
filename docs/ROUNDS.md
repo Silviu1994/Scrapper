@@ -85,6 +85,12 @@ is kept, move it to Done as one line.
 - **Codex manager.** Codex and Claude now share the project files, approval steps, agent roles and Godot testing rules.
 - **Ingots by hand.** Scrap collects in the Recycler. At 100 a button by the furnace door lights up and melts one big ingot,
   worth five old ones. It is carried alone and stacked on the iron rack, short end out, 54 in all. Upgrade prices match.
+- **Living room.** The [sofa and armchair](<../tools/Living room.cmd>) have woven upholstery and dark steel frames. The walnut coffee table, fluted TV cabinet and bookshelves share brass details.
+- **Bedrooms.** The [single](<../tools/Single bed.cmd>) and [double beds](<../tools/Double bed.cmd>) have bare mattresses that lift off by hand. The [bedside tables](<../tools/Bedside table.cmd>) have fluted walnut drawers.
+- **Storage and study.** The [wardrobe](<../tools/Wardrobe.cmd>), [chest and wide dressing cabinet](<../tools/Bedroom storage.cmd>) and [desk and chair](<../tools/Desk and chair.cmd>) share the bedroom finishes.
+- **Fitted kitchen.** The [base, tall and wall cupboards, drawer unit, sink unit and dining table](<../tools/Kitchen.cmd>) have cream panels and walnut tops.
+- **Bathroom.** [Porcelain sink and toilet, glass shower, walnut mirror and brass towel rail](<../tools/Bathroom.cmd>) in the existing layout.
+- **Porch and backyard.** [Slatted bench and garden table, striped sling chairs, enamel grill and washing line](<../tools/Backyard.cmd>) with the same dismantling steps and payouts.
 
 ## Next
 

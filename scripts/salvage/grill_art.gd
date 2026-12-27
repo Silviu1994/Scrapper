@@ -3,12 +3,16 @@ extends RefCounted
 # A kettle grill: a domed lid and a round bowl on a three-legged Sol stand.
 # Everything is measured in the grill's own space, floor at zero and front at +Z.
 # Each part then moves that into its local pose, which matches grill.tres.
-const HomeArt := preload("res://scripts/salvage/home_furniture_art.gd")
+const Rails := preload("res://scripts/salvage/seating_frame_art.gd")
+const Bed := preload("res://scripts/salvage/bed_frame_art.gd")
 const Sol := preload("res://scripts/salvage/sol_component.gd")
 const ENAMEL := "3b3835"
-const RUST := "744a32"
+const STEEL := "403c39"
+const BRASS := "d7a364"
 const SOOT := "1f1e1d"
-const WIRE := "8d8a82"
+const WIRE := "bcbab2"
+static var _finishes: Dictionary[String, StandardMaterial3D] = {}
+static var _shells: Dictionary[String, ArrayMesh] = {}
 
 const RADIUS := 0.29
 const RIM := 0.75
@@ -97,107 +101,199 @@ static func _disc(radius: float, bottom: float, top: float) -> Array[AABB]:
 	return [AABB(Vector3(-long, bottom, -short), Vector3(long * 2, top - bottom, short * 2)),
 		AABB(Vector3(-short, bottom, -long), Vector3(short * 2, top - bottom, long * 2))]
 
+static func _finish(tint: String) -> StandardMaterial3D:
+	if not _finishes.has(tint):
+		var mat := Rails._metal(tint, 0.38, 0.4)
+		match tint:
+			ENAMEL:
+				mat.metallic = 0.16
+				mat.roughness = 0.26
+				mat.clearcoat_enabled = true
+				mat.clearcoat = 0.72
+				mat.clearcoat_roughness = 0.18
+			BRASS, WIRE:
+				mat.metallic = 0.7
+				mat.roughness = 0.28 if tint == WIRE else 0.33
+			SOOT:
+				mat.metallic = 0.05
+				mat.roughness = 0.91
+		_finishes[tint] = mat
+	return _finishes[tint]
+
+# Turn each pressing from its radius/height section. Profiles run up the
+# exterior and back down the inside, including the rolled edges and grate seat.
+static func _turned(root: Node3D, label: String, tint: String, profile: Array[Vector2]) -> void:
+	const SIDES := 64
+	if not _shells.has(label):
+		var tool := SurfaceTool.new()
+		tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for p in profile:
+			for i in SIDES:
+				var turn := Vector2.from_angle(TAU * i / SIDES)
+				tool.add_vertex(Vector3(turn.x * p.x, p.y, turn.y * p.x))
+		for row in profile.size() - 1:
+			for i in SIDES:
+				var a := row * SIDES + i
+				var b := row * SIDES + (i + 1) % SIDES
+				if profile[row].x > 0.0:
+					for k: int in [a, b, b + SIDES]:
+						tool.add_index(k)
+				if profile[row + 1].x > 0.0:
+					for k: int in [a, b + SIDES, a + SIDES]:
+						tool.add_index(k)
+		tool.generate_normals()
+		_shells[label] = tool.commit()
+	var shell := Geo.mesh_node(root, _shells[label], Vector3.ZERO, tint, Vector3.ZERO, false)
+	shell.name = label
+	shell.material_override = _finish(tint)
+
+static func _bead(root: Node3D, label: String, tint: String, radius: float, gauge: float, y: float) -> void:
+	var ring := TorusMesh.new()
+	ring.outer_radius = radius + gauge
+	ring.inner_radius = radius - gauge
+	ring.rings = 64
+	ring.ring_segments = 10
+	var roll := Geo.mesh_node(root, ring, Vector3.UP * y, tint, Vector3.ZERO, false)
+	roll.name = label
+	roll.material_override = _finish(tint)
+
+static func _drum(root: Node3D, radius: float, length: float, at: Vector3, tint: String,
+		rot := Vector3.ZERO, sides := 24) -> MeshInstance3D:
+	var tube := Geo.drum(root, radius, length, at, tint, rot, sides)
+	tube.material_override = _finish(tint)
+	return tube
+
 static func _lid(root: Node3D) -> void:
-	# A dome with a thin underside, listed from the middle outwards and back.
-	HomeArt._loft(root, [[0.9, 0.0, 0.0], [0.9, 0.09, 0.09], [0.875, 0.18, 0.18], [0.835, 0.245, 0.245],
-		[0.785, 0.282, 0.282], [0.75, RADIUS, RADIUS], [0.75, RADIUS, RADIUS], [0.75, 0.272, 0.272],
-		[0.75, 0.272, 0.272], [0.79, 0.262, 0.262], [0.85, 0.215, 0.215], [0.89, 0.09, 0.09], [0.89, 0.0, 0.0]], 2.0, SOOT)
-	HomeArt._loft(root, [[0.753, 0.2915, 0.2915], [0.787, 0.2835, 0.2835], [0.836, 0.2465, 0.2465],
-		[0.877, 0.1815, 0.1815], [0.902, 0.091, 0.091], [0.906, 0.0, 0.0]], 2.0, ENAMEL)
-	# A vent disc and a loop handle.
-	Geo.drum(root, 0.04, 0.008, Vector3(0, 0.892, -0.12), WIRE, Vector3(-27, 0, 0))
-	for x: float in [-0.012, 0.012]:
-		Geo.box(root, Vector3(0.01, 0.003, 0.032), Vector3(x, 0.897, -0.1205), SOOT, false, Vector3(-27, 0, 0))
-	for side: int in [-1, 1]:
-		Geo.drum(root, 0.008, 0.055, Vector3(side * 0.065, 0.928, 0), WIRE)
-	Geo.rounded_box(root, Vector3(0.16, 0.03, 0.036), Vector3(0, 0.96, 0), Geo.RUBBER, 0.012)
-	# The hinge: a leaf down the back of the bowl and its barrel on the rim.
+	_turned(root, "LidEnamel", ENAMEL, [
+		Vector2(0.274, RIM), Vector2(0.286, RIM), Vector2(0.288, 0.759),
+		Vector2(0.285, 0.778), Vector2(0.279, 0.794), Vector2(0.269, 0.811),
+		Vector2(0.255, 0.827), Vector2(0.236, 0.843), Vector2(0.212, 0.858),
+		Vector2(0.183, 0.872), Vector2(0.15, 0.884), Vector2(0.112, 0.894),
+		Vector2(0.072, 0.901), Vector2(0.033, 0.905), Vector2(0, 0.906)])
+	_turned(root, "LidLining", SOOT, [
+		Vector2(0, 0.897), Vector2(0.07, 0.892), Vector2(0.147, 0.875),
+		Vector2(0.208, 0.85), Vector2(0.249, 0.819), Vector2(0.268, 0.791),
+		Vector2(0.274, 0.768), Vector2(0.274, RIM)])
+	_bead(root, "LidRim", WIRE, 0.285, 0.005, 0.755)
+	_handle(root)
+	_vent(root)
+
+	# Hinge knuckles on a shared pin. The leaf ends on the bolt plane.
 	Geo.rounded_box(root, Vector3(0.12, 0.065, 0.01), Vector3(0, 0.7225, -0.305), Sol.STEEL, 0.003)
-	Geo.drum(root, 0.011, 0.13, Vector3(0, 0.755, -0.299), Sol.STEEL, Vector3(0, 0, 90), 12)
-	# The mark leans back with the dome.
-	var mark_plate := Geo.group(root, Vector3(0, 0.776, 0.2878), "Mark")
-	mark_plate.rotation_degrees.x = -18
-	Sol.tag(mark_plate, Vector3.ZERO, 0.11, "G1")
-	for mark: Array in [[35.0, 0.775, 0.022], [42.0, 0.79, 0.014], [200.0, 0.835, 0.028], [192.0, 0.82, 0.016],
-			[125.0, 0.766, 0.018], [300.0, 0.86, 0.012]]:
-		_rust(root, mark[0], mark[1], mark[2], [[0.753, 0.2915], [0.787, 0.2835], [0.836, 0.2465], [0.877, 0.1815]])
+	Geo.rounded_box(root, Vector3(0.054, 0.027, 0.022), Vector3(0, 0.765, -0.289), Sol.STEEL, 0.003)
+	var axle := Vector3(0, 0, 90)
+	_drum(root, 0.007, 0.131, Vector3(0, 0.755, -0.299), BRASS, axle)
+	for i in range(-1, 2):
+		_drum(root, 0.011, 0.039, Vector3(i * 0.042, 0.755, -0.299), WIRE, axle)
+	var badge := Geo.group(root, Vector3(0, 0.782, 0.2865), "Mark")
+	badge.rotation_degrees.x = -17
+	var bezel := Geo.rounded_box(badge, Vector3(0.106, 0.045, 0.012), Vector3(0, 0, -0.004), BRASS, 0.004)
+	bezel.material_override = _finish(BRASS)
+	Sol.tag(badge, Vector3.BACK * 0.003, 0.097, "G1")
+
+static func _handle(root: Node3D) -> void:
+	for side: int in [-1, 1]:
+		var x := side * 0.061
+		_drum(root, 0.017, 0.008, Vector3(x, 0.902, 0), STEEL)
+		_drum(root, 0.013, 0.005, Vector3(x, 0.907, 0), BRASS)
+		_drum(root, 0.008, 0.041, Vector3(x, 0.928, 0), WIRE)
+		_drum(root, 0.018, 0.009, Vector3(side * 0.073, 0.958, 0), BRASS, Vector3(0, 0, 90))
+	var grip := SurfaceTool.new()
+	grip.begin(Mesh.PRIMITIVE_TRIANGLES)
+	Rails._sweep(grip, Vector3(0, 0.958, 0), Vector3.RIGHT, [
+		Vector4(-0.08, 0.012, 0.013, 0), Vector4(-0.077, 0.015, 0.016, 0),
+		Vector4(-0.068, 0.015, 0.016, 0), Vector4(-0.061, 0.017, 0.018, 0),
+		Vector4(-0.035, 0.015, 0.016, 0.001), Vector4(0.035, 0.015, 0.016, 0.001),
+		Vector4(0.061, 0.017, 0.018, 0), Vector4(0.068, 0.015, 0.016, 0),
+		Vector4(0.077, 0.015, 0.016, 0), Vector4(0.08, 0.012, 0.013, 0)])
+	var wood := Geo.mesh_node(root, Bed._mesh([grip]), Vector3.ZERO, STEEL, Vector3.ZERO, false)
+	wood.name = "WalnutGrip"
+	wood.material_override = Bed._wood("ac683c", "512712")
+
+# The damper sits tangent to the crown. Its five punched ports have a
+# darkened lip, with a folded thumb tab in the remaining sixth sector.
+static func _vent(root: Node3D) -> void:
+	var damper := Geo.group(root, Vector3(0.15, 0.884, 0), "Damper")
+	damper.rotation.z = -0.305
+	_drum(damper, 0.049, 0.009, Vector3.DOWN * 0.002, STEEL, Vector3.ZERO, 48)
+	_drum(damper, 0.046, 0.004, Vector3.UP * 0.004, WIRE, Vector3.ZERO, 48).name = "LidVent"
+	for i in range(1, 6):
+		var turn := Vector2.from_angle(TAU * i / 6)
+		var port := Vector3(turn.x * 0.028, 0.006, turn.y * 0.028)
+		_drum(damper, 0.0115, 0.001, port, STEEL)
+		_drum(damper, 0.0095, 0.001, port + Vector3.UP * 0.0006, SOOT)
+	_drum(damper, 0.01, 0.005, Vector3.UP * 0.008, BRASS)
+	var tab := Geo.rounded_box(damper, Vector3(0.007, 0.024, 0.025), Vector3(0.041, 0.015, 0), BRASS, 0.003)
+	tab.rotation.z = -0.25
+	tab.material_override = _finish(BRASS)
 
 static func _bowl(root: Node3D) -> void:
-	HomeArt._loft(root, [[0.54, 0.0, 0.0], [0.541, 0.1, 0.1], [0.567, 0.19, 0.19], [0.605, 0.248, 0.248],
-		[0.66, 0.279, 0.279], [RIM, RADIUS, RADIUS], [RIM, RADIUS, RADIUS], [RIM, 0.272, 0.272],
-		[RIM, 0.272, 0.272], [0.66, 0.262, 0.262], [0.612, 0.232, 0.232], [0.577, 0.17, 0.17],
-		[0.562, 0.0, 0.0]], 2.0, ENAMEL)
-	# Old ash and a few lumps of charcoal left in the bottom.
-	Geo.drum(root, 0.14, 0.008, Vector3(0, 0.574, 0), "4f4a43", Vector3.ZERO, 11)
-	# Each lump is a place, a size and a turn.
-	for lump: Array in [[-0.07, 0.03, 0.045, 20.0], [0.05, -0.06, 0.034, 55.0], [0.01, 0.04, 0.038, 10.0],
-			[0.08, 0.03, 0.026, 70.0], [-0.02, -0.04, 0.03, 40.0], [-0.06, -0.05, 0.022, 80.0], [0.04, 0.0, 0.02, 30.0]]:
-		Geo.drum(root, lump[2] * 0.6, lump[2] * 0.55, Vector3(lump[0], 0.586, lump[1]), SOOT,
-			Vector3(14, lump[3], -10), 5, 0.6)
-	# The pad the lid's hinge bolts into, with their two holes.
-	Geo.rounded_box(root, Vector3(0.11, 0.05, 0.022), Vector3(0, 0.71, -0.289), ENAMEL, 0.004)
+	_turned(root, "BowlEnamel", ENAMEL, [
+		Vector2(0, 0.54), Vector2(0.078, 0.54), Vector2(0.12, 0.545),
+		Vector2(0.16, 0.556), Vector2(0.192, 0.569), Vector2(0.221, 0.586),
+		Vector2(0.244, 0.605), Vector2(0.26, 0.624), Vector2(0.27, 0.645),
+		Vector2(0.277, 0.666), Vector2(0.283, 0.696), Vector2(0.286, 0.732),
+		Vector2(0.286, 0.746), Vector2(0.284, RIM), Vector2(0.275, RIM),
+		Vector2(0.272, 0.747), Vector2(0.272, 0.717), Vector2(0.27, 0.714),
+		Vector2(0.254, 0.714), Vector2(0.251, 0.711), Vector2(0.251, 0.708)])
+	_turned(root, "Firebox", SOOT, [
+		Vector2(0.251, 0.708), Vector2(0.264, 0.698), Vector2(0.26, 0.666),
+		Vector2(0.245, 0.634), Vector2(0.22, 0.609), Vector2(0.18, 0.585),
+		Vector2(0.13, 0.568), Vector2(0.09, 0.563), Vector2(0, 0.562)])
+	_bead(root, "BowlRim", WIRE, 0.285, 0.005, 0.745)
+	_bead(root, "GrateSeat", WIRE, 0.254, 0.002, 0.712)
+	# Cold charcoal on the shallow bed of ash.
+	Geo.drum(root, 0.15, 0.012, Vector3(0, 0.57, 0), "615e58", Vector3.ZERO, 19)
+	for i in 18:
+		var turn := Vector2.from_angle(2.4 * i) * sqrt(float(i)) * 0.031
+		var radius := 0.018 + 0.005 * (i % 3)
+		var lump := Geo.drum(root, radius, 0.022, Vector3(turn.x, 0.583, turn.y),
+				SOOT if i % 4 else "484541", Vector3(8, i * 57, -13), 6, 0.7)
+		lump.scale.z = 0.78
+	# When the lid leaves, the two threaded sockets remain on the bowl.
+	Geo.rounded_box(root, Vector3(0.11, 0.05, 0.022), Vector3(0, 0.71, -0.289), STEEL, 0.004)
 	for side: int in [-1, 1]:
-		Geo.drum(root, 0.009, 0.002, Vector3(side * 0.035, 0.71, -0.3), Sol.INK, Vector3(90, 0, 0), 12)
-	for mark: Array in [[70.0, 0.62, 0.03], [78.0, 0.605, 0.018], [160.0, 0.72, 0.022], [240.0, 0.6, 0.026],
-			[315.0, 0.69, 0.016], [15.0, 0.585, 0.02]]:
-		_rust(root, mark[0], mark[1], mark[2], [[0.567, 0.19], [0.605, 0.248], [0.66, 0.279], [RIM, RADIUS]])
+		_drum(root, 0.01, 0.002, Vector3(side * 0.035, 0.71, -0.3), SOOT, Vector3(90, 0, 0))
 
 static func _grate(root: Node3D) -> void:
-	const HEIGHT := 0.722
-	const HOOP := 0.262
-	for i in 24:
-		var turn := TAU * i / 24
-		Geo.box(root, Vector3(0.072, 0.012, 0.012), Vector3(cos(turn) * HOOP, HEIGHT, sin(turn) * HOOP), WIRE,
-			false, Vector3(0, -rad_to_deg(turn) - 90, 0))
-	for i in range(-5, 6):
-		var z := i * 0.045
-		Geo.box(root, Vector3(sqrt(HOOP * HOOP - z * z) * 2, 0.008, 0.008), Vector3(0, HEIGHT + 0.002, z), WIRE)
+	const HOOP := 0.26
+	_bead(root, "GrateHoop", WIRE, HOOP, 0.006, 0.72)
+	# Round wires span chords of the hoop. Two transverse rails are welded beneath.
+	for i in range(-10, 11):
+		var z := i * 0.024
+		_drum(root, 0.0035, sqrt(HOOP * HOOP - z * z) * 2, Vector3(0, 0.724, z), WIRE, Vector3(0, 0, 90), 10)
 	for x: float in [-0.12, 0.12]:
-		Geo.box(root, Vector3(0.012, 0.008, sqrt(HOOP * HOOP - x * x) * 2), Vector3(x, HEIGHT - 0.006, 0), Sol.IRON)
+		_drum(root, 0.0035, sqrt(HOOP * HOOP - x * x) * 2, Vector3(x, 0.7175, 0), STEEL, Vector3(90, 0, 0), 12)
+	Geo.batch_static(root)
 
 static func _stand(root: Node3D, spec: Dictionary) -> void:
-	for angle: float in LEG_ANGLES:
+	_turned(root, "StandRing", STEEL, [
+		Vector2(0.276, 0.634), Vector2(0.284, 0.634), Vector2(0.286, 0.637),
+		Vector2(0.286, 0.653), Vector2(0.284, 0.656), Vector2(0.276, 0.656),
+		Vector2(0.275, 0.654), Vector2(0.275, 0.636), Vector2(0.276, 0.634)])
+	for i in LEG_ANGLES.size():
+		var angle: float = LEG_ANGLES[i]
 		var foot := _leg_point(angle, 0.0)
-		var top := _leg_point(angle, 1.0)
-		_rod(root, foot, top, 0.019, Sol.IRON)
-		Geo.drum(root, 0.024, 0.03, foot + Vector3.UP * 0.015, Geo.RUBBER)
-		_rod(root, _leg_point(angle, 0.14), _leg_point(angle, 0.18), 0.022, Sol.ORANGE)
-	# Three braces low down hold the legs apart.
-	for i in 3:
-		_rod(root, _leg_point(LEG_ANGLES[i], BRACE_HEIGHT / RING_HEIGHT),
-			_leg_point(LEG_ANGLES[(i + 1) % 3], BRACE_HEIGHT / RING_HEIGHT), 0.008, Sol.STEEL)
-	for i in 32:
-		var turn := TAU * i / 32
-		Geo.box(root, Vector3(0.058, 0.022, 0.014), Vector3(cos(turn) * RING, RING_HEIGHT, sin(turn) * RING), Sol.IRON,
-			false, Vector3(0, -rad_to_deg(turn) - 90, 0))
-	for x: int in [-1, 1]:
-		for side: int in [-1, 1]:
-			Geo.rounded_box(root, Vector3(0.05, 0.044, 0.014), Vector3(x * TAB_X, RING_HEIGHT, side * (TAB_FACE - 0.007)),
-				Sol.STEEL, 0.004)
-	# Empty holes in the tabs, seen once the bolts are out.
+		Geo.drum(root, 0.02, 0.025, foot + Vector3.UP * 0.0125, Geo.RUBBER)
+		_rod(root, foot + Vector3.UP * 0.015, _leg_point(angle, 0.986), 0.017, STEEL)
+		_rod(root, _leg_point(angle, 0.03), _leg_point(angle, 0.075), 0.0195, BRASS)
+		_rod(root, _leg_point(angle, 0.92), _leg_point(angle, 0.99), 0.02, STEEL)
+		_rod(root, _leg_point(angle, 0.923), _leg_point(angle, 0.934), 0.021, BRASS)
+		var brace := BRACE_HEIGHT / RING_HEIGHT
+		_rod(root, _leg_point(angle, brace), _leg_point(LEG_ANGLES[(i + 1) % 3], brace), 0.007, STEEL)
+		_rod(root, _leg_point(angle, brace - 0.018), _leg_point(angle, brace + 0.018), 0.019, WIRE)
+	# Keep all four welded ears, bushings and empty bores on the stand.
 	for tab: Dictionary in spec.get("lid_tabs", []):
 		var hole: Vector3 = tab.rim + pose("grill_stand").origin
-		Geo.drum(root, 0.01, 0.002, hole, Sol.INK, Vector3(90, 0, 0), 12)
+		var ear := Geo.rounded_box(root, Vector3(0.05, 0.044, 0.018), hole - tab.out * 0.009, STEEL, 0.004)
+		ear.material_override = _finish(STEEL)
+		_drum(root, 0.02, 0.003, hole + tab.out * 0.0015, WIRE, Vector3(90, 0, 0))
+		_drum(root, 0.009, 0.002, hole + tab.out * 0.003, SOOT, Vector3(90, 0, 0))
 
 static func _leg_point(angle: float, height: float) -> Vector3:
 	var out := Vector3(cos(deg_to_rad(angle)), 0, sin(deg_to_rad(angle)))
 	return out * lerpf(FOOT, RING, height) + Vector3.UP * RING_HEIGHT * height
 
 static func _rod(root: Node3D, from: Vector3, to: Vector3, radius: float, color: String) -> void:
-	var rod := Geo.drum(root, radius, from.distance_to(to), (from + to) * 0.5, color, Vector3.ZERO, 12)
+	var rod := _drum(root, radius, from.distance_to(to), (from + to) * 0.5, color, Vector3.ZERO, 12)
 	rod.basis = Basis(Quaternion(Vector3.UP, (to - from).normalized()))
-
-# A flat patch lying on a round surface given as [height, radius] rings.
-static func _rust(root: Node3D, angle: float, height: float, size: float, rings: Array) -> void:
-	for i in rings.size() - 1:
-		var low: Array = rings[i]
-		var high: Array = rings[i + 1]
-		if height < low[0] or height > high[0]:
-			continue
-		var turn := deg_to_rad(angle)
-		var out := Vector3(cos(turn), 0, sin(turn))
-		var radius: float = lerpf(low[1], high[1], inverse_lerp(low[0], high[0], height))
-		var normal: Vector3 = (out * (high[0] - low[0]) + Vector3.UP * (low[1] - high[1])).normalized()
-		var patch := Geo.drum(root, size, 0.002, out * radius + Vector3.UP * height + normal * 0.0005, RUST, Vector3.ZERO, 7)
-		patch.basis = Basis(Quaternion(Vector3.UP, normal))
-		return

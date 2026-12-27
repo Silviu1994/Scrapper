@@ -190,8 +190,58 @@ func _kitchen_wall(decor: Array) -> void:
 	var paper := preload("res://scripts/salvage/wall_paper_art.gd")
 	check(paper.BIRTHDAY == paper.EVACUATED + 4, "The birthday is circled four days after the evacuation")
 
+# Compare the actual surfaces in their mounted positions. The rounded
+# glass must meet the frame even at the corners, then lift away in one load.
+func _mirror_fit() -> void:
+	var pane := parts[_titled("Mirror glass")].shell.find_child("SilveredGlass", true, false) as MeshInstance3D
+	var frame := parts[_titled("Mirror backing")].shell.find_child("WalnutFrame", true, false) as MeshInstance3D
+	var seated := pane != null and frame != null and pane.mesh.get_surface_count() == 3 and frame.mesh.get_surface_count() == 3
+	var contacts := 0
+	if seated:
+		var walnut: PackedVector3Array = frame.mesh.surface_get_arrays(1)[Mesh.ARRAY_VERTEX]
+		var glass: PackedVector3Array = pane.mesh.surface_get_arrays(1)[Mesh.ARRAY_VERTEX]
+		var mounted := frame.global_transform.affine_inverse() * pane.global_transform
+		for point: Vector3 in glass:
+			if absf(point.z - 0.002) > 0.0001:
+				continue
+			contacts += 1
+			var mate: Vector3 = mounted * point
+			var joined := false
+			for corner: Vector3 in walnut:
+				if corner.distance_to(mate) < 0.0001:
+					joined = true
+					break
+			seated = seated and joined
+	check(seated and contacts >= 16, "The rounded glass bevel seats all around the walnut frame")
+
+# Both hems must hang below the tube, with the fabric resting on its crown.
+func _towel_fit() -> void:
+	var towel := parts[_titled("Towel")].shell.find_child("WovenTowel", true, false) as MeshInstance3D
+	var bar := parts[_titled("Towel rail")].shell.find_child("TowelBar", true, false) as MeshInstance3D
+	var wraps := towel != null and bar != null and bar.mesh is CylinderMesh
+	var front := false
+	var back := false
+	var contact := false
+	if wraps:
+		var tube := bar.mesh as CylinderMesh
+		var mounted := bar.global_transform.affine_inverse() * towel.global_transform
+		var surface := towel.mesh.surface_get_arrays(0)
+		var points: PackedVector3Array = surface[Mesh.ARRAY_VERTEX]
+		var colors: PackedColorArray = surface[Mesh.ARRAY_COLOR]
+		for i in points.size():
+			var p := mounted * points[i]
+			var distance := Vector2(p.x, p.z).length() - tube.top_radius
+			wraps = wraps and distance > -0.0001 and absf(p.y) < tube.height * 0.5
+			contact = contact or (p.x > 0 and absf(distance) < 0.0001)
+			if colors[i].g > 0.9 and p.x < -0.15:
+				front = front or p.z > 0
+				back = back or p.z < 0
+	check(wraps and contact and front and back, "The towel rests on the rail with woven hems on both sides")
+
 # The bathroom mirror and towel rail: by hand first, then the screwed steel, then the wall.
 func _bathroom_wall() -> void:
+	_mirror_fit()
+	_towel_fit()
 	for pair: Array in [["Mirror glass", "Mirror backing"], ["Towel", "Towel rail"]]:
 		var soft := _titled(pair[0])
 		var steel := _titled(pair[1])

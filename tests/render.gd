@@ -854,7 +854,7 @@ func _bedroom() -> void:
 	camera.look_at_from_position(Vector3(1.6, 2.8, -64.8), Vector3(-0.7, 0.3, -70))
 	await capture("bedroom_whole")
 	var away := 0
-	for step: Array in [["whole", []], ["open", ["device_1/bedding", "device_1/mattress", "device_2/drawers"]],
+	for step: Array in [["whole", []], ["open", ["device_1/mattress", "device_2/drawers"]],
 			["bare", ["device_1/headboard", "device_2/chest_top"]]]:
 		for id: String in step[1]:
 			var part: ScrapComponent = town.parts[id]
@@ -1352,7 +1352,7 @@ func _chair_and_bed() -> void:
 	var pilot: FirstPersonController = game.player
 	pilot.set_physics_process(false)
 	pilot.global_position = Vector3(0, 0.01, -67.8)
-	_aim(pilot, town.parts["device_2/bedding"].global_position)
+	_aim(pilot, town.parts["device_2/mattress"].global_position)
 	await capture("furniture_hand")
 	game.hud.hide()
 	var camera := Camera3D.new()
@@ -1367,7 +1367,7 @@ func _chair_and_bed() -> void:
 	camera.look_at_from_position(close + Vector3(1.1, 0.95, 0.75), close + Vector3.UP * 0.42)
 	await capture("furniture_chair")
 	var away := 0
-	for step: Array in [["half", ["device_1/chair_seat", "device_2/bedding", "device_2/mattress"]],
+	for step: Array in [["half", ["device_1/chair_seat", "device_2/mattress"]],
 			["frames", ["device_1/chair_back", "device_2/headboard"]]]:
 		for id: String in step[1]:
 			var part: ScrapComponent = town.parts[id]

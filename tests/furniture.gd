@@ -67,6 +67,7 @@ func _placement() -> void:
 		"Both layers come from the library")
 
 func _take_apart() -> void:
+	_check_inlaid_table("dining table")
 	var top: ScrapComponent = parts[TOP]
 	var legs: ScrapComponent = parts[LEGS]
 	check(top.data.material == "wood" and top.bolts.is_empty() and legs.data.connections == ["screw", "screw", "screw", "screw"]
@@ -186,40 +187,66 @@ func _chair() -> void:
 		"The chair takes up 0.5 by 0.5 m and is 0.9 m high")
 	await _stage_one("chair")
 	var frame := TABLE + "/chair_frame"
+	check(_mesh_count(TABLE + "/chair_seat", "PipedSeat") == 1 and _mesh_count(TABLE + "/chair_back", "FlutedWalnut") == 1,
+		"The upholstery and walnut back are attached to their own removable loads")
+	check(_mesh_count(frame, "SeatBore*") == 4 and _mesh_count(frame, "BackBore*") == 2,
+		"The six seat and back mounts stay with the chair frame")
 	check(line.blocker(frame) == "Remove Seat first", "The frame comes off last")
 	_unscrew_seat(TABLE + "/chair_seat")
 	check(line.blocker(frame) == "Remove Chair back first", "The back is still on the frame")
 	_unscrew_back(TABLE + "/chair_back", 2, frame)
 	_take_frame(frame, 10)
 
+func _check_mattress() -> void:
+	var part: ScrapComponent = parts[TABLE + "/mattress"]
+	check(not parts.has(TABLE + "/bedding") and line.blocker(part.id).is_empty(),
+		"The bare mattress lifts immediately with no separate bedding")
+	var meshes := part.shell.find_children("*", "MeshInstance3D", true, false)
+	check(meshes.size() == 1 and meshes[0].name == "Mattress", "Only the mattress sits on the slats")
+	var bounds := AABB()
+	for mesh: MeshInstance3D in meshes:
+		var local := part.global_transform.affine_inverse() * mesh.global_transform
+		bounds = bounds.merge(local * mesh.get_aabb())
+	var target := (part.shape.shape as BoxShape3D).size
+	check(AABB(-target * 0.5, target).grow(0.003).encloses(bounds) and (bounds.size - target).length() < 0.055,
+		"The mattress follows the bed size and fits its removable load")
+
 func _bed() -> void:
 	check(Devices.bounds("bed").is_equal_approx(AABB(Vector3(-0.5, 0, -1.05), Vector3(1, 0.9, 2.1))),
 		"The bed takes up 1 by 2.1 m")
 	await _stage_one("bed")
+	_check_mattress()
 	var frame := TABLE + "/bed_frame"
-	var mattress: ScrapComponent = parts[TABLE + "/mattress"]
-	check(not game.town.pick_up(mattress) and line.blocker(mattress.id) == "Remove Bedding first",
-		"The bedding comes off before the mattress")
-	_burn_fabric(TABLE + "/bedding")
-	_burn_fabric(mattress.id)
+	_burn_fabric(TABLE + "/mattress")
 	check(line.blocker(frame) == "Remove Headboard first", "The headboard is still on the frame")
 	_unscrew_back(TABLE + "/headboard", 4, frame)
 	_take_frame(frame, 15)
 
-# The single bed's design, wider: two pillows and a middle leg.
+# The single bed's design, wider: with a middle leg.
 func _double_bed() -> void:
 	check(Devices.bounds("double_bed").is_equal_approx(AABB(Vector3(-0.8, 0, -1.05), Vector3(1.6, 0.9, 2.1))),
 		"The double bed takes up 1.6 by 2.1 m")
 	await _stage_one("double_bed")
+	_check_mattress()
 	var frame := TABLE + "/bed_frame"
 	var middle_leg := AABB(Vector3(-0.03, -0.45, -0.03), Vector3(0.06, 0.24, 0.06))
 	check(Devices.recipe("double_bed").art.frame_sections(parts[frame].data).any(
 		func(section: AABB) -> bool: return section.is_equal_approx(middle_leg)), "A middle leg holds up the wide bed")
-	_burn_fabric(TABLE + "/bedding")
 	_burn_fabric(TABLE + "/mattress")
 	check(line.blocker(frame) == "Remove Headboard first", "The double headboard is still on the frame")
 	_unscrew_back(TABLE + "/headboard", 4, frame)
 	_take_frame(frame, 15)
+
+func _mesh_count(id: String, pattern: String) -> int:
+	var part: ScrapComponent = parts[id]
+	return part.shell.find_children(pattern, "MeshInstance3D", true, false).size()
+
+func _check_drawer_bank(id: String, frame: String, count: int) -> void:
+	var part: ScrapComponent = parts[id]
+	var trays := part.shell.find_children("DrawerTray", "Node3D", true, false)
+	check(trays.size() == count and trays.all(func(tray: Node) -> bool: return tray.get_child_count() == 4)
+		and _mesh_count(id, "DrawerFront") == count, "Each drawer has an open tray and front on the same load")
+	check(_mesh_count(frame, "Runner*") == count * 2, "Two runners per drawer stay on the cabinet")
 
 # Drawers lift out by hand and the top is screwed on; the steel box comes last.
 func _chest_of_drawers() -> void:
@@ -229,6 +256,8 @@ func _chest_of_drawers() -> void:
 	var drawers := TABLE + "/drawers"
 	var top := TABLE + "/chest_top"
 	var box := TABLE + "/chest_box"
+	_check_drawer_bank(drawers, box, 3)
+	check(_mesh_count(top, "ChestTop") == 1, "The walnut top is a separate load")
 	check([drawers, top, box].all(func(id: String) -> bool: return not parts[id].shell.find_children("*", "MeshInstance3D", true, false).is_empty()),
 		"Drawers, top and box are all drawn")
 	check(line.blocker(box) == "Remove Drawers first", "Drawers and top before the box")
@@ -239,10 +268,34 @@ func _chest_of_drawers() -> void:
 	_burn_wood(top)
 	_take_frame(box, 10)
 
+func _check_inlaid_table(label: String) -> void:
+	var tabletop: ScrapComponent = parts[TOP]
+	var slab := tabletop.shell.find_child("InlaidWalnut", true, false) as MeshInstance3D
+	# The brass inlay has zero thickness. Measure the actual vertices rather
+	# than the rendering bounds, which can pad a planar surface for culling.
+	var surfaces := slab.mesh.get_surface_count() if slab != null and slab.mesh != null else 0
+	var bounds := AABB()
+	for i in surfaces:
+		var vertices: PackedVector3Array = slab.mesh.surface_get_arrays(i)[Mesh.ARRAY_VERTEX]
+		for vertex in vertices:
+			bounds = bounds.expand(slab.transform * vertex)
+	var target: Vector3 = tabletop.data.size
+	check(surfaces == 3 and bounds.is_equal_approx(AABB(-target * 0.5, target)),
+		"Walnut slab, edge and inlay match the top %s (got %d surfaces and bounds %s)" % [target, surfaces, bounds])
+	var bores := tabletop.shell.find_children("TopBore*", "MeshInstance3D", true, false)
+	var frame: ScrapComponent = parts[LEGS]
+	var plates := frame.shell.find_children("MountPlate*", "MeshInstance3D", true, false)
+	var seated := bores.size() == 4 and plates.size() == 4 and frame.bolts.size() == 4
+	for plate: MeshInstance3D in plates:
+		var contact := plate.to_global(Vector3.UP * plate.get_aabb().end.y)
+		seated = seated and bores.any(func(bore: Node3D) -> bool: return bore.global_position.distance_to(contact) < 0.001)
+	check(seated and _mesh_count(LEGS, "CoffeeFrame") == 1, "Each %s plate meets an underside bore" % label)
+
 func _low_table() -> void:
 	check(Devices.bounds("low_table").is_equal_approx(AABB(Vector3(-0.5, 0, -0.3), Vector3(1, 0.4, 0.6))),
 		"The low table takes up 1 by 0.6 m and is 0.4 m high")
 	await _stage_one("low_table")
+	_check_inlaid_table("coffee table")
 	check(line.blocker(LEGS) == "Turn it over first" and line.blocker(TOP) == "Turn it over first",
 		"Nothing comes off the low table while it stands on its legs")
 	await _turn_over(Vector3(0, 0, -66))
@@ -277,10 +330,24 @@ func _set_on_low_table() -> void:
 	check(line.held_device.is_empty() and line.load_blocker(TOP) == "Take the load off the top first"
 		and not game.town.pick_up_device(parts[LEGS]), "The microwave rests on the low table")
 
+func _check_upholstery(key: String) -> void:
+	# Both sofa pads travel together. Dropped or mounted, the cloth and trim
+	# must stay inside the load's footprint and fill the space the player hits.
+	for suffix: String in ["_seat", "_back"]:
+		var part: ScrapComponent = parts[TABLE + "/" + key + suffix]
+		var art := AABB()
+		for mesh: MeshInstance3D in part.shell.find_children("*", "MeshInstance3D", true, false):
+			var local := part.global_transform.affine_inverse() * mesh.global_transform
+			art = art.merge(local * mesh.get_aabb())
+		var target := (part.shape.shape as BoxShape3D).size
+		check(art.get_center().length() < 0.01 and (art.size - target).length() < 0.015,
+			"%s%s upholstery follows its removable load" % [key, suffix])
+
 func _sofa() -> void:
 	check(Devices.bounds("sofa").is_equal_approx(AABB(Vector3(-0.95, 0, -0.45), Vector3(1.9, 0.8, 0.9))),
 		"The sofa takes up 1.9 by 0.9 m and is 0.8 m high")
 	await _stage_one("sofa")
+	_check_upholstery("sofa")
 	var frame := TABLE + "/sofa_frame"
 	check(line.blocker(frame) == "Remove Back cushions first", "The sofa frame comes off last")
 	_burn_fabric(TABLE + "/sofa_back")
@@ -305,6 +372,7 @@ func _armchair() -> void:
 	check(Devices.bounds("armchair").is_equal_approx(AABB(Vector3(-0.4, 0, -0.4), Vector3(0.8, 0.8, 0.8))),
 		"The armchair takes up 0.8 by 0.8 m and is 0.8 m high")
 	await _stage_one("armchair")
+	_check_upholstery("armchair")
 	var frame := TABLE + "/armchair_frame"
 	check(parts.size() == 3 and parts.values().all(func(part: ScrapComponent) -> bool: return part.bolts.is_empty())
 		and line.blocker(frame) == "Remove Back cushion first", "Two cushions and a frame, no fasteners")
@@ -318,9 +386,13 @@ func _garden_chair() -> void:
 		"The garden chair takes up 0.54 by 0.62 m and is 0.85 m high")
 	await _stage_one("garden_chair")
 	var frame := TABLE + "/garden_frame"
+	var cloth := TABLE + "/garden_cloth"
+	check(_mesh_count(cloth, "WovenSling") == 1 and _mesh_count(cloth, "FrontSleeve") == 1
+		and _mesh_count(cloth, "BackSleeve") == 1 and _mesh_count(frame, "Pivot*") == 2,
+		"The woven sling lifts off with both sleeves and leaves the two pivots on the frame")
 	check(parts.size() == 2 and parts.values().all(func(part: ScrapComponent) -> bool: return part.bolts.is_empty())
 		and line.blocker(frame) == "Remove Chair cloth first", "A slung cloth and a frame, no fasteners")
-	_burn_fabric(TABLE + "/garden_cloth")
+	_burn_fabric(cloth)
 	_take_frame(frame, 10)
 
 # Ceramic and glass lift off by hand, pay nothing and only the Burner takes it.
@@ -349,7 +421,21 @@ func _toilet() -> void:
 	await _stage_one("toilet")
 	var toilet: ScrapComponent = parts[TABLE + "/bowl"]
 	check(parts.size() == 1 and toilet.bolts.is_empty(), "The toilet is one ceramic piece")
+	check(_mesh_count(toilet.id, "FootAndBowl") == 1 and _mesh_count(toilet.id, "SeatRing") == 1
+		and _mesh_count(toilet.id, "Cistern") == 1 and _mesh_count(toilet.id, "FlushButton") == 1,
+		"The curved foot, bowl, seat and cistern fittings travel together")
 	_discard(toilet.id)
+
+func _check_mounts(fitting: String, ceramic: String) -> void:
+	var part: ScrapComponent = parts[fitting]
+	var base: ScrapComponent = parts[ceramic]
+	var holes := base.shell.find_children("MountBore*", "MeshInstance3D", true, false)
+	check(holes.size() == 2, "Two empty holes stay with the " + base.data.title.to_lower())
+	for bolt in part.bolts:
+		var axis := bolt.global_position
+		check(holes.any(func(hole: Node3D) -> bool:
+			return Vector2(hole.global_position.x - axis.x, hole.global_position.z - axis.z).length() < 0.001),
+			"A mounting hole lies directly beneath each fastener")
 
 func _sink() -> void:
 	check(Devices.bounds("sink").is_equal_approx(AABB(Vector3(-0.3, 0, -0.25), Vector3(0.6, 0.9, 0.5))),
@@ -358,6 +444,14 @@ func _sink() -> void:
 	var tap := TABLE + "/tap"
 	var basin := TABLE + "/basin"
 	var stand := TABLE + "/sink_stand"
+	_check_mounts(tap, basin)
+	check(_mesh_count(tap, "MixerPlate") == 1 and _mesh_count(basin, "WashBasin") == 1
+		and _mesh_count(stand, "BasinStand") == 1, "The mixer, porcelain shell and stand are separate loads")
+	for label: String in ["BasinStand", "BasinFerrules"]:
+		var piece := parts[stand].shell.find_child(label, true, false) as MeshInstance3D
+		check(piece != null and piece.mesh != null and piece.mesh.get_surface_count() == 1
+			and piece.material_override != null and piece.material_override == piece.mesh.surface_get_material(0),
+			label + " carries its own finish for the Recycler")
 	check(line.blocker(basin) == "Remove Tap first" and line.blocker(stand) == "Remove Tap first", "Tap, basin, then stand")
 	_unscrew(tap)
 	_take_frame(tap, 5)
@@ -420,6 +514,18 @@ func _shower() -> void:
 	check(line.blocker(pipe, 0) == "Remove Glass screen first" and line.blocker(tray) == "Remove Glass screen first",
 		"Screen, pipe, then tray")
 	check(parts[screen].data.material == "glass", "The screen is glass")
+	var glass: ScrapComponent = parts[screen]
+	var panes := glass.shell.find_children("ClearPane*", "MeshInstance3D", true, false)
+	check(panes.size() == 2 and panes.all(func(pane: MeshInstance3D) -> bool:
+		var finish := pane.material_override as StandardMaterial3D
+		return (finish != null and finish.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA
+			and finish.albedo_color.a > 0.0 and finish.albedo_color.a < 0.4
+			and pane.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)),
+		"Both panes let the player see the pipe through the screen")
+	_check_mounts(pipe, tray)
+	check(_mesh_count(pipe, "ShowerRose") == 1 and _mesh_count(pipe, "SprayJets") == 1
+		and _mesh_count(pipe, "MixerLever") == 1 and _mesh_count(tray, "DrainCap") == 1,
+		"The rose and mixer stay on the pipe while the drain stays in the tray")
 	_discard(screen)
 	_unscrew(pipe)
 	_take_frame(pipe, 5)
@@ -471,9 +577,25 @@ func _wardrobe() -> void:
 	await _stage_one("wardrobe")
 	var doors := TABLE + "/wardrobe_doors"
 	var box := TABLE + "/wardrobe_box"
+	var pair: ScrapComponent = parts[doors]
+	var casing: ScrapComponent = parts[box]
+	var pulls := pair.shell.find_children("Pull", "MeshInstance3D", true, false)
+	check(pulls.size() == 2 and pair.shell.find_children("FlutedWalnut", "MeshInstance3D", true, false).size() == 2,
+		"Both walnut fronts and their pulls travel on one load")
+	var bores := casing.shell.find_children("SideBore*", "MeshInstance3D", true, false)
+	var seated := bores.size() == 4
+	for screw: Node3D in pair.bolts:
+		var seat: Vector3 = screw.global_position - screw.global_basis.z * pair.data.hardware.height * 0.5
+		seated = seated and bores.any(func(bore: Node3D) -> bool: return bore.global_position.distance_to(seat) < 0.001)
+	check(seated, "Each wardrobe screw sits on a hole in the steel casing")
 	check(line.blocker(box) == "Remove Wardrobe doors first", "Doors before the box")
 	_side_screws(doors, 0.45)
 	_burn_wood(doors)
+	var rail := casing.shell.find_child("HangingRail", true, false) as MeshInstance3D
+	var shelf := casing.shell.find_child("HatShelf", true, false) as MeshInstance3D
+	check(rail != null and shelf != null and rail.global_position.y < shelf.global_position.y
+		and bores.all(func(bore: Node3D) -> bool: return bore.is_visible_in_tree()),
+		"The rail, shelf and empty screw holes stay with the open box")
 	_take_frame(box, 15)
 
 # Drawers first, then the small doors over them, then the tall doors, then the frame.
@@ -486,6 +608,24 @@ func _dressing() -> void:
 	var left := TABLE + "/left_doors"
 	var right := TABLE + "/right_doors"
 	var frame := TABLE + "/dressing_frame"
+	_check_drawer_bank(drawers, frame, 5)
+	# The top tray conceals the door screws until the player lifts the drawer bank.
+	var upper := parts[drawers].shell.find_child("Drawer4", true, false) as Node3D
+	var face: MeshInstance3D = upper.get_node_or_null("DrawerFront") as MeshInstance3D if upper else null
+	var covered: bool = face != null and parts[middle].bolts.size() == 4
+	for screw: Node3D in parts[middle].bolts:
+		if not covered:
+			break
+		var tip := screw.to_global(Vector3.BACK * (parts[middle].data.hardware.height * 0.5 + 0.001))
+		var point := face.to_local(tip)
+		var bounds := face.get_aabb()
+		covered = point.z < bounds.position.z and bounds.has_point(Vector3(point.x, point.y, bounds.get_center().z))
+	check(covered, "The middle door screw heads sit behind the drawer front")
+	for pair: String in [left, right]:
+		check(_mesh_count(pair, "FlutedWalnut") == 2 and _mesh_count(pair, "Pull") == 2,
+			"Both tall doors and pulls lift together")
+	check(_mesh_count(frame, "HangingRail*") == 2 and _mesh_count(frame, "Shelf*") == 4,
+		"The dressing cabinet retains the hanging rails and shelves")
 	check(line.blocker(middle) == "Remove Dressing drawers first" and line.blocker(left) == "Remove Middle doors first"
 		and line.blocker(right) == "Remove Middle doors first" and not line.blocker(frame).is_empty(),
 		"Drawers, middle doors, tall doors, frame")
@@ -535,6 +675,10 @@ func _bookshelf() -> void:
 	await _stage_one("bookshelf")
 	var shelves := TABLE + "/shelves"
 	var frame := TABLE + "/bookshelf_frame"
+	check(_mesh_count(shelves, "WalnutShelf*") == 4 and _mesh_count(frame, "ShelfFrame") == 1,
+		"The four walnut boards lift together off the steel frame")
+	check(_mesh_count(TABLE + "/books_low", "BoundVolumes") == 1 and _mesh_count(TABLE + "/books_high", "BoundVolumes") == 1,
+		"Each collection of bound books travels with its own load")
 	check(line.blocker(frame) == "Remove Books first" and line.blocker(shelves) == "Remove Books first",
 		"The books come off before the shelves they stand on")
 	check(game.town.pick_up_device(parts[frame]) and game.town.device.members.size() == 4,
@@ -560,6 +704,10 @@ func _tv_cabinet() -> void:
 	var doors := TABLE + "/tv_doors"
 	var top := TABLE + "/tv_top"
 	var box := TABLE + "/tv_box"
+	check(_mesh_count(doors, "FlutedWalnut") == 2 and _mesh_count(doors, "BrassPull") == 2,
+		"Both fluted fronts and brass handles come off with the cabinet doors")
+	check(_mesh_count(top, "WalnutTop") == 1 and _mesh_count(box, "RecessedBase") == 1,
+		"The recessed base stays with the cabinet when the top lifts off")
 	check(line.blocker(box) == "Remove Cabinet doors first", "Doors and top before the box")
 	_side_screws(doors, 0.65)
 	_burn_wood(doors)
@@ -699,6 +847,8 @@ func _desk() -> void:
 	check(Devices.bounds("desk").is_equal_approx(AABB(Vector3(-0.6, 0, -0.3), Vector3(1.2, 0.75, 0.6))),
 		"The desk takes up 1.2 by 0.6 m and is 0.75 m high")
 	await _stage_one("desk")
+	check(_mesh_count(TOP, "WalnutTop") == 1 and _mesh_count(TOP, "TopBore*") == 4
+		and _mesh_count(LEGS, "MountPlate*") == 4, "Four plates on the desk frame meet the underside of the walnut top")
 	check(line.blocker(LEGS) == "Turn it over first" and line.blocker(TOP) == "Turn it over first",
 		"Nothing comes off the desk while it stands on its legs")
 	await _turn_over(Vector3(0, 0, -66))
@@ -737,6 +887,13 @@ func _bedside_table() -> void:
 	var drawer := TABLE + "/drawer"
 	var top := TABLE + "/bedside_top"
 	var frame := TABLE + "/bedside_frame"
+	var face := parts[drawer].shell.find_child("DrawerFront", true, false) as MeshInstance3D
+	var tray := parts[drawer].shell.find_child("DrawerTray", true, false) as Node3D
+	check(face != null and face.mesh.get_surface_count() == 3 and tray != null and tray.get_child_count() == 4,
+		"The fluted front, pull and open tray lift out together")
+	var steel := parts[frame].shell.find_child("BedsideFrame", true, false) as MeshInstance3D
+	check(steel != null and steel.mesh.get_surface_count() == 2 and
+		parts[top].shell.find_child("BedsideTop", true, false) != null, "The wood top lifts separately from the metal frame")
 	check(line.blocker(frame) == "Remove Drawer first" and parts[drawer].bolts.is_empty(), "The frame comes off last")
 	# Its middle is behind the top from standing height, so aim at the front.
 	var front: Vector3 = parts[drawer].global_position + parts[drawer].global_basis.z * 0.19
@@ -760,6 +917,45 @@ func _bedside_table() -> void:
 	check(line.held.is_empty() and line.load_blocker(top) == "Take the load off the top first"
 		and not game.town.pick_up(parts[drawer]), "A loose part rests on the bedside table and locks it")
 
+func _textured_laundry(id: String, pattern: String) -> bool:
+	var cloth: ScrapComponent = parts[id]
+	var drapes := cloth.shell.find_children(pattern, "MeshInstance3D", true, false)
+	for drape: MeshInstance3D in drapes:
+		var fabric := drape.material_override as ShaderMaterial
+		if not fabric or fabric.get_shader_parameter("wear") != Geo.WEAR or not drape.mesh or drape.mesh.get_surface_count() == 0:
+			return false
+		var arrays := drape.mesh.surface_get_arrays(0)
+		if not arrays[Mesh.ARRAY_TEX_UV] is PackedVector2Array:
+			return false
+		var uvs: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+		if uvs.is_empty() or uvs.size() != arrays[Mesh.ARRAY_VERTEX].size():
+			return false
+		var extent := Rect2(uvs[0], Vector2.ZERO)
+		for uv in uvs:
+			extent = extent.expand(uv)
+		if extent.size.x <= 0 or extent.size.y <= 0:
+			return false
+	return not drapes.is_empty() and _mesh_count(id, "PegJaw*") > 0
+
+# Compare the average heights of the wire's cross sections at the midpoint and both eyes.
+func _line_sags(cord: String) -> bool:
+	var wire := parts[cord].shell.find_child("SaggingLine*", true, false) as MeshInstance3D
+	if not wire or not wire.mesh or wire.mesh.get_surface_count() == 0:
+		return false
+	var vertices: PackedVector3Array = wire.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var heights := Vector3.ZERO
+	var counts := Vector3.ZERO
+	for vertex in vertices:
+		if absf(vertex.x) >= 0.05 and absf(vertex.x) <= 1.05:
+			continue
+		var section := 1 if absf(vertex.x) < 0.05 else (0 if vertex.x < 0 else 2)
+		heights[section] += vertex.y
+		counts[section] += 1
+	if counts[counts.min_axis_index()] == 0:
+		return false
+	var mean := heights / counts
+	return mean.y + 0.01 < minf(mean.x, mean.z)
+
 # Laundry by hand, then the line, then the two posts in either order.
 func _washing_line() -> void:
 	check(Devices.bounds("washing_line").is_equal_approx(AABB(Vector3(-1.28, 0, -0.18), Vector3(2.56, 1.9, 0.36))),
@@ -768,6 +964,10 @@ func _washing_line() -> void:
 	var cord := TABLE + "/line"
 	var left := TABLE + "/left_post"
 	var right := TABLE + "/right_post"
+	check(_textured_laundry(TABLE + "/sheet", "SheetDrape*"), "The sheet has textured folds and its own pegs")
+	check(_textured_laundry(TABLE + "/shirt", "ShirtDrape*"), "The shirt has textured folds and its own pegs")
+	check(_line_sags(cord) and _mesh_count(left, "PostEye*") > 0 and _mesh_count(right, "PostEye*") > 0,
+		"The wire dips below both ends and the eyes stay on the posts")
 	var goal := Vector3(6, 0, -62)
 	check(game.town.pick_up_device(parts[left]), "Carry the washing line whole")
 	player.global_position = goal + Vector3(0, 0.01, 1.8)
@@ -843,6 +1043,8 @@ func _garden_table() -> void:
 	await _stage_one("garden_table")
 	var top: ScrapComponent = parts[TOP]
 	var legs: ScrapComponent = parts[LEGS]
+	check(_mesh_count(TOP, "TopSlat*") == 7 and _mesh_count(TOP, "Batten*") == 2,
+		"Seven wooden slats and both battens stay together on the removable tabletop")
 	check(top.data.material == "wood" and top.bolts.is_empty() and legs.data.connections == ["screw", "screw", "screw", "screw"]
 		and legs.bolts.all(func(screw: Node3D) -> bool: return screw.global_position.y < 0.67 and screw.global_basis.z.y < -0.9),
 		"Four screws go up through the frame into the battens")
@@ -878,6 +1080,10 @@ func _grill() -> void:
 	var grate := TABLE + "/grill_grate"
 	var bowl := TABLE + "/grill_bowl"
 	var stand := TABLE + "/grill_stand"
+	check(_mesh_count(lid, "LidEnamel*") > 0 and _mesh_count(lid, "WalnutGrip*") > 0 and _mesh_count(lid, "LidVent*") > 0,
+		"The grip and vent lift off with the enamel lid")
+	check(_mesh_count(grate, "GrateHoop*") > 0 and _mesh_count(bowl, "BowlEnamel*") > 0 and _mesh_count(stand, "StandRing*") > 0,
+		"The grate hoop, enamel bowl and stand ring belong to separate loads")
 	check(line.blocker(grate) == "Remove Grill lid first" and line.blocker(bowl) == "Remove Charcoal grate first"
 		and not line.blocker(stand).is_empty(), "Lid, grate, bowl, then the stand")
 	var hinge: ScrapComponent = parts[lid]
@@ -913,6 +1119,8 @@ func _porch_bench() -> void:
 	var seat := TABLE + "/bench_seat"
 	var back := TABLE + "/bench_back"
 	var frame := TABLE + "/bench_frame"
+	check(_mesh_count(seat, "SeatSlat*") == 3 and _mesh_count(back, "BackSlat*") == 2,
+		"The three seat slats and two back slats come off on separate bench loads")
 	check(line.blocker(seat) == "Turn it over first" and line.blocker(back).is_empty()
 		and line.blocker(frame) == "Remove Bench seat first", "Only the seat needs turning over, and the frame is last")
 	check(parts[seat].data.material == "wood" and parts[seat].bolts.size() == 4

@@ -72,7 +72,10 @@ function Get-Suites([string] $File) {
         '^scripts/salvage/device_catalog\.gd$' { 'empty_plot'; break }
 
         # Furniture and appliance art. Devices checked in furniture.gd count as furniture.
-        '^scripts/salvage/(home_furniture|cabinet|dressing|garden_chair|garden_table|grill|porch_bench|shoe_rack|toy_box|washing_line|television|water_heater|chest_freezer|air_conditioner)_art\.gd$|^data/materials/furniture_wood\.gdshader$' { $furniture; break }
+        '^scripts/salvage/(storage|study|coffee_table|tv_cabinet|bookshelf|bathroom)_art\.gd$' { $furniture; break }
+        '^scripts/salvage/bed_(linen|frame)_art\.gd$|^data/materials/bed_linen\.gdshader$' { $furniture; break }
+        '^scripts/salvage/(upholstery|seating_frame)_art\.gd$|^data/materials/upholstery\.gdshader$' { $furniture; break }
+        '^scripts/salvage/(home_furniture|cabinet|bedside|wardrobe|dressing|garden_chair|garden_table|grill|porch_bench|shoe_rack|toy_box|washing_line|television|water_heater|chest_freezer|air_conditioner)_art\.gd$|^data/materials/furniture_wood\.gdshader$' { $furniture; break }
         '^scripts/salvage/boiler_art\.gd$' { 'furniture', 'lids'; break }
         '^scripts/salvage/kitchen_unit_art\.gd$' { 'furniture', 'street'; break }
         '^scripts/salvage/(appliance_art|kitchen_art|oven_art|countertop_oven_art|service_art|device_module_art|sol_drive_art|sol_electronics|porthole_panel|washer_casing|washer_finish|washer_window)\.gd$|^scripts/salvage/washer_(glass|liner)\.gdshader$|^data/materials/(washer\.gdshader|sol_washer\.svg)$' { $appliance; break }
@@ -80,7 +83,7 @@ function Get-Suites([string] $File) {
 
         # Loose things, and what hangs in a house.
         '^scripts/salvage/kitchenware(_art)?\.gd$' { $ware; break }
-        '^scripts/salvage/(coat_rack|decor|decor_art|wall_paper_art|radiators|radiator_art)\.gd$' { $hung; break }
+        '^scripts/salvage/(coat_rack|decor|decor_art|bath_linen_art|wall_paper_art|radiators|radiator_art)\.gd$' { $hung; break }
         '^scripts/salvage/hung_cupboards\.gd$' { 'street'; break }
         '^scripts/salvage/wall_pipes\.gd$' { 'pipes'; break }
 

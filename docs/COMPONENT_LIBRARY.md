@@ -36,7 +36,7 @@ The washer is a **1 × 1 × 1 appliance-unit cube**, with each side measuring 1 
 | Leg frame | Holds a table top; dining table | Set by each recipe | 4 screws from below, through corner tabs | 10 scrap | Shared by furniture |
 | Wood top | Table top; dining table | Set by each recipe | None, free once the legs are off | Burner | Shared by furniture |
 | Seat pad | Chair seat | Set by each recipe | 4 screws from the sides, through the frame rails | Burner (fabric) | Shared by furniture |
-| Cushion | Mattress, bedding and sofa cushions, and the garden chair's slung cloth | Set by each recipe | None, lifts off by hand | Burner (fabric) | Shared by furniture |
+| Cushion | Mattresses, sofa cushions and the garden chair's slung cloth | Set by each recipe | None, lifts off by hand | Burner (fabric) | Shared by furniture |
 | Wood board | Chair back, headboard, porch bench seat and back | Set by each recipe | Screws from behind through the back posts, or from below through tabs for the bench seat | Burner | Shared by furniture |
 | Ceramic piece | The whole toilet, the sink basin and the shower tray | Set by each recipe | None, lifts off by hand | Burner (ceramic) | Shared by furniture |
 | Tap | Sink tap | Set by each recipe | 2 bolts through its base plate | 5 scrap | Sink |

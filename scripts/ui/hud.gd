@@ -335,7 +335,9 @@ func _component_card(mid: Vector2, part: ScrapComponent) -> void:
 		if part.bolts.is_empty():
 			label = String(part.data.material).capitalize() if not waste.is_empty() else "%d scrap" % ScrapLine.scrap_for(part.data)
 			prompt = "[ E ]   Lift it off"
-		if part.data.get("edge_screws", false):
+		if part.data.get("key") in ["wardrobe_doors", "left_doors", "right_doors"]:
+			prompt = "Two screws on each side" if removed == 0 else "Screws on the sides"
+		elif part.data.get("edge_screws", false):
 			prompt = ("Screws through both side rails" if part.data.rim > part.data.size.y * 0.5
 				else "Screws in the front and back rim")
 		if part.data.kind == "wall":
