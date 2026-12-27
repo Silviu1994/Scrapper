@@ -47,7 +47,7 @@ function Get-Suites([string] $File) {
         '^tests/testing_(mode|stage|pieces)\.gd$' { 'testing:toy_box', 'testing:mirror', 'testing:kettle'; break }
         '^tests/play_fixture\.gd$' { $shared; break }
         '^tests/smoke_base\.gd$' { 'plot_smoke', 'appliance_smoke'; break }
-        '^tests/(audio|empty_plot|furniture|stacking|lids|bench|family_house|pipes|street|plot_smoke|appliance_smoke|crafting_smoke|panel_library|countertop_clearance|shredder_feed|car|ladder)\.gd$' { $Matches[1]; break }
+        '^tests/(audio|empty_plot|furniture|stacking|lids|bench|family_house|pipes|street|plot_smoke|appliance_smoke|crafting_smoke|panel_library|countertop_clearance|shredder_feed|car|ladder|contract|mechanic_view)\.gd$' { $Matches[1]; break }
         '^project\.godot$' { 'empty_plot'; break }
 
         # Recipes and the component library.
@@ -92,7 +92,9 @@ function Get-Suites([string] $File) {
         '^data/materials/vehicle_paint\.gdshader$' { 'car'; break }
 
         # The ladder, and how far the player reaches from it.
-        '^scripts/ladder/|^scripts/player/reach\.gd$' { 'ladder'; break }
+        '^scripts/ladder/' { 'ladder'; break }
+        '^scripts/player/reach\.gd$' { 'ladder', 'mechanic_view'; break }
+        '^scripts/player/mechanic_view\.gd$' { 'mechanic_view'; break }
 
         # Frames, rooms, houses and the ground.
         '^scripts/salvage/(building_blueprint|building_modules|frame_stair_art|frame_stairs|modular_building|steel_art|garage_art)\.gd$' { $frame; break }
@@ -108,6 +110,8 @@ function Get-Suites([string] $File) {
         '^scripts/main\.gd$|^scenes/plot\.tscn$|^scripts/factory/waste_station\.gd$' { 'empty_plot'; break }
         '^scripts/factory/(cabin|mobile_factory)\.gd$|^scenes/factory/mobile_factory\.tscn$' { 'empty_plot', 'shredder_feed'; break }
         '^scripts/factory/(processing_station|furnace_button)\.gd$|^data/materials/shredder_(enamel|feed)\.gdshader$' { 'shredder_feed'; break }
+        '^scripts/factory/push_button\.gd$' { 'shredder_feed', 'contract'; break }
+        '^scripts/factory/(contract_button|contract_terms)\.gd$|^scripts/ui/contract_screen\.gd$|^data/contract\.tres$' { 'contract'; break }
         '^scripts/factory/line_settings\.gd$|^data/line\.tres$' { $processing; break }
         '^scripts/factory/(upgrade_definition|workbench)\.gd$|^scripts/systems/game_state\.gd$|^scripts/ui/upgrade_panel\.gd$|^data/upgrades/(powered|shredder|smelter|speed|wrench)\.tres$' { 'crafting_smoke'; break }
         '^scripts/factory/(radio_art|radio_settings|workshop_radio)\.gd$|^data/radio\.tres$|^data/upgrades/radio\.tres$|^audio/radio/' { 'plot_smoke'; break }

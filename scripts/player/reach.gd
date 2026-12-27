@@ -9,7 +9,8 @@ const SIDE := 1.55
 const SPAN := 1.8
 const Bench := preload("res://scripts/factory/service_bench.gd")
 
-static func problem(player: FirstPersonController, point: Vector3, part: ScrapComponent) -> String:
+# A caller with many points to ask about passes floor_under once, as `floor`.
+static func problem(player: FirstPersonController, point: Vector3, part: ScrapComponent, floor := INF) -> String:
 	if player.ladder:
 		var away := point - player.global_position
 		# Leaning, measured along the wall. A step ladder stands free, so all round.
@@ -19,7 +20,7 @@ static func problem(player: FirstPersonController, point: Vector3, part: ScrapCo
 		if aside > (SIDE if player.ladder.form == Ladder.Form.LEAN else SPAN):
 			return "Too far to the side   /   Move the ladder"
 		return "Too high   /   Climb higher" if away.y > HIGH else ""
-	if part.data.has("footprint") and point.y - floor_under(player) > HIGH:
+	if part.data.has("footprint") and point.y - (floor if is_finite(floor) else floor_under(player)) > HIGH:
 		return "Too high   /   Needs the ladder"
 	return ""
 

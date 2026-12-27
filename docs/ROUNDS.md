@@ -91,19 +91,31 @@ is kept, move it to Done as one line.
 - **Fitted kitchen.** The [base, tall and wall cupboards, drawer unit, sink unit and dining table](<../tools/Kitchen.cmd>) have cream panels and walnut tops.
 - **Bathroom.** [Porcelain sink and toilet, glass shower, walnut mirror and brass towel rail](<../tools/Bathroom.cmd>) in the existing layout.
 - **Porch and backyard.** [Slatted bench and garden table, striped sling chairs, enamel grill and washing line](<../tools/Backyard.cmd>) with the same dismantling steps and payouts.
+- **A real house.** The Family house has siding outside, insulation, wood panels inside, a red roof of screwed iron
+  sheets, a back door and a stone base. The iron sheets go to the Recycler, the insulation is only cleared away.
+- **Yard and driveway.** Packed dirt, a fence around the plot, and a driveway beside a house set back from the street.
+- **A car in the driveway.** The Sol hatchback, the first piece of the [vehicle library](VEHICLE_LIBRARY.md). It stays
+  where it is and is taken apart there; its parts are carried.
+- **Ladders.** Work above reach needs one. They hang at the workshop, are carried and set up by hand.
+- **Mechanic view.** V lights the fasteners that fit the tool in hand within 6 m: bright is ready, faint is blocked, blue
+  arrows are out of reach. In Auto the last tool's marks stay lit. Not played by hand or measured for speed yet.
+- **The first contract.** Melting 20 ingots lights a FINISH button on the back of the workshop. The player may leave or stay.
+  A short result follows, then the same map again until selling and the second map exist.
 
 ## Next
 
 **Goal: a neighborhood.** [Maps, contracts and steps](requirements/neighborhood.md)
 
-- **Two maps, after the ladder** (planned; starts when the developer says go): today's one-house street and a four-house
-  cul-de-sac.
-- **Contracts, after the ladder** (planned): 20 ingots end map 1's contract; every ingot is sold and upgrades are
-  bought between contracts, starting with only screwdriver, wrench and ladder.
+- **The cul-de-sac** (started, paused 27 Dec until the developer says go): the second map, with its ground, workshop and
+  first house. It opens after the first contract.
+- **Selling and buying between contracts** (planned): every ingot is sold and upgrades are bought between contracts,
+  starting with only screwdriver, wrench and ladder.
+- **Auto mode goes away** (agreed), once the developer has played the mechanic view.
+  [Requirements](requirements/mechanic-view.md)
 - **One drone, at the end of the demo** (planned, built last): a bought frame with a motherboard, a car battery and a
   tool, taking the job closest to the workshop.
 
-- **Components storage** (agreed; starts when the developer says go, after the car and house are committed). Both racks
+- **Components storage** (agreed; starts when the developer says go; the car and house are committed). Both racks
   flat against the wall, shallower shelves, free placing without the wheel. [Requirements](requirements/components-storage.md)
 - **Rooms, bathroom and living room** (agreed). Lining, sofa, low table, toilet, sink, shower and television are built.
   [Requirements](requirements/family-house-rooms.md)

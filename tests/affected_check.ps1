@@ -33,7 +33,11 @@ $cases = @(
     @('car empty_plot', 'data/vehicles/sol_hatchback.tres', 'scripts/vehicles/car_art.gd'),
     @('car', 'data/materials/vehicle_paint.gdshader', 'tests/car.gd'),
     @('lids', 'tests/lids.gd'),
-    @('ladder', 'scripts/ladder/ladder.gd', 'scripts/player/reach.gd', 'tests/ladder.gd'),
+    @('contract', 'data/contract.tres', 'scripts/ui/contract_screen.gd', 'scripts/factory/contract_button.gd', 'tests/contract.gd'),
+    @('shredder_feed contract', 'scripts/factory/push_button.gd'),
+    @('ladder', 'scripts/ladder/ladder.gd', 'tests/ladder.gd'),
+    @('ladder mechanic_view', 'scripts/player/reach.gd'),
+    @('mechanic_view', 'scripts/player/mechanic_view.gd', 'tests/mechanic_view.gd'),
     @('testing:toy_box', 'tests/play_fixture.gd'),
     @('plot_smoke appliance_smoke', 'tests/smoke_base.gd'),
     @('empty_plot', 'data/objects/removed.tres')

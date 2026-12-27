@@ -1,0 +1,217 @@
+extends "res://tests/play_fixture.gd"
+
+# The contract: the count of melted iron, the button that ends it and a fresh start.
+var button: ContractButton
+
+func _initialize() -> void:
+	# The restart builds its own scene. Give it the same isolated layout.
+	node_added.connect(func(node: Node):
+		if node.scene_file_path == PLOT.resource_path:
+			node.interactive = false
+			node.plot_path = slot)
+	super()
+
+func run() -> void:
+	var layout := PlotLayout.new()
+	layout.floor_devices["device_1"] = {"key": "chair", "x": -80, "z": -800, "turn": 0}
+	check(layout.save(slot).is_empty(), "Save an isolated layout with one chair")
+	await restore()
+	current_scene = game
+	button = game.get_node("Crawler/ContractButton")
+	check(line.contract.minimum_iron == 20 and line.melted == 0 and not button.lit,
+		"A new contract asks for 20 iron, counts none and keeps the button dark")
+	await _placed()
+	_melt(19)
+	check(line.melted == 19 and line.iron_missing() == 1 and not button.lit, "19 iron leaves the button dark")
+	_press()
+	check(not game.contract_screen.visible and not paused and "1 more iron" in game.hud.message,
+		"Pressing at 19 says one is missing and ends nothing")
+	_moving()
+	game.hud.notify("")
+	_melt(1)
+	check(line.melted == 20 and button.lit and "Contract met" in game.hud.message,
+		"The 20th ingot lights the button and says the contract is met")
+	game.hud.notify("")
+	_melt(1)
+	check(line.melted == 21 and button.lit and game.hud.message.is_empty() and not game.contract_screen.visible,
+		"Going on counts on, says nothing again and ends nothing")
+	_announced_behind_monitor()
+	await _ladder_in_hand()
+	await _confirm_and_cancel()
+	if not failures:
+		await _end_and_restart()
+	finish()
+
+# From the ground, clear of everything, and not by the CAST button.
+func _stand() -> void:
+	player.global_position = game.town.crawler.to_global(Vector3(-2.5, -1.06, -1.5))
+	await physics_frame
+	await physics_frame
+	look(button.global_position)
+
+func _placed() -> void:
+	await _stand()
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = player.get_node("Collider").shape
+	query.collision_mask = player.collision_mask
+	query.transform.origin = player.global_position + player.get_node("Collider").position
+	query.exclude = [player.get_rid()]
+	var space := player.get_world_3d().direct_space_state
+	check(space.intersect_shape(query, 1).is_empty() and player.global_position.y < 0.1 and tool.target == button,
+		"The button is aimed at from free ground")
+	var town: ScrapTown = game.town
+	var near := INF
+	for other: Node3D in [town.recycler, town.recycler.button, town.crawler.get_node("Burner"), town.component_rack,
+			town.iron_rack, town.crawler.get_node("Workbench"), town.get_node("LadderStand"),
+			town.get_node("ServiceBench")]:
+		near = minf(near, button.global_position.distance_to(other.global_position))
+	check(near > 1.5, "The button stands more than 1.5 m from every station: " + str(near))
+
+# Melt as the player does: press CAST, then rack the ingot.
+func _melt(count: int) -> void:
+	for i in count:
+		if line.ready_iron:
+			line.take_iron(false)
+			line.put_iron(true)
+		line.scrap = ScrapLine.SCRAP_PER_INGOT
+		if not line.press_furnace():
+			check(false, "Melt ingot %d: %s" % [i + 1, line.furnace_blocker()])
+			return
+		line.advance(30.0)
+
+func _press() -> void:
+	look(button.global_position)
+	press_e()
+
+# Tray, hands, rack and an upgrade: the count never moves.
+func _moving() -> void:
+	var before := line.melted
+	check(line.take_iron(false) and line.put_iron(true) and line.take_iron(true) and line.put_iron(false)
+		and line.take_iron(false) and line.put_iron(true) and line.melted == before,
+		"Moving an ingot between tray, hands and rack adds nothing")
+	var iron := state.refined.metal
+	state.purchased.erase("wrench")
+	check(state.purchase("wrench") and state.refined.metal == iron - 1 and line.melted == before,
+		"Spending an ingot on an upgrade lowers the stock, not the count")
+	line.scrap = 90
+	check(line.melted == before, "Loose scrap does not count")
+
+# The 20th ingot's message, when the monitor hides the screen.
+func _announced_behind_monitor() -> void:
+	var melted := line.melted
+	line.melted = line.contract.minimum_iron - 1
+	game.hud.notify("")
+	game.show_station("Upgrades")
+	_melt(1)
+	check(game.hud.monitor_open and game.hud.message.is_empty(), "Nothing runs out behind the monitor")
+	game.show_station("")
+	check("Contract met" in game.hud.message and game.hud.timer > 4.0, "Contract met shows as the monitor closes")
+	game.hud.notify("")
+	line.melted = melted
+
+func _ladder_in_hand() -> void:
+	await _stand()
+	check(game.hud.contract_prompt() == "[ E ]   End the contract" and game.town.ladder.take(),
+		"Take the ladder to the lit button")
+	look(button.global_position)
+	check(tool.target == button and game.hud.contract_prompt() == "Put the ladder down first",
+		"With the ladder in hand the card asks to put it down")
+	press_e()
+	check(not game.contract_screen.visible and not paused, "E with the ladder does not end the contract")
+	put_ladder_back()
+
+func _confirm_and_cancel() -> void:
+	await _stand()
+	game.sounds.playback_enabled = true
+	_press()
+	var voice: AudioStreamPlayer = game.sounds.voices[game.sounds.next_voice - 1]
+	check(paused and voice.stream == GameAudio.clips.open and voice.playing and voice.can_process(),
+		"The press is heard at once, not held back by the pause")
+	var next: int
+	var screen: ContractScreen = game.contract_screen
+	check(screen.asking() and paused and not game.hud.visible and not screen.leave.visible
+		and "Whatever is still here stays behind." in screen.body.text, "Pressing at 21 asks before ending")
+	press_escape()
+	check(not screen.visible and not paused and game.hud.visible and button.lit and line.melted == 21,
+		"Esc keeps the contract going")
+	_press()
+	next = game.sounds.next_voice
+	await _click(screen.keep)
+	check(not screen.visible and not paused and line.melted == 21, "Keep going closes the question")
+	check(game.sounds.next_voice == next, "Keep going starts no sound")
+	game.sounds.silence()
+	game.sounds.playback_enabled = false
+
+func _click(control: Button) -> void:
+	await process_frame
+	await process_frame
+	await _click_at(control.get_global_rect().get_center())
+
+func _click_at(point: Vector2) -> void:
+	await process_frame
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.position = point
+	click.pressed = true
+	root.push_input(click, true)
+	click.pressed = false
+	root.push_input(click, true)
+
+func _loosen() -> bool:
+	for id: String in line.catalog:
+		if line.turn(id, 0, 10.0, Vector3(-15, 0.3, -62)):
+			return not line.bolts.is_empty()
+	return false
+
+func _end_and_restart() -> void:
+	var saved := FileAccess.get_file_as_bytes(slot)
+	check(_loosen(), "Leave a half-loosened part behind")
+	await _stand()
+	_press()
+	var screen: ContractScreen = game.contract_screen
+	await process_frame
+	await process_frame
+	var ended := screen.confirm.get_global_rect()
+	await _click(screen.confirm)
+	await _click_at(ended.get_center())
+	check(not screen.again.get_global_rect().intersects(ended) and not screen.leave.get_global_rect().intersects(ended),
+		"No button of the closing screen lies where End contract was")
+	check(screen.again.disabled and screen.leave.disabled and screen.again.modulate.a < 0.5,
+		"The closing screen's buttons start dimmed and dead")
+	var kept := game.get_instance_id()
+	await _click(screen.again)
+	check(screen.visible and paused and current_scene.get_instance_id() == kept, "An early click does nothing")
+	await screen.settle.timeout
+	check(not screen.again.disabled and not screen.leave.disabled and screen.again.modulate.a == 1.0,
+		"They wake while the game is paused")
+	check(screen.visible and not screen.asking() and paused and "Iron melted   21" in screen.body.text
+		and "Above the contract   1" in screen.body.text, "The closing screen counts 21 melted and 1 above")
+	press_escape()
+	check(screen.visible and paused, "Esc does not leave the closing screen")
+	# Listen in place of the game, which would end this run.
+	var asked := []
+	check(screen.leave.visible and screen.quit_requested.is_connected(game._quit), "The closing screen offers to quit")
+	screen.quit_requested.disconnect(game._quit)
+	screen.quit_requested.connect(func(): asked.append(true))
+	await _click(screen.leave)
+	check(asked.size() == 1, "Quit asks the game to close")
+	game._toggle_sound()
+	var old := game.get_instance_id()
+	await _click(screen.again)
+	for i in 4:
+		await physics_frame
+	game = current_scene
+	check(game != null and game.get_instance_id() != old and not paused, "Start again builds a fresh map")
+	if game == null or game.get_instance_id() == old:
+		return
+	line = game.state.line
+	button = game.get_node("Crawler/ContractButton")
+	check(line.melted == 0 and game.state.refined.metal == 0 and line.racked_iron == 0 and line.held_iron == 0
+		and line.scrap == 0 and not line.melting and line.bolts.is_empty() and line.racked_parts.is_empty()
+		and line.dropped.is_empty() and line.held.is_empty() and not button.lit
+		and not game.contract_screen.visible and game.state.purchased == ["wrench", "powered", "radio"],
+		"Nothing is left from the old contract")
+	check(not game.state.sound_enabled and "Off" in game.hud.sound_button.text,
+		"Start again keeps the sound off")
+	check(FileAccess.get_file_as_bytes(slot) == saved and game.plot.floor_devices.has("device_1"),
+		"The saved layout is untouched")

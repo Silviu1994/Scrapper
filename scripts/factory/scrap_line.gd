@@ -39,6 +39,9 @@ var shred_fraction := 0.0
 var scrap := 0
 var melting := false
 var melt_fraction := 0.0
+# Ingots melted during this contract. Moving or spending one changes nothing here.
+var melted := 0
+var contract: ContractTerms = preload("res://data/contract.tres")
 # Ingots are in the tray, in the hands or on the rack, all within the same spendable
 # Metal balance. The tray and the hands each hold one at most.
 var racked_iron := 0
@@ -126,6 +129,10 @@ func return_blocker() -> String:
 	if melting:
 		return "Melting"
 	return "The tray is taken" if ready_iron else ""
+
+# Iron still to melt before the contract can end.
+func iron_missing() -> int:
+	return maxi(0, contract.minimum_iron - melted)
 
 # Why the furnace button is dark.
 func furnace_blocker() -> String:
@@ -308,6 +315,7 @@ func advance(delta: float) -> void:
 			melting = false
 			melt_fraction = 0.0
 			state.refined.metal += 1
+			melted += 1
 			state.inventory_changed.emit()
 			smelted.emit(1)
 	if shredding != "":

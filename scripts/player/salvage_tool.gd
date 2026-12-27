@@ -28,6 +28,7 @@ var trigger := false
 var wrenching := false
 var wrench := preload("res://scripts/player/wrench.gd").new()
 var screwdriver := preload("res://scripts/player/screwdriver.gd").new()
+var mechanic := preload("res://scripts/player/mechanic_view.gd").new()
 var cutter: Node3D
 var sparks: CPUParticles3D
 var beam: MeshInstance3D
@@ -42,6 +43,8 @@ func _ready() -> void:
 	add_child(wrench)
 	add_child(screwdriver)
 	screwdriver.hide()
+	add_child(mechanic)
+	mechanic.setup(self)
 	_build_cutter()
 	cutter.hide()
 	beam = Geo.box(self, Vector3(0.009, 0.009, 1), Vector3.ZERO, "90ffff", false, Vector3.ZERO, true)
@@ -211,6 +214,7 @@ func scan(delta: float) -> void:
 	sparks.emitting = cutting
 	wrench.animate(delta, wrenching and wrench.visible, rate)
 	screwdriver.animate(delta, wrenching and screwdriver.visible)
+	mechanic.update(delta)
 
 func interact() -> void:
 	if town.line.held_ladder:

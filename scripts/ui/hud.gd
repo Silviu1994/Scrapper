@@ -25,6 +25,8 @@ var state: GameState
 var target: Node3D
 var message := ""
 var timer := 0.0
+var _kept := "" # An announcement made while the monitor hid the screen.
+var _kept_seconds := 0.0
 var upgrades := UpgradePanel.new()
 var buttons := VBoxContainer.new()
 var sound_button: Button
@@ -91,6 +93,9 @@ func show_station(title: String) -> void:
 	if upgrades.visible:
 		upgrades.refresh()
 	timer = 0
+	if _kept and not upgrades.visible:
+		notify(_kept, _kept_seconds)
+		_kept = ""
 	queue_redraw()
 
 func show_pause(value: bool) -> void:
@@ -101,10 +106,18 @@ func focus(node: Node3D) -> void:
 	target = node
 	queue_redraw()
 
-func notify(text: String) -> void:
+func notify(text: String, seconds := 2.0) -> void:
 	message = text
-	timer = 0.0 if text.is_empty() else 2.0
+	timer = 0.0 if text.is_empty() else seconds
 	queue_redraw()
+
+# A message that must be seen. It waits for the monitor to close.
+func announce(text: String, seconds: float) -> void:
+	if monitor_open:
+		_kept = text
+		_kept_seconds = seconds
+	else:
+		notify(text, seconds)
 
 func _process(delta: float) -> void:
 	if get_tree().paused:
@@ -133,13 +146,19 @@ func _draw() -> void:
 		_text(mid - Vector2(300, 64), "Paused", 44, WHITE, true, 600)
 		_text(mid + Vector2(-325, 201), "Your layout is kept. Salvage resets each session.", 19, MUTED, true, 650)
 		_text(mid + Vector2(-550, 242), "WASD   Move     Shift   Sprint     Space   Jump     E   Interact / Carry / Set down     G   Drop     Hold LMB   Salvage", 20, MUTED, false, 1100)
-		_text(mid + Vector2(-550, 282), "0  Auto     1  Wrench     2  Ratchet     3  Cutter     4  Screwdriver     5  Plasma     B  Edit plot     F  Fit parts", 20, MUTED, false, 1100)
+		_text(mid + Vector2(-550, 282), "0  Auto    1  Wrench    2  Ratchet    3  Cutter    4  Screwdriver    5  Plasma    B  Edit plot    F  Fit parts    V  Mechanic view", 20, MUTED, false, 1100)
 		return
+	if tool.mechanic.on:
+		# Right under the contract count, as wide and on the same right edge.
+		_panel(Rect2(size.x - 359, 87, 323, 45))
+		_text(Vector2(size.x - 340, 116), "MECHANIC VIEW", 17, ACCENT, true)
+		_text(Vector2(size.x - 102, 116), "[ V ]", 17, WHITE, true)
 	var carrying_device := not state.line.held_device.is_empty()
 	var hands_free := not state.line.hands_full()
 	var show_device_key := fit_mode.is_empty() and not carrying_device
 	_panel(Rect2(36, 34, 349, 112 if show_device_key else 83))
 	_text(Vector2(56, 64), "MY PLOT", 17, ACCENT, true)
+	_contract_count()
 	if carrying_device:
 		_text(Vector2(56, 98), "[ R ]  Rotate 90°", 21, WHITE, true)
 		if tool.town.device.can_turn_over():
@@ -180,6 +199,8 @@ func _draw() -> void:
 		_text(pos + Vector2(17, 58), rack.prompt(), 18, WHITE)
 	elif not carrying_device and target is FurnaceButton:
 		_furnace_card(mid)
+	elif not carrying_device and target is ContractButton:
+		_contract_card(mid)
 	elif not carrying_device and target is Station:
 		_machine_card(mid, target.title)
 	var task := _line_hint()
@@ -238,6 +259,30 @@ func _stock(bottom: float) -> void:
 	_text(pos + Vector2(19, 84), "%02d   Iron" % state.refined.metal, 20, WHITE, true)
 	_text(pos + Vector2(146, 84), "%02d   On rack" % state.line.racked_parts.size(), 20, TEAL, true)
 
+func _contract_count() -> void:
+	var line := state.line
+	var pos := Vector2(size.x - 359, 34)
+	_panel(Rect2(pos, Vector2(323, 45)))
+	_text(pos + Vector2(19, 30), "Contract %d / %d iron" % [line.melted, line.contract.minimum_iron],
+			21, TEAL if line.iron_missing() == 0 else WHITE, true)
+
+func _contract_card(mid: Vector2) -> void:
+	var line := state.line
+	var pos := mid + Vector2(-204, 52)
+	var missing := line.iron_missing()
+	_panel(Rect2(pos, Vector2(408, 76)))
+	_text(pos + Vector2(17, 30), "Contract", 21, WHITE, true)
+	_text(pos + Vector2(203, 30), "%d / %d iron" % [line.melted, line.contract.minimum_iron], 17, TEAL, false, 190)
+	var usable := not missing and not line.held_ladder
+	_text(pos + Vector2(17, 58), contract_prompt(), 18, WHITE if usable else ACCENT)
+
+func contract_prompt() -> String:
+	var missing := state.line.iron_missing()
+	if missing:
+		return "%d more iron to melt" % missing
+	# E sets the ladder down first, whatever is aimed at.
+	return "Put the ladder down first" if state.line.held_ladder else "[ E ]   End the contract"
+
 func _ladder_card(mid: Vector2) -> void:
 	var ladder := tool.town.ladder
 	var held := state.line.held_ladder
@@ -284,7 +329,7 @@ func _line_hint() -> String:
 		return "%s  /  %s  •  %s" % [title, action, destination]
 	if target is WorkshopRadio:
 		return ""
-	if target is FurnaceButton or target is Station and (target.title in ["Recycler", "Workbench"]
+	if target is PushButton or target is Station and (target.title in ["Recycler", "Workbench"]
 			or ScrapLine.WASTE_STATIONS.has(target.title)):
 		return ""
 	if target is ScrapComponent and target.data.has("object_id") and not line.detached(target.id):
@@ -389,22 +434,28 @@ func _component_card(mid: Vector2, part: ScrapComponent) -> void:
 			if index >= 0:
 				prompt = "End %d   /   Hold LMB to cut" % (index + 1)
 			else:
-				prompt = "Aim at the other cyan mark" if removed else "Aim at a cyan mark near either end"
+				prompt = "Aim at the other teal cut line" if removed else "Aim at a teal cut line near either end"
 		elif index >= 0:
 			var joint: String = {"seized": "Seized bolt", "screw": "Screw"}.get(line.connection(part.id, index), "Bolt")
 			prompt = "%s %d   /   Hold LMB" % [joint, index + 1]
 			if reason.begins_with("Requires"):
 				reason = joint + "   /   " + reason
 	var show_progress := not loose and not reason and index >= 0
-	_panel(Rect2(pos, Vector2(408, 94 if show_progress else 76)))
+	# The label sits centred on the right, and a long title pushes it along and widens the card.
+	var named := heavy.get_string_size(part.data.title, HORIZONTAL_ALIGNMENT_LEFT, -1, 21).x
+	var labelled := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
+	var at := maxf(203.0 + (190.0 - labelled) * 0.5, 17.0 + named + 18.0)
+	var wide := ceilf(maxf(408.0, at + labelled + 17.0))
+	pos.x -= (wide - 408.0) * 0.5
+	_panel(Rect2(pos, Vector2(wide, 94 if show_progress else 76)))
 	_text(pos + Vector2(17, 30), part.data.title, 21, WHITE, true)
-	_text(pos + Vector2(203, 30), label, 17, MUTED, false, 190)
+	_text(pos + Vector2(at, 30), label, 17, MUTED)
 	_text(pos + Vector2(17, 58), reason if reason else prompt, 18, ACCENT if reason else WHITE)
 	if show_progress:
 		var amount := line.progress(part.id, index)
-		_text(pos + Vector2(332, 58), "%d%%" % floori(amount * 100), 18, ACCENT, true, 60)
-		draw_rect(Rect2(pos + Vector2(17, 72), Vector2(374, 6)), Color("415660"))
-		draw_rect(Rect2(pos + Vector2(17, 72), Vector2(374 * amount, 6)), ACCENT)
+		_text(pos + Vector2(wide - 76, 58), "%d%%" % floori(amount * 100), 18, ACCENT, true, 60)
+		draw_rect(Rect2(pos + Vector2(17, 72), Vector2(wide - 34, 6)), Color("415660"))
+		draw_rect(Rect2(pos + Vector2(17, 72), Vector2((wide - 34) * amount, 6)), ACCENT)
 
 func _radio_card(mid: Vector2, radio: WorkshopRadio) -> void:
 	var pos := Vector2(mid.x - 246, size.y - 144)

@@ -13,6 +13,7 @@ const FrameTool := preload("res://scripts/player/frame_tool.gd")
 var plot: PlotLayout
 var editor: PlotEditor
 var fitter: FrameTool
+var contract_screen: ContractScreen
 var plot_path := ""
 
 @onready var player: FirstPersonController = $Player
@@ -54,6 +55,12 @@ func _ready() -> void:
 	$Crawler.add_child(bench)
 	bench.position = Vector3(-2.15, 1.05, 1.43)
 	bench.setup("Workbench")
+	var finish := ContractButton.new()
+	$Crawler.add_child(finish)
+	# On the rear wall beside the ramp, on the Burner's side, away from the CAST button.
+	finish.position = Vector3(-2.5, 0.2, -0.085)
+	finish.setup(state.line)
+	state.line.smelted.connect(_announce_contract)
 	player.tool.town = town
 	town.setup(state.line, $Crawler, player.tool, recycler)
 	town.ladder.plot = plot
@@ -74,6 +81,13 @@ func _ready() -> void:
 	editor.setup(plot, hud.font, hud.heavy, player.position)
 	editor.cancel_requested.connect(_cancel_edit)
 	editor.apply_requested.connect(_apply_layout)
+	contract_screen = ContractScreen.new()
+	add_child(contract_screen)
+	contract_screen.setup(hud.font, hud.heavy)
+	contract_screen.cancelled.connect(_close_contract)
+	contract_screen.confirmed.connect(_end_contract)
+	contract_screen.restart_requested.connect(_restart_contract)
+	contract_screen.quit_requested.connect(_quit)
 	fitter = FrameTool.new()
 	fitter.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(fitter)
@@ -122,6 +136,41 @@ func _apply_layout() -> void:
 		get_tree().paused = true
 		editor.show_error("Layout saved. Reopen the game to play it.")
 
+func _announce_contract(_amount: int) -> void:
+	# The count only goes up, so this is true once.
+	if state.line.melted == state.line.contract.minimum_iron:
+		hud.announce("Contract met   /   Finish it at the workshop", 5.0)
+
+func _press_contract() -> void:
+	var missing := state.line.iron_missing()
+	if missing:
+		hud.notify("Contract not met   /   %d more iron" % missing)
+		return
+	player.tool.stop()
+	sounds.cutter.stop()
+	sounds.cue("open", false, true)
+	get_tree().paused = true
+	hud.hide()
+	contract_screen.ask(state.line.melted, state.line.contract.minimum_iron)
+	if interactive:
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+func _close_contract() -> void:
+	contract_screen.hide()
+	hud.show()
+	set_paused(false)
+
+func _end_contract() -> void:
+	sounds.silence()
+	contract_screen.summarize(state.line.melted, state.line.contract.minimum_iron)
+
+# A fresh scene holds nothing of the old contract. The saved layout is only read.
+func _restart_contract() -> void:
+	get_tree().paused = false
+	if get_tree().reload_current_scene() != OK:
+		get_tree().paused = true
+		contract_screen.body.text = "Could not start again. Reopen the game."
+
 func _processing_station(title: String, location: Vector3, yaw: float) -> ProcessingStation:
 	var station := ProcessingStation.new()
 	$Crawler.add_child(station)
@@ -148,6 +197,9 @@ func use_station(station: Station) -> void:
 		return
 	if station is FurnaceButton:
 		town.press_furnace()
+		return
+	if station is ContractButton:
+		_press_contract()
 		return
 	if station == town.iron_rack or state.line.held_iron:
 		town.use_machine(station.title)
@@ -180,6 +232,11 @@ func _input(event: InputEvent) -> void:
 			_cancel_edit()
 			get_viewport().set_input_as_handled()
 		return
+	if contract_screen and contract_screen.visible:
+		if contract_screen.asking() and event.is_action_pressed("ui_cancel"):
+			_close_contract()
+			get_viewport().set_input_as_handled()
+		return
 	if not get_tree().paused and not hud.monitor_open:
 		if event.is_action_pressed("edit_plot"):
 			if fitter.active:
@@ -205,7 +262,8 @@ func _input(event: InputEvent) -> void:
 func _notification(what: int) -> void:
 	if not is_node_ready():
 		return
-	if interactive and what == NOTIFICATION_APPLICATION_FOCUS_OUT and not (editor and editor.visible):
+	if (interactive and what == NOTIFICATION_APPLICATION_FOCUS_OUT and not (editor and editor.visible)
+			and not (contract_screen and contract_screen.visible)):
 		set_paused(true)
 
 func _quit() -> void:

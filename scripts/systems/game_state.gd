@@ -13,7 +13,12 @@ const UPGRADES: Dictionary[String, UpgradeDefinition] = {
 	"speed": preload("res://data/upgrades/speed.tres"),
 	"radio": preload("res://data/upgrades/radio.tres"),
 }
-var sound_enabled := true
+# The sound choice outlives the scene, so starting a map again keeps it.
+static var _sound_choice := true
+var sound_enabled := _sound_choice:
+	set(value):
+		sound_enabled = value
+		_sound_choice = value
 var purchased: Array[String] = []
 var refined: Dictionary[String, int] = {"metal": 0}
 var line := ScrapLine.new()

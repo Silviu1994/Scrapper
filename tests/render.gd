@@ -507,6 +507,10 @@ func run() -> void:
 		await preload("res://tests/render_car.gd").new().run(self)
 		quit()
 		return
+	if "--contract-only" in options:
+		await _contract()
+		quit()
+		return
 	if "--recycler-only" in options:
 		await _factory()
 		quit()
@@ -547,6 +551,10 @@ func run() -> void:
 		return
 	if "--house-only" in options:
 		await _house()
+		quit()
+		return
+	if "--mechanic-only" in options:
+		await _mechanic_view()
 		quit()
 		return
 	if "--ladder-only" in options:
@@ -1121,6 +1129,100 @@ func _street() -> void:
 	if pilot.tool.target != wheel or pilot.tool.bolt_index != 0:
 		push_error("The tool does not target the wheel bolt")
 	await capture("street_car_bolt")
+	game.free()
+	await process_frame
+
+# The contract: the button dark and lit, the count, the question and the closing screen.
+func _contract() -> void:
+	var game := _open(Fixture.PlotLayout.new())
+	await physics_frame
+	await physics_frame
+	var pilot: FirstPersonController = game.player
+	pilot.set_physics_process(false)
+	var crawler: Node3D = game.town.crawler
+	var button: Node3D = crawler.get_node("ContractButton")
+	var line: ScrapLine = game.state.line
+	pilot.global_position = crawler.to_global(Vector3(-2.3, -1.06, -1.7))
+	await physics_frame
+	line.melted = 12
+	game.state.inventory_changed.emit()
+	game.hud.timer = 0
+	_aim(pilot, button.global_position)
+	game.hud.focus(pilot.tool.target)
+	await capture("contract_dark")
+	line.melted = 20
+	game.state.inventory_changed.emit()
+	await capture("contract_lit")
+	# The back of the workshop, with the CAST button on the other side.
+	var camera := Camera3D.new()
+	game.add_child(camera)
+	camera.fov = 62.0
+	camera.make_current()
+	game.hud.hide()
+	camera.look_at_from_position(crawler.to_global(Vector3(0.3, 0.9, -8.6)), crawler.to_global(Vector3(0, 0.4, 0)))
+	await capture("contract_back")
+	game.hud.show()
+	pilot.eyes.make_current()
+	game.town.ladder.take()
+	pilot.tool._equip()
+	_aim(pilot, button.global_position)
+	game.hud.focus(pilot.tool.target)
+	await capture("contract_ladder")
+	game.town.ladder.go_home()
+	pilot.tool._equip()
+	_aim(pilot, button.global_position)
+	game.use_station(button)
+	await capture("contract_ask")
+	game.contract_screen.confirmed.emit()
+	await capture("contract_closed_dim")
+	await game.contract_screen.settle.timeout
+	await capture("contract_closed")
+	paused = false
+	game.free()
+	await process_frame
+
+# Mechanic view in the Family house, off and on, with the draw calls of each.
+func _mechanic_view() -> void:
+	var layout := Fixture.PlotLayout.new()
+	layout.build_street()
+	var game := _open(layout)
+	var pilot: FirstPersonController = game.player
+	pilot.set_physics_process(false)
+	pilot.tool.set_physics_process(false)
+	await physics_frame
+	await physics_frame
+	game.hud.timer = 0
+	var house: Transform3D = game.plot.pose(0)
+	for shot: Array in [["living", Vector3(-1.4, 0, 1.6), Vector3(1.5, 1.6, -6), "screwdriver"],
+			["living_floor", Vector3(-1.4, 0, -1.2), Vector3(-1.0, 0, -4.0), "plasma"],
+			["front", Vector3(2.0, 0, 10.0), Vector3(0, 1.4, 6), "wrench"],
+			["back_wall", Vector3(-5.0, 0, -9.5), Vector3(-5.0, 1.8, -6), "screwdriver"]]:
+		var feet := house * (shot[1] as Vector3)
+		feet.y = game.plot.Platform.height_at(game.plot, feet) + 0.01
+		pilot.global_position = feet
+		await physics_frame
+		pilot.tool.select_mode(shot[3])
+		_aim(pilot, house * (shot[2] as Vector3))
+		var counts: Array[int] = []
+		for on: bool in [false, true]:
+			if pilot.tool.mechanic.on != on:
+				pilot.tool.mechanic.toggle()
+			pilot.tool.scan(0)
+			pilot.tool.mechanic.refresh()
+			game.hud.timer = 0
+			for i in 3:
+				await process_frame
+			await capture("mechanic_%s_%s" % [shot[0], "on" if on else "off"])
+			counts.append(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
+		var looks: Array = pilot.tool.mechanic.marked.values()
+		print("%s: draw calls %d off, %d on; marks bright %d, dim %d, high %d" % [shot[0], counts[0], counts[1],
+				looks.count(1), looks.count(2), looks.count(3)])
+	# The card of a part with a long name.
+	for part: ScrapComponent in game.town.parts.values():
+		if part.data.title == "Rear roof sheet 2 lower":
+			game.hud.focus(part)
+			await capture("mechanic_long_title")
+			break
 	game.free()
 	await process_frame
 

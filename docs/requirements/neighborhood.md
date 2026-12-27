@@ -1,8 +1,8 @@
 # Goal: a neighborhood
 
-**Status:** map 1 (the one-house street) is built. Map 2 (the cul-de-sac), the choice of maps, contracts and drones are
-not. **Agreed** below is what the developer decided on 26 and 27 Dec; **Open choices** wait for a yes. Building starts
-only after the ladder is in and the developer says go.
+**Status:** map 1 (the one-house street) and its contract are built. Map 2 (the cul-de-sac) is started and paused. The
+choice of maps, selling, buying and drones are not built. **Agreed** below is what the developer decided on 26 and
+27 Dec; **Open choices** wait for a yes. Each step starts when the developer says go.
 
 The player empties family homes, one contract at a time, while the workshop fills with what they kept.
 
@@ -27,6 +27,10 @@ A **contract** is one round of play on a map. A **step** here is one round of de
 
 - Each map is a **contract** with a minimum amount of iron. It can be ended only once that is collected.
 - **Map 1 asks for 20 big ingots.** A first value, to tune after playing.
+- **At the minimum the player may leave or stay.** Nothing ends by itself, and the count goes on.
+- **A contract is ended at the workshop**, with a button like the CAST button that lights up once the minimum is
+  reached.
+- **The cul-de-sac can be chosen only after the first contract.**
 - **The player sells between contracts**, and **buys upgrades between contracts**. What is earned and bought carries
   over.
 - **There is money.** The player is paid for **all** ingots, the contract's minimum included, and **the contract states
@@ -54,11 +58,10 @@ None of these is agreed. The defaults are the manager's proposals.
 
 | Choice | Suggested default |
 | --- | --- |
-| How the player gets to map 2 | A choice of two maps when the game starts, both open from the beginning |
+| How the player gets to map 2 | A choice of maps between contracts; the cul-de-sac opens after the first one |
 | Order of building | Two maps to choose, then road, circle, workshop and one house; measure how it runs; then the other three |
 | The four houses | The same house shape four times, with different siding, roof and door colours, rooms and furniture. A second floor plan later |
 | Cars | At two houses; the other two driveways are empty |
-| Reaching the minimum | Unlocks leaving. It does not end the contract; the player may stay and collect more |
 | What counts | Ingots melted during this contract. Loose scrap does not |
 | What is sold | All ingots, after each contract. The rack is empty at the next one; money, upgrades and kept parts carry over. The manager's reading, not confirmed |
 | What "minimum payment" means | What the contract's minimum of iron sells for (map 1: 20 ingots), shown when choosing the contract; every further ingot adds at the same price. The manager's reading, not confirmed |

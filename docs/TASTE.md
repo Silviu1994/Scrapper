@@ -53,6 +53,9 @@ in [ROUNDS](ROUNDS.md).
 - **Selling.** On the ingot rack filling up: "you sell between runs". On pay: "for all, the contract will tell you the
   minimum payment". On prices: "i have no idea, i dont know how much the rest will cost, lets not worry about that". Set
   them once contracts and upgrades can be played, and don't ask before then. (27 Dec)
+- **Ending a contract.** At the minimum the player "may leave or stay". It is ended "at the workshop", with a button or
+  lever like the CAST button that lights up once the 20 are reached. The cul-de-sac can be chosen only "after the first
+  contract". (27 Dec)
 - **Old saves don't matter.** "I don't care about save compatibility." (25 Dec)
 
 ## Said: working together

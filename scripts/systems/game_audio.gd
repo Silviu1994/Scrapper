@@ -42,11 +42,13 @@ func _spatial(parent: Node3D, id: String, level: float) -> AudioStreamPlayer3D:
 	parent.add_child(source)
 	return source
 
-func cue(id: String, quiet := false) -> void:
+# "through_pause" is for the press that pauses the game, which would else hold its sound back.
+func cue(id: String, quiet := false, through_pause := false) -> void:
 	if not playback_enabled or not state.sound_enabled:
 		return
 	var voice := voices[next_voice]
 	next_voice = (next_voice + 1) % voices.size()
+	voice.process_mode = Node.PROCESS_MODE_ALWAYS if through_pause else Node.PROCESS_MODE_INHERIT
 	voice.stream = clips[id]
 	voice.volume_db = -23.0 if quiet else -12.0
 	voice.play()
