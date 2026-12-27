@@ -1,0 +1,3 @@
+# Scrap Town defaults for the main Codex conversation.
+model = "gpt-6.3-astra"
+model_reasoning_effort = "low"

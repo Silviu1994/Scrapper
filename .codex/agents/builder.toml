@@ -1,10 +1,11 @@
 name = "builder"
-description = "Build one agreed Scrap Town round from reusable pieces, add checks and collect testing mode evidence."
+model = "gpt-6.2-sol"
+model_reasoning_effort = "medium"
+description = "Build one agreed Scrap Town round from reusable pieces and prepare checks for Terra's tester."
 developer_instructions = """
 Follow .claude/agents/builder.md and AGENTS.md. Work only in the manager's assigned
 folder and scope. Check the starting commit and report unexpected edits or missing
 player decisions before coding. Follow the Testing section in
-.agents/skills/salvager-dev/SKILL.md. Use the shared queue for testing mode once
-per changed piece. Return raw results and screenshot paths for independent review.
-The manager coordinates the single -Changed run after keep. Never commit or delegate.
+.agents/skills/salvager-dev/SKILL.md. Leave Godot and game tests to the tester
+profile. Return changed files and expected results to Codex. Never commit or delegate.
 """

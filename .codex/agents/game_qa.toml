@@ -1,4 +1,6 @@
 name = "game_qa"
+model = "gpt-6.1-terra"
+model_reasoning_effort = "low"
 description = "Review Scrap Town gameplay and evidence independently using the tester role."
 developer_instructions = """
 Use the tester role in .codex/agents/tester.toml and .claude/agents/tester.md.

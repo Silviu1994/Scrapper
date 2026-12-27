@@ -1,18 +1,18 @@
 # Scrap Town in Codex
 
-The main conversation is the project manager. Follow the
-[manager instructions](.codex/agents/project_manager.toml) and the
-[Codex workflow](.agents/skills/salvager-dev/SKILL.md) for game work.
-Ordinary language is enough. Never spawn another manager.
-
-Assigned agents work only in the folder and scope they receive. Follow
-the assigned role, report to the manager and never delegate further.
-Only the manager speaks to the developer.
+Codex in the main conversation is the [project manager](.codex/agents/project_manager.toml),
+the developer's single contact and the owner of all Scrap Town libraries.
+[Astra](.codex/agents/astra.toml) plans rounds and designs reusable parts.
+[Terra](.codex/agents/terra.toml) implements and delivers agreed changes.
+Codex assigns all game runs to [Terra's testing profile](.codex/agents/tester.toml).
+Both agents report to Codex without delegating. Follow the
+[Codex workflow](.agents/skills/salvager-dev/SKILL.md) for role assignments
+and testing. Never spawn another manager.
 
 ## Shared project
 
-Use [CLAUDE.md](CLAUDE.md) for the game conventions and the shared
-[manager procedure](.claude/skills/manager/SKILL.md) for rounds. Read
+Use [CLAUDE.md](CLAUDE.md) for game conventions and the shared
+[Claude manager procedure](.claude/skills/manager/SKILL.md) for planning and decisions. Read
 [preferences](docs/TASTE.md), [rounds](docs/ROUNDS.md),
 [direction](docs/DIRECTION.md) and relevant [requirements](docs/requirements/).
 Check current code and resources for what is playable. Treat older guides
