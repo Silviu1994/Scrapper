@@ -4,6 +4,10 @@ const Library := preload("res://data/objects/standard_components.tres")
 const PanelLibrary := preload("res://data/objects/standard_panels.tres")
 const ModuleArt := preload("res://scripts/salvage/device_module_art.gd")
 
+# Vehicles keep their own library.
+func _library() -> Resource:
+	return Library
+
 # Resolve once, so placement, previews, physics and salvage see the same sizes.
 @export var assembly: Array[Dictionary]:
 	set(value):
@@ -17,7 +21,7 @@ const ModuleArt := preload("res://scripts/salvage/device_module_art.gd")
 				if not entry.has("scrap_yield"):
 					part.scrap_yield = PanelLibrary.scrap_for(part)
 			if entry.has("module"):
-				part.merge(Library.component(entry.module), true)
+				part.merge(_library().component(entry.module), true)
 			parts.append(part)
 		# The final entry is the supporting frame. A new component always
 		# locks it, even if a designer adds that component to an existing recipe.
@@ -61,7 +65,7 @@ func mount(catalog: Dictionary, instance_id: String, origin: Vector3, yaw: float
 	for entry: Dictionary in parts:
 		var spec: Dictionary = catalog[prefix + entry.key]
 		if spec.bolts > 0:
-			spec.hardware = Library.hardware[entry.connection]
+			spec.hardware = _library().hardware[entry.connection]
 		# One part can be screwed from below on its own, marked "from_below".
 		if undone_from_below or entry.get("from_below", false):
 			spec.underside = true

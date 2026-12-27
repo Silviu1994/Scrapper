@@ -53,10 +53,9 @@ static func attach(recipe: ModularBuilding, modules: BuildingModules, slot: Stri
 					"points": PackedVector2Array([Vector2(hinge, 0.85), Vector2(hinge, -0.85)]),
 					"inner_door": true}, true)
 		else:
-			var screw := Vector2(width * 0.5 - minf(0.22, width * 0.25), BuildingModules.SCREW_HEIGHT - center.y)
 			part = {"key": "%s_%d" % [name, i], "title": "Inner wall", "kind": "lining", "material": "wood",
 					"connection": "screw", "size": Vector3(width, HEIGHT, THICK), "two_sided": true,
-					"points": PackedVector2Array([Vector2(-screw.x, screw.y), screw])}
+					"points": BuildingModules.corner_screws(width * 0.5 - minf(0.22, width * 0.25), BuildingModules.SCREW_HEIGHTS, center.y)}
 		part.center = center
 		part.rotation = Vector3(0, angle, 0)
 		var post := end + (Vector2.DOWN if along_z else Vector2.RIGHT) * BuildingModules.POST * 0.5

@@ -5,6 +5,8 @@ signal focus_changed(target: Node3D)
 signal notice(message: String)
 signal station_used(station: Station)
 
+const Reach := preload("res://scripts/player/reach.gd")
+const Stand := preload("res://scripts/ladder/ladder_stand.gd")
 const TURN_GLOW := Color(0.6, 0.36, 0.08)
 const CUT_GLOW := Color(0.1, 0.6, 0.65)
 
@@ -18,6 +20,7 @@ var shelf_hint: String:
 var mode := "auto"
 var active_tool := "wrench"
 var on_connection := false
+var too_far := "" # Why the aimed fastener is out of reach, or nothing.
 var target: Node3D
 var bolt_index := -1
 var release_contact := Vector3.INF
@@ -99,7 +102,8 @@ func _equip() -> void:
 	cutter.visible = hands_free and active_tool in ["powered", "plasma"]
 	var plasma := active_tool == "plasma"
 	var fits: bool = (hands_free and on_connection and target is ScrapComponent and bolt_index >= 0
-		and not town.line.detached(target.id) and active_tool in Connections.ACCEPTS.get(connection, []))
+		and not town.line.detached(target.id) and active_tool in Connections.ACCEPTS.get(connection, [])
+		and not too_far)
 	_light(target.bolts[bolt_index] if fits else null, connection)
 	if plasma_coil.visible != plasma:
 		plasma_coil.visible = plasma
@@ -129,6 +133,9 @@ func _camera_hit(distance: float) -> Dictionary:
 	var origin := eyes.global_position
 	var end := origin - eyes.global_basis.z * distance
 	var ray := PhysicsRayQueryParameters3D.create(origin, end, 3)
+	# The rails of the ladder underfoot are never in the way.
+	if town and town.player.ladder:
+		ray.exclude = [town.player.ladder.get_rid()]
 	var hit := get_world_3d().direct_space_state.intersect_ray(ray)
 	if town and town.line.held:
 		return town.component_rack.placement_hit(origin, end, hit)
@@ -139,7 +146,10 @@ func scan(delta: float) -> void:
 	var hit := _camera_hit(reach)
 	if town:
 		town.component_rack.aim(hit)
-	if _carrying() and not town.line.held_iron:
+	if town and town.line.held_ladder:
+		town.ladder.aim()
+		_shelf.sync("")
+	elif _carrying() and not town.line.held_iron:
 		if town.line.held_device:
 			town.device.align_hand(town)
 		_find_drop_point(hit, true)
@@ -166,12 +176,13 @@ func scan(delta: float) -> void:
 		if not exterior_only or next.to_local(origin).z > next.data.size.z * 0.5:
 			index = next.bolt_at(hit.position)
 	on_connection = index >= 0
+	too_far = Reach.problem(town.player, next.bolts[index].global_position, next) if on_connection and town else ""
 	if next != target or index != bolt_index:
 		target = next
 		bolt_index = index
 		focus_changed.emit(target)
 	_equip()
-	var working := trigger and on_connection and not _carrying() and delta > 0
+	var working := trigger and on_connection and not too_far and not _carrying() and delta > 0
 	var cutting := false
 	wrenching = false
 	var rate := GameState.UPGRADES.wrench.speed_multiplier if active_tool == "ratchet" else 1.0
@@ -202,11 +213,27 @@ func scan(delta: float) -> void:
 	screwdriver.animate(delta, wrenching and screwdriver.visible)
 
 func interact() -> void:
-	if town.line.held_iron and not target is Station:
+	if town.line.held_ladder:
+		if target is Stand:
+			town.ladder.go_home()
+			town.cue.emit("deposit")
+		else:
+			town.ladder.put()
+		_equip()
+	elif target is Ladder and not _carrying():
+		if town.ladder.take():
+			clear_focus()
+			_equip()
+	elif target is Stand and not _carrying():
+		if not town.ladder.at_home() and not town.ladder.in_use():
+			town.ladder.go_home()
+			town.cue.emit("pickup")
+			notice.emit("The ladder is back on its hooks")
+	elif town.line.held_iron and not target is Station:
 		notice.emit("Store at the iron rack or return to Recycler")
 	elif town.line.held_device:
 		drop()
-	elif target is Station:
+	elif target is Station and not (target is Ladder or target is Stand):
 		station_used.emit(target)
 		_equip()
 	elif _carrying() and target is ScrapComponent and target.id in town.line.racked_parts:
@@ -222,8 +249,6 @@ func interact() -> void:
 		if town.pick_up_device(target):
 			clear_focus()
 			_equip()
-	elif target is ScrapComponent and target.roof_plate and eyes.global_position.y < target.global_position.y:
-		_access_roof(target)
 	elif target is ScrapComponent and target.data.kind == "door" and (target.data.has("frame_slot")
 			or target.data.get("inner_door", false)):
 		stop()
@@ -233,27 +258,11 @@ func interact() -> void:
 		else:
 			town.cue.emit("open")
 
-# My Plot's editable plates have exterior bolts. Provide direct access while
-# scaffolding is unavailable, without letting the tool work through the roof.
-func _access_roof(plate: ScrapComponent) -> void:
-	var player := town.player
-	var collider := player.get_node("Collider") as CollisionShape3D
-	var landing: Vector3 = plate.global_position + Vector3.UP * (plate.data.size.z * 0.5 + 0.03)
-	var space := get_world_3d().direct_space_state
-	var query := PhysicsShapeQueryParameters3D.new()
-	query.shape = collider.shape
-	query.transform = Transform3D(player.global_basis, landing) * collider.transform
-	query.collision_mask = player.collision_mask
-	if not space.intersect_shape(query, 1).is_empty():
-		notice.emit("Clear the space above this plate")
-		return
-	clear_focus()
-	player.velocity = Vector3.ZERO
-	player.global_position = landing
-	eyes.rotation.x = -PI / 4
-
 func rotate_device() -> void:
 	if not can_process() or not _carrying() or town.line.held_iron:
+		return
+	if town.line.held_ladder:
+		town.ladder.rotate_quarter()
 		return
 	_shelf.sync(town.line.held)
 	if town.line.held_device:
@@ -265,6 +274,8 @@ func rotate_device() -> void:
 	_find_drop_point(_camera_hit(reach), true)
 
 func turn_over() -> void:
+	if can_process() and town.line.held_ladder:
+		notice.emit("This one stays upright")
 	if not can_process() or not town.line.held_device:
 		return
 	if town.device.turn_over(town):
@@ -278,6 +289,10 @@ func drop() -> bool:
 	if town.line.held_iron:
 		notice.emit("Store at the iron rack or return to Recycler")
 		return false
+	if town.line.held_ladder:
+		var done := town.ladder.put()
+		_equip()
+		return done
 	var point := _find_drop_point(_camera_hit(reach))
 	if point.is_finite() and town.drop_at(point, _shelf.shelf_id, _shelf.turn):
 		clear_focus()
@@ -314,22 +329,21 @@ func _drop_point(start: Vector3) -> Vector3:
 	var space := get_world_3d().direct_space_state
 	if town.line.held_device:
 		start = start.snapped(Vector3(0.1, 0, 0.1))
-	var ray := PhysicsRayQueryParameters3D.create(start, start + Vector3.DOWN * reach, 3)
+	var height := town.player.ladder.climb if town.player.ladder else 0.0
+	var ray := PhysicsRayQueryParameters3D.create(start, start + Vector3.DOWN * (reach + height), 3)
 	var hit := space.intersect_ray(ray)
 	if hit.is_empty() or hit.normal.y < 0.999:
 		return Vector3.INF
-	# An upper floor must support the full pallet, clear of the stair opening.
 	var floor_point: Vector3 = hit.position
 	var deck := hit.collider as ScrapComponent
 	var local := town.crawler.to_local(floor_point)
 	if deck:
-		if deck.packed or deck.data.kind != "floor":
-			return Vector3.INF
-		if not town.deck_clearance(deck.data.footprint, floor_point) or town.line.detached(deck.data.object_id + "_stairs"):
+		# The boards of a porch, while they are still in place.
+		if not deck.is_deck():
 			return Vector3.INF
 	elif absf(local.x) < 2.5 and local.z > -4.5 and local.z < 0.6:
 		return Vector3.INF
-	elif absf(floor_point.y) > 0.01 and (absf(local.y) > 0.01 or hit.collider.get_parent() != town.crawler):
+	elif absf(floor_point.y) > 0.01 and not hit.collider.is_in_group("ground") and (absf(local.y) > 0.01 or hit.collider.get_parent() != town.crawler):
 		return Vector3.INF
 	if town.line.held_device:
 		return floor_point
@@ -338,7 +352,7 @@ func _drop_point(start: Vector3) -> Vector3:
 	var point := floor_point + Vector3.UP * (size.y * 0.5 + 0.025 if device else 0.55)
 	ray.from = eyes.global_position
 	ray.to = point
-	if ray.from.distance_to(point) > reach or not space.intersect_ray(ray).is_empty():
+	if ray.from.distance_to(point) > reach + height or not space.intersect_ray(ray).is_empty():
 		return Vector3.INF
 	var query := PhysicsShapeQueryParameters3D.new()
 	var box := BoxShape3D.new()

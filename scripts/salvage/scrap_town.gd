@@ -8,6 +8,8 @@ const Storage := preload("res://scripts/salvage/storage_layout.gd")
 var shelf_loads: Dictionary[String, String] = {}
 const COMPONENT := preload("res://scenes/salvage/scrap_component.tscn")
 const Bench := preload("res://scripts/factory/service_bench.gd")
+const LadderStand := preload("res://scripts/ladder/ladder_stand.gd")
+var ladder := Ladder.new()
 const WasteStation := preload("res://scripts/factory/waste_station.gd")
 var parts: Dictionary[String, ScrapComponent] = {}
 var line: ScrapLine
@@ -34,6 +36,13 @@ func setup(model: ScrapLine, base: Node3D, tool: Node3D, station: ProcessingStat
 	inlet = station.inlet
 	_add_waste_station("Burner", -4.4, 0.54)
 	add_child(Bench.new())
+	var hooks := LadderStand.new()
+	add_child(hooks)
+	add_child(ladder)
+	ladder.setup(self, hooks.global_transform)
+	ladder.notice.connect(notice.emit)
+	ladder.cue.connect(cue.emit)
+	player.gear = ladder
 	for id: String in line.catalog:
 		_spawn(id)
 	# Loose things still where they were put lock what they stand on.
@@ -122,6 +131,8 @@ func access_blocker(id: String) -> String:
 	var spec: Dictionary = line.catalog.get(id, {})
 	if spec.get("occupied", false):
 		return line.load_blocker(id)
+	if spec.get("deck", false):
+		return _on_deck(parts[id])
 	if spec.get("frame_slot", "").begins_with("stairs_"):
 		var plan: Dictionary = spec.footprint
 		var size := Vector2i(plan.size / BuildingModules.FRAME_CELL)
@@ -138,11 +149,28 @@ func access_blocker(id: String) -> String:
 		return ""
 	return ""
 
+# Whatever stands or lies on the boards of a porch has to go before they do.
+func _on_deck(part: ScrapComponent) -> String:
+	if not part.is_deck():
+		return ""
+	var query := PhysicsShapeQueryParameters3D.new()
+	var box := BoxShape3D.new()
+	box.size = part.data.size + Vector3(-0.02, -0.02, 0.24)
+	query.shape = box
+	query.collision_mask = 2
+	query.transform = part.global_transform.translated_local(Vector3.BACK * (box.size.z * 0.5 - part.data.size.z * 0.5 + 0.03))
+	query.exclude = [part.get_rid()]
+	for contact: Dictionary in get_world_3d().direct_space_state.intersect_shape(query):
+		var other := contact.collider as ScrapComponent
+		if other and (other.packed or other.data.object_id != part.data.object_id):
+			return "Clear the porch floor first"
+	return ""
+
 func turn(part: ScrapComponent, index: int, delta: float, mode := "auto") -> bool:
 	if access_blocker(part.id):
 		return false
 	var point: Vector3 = part.global_position + part.data.approach * (part.data.size.z * 0.5 + 0.61)
-	point.y = 0.66
+	point.y = part.data.origin.y + 0.66
 	if ScrapLine.portable(part.data) or part.data.has("footprint"):
 		point = part.global_position
 	elif part.data.has("release") and line.will_release(part.id, index, delta, mode):
@@ -256,12 +284,21 @@ func _carry(part: ScrapComponent) -> void:
 func carried_title() -> String:
 	return device.members[0].data.object_title if not device.members.is_empty() else ""
 
+const TOO_BIG := "Too big to take on a ladder   /   Climb down first"
+
 func pick_up_device(part: ScrapComponent) -> bool:
 	if part.packed or not ScrapLine.device_part(part.data) or not line.can_lift_device(part.data.object_id):
+		return false
+	if part.data.get("fixed", false):
+		var first := line.blocker(part.id) if part.bolts.is_empty() else ""
+		notice.emit(first if first else "Too big to carry   /   Take it apart")
 		return false
 	var loaded := line.loaded_part(part.data.object_id)
 	if loaded:
 		notice.emit(line.load_blocker(loaded))
+		return false
+	if player.ladder:
+		notice.emit(TOO_BIG)
 		return false
 	device.lift(self, part.data.object_id)
 	for member in device.members:
@@ -271,6 +308,15 @@ func pick_up_device(part: ScrapComponent) -> bool:
 	return true
 
 func pick_up(part: ScrapComponent) -> bool:
+	var laden := _on_deck(part)
+	if laden:
+		if not line.hands_full():
+			notice.emit(laden)
+		return false
+	# Nothing that needs both hands, so nobody is ever stuck on a rung with it.
+	if player.ladder and Ladder.is_big(part):
+		notice.emit(TOO_BIG)
+		return false
 	if not line.pick_up(part.id):
 		var reason := line.mount_blocker(part.id)
 		if reason and not line.hands_full():
@@ -373,7 +419,7 @@ func press_furnace() -> bool:
 	return true
 
 func use_machine(title: String) -> bool:
-	if line.held_device:
+	if line.held_device or line.held_ladder:
 		return false
 	var waste := line.waste_destination(line.held)
 	if ScrapLine.WASTE_STATIONS.has(title):

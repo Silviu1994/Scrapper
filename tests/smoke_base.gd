@@ -80,6 +80,38 @@ func _storage_parts(town: ScrapTown, kind: String) -> Array[ScrapComponent]:
 			result.append(part)
 	return result
 
+# Set the ladder down from `stand`, looking at `aim`, and get on it, as the player does.
+func _on_ladder(player: FirstPersonController, stand: Vector3, aim: Vector3) -> bool:
+	var ladder: Ladder = player.tool.town.ladder
+	if not ladder.take():
+		return false
+	player.global_position = stand
+	await _aim(player, aim)
+	if not player.tool.drop():
+		ladder.go_home()
+		return false
+	player.global_position = ladder.stand_point(0.0)
+	player.rotation.y = ladder.global_rotation.y
+	player.step(Vector3.FORWARD, player.walk_speed, 1.0 / 60.0)
+	return ladder.in_use()
+
+# Climb until the aimed screw is within reach.
+func _climb_to(player: FirstPersonController, part: ScrapComponent, i: int) -> bool:
+	for step in 40:
+		await _aim(player, part.bolts[i].global_position)
+		player.tool.scan(0)
+		if player.tool.target == part and player.tool.bolt_index == i and player.tool.too_far.is_empty():
+			return true
+		if not player.ladder:
+			break
+		player.ladder.climb_move(Vector3.FORWARD, 4.0 / 60.0)
+	return false
+
+func _leave_ladder(player: FirstPersonController) -> void:
+	if player.ladder:
+		player.ladder.dismount()
+	player.tool.town.ladder.go_home()
+
 func _unfasten(player: FirstPersonController, part: ScrapComponent, expected := "screwdriver") -> bool:
 	var mount := part.global_transform
 	var line := player.tool.town.line

@@ -3,8 +3,9 @@ extends RefCounted
 # Dry patches in the open ground around the houses. Scenery only: nothing to take and nothing to bump into.
 const PlotLayout := preload("res://scripts/salvage/plot_layout.gd")
 const RoomFloor := preload("res://scripts/sites/room_floor.gd")
+const FrontYard := preload("res://scripts/sites/front_yard.gd")
 const STRAW: Array[String] = ["a98f48", "8f793c", "b89f5c", "756b3a"]
-const DIRT := "a3906e" # Dust that has settled where the grass took hold.
+const DIRT := "83644a" # Dust that has settled where the grass took hold.
 const REACH := 4 # Grid cells from a house that still grow grass.
 const TRIES := 3 # Patches a cell can hold.
 const BLADES := 80 # Blades in a patch one metre across.
@@ -15,8 +16,9 @@ static func build(parent: Node3D, plot: PlotLayout) -> void:
 	var houses: Array[Rect2i] = []
 	var bare: Array[Rect2i] = [plot.reserved] # Cells that stay clear.
 	var steps := RoomFloor.step_areas(plot) # In metres from the plot corner.
+	steps.append_array(FrontYard.ground_areas(plot))
 	for item: Dictionary in plot.items:
-		if item.key == "road":
+		if item.key in ["road", "driveway"]:
 			bare.append(plot.bounds(item))
 		elif plot.recipes[item.key].source is BuildingBlueprint:
 			houses.append(plot.bounds(item))

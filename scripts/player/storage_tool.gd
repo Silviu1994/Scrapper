@@ -15,6 +15,9 @@ var _fill := StandardMaterial3D.new()
 var _model := ""
 var _feedback := ""
 var _until := 0
+# What stands on the plot, in world space. The layout keeps heights above the ground.
+var _rows: Dictionary:
+	get: return plot.standing_storage()
 
 func setup(layout: PlotLayout, filename: String, world: ScrapTown, overlay: SalvageHUD) -> void:
 	plot = layout
@@ -93,10 +96,10 @@ func _clearance(at: Transform3D, size: Vector3, ignore: Array) -> String:
 func _rack(hit: Dictionary, part: ScrapComponent, width: int) -> Dictionary:
 	var gap := width + Storage.POST
 	var at := Transform3D(Basis(Vector3.UP, _turn * PI / 2), Vector3.ZERO)
-	if part and not part.packed and part.data.kind == "rack_side" and plot.storage.has(part.id):
+	if part and not part.packed and part.data.kind == "rack_side" and _rows.has(part.id):
 		at = part.global_transform
 		var side := 1
-		for other: Dictionary in plot.storage.values():
+		for other: Dictionary in _rows.values():
 			if other.kind != "rack_side":
 				continue
 			var offset := at.affine_inverse() * Storage.pose(other).origin
@@ -104,16 +107,16 @@ func _rack(hit: Dictionary, part: ScrapComponent, width: int) -> Dictionary:
 				side = -1
 				break
 		at = at.translated_local(Vector3.RIGHT * side * gap * 0.5)
-	elif hit and not part and hit.normal.y > 0.99 and absf(hit.position.y) < 0.01:
+	elif hit and not part and hit.normal.y > 0.99 and absf(hit.position.y - plot.Platform.height_at(plot, hit.position)) < 0.01:
 		at.origin = hit.position.snapped(Vector3.ONE * 0.1)
-		at.origin.y = 1.0
+		at.origin.y = 1.0 + plot.Platform.height_at(plot, hit.position)
 	else:
 		return {}
 	var items := []
 	var ignore := []
 	for side: int in [-1, 1]:
 		var item := Storage.row("rack_side", at.translated_local(Vector3.RIGHT * side * gap * 0.5))
-		var id: Variant = plot.storage.find_key(item)
+		var id: Variant = _rows.find_key(item)
 		if id == null:
 			items.append(item)
 		else:
@@ -126,23 +129,25 @@ func _rack(hit: Dictionary, part: ScrapComponent, width: int) -> Dictionary:
 func _bracket(hit: Dictionary, part: ScrapComponent, origin: Vector3) -> Dictionary:
 	if not part or part.packed or part.data.kind != "wall" or not part.data.has("frame_slot") or part.to_local(origin).z >= 0:
 		return {}
-	var height := clampf(snappedf(hit.position.y, 0.1), 0.2, 2.8)
+	var floor_y: float = part.data.origin.y
+	var height := clampf(snappedf(hit.position.y - floor_y, 0.1), 0.2, 2.8) + floor_y
 	var side := 1 if part.to_local(hit.position).x >= 0 else -1
 	var item := Storage.bracket(part.global_transform, side, height)
-	if plot.storage.find_key(item) != null:
+	if _rows.find_key(item) != null:
 		return {"issue": "Bracket already fitted   /   Shared by adjacent plates"}
 	var issue := _clearance(Storage.pose(item), Storage.size(item), [])
 	for id: String in town.line.bolts:
 		if Storage.wall_supports(town.line.catalog[id], item):
 			issue = "This panel has been loosened"
-	return {"items": [item], "issue": issue, "hint": "Wall bracket   /   Plate height %.1f m" % height}
+	return {"items": [item], "issue": issue, "hint": "Wall bracket   /   Plate height %.1f m" % (height - floor_y)}
 
 # Intersect the open front of a rack even before it has a solid surface.
 func _plate(origin: Vector3, ray: Vector3, reach: float, width: int) -> Dictionary:
 	var best := {}
 	var nearest := INF
-	for left: String in plot.storage:
-		var a: Dictionary = plot.storage[left]
+	var rows := _rows
+	for left: String in rows:
+		var a: Dictionary = rows[left]
 		if a.kind == "shelf" or left in town.line.bolts:
 			continue
 		var inverse := Storage.pose(a).affine_inverse()
@@ -157,7 +162,8 @@ func _plate(origin: Vector3, ray: Vector3, reach: float, width: int) -> Dictiona
 		var point := start + distance * direction
 		if point.x < -0.035 or point.x > width + 0.075:
 			continue
-		var height := clampf(snappedf(point.y + 1.0, 0.1), 0.1, 1.9)
+		var floor_y: float = plot.Platform.height_at(plot, Storage.pose(a).origin)
+		var height := clampf(snappedf(point.y + 1.0, 0.1), 0.1, 1.9) + floor_y
 		var score := distance
 		if a.kind == "bracket":
 			height = a.y * 0.001 + Storage.THICKNESS + Storage.ARM * 0.5
@@ -168,18 +174,18 @@ func _plate(origin: Vector3, ray: Vector3, reach: float, width: int) -> Dictiona
 			continue
 		if score >= nearest:
 			continue
-		for right: String in plot.storage:
-			if not Storage.compatible(a, plot.storage[right], width):
+		for right: String in rows:
+			if not Storage.compatible(a, rows[right], width):
 				continue
-			var item := Storage.plate(plot.storage, left, right, width, height)
-			if plot.storage.find_key(item) != null:
+			var item := Storage.plate(rows, left, right, width, height)
+			if _rows.find_key(item) != null:
 				best = {"issue": "Plate already fitted   /   Right-click the plate to remove"}
 				nearest = score
 				break
 			var issue := _clearance(Storage.pose(item), Storage.size(item), [left, right])
 			if a.kind == "bracket" and not Storage.backed(town.line.catalog, item):
 				issue = "Fit a panel behind each metre of the shelf"
-			best = {"items": [item], "issue": issue, "hint": "%d m plate   /   Height %.1f m" % [width, height]}
+			best = {"items": [item], "issue": issue, "hint": "%d m plate   /   Height %.1f m" % [width, height - floor_y]}
 			nearest = score
 			break
 	return best
@@ -241,10 +247,10 @@ func _change(items: Array, remove: String) -> String:
 	if remove:
 		plot.storage.erase(remove)
 	for item: Dictionary in items:
-		Storage.add(plot.storage, item)
+		Storage.add(plot.storage, plot.grounded(item))
 	if not Storage.valid(plot.storage) or plot.save(path):
 		plot.storage = previous
 		return "Could not save this change"
-	town.sync_storage(plot.storage)
+	town.sync_storage(plot.standing_storage())
 	town.cue.emit("pickup" if remove else "deposit")
 	return "Removed and saved" if remove else "Fitted and saved"

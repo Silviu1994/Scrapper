@@ -1,8 +1,9 @@
 extends RefCounted
 
-# What each room of a house stands on, and the step outside each outer door. Part of the
+# What each room of a house stands on, and the step outside each door of a bare frame. Part of the
 # ground, like the road: nothing to take, and it stays behind when the house is gone.
 const PlotLayout := preload("res://scripts/salvage/plot_layout.gd")
+const Platform := preload("res://scripts/sites/platform.gd")
 const TOP := 0.0195 # Just over the ground beams: the floor hides them and only their cut marks show.
 const THICK := 0.01
 # Lower than the gap under an outer door.
@@ -21,11 +22,12 @@ static var _materials := {}
 
 static func build(parent: Node3D, plot: PlotLayout) -> void:
 	var floors := Geo.group(parent, Vector3.ZERO, "RoomFloors")
+	Platform.build(floors, plot)
 	for i in plot.items.size():
 		var item: Dictionary = plot.items[i]
 		var fittings: Dictionary = item.get("fittings", {})
-		_doorsteps(floors, plot.pose(i), Vector2(item.size) * BuildingBlueprint.SPACING, fittings)
-		if not fittings.has(BuildingBlueprint.LINING):
+		if not Platform.raised(fittings):
+			_doorsteps(floors, plot.pose(i), Vector2(item.size) * BuildingBlueprint.SPACING, fittings)
 			continue # A bare frame stands on the yard.
 		var house := Geo.group(floors, Vector3.ZERO, "House")
 		house.transform = plot.pose(i)
@@ -39,37 +41,27 @@ static func build(parent: Node3D, plot: PlotLayout) -> void:
 			var size := Vector2(room.size)
 			_lay(house, size, Vector2(entry.at) + size * 0.5 - span * 0.5, room.floor_finish)
 
-# The ground the doorsteps cover, in metres from the plot corner. Grass keeps off it.
+# The ground the doorsteps and porches cover, in metres from the plot corner. Grass keeps off it.
 static func step_areas(plot: PlotLayout) -> Array[Rect2]:
 	var areas: Array[Rect2] = []
 	for i in plot.items.size():
 		var item: Dictionary = plot.items[i]
-		for door: Array in _doors(plot.pose(i), Vector2(item.size) * BuildingBlueprint.SPACING, item.get("fittings", {})):
+		if Platform.raised(item.get("fittings", {})):
+			var porch := plot.porch_area(item)
+			if porch.has_area():
+				areas.append(Rect2(porch.position * PlotLayout.CELL, porch.size * PlotLayout.CELL))
+			for flight: AABB in Platform.step_boxes(plot.pose(i), item.size, item.fittings):
+				areas.append(Rect2(Vector2(flight.position.x, flight.position.z) - plot.corner(), Vector2(flight.size.x, flight.size.z)))
+			continue
+		for door: Array in Platform.outer_doors(plot.pose(i), Vector2(item.size) * BuildingBlueprint.SPACING, item.get("fittings", {})):
 			var size := Vector2(door[1] + APRON.x, APRON.y)
 			var box: AABB = door[0] * AABB(Vector3(-size.x * 0.5, 0, STEP_FROM), Vector3(size.x, 0, size.y))
 			areas.append(Rect2(Vector2(box.position.x, box.position.z) - plot.corner(), Vector2(box.size.x, box.size.z)))
 	return areas
 
-# [pose, width] of each outer door. Local +Z leads away from the house.
-static func _doors(at: Transform3D, span: Vector2, fittings: Dictionary) -> Array:
-	var doors := []
-	for slot: String in fittings:
-		var kind: String = fittings[slot]
-		if kind not in ["single_door", "double_door"]:
-			continue
-		var edge := slot.get_slice(":", 0)
-		var width := float(BuildingBlueprint.wall_width(kind))
-		var along := slot.get_slice(":", 1).to_int() + width * 0.5
-		var middle := Vector3(along - span.x * 0.5, 0, span.y * (0.5 if edge == "front" else -0.5))
-		if edge in ["left", "right"]:
-			middle = Vector3(span.x * (0.5 if edge == "right" else -0.5), 0, along - span.y * 0.5)
-		var yaw: int = {"front": 0, "rear": 180, "left": -90, "right": 90}[edge]
-		doors.append([at * Transform3D(Basis(Vector3.UP, deg_to_rad(yaw)), middle), width])
-	return doors
-
 # A paved step with a mat. No collision, so it trips nobody.
 static func _doorsteps(parent: Node3D, at: Transform3D, span: Vector2, fittings: Dictionary) -> void:
-	for door: Array in _doors(at, span, fittings):
+	for door: Array in Platform.outer_doors(at, span, fittings):
 		var width: float = door[1]
 		var step := Geo.group(parent, Vector3.ZERO, "Doorstep")
 		step.transform = door[0]

@@ -96,10 +96,15 @@ func _outer(room: Room, at: Vector2i, span: Vector2i) -> void:
 			fittings["radiator:%s:%d" % [side, start + metre]] = "radiator"
 		for metre: int in room.cupboards.get(side, []):
 			fittings["hung:%s:%d" % [side, start + metre]] = "cupboard"
-	if room.front_door >= 0:
-		assert(_outside("front", at, room.size, span), "A front door needs the front wall")
-		fittings["front:%d:0" % (at.x + room.front_door)] = "single_door"
-		fittings.erase("front:%d:0" % (at.x + room.front_door + 1))
+	_door("front", room.front_door, room, at, span)
+	_door("rear", room.rear_door, room, at, span)
+
+func _door(side: String, metre: int, room: Room, at: Vector2i, span: Vector2i) -> void:
+	if metre < 0:
+		return
+	assert(_outside(side, at, room.size, span), "An outer door needs an outer wall")
+	fittings["%s:%d:0" % [side, at.x + metre]] = "single_door"
+	fittings.erase("%s:%d:0" % [side, at.x + metre + 1])
 
 # A wall stands wherever two rooms meet. Walls running front to back go through.
 func _inner(span: Vector2i) -> void:

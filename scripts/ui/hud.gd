@@ -168,6 +168,9 @@ func _draw() -> void:
 	elif target is WorkshopRadio:
 		if hands_free:
 			_radio_card(mid, target)
+	elif target is Ladder or target is SalvageTool.Stand:
+		if hands_free or state.line.held_ladder:
+			_ladder_card(mid)
 	elif target is WorkshopRack and not carrying_device:
 		var rack := target as WorkshopRack
 		var pos := Vector2(mid.x - 204, bottom - (145 if timer > 0 else 76))
@@ -235,8 +238,27 @@ func _stock(bottom: float) -> void:
 	_text(pos + Vector2(19, 84), "%02d   Iron" % state.refined.metal, 20, WHITE, true)
 	_text(pos + Vector2(146, 84), "%02d   On rack" % state.line.racked_parts.size(), 20, TEAL, true)
 
+func _ladder_card(mid: Vector2) -> void:
+	var ladder := tool.town.ladder
+	var held := state.line.held_ladder
+	var action := "[ E ]   Pick up   /   Walk into it to climb"
+	if target is SalvageTool.Stand:
+		action = "[ E ]   Hang the ladder up" if held else (
+				"The ladder is here" if ladder.at_home() else "[ E ]   Bring the ladder back")
+	elif ladder.form == Ladder.Form.FOLDED:
+		action = "[ E ]   Pick up"
+	var pos := mid + Vector2(-204, 52)
+	_panel(Rect2(pos, Vector2(408, 76)))
+	_text(pos + Vector2(17, 30), "Ladder", 21, WHITE, true)
+	_text(pos + Vector2(17, 58), action, 18, WHITE)
+
 func _line_hint() -> String:
 	var line := state.line
+	if line.held_ladder:
+		var issue: String = tool.town.ladder.spot.get("problem", "")
+		return issue if issue else "Ladder   /   [ E ] Set down   •   [ R ] Turn"
+	if player.ladder:
+		return "W / S   Climb   •   S at the bottom steps off"
 	if target is WorkshopRack and not line.held_device:
 		return ""
 	if line.held_iron:
@@ -268,7 +290,7 @@ func _line_hint() -> String:
 	if target is ScrapComponent and target.data.has("object_id") and not line.detached(target.id):
 		if target.data.get("freestanding", false) and line.blocker(target.id).is_empty():
 			return ""
-		if ScrapLine.device_part(target.data):
+		if ScrapLine.device_part(target.data) and not target.data.get("fixed", false):
 			var loaded := line.loaded_part(target.data.object_id)
 			if loaded:
 				return line.load_blocker(loaded)
@@ -307,6 +329,9 @@ func _component_card(mid: Vector2, part: ScrapComponent) -> void:
 		var width := WorkshopRack.Slots.span(WorkshopRack.Slots.size_of(part.data))
 		label = "Crafting part  ·  %d U" % width
 		prompt = "[ E ]   Retrieve from rack" if part.id in line.racked_parts else "[ E ]   Take   /   Workbench or rack"
+		if part.data.get("no_upgrade", false):
+			label = "Salvaged part  ·  %d U" % width
+			prompt = prompt.replace("Workbench or rack", "Component rack")
 	var reason := line.mount_blocker(part.id) if loose else ""
 	if not loose and part.data.get("freestanding", false):
 		reason = line.blocker(part.id)
@@ -318,6 +343,8 @@ func _component_card(mid: Vector2, part: ScrapComponent) -> void:
 			var access := tool.town.access_blocker(part.id)
 			if access:
 				reason = access
+		if not reason and index >= 0:
+			reason = tool.too_far
 		var removed := 0
 		for i in part.bolts.size():
 			removed += int(line.progress(part.id, i) == 1.0)
@@ -340,6 +367,8 @@ func _component_card(mid: Vector2, part: ScrapComponent) -> void:
 		elif part.data.get("edge_screws", false):
 			prompt = ("Screws through both side rails" if part.data.rim > part.data.size.y * 0.5
 				else "Screws in the front and back rim")
+		if part.data.has("hint"):
+			prompt = part.data.hint
 		if part.data.kind == "wall":
 			prompt = "Four bolts on the outside"
 		if part.data.get("inner_door", false):
@@ -353,7 +382,7 @@ func _component_card(mid: Vector2, part: ScrapComponent) -> void:
 				"door":
 					prompt = "E   Close door" if part.door_open else "E   Open door   /   Two exterior hinge bolts"
 				"roof":
-					prompt = "E   Go to roof   /   Bolts on top" if player.eyes.global_position.y < part.global_position.y else "Two bolts on top, one over each beam"
+					prompt = "Bolts on top   /   Climb up with the ladder" if player.eyes.global_position.y < part.global_position.y else "Two bolts on top, one over each beam"
 				"stair_treads", "stair_landing":
 					prompt = "Two bolts on the outside of the stairs"
 		if steel:

@@ -59,6 +59,8 @@ Only one Godot may run at a time, in all sessions, with or without a window: thi
 - `ServiceBench` is a fixed bench in the yard, not salvage. Any flat object top can hold a load too (`support_surface.gd`). Nothing comes off an object while something rests on it.
   Furniture can be turned over while carried (`undone_from_below`).
 - `BuildingBlueprint` builds steel frames with fittings.
+- Vehicles have their own library: `data/vehicles/` (parts, catalog and the car's list), art in `scripts/vehicles/`,
+  `docs/VEHICLE_LIBRARY.md`. A vehicle stays where it is placed and only its parts are carried.
 - Rooms are a library in `data/rooms/*.tres` (floor size and finish, door, windows, wall cupboards, furniture). A `HousePlan`
   such as `data/houses/family_house.tres` only lists rooms and where they go; its walls and roof follow from that.
   `data/houses/kitchen.tres` and `bathroom.tres` are single ready-made rooms for the plot editor.

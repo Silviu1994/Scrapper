@@ -1,0 +1,7 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/salvage/component_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+definition = {"title": "Windshield", "kind": "part", "recovery": "scrap", "size": Vector3(1.48, 0.48, 0.5), "freestanding": true, "material": "glass"}

@@ -78,11 +78,14 @@ func build(key: String, spec: Dictionary, line: ScrapLine) -> void:
 			_plate_bolt(point)
 		elif large_fasteners:
 			_bolt(point)
-		elif spec.kind == "lining":
+		elif spec.kind in ["lining", "slope", "siding", "porch"]:
 			_wood_screw(point)
 		else:
 			_appliance_joint(point, spec.connections[i])
 		update_bolt(i, line.progress(id, i))
+	# Art that merges its own shapes, fastener heads included, does it here.
+	if spec.art.has_method("finish"):
+		spec.art.finish(self)
 	Geo.batch_static(shell)
 	# Large shells cast the building silhouette. Skip tiny trim and hardware
 	# in the directional light's shadow cascades.
@@ -93,7 +96,7 @@ func build(key: String, spec: Dictionary, line: ScrapLine) -> void:
 		var extent := mesh.get_aabb().size
 		# Keep the shells visible across the yard. Cull tiny fittings well
 		# beyond tool range, with a margin to avoid flicker at the boundary.
-		if extent[extent.max_axis_index()] < detail_size:
+		if extent[extent.max_axis_index()] < detail_size and mesh.visibility_range_end == 0.0:
 			mesh.visibility_range_end = 12.0
 			mesh.visibility_range_end_margin = 1.0
 		# Wall sheets keep daylight out of the room. Only their thin trim is skipped.
@@ -102,6 +105,30 @@ func build(key: String, spec: Dictionary, line: ScrapLine) -> void:
 			continue
 		if spec.get("ground", false) or flush_trim or extent.x * extent.y + extent.x * extent.z + extent.y * extent.z < 0.4:
 			mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if spec.has("under"):
+		var shaded := find_children("*", "GeometryInstance3D", true, false).filter(
+				func(mesh: GeometryInstance3D) -> bool: return mesh.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+		_sync_cover(line, shaded)
+		line.state.inventory_changed.connect(_sync_cover.bind(line, shaded))
+	if spec.has("behind"):
+		# Inside a wall it never shows, and casts no shadow.
+		for mesh: GeometryInstance3D in shell.find_children("*", "GeometryInstance3D", true, false):
+			mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_sync_behind(line)
+		line.state.inventory_changed.connect(_sync_behind.bind(line))
+
+# Not drawn while the panel in front of it is still up.
+func _sync_behind(line: ScrapLine) -> void:
+	shell.visible = line.detached(data.behind) and data.behind not in line.ready
+
+# The bolts of a sheet behind siding are neither drawn nor hit, and the siding casts the shadow for both.
+func _sync_cover(line: ScrapLine, shaded: Array) -> void:
+	var covered: bool = not line.detached(data.under) or data.under in line.ready
+	for i in bolts.size():
+		bolts[i].visible = not covered and line.progress(id, i) < 1.0
+		sockets[i].disabled = not bolts[i].visible
+	for mesh: GeometryInstance3D in shaded:
+		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if covered else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 
 # Four narrow boxes share the wall body. The removable insert is the
 # only obstruction across the opening, including for the tool ray.
@@ -194,6 +221,10 @@ func _wood_screw(point: Vector3) -> void:
 	Geo.drum(head, 0.023, 0.006, Vector3.ZERO, Geo.EDGE, axis, 16)
 	for arm: Vector3 in [Vector3(0.028, 0.006, 0.001), Vector3(0.006, 0.028, 0.001)]:
 		Geo.box(head, arm, Vector3.BACK * 0.0032, Geo.DARK)
+	if is_deck():
+		# Level with the boards, so that nobody trips on it.
+		_add_socket(head, point - Vector3.BACK * 0.006, Vector3(0.14, 0.14, 0.012))
+		return
 	_add_socket(head, point + Vector3.BACK * 0.033, Vector3(0.14, 0.14, 0.066))
 
 func _sheet_bolt(point: Vector3) -> void:
@@ -233,7 +264,7 @@ func _hex_head(head: Node3D, radius: float, height: float) -> void:
 func _add_socket(head: Node3D, center: Vector3, size: Vector3) -> void:
 	# Each screw rotates independently. Only its own rings and markings
 	# share a draw, leaving its pivot and collision socket untouched.
-	if head.get_child_count() >= 3:
+	if head.get_child_count() >= 3 and not data.art.has_method("finish"):
 		Geo.batch_static(head)
 	bolts.append(head)
 	var socket := CollisionShape3D.new()
@@ -265,10 +296,17 @@ func update_bolt(index: int, amount: float) -> void:
 	if roof_plate:
 		head.position.z = data.size.z * 0.5 + PLATE_BOLT_SEAT + amount * 0.012
 		return
-	var seat := BOLT_SEAT if large_fasteners else WOOD_SCREW_SEAT if data.kind == "lining" else 0.028
+	if data.kind == "porch":
+		head.position.z = seat_plane(data) + WOOD_SCREW_SEAT + amount * 0.035
+		return
+	var seat := BOLT_SEAT if large_fasteners else WOOD_SCREW_SEAT if data.kind in ["lining", "slope", "siding"] else 0.028
 	head.position.z = data.size.z * 0.5 + seat + amount * 0.035
 	if not large_fasteners:
 		sockets[index].position.z = head.position.z + 0.005
+
+# Boards that people and loads can stand on.
+func is_deck() -> bool:
+	return data.get("deck", false) and not packed
 
 func toggle_door() -> String:
 	if door_moving:
@@ -279,7 +317,9 @@ func toggle_door() -> String:
 	var box := BoxShape3D.new()
 	var width: float = data.size.x
 	# An inner door fills the gap up to the lining, so its sweep passes the screw heads beside it.
-	box.size = Vector3(width - (0.25 if data.get("inner_door", false) else 0.02), 2.64, width + 0.16)
+	# A front door under a porch roof is lower than the others.
+	var tall: float = 2.64 if data.size.y > 2.5 else data.size.y - 0.36
+	box.size = Vector3(width - (0.25 if data.get("inner_door", false) else 0.02), tall, width + 0.16)
 	sweep.shape = box
 	sweep.transform = closed.translated_local(Vector3(0, 0, width * 0.5))
 	sweep.collision_mask = 7
@@ -335,6 +375,12 @@ func _keeps_size() -> bool:
 	return ScrapLine.portable(data) or Slots.accepts(data) or data.has("footprint")
 
 func _pack_device() -> void:
+	if data.art.has_method("bundle"):
+		var stack := BoxShape3D.new()
+		stack.size = data.art.bundle(shell, data)
+		shape.shape = stack
+		Geo.batch_static(shell)
+		return
 	# Lay the broad face up. Include the uprights of a frame whose origin
 	# is at its foot. Only rotate and translate the original geometry.
 	var bounds := AABB(-data.size * 0.5, data.size)
@@ -359,6 +405,9 @@ func pack() -> void:
 		section.disabled = true
 	shape.disabled = not rim_sections.is_empty()
 	bundle = Geo.group(self, Vector3.ZERO, "Load")
+	# Art that has pieces belonging to the place takes them off.
+	if data.art.has_method("loosen"):
+		data.art.loosen(shell)
 	shell.reparent(bundle, false)
 	if _keeps_size():
 		_pack_device()

@@ -77,6 +77,8 @@ func _blocker(device: Dictionary) -> String:
 	if issue:
 		return issue
 	var box := Devices.bounds(device.key)
+	if not plot.Platform.is_level(plot, plot.floor_pose(device) * box):
+		return "Keep it clear of the edge"
 	var shape := BoxShape3D.new()
 	shape.size = box.size - Vector3(0.01, 0.04, 0.01)
 	var query := PhysicsShapeQueryParameters3D.new()
@@ -96,9 +98,9 @@ func aim(click: MouseButton, reach: float) -> void:
 	var part := hit.get("collider") as ScrapComponent
 	if part and not part.packed and plot.floor_devices.has(part.data.object_id):
 		hint = _existing(part.data.object_id, click)
-	elif part:
+	elif part and not part.is_deck():
 		hint = "Aim at a clear section of floor"
-	elif hit and hit.normal.y > 0.99 and absf(hit.position.y) < 0.025:
+	elif hit and hit.normal.y > 0.99 and absf(hit.position.y - plot.Platform.height_at(plot, hit.position)) < 0.025:
 		hint = _floor(hit.position, click)
 	if Time.get_ticks_msec() < _until:
 		hint = _feedback

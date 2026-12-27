@@ -1,7 +1,7 @@
 extends "res://tests/play_fixture.gd"
 
 # A cleared plot has nothing on it, and My Plot offers only what is built from the component library.
-const CATALOG := ["frame", "family_house", "kitchen", "bathroom", "washer", "dryer", "dishwasher", "oven", "countertop_oven", "fridge", "microwave", "television", "water_heater", "boiler", "air_conditioner", "chest_freezer", "dining_table", "chair", "bed", "double_bed", "low_table", "sofa", "armchair", "toilet", "sink", "shower", "wardrobe", "dressing", "chest_of_drawers", "counter", "sink_counter", "bookshelf", "shoe_rack", "desk", "bedside_table", "tv_cabinet", "kitchen_base", "kitchen_drawers", "kitchen_sink", "kitchen_tall", "washing_line", "garden_table", "garden_chair", "grill", "porch_bench", "toy_box", "road"]
+const CATALOG := ["frame", "family_house", "kitchen", "bathroom", "washer", "dryer", "dishwasher", "oven", "countertop_oven", "fridge", "microwave", "television", "water_heater", "boiler", "air_conditioner", "chest_freezer", "dining_table", "chair", "bed", "double_bed", "low_table", "sofa", "armchair", "toilet", "sink", "shower", "wardrobe", "dressing", "chest_of_drawers", "counter", "sink_counter", "bookshelf", "shoe_rack", "desk", "bedside_table", "tv_cabinet", "kitchen_base", "kitchen_drawers", "kitchen_sink", "kitchen_tall", "washing_line", "garden_table", "garden_chair", "grill", "porch_bench", "toy_box", "car", "road", "driveway"]
 const PANEL := "plot_000_wall_front_2"
 const PLATE := "plot_000_roof_3_1"
 
@@ -9,12 +9,14 @@ func run() -> void:
 	await restore()
 	check(game.plot.items.is_empty() and game.plot.floor_devices.is_empty() and game.plot.storage.is_empty()
 		and line.catalog.is_empty() and parts.is_empty(), "A cleared plot has nothing to salvage")
-	check(game.plot.recipes.keys() == CATALOG, "The editor offers steel frames, the ready-made buildings, appliances, furniture and roads")
+	check(game.plot.recipes.keys() == CATALOG, "The editor offers steel frames, the ready-made buildings, appliances, furniture, the car, roads and driveways")
 	check(game.town.recycler != null and game.town.crawler.has_node("Workbench") and game.radio != null
 		and state.purchased == ["wrench", "powered", "radio"], "The workshop and tools are in place")
 	check(not game.town.crawler.has_node("Smelter") and not game.town.crawler.has_node("Shredder")
 		and not game.town.crawler.has_node("Rubble bin") and game.town.crawler.has_node("Recycler")
 		and game.town.crawler.has_node("Burner"), "One Recycler and one Burner do the four old jobs")
+	check(ProjectSettings.get_setting("application/run/max_fps") == 60,
+		"The game draws at most 60 frames a second, so the laptop keeps its power")
 	_catalog()
 	_library()
 	_outdated()
@@ -37,9 +39,9 @@ func _menu() -> void:
 
 func _catalog() -> void:
 	var layout := PlotLayout.new()
-	var current := ["microwave", "washer", "fridge", "dryer", "dishwasher", "oven", "countertop_oven", "dining_table", "chair", "bed", "double_bed", "low_table", "sofa", "armchair", "toilet", "sink", "television", "shower", "wardrobe", "dressing", "chest_of_drawers", "counter", "sink_counter", "bookshelf", "shoe_rack", "desk", "bedside_table", "water_heater", "boiler", "air_conditioner", "chest_freezer", "tv_cabinet", "kitchen_base", "kitchen_drawers", "kitchen_sink", "kitchen_tall", "washing_line", "garden_table", "garden_chair", "grill", "porch_bench", "toy_box"]
+	var current := ["microwave", "washer", "fridge", "dryer", "dishwasher", "oven", "countertop_oven", "dining_table", "chair", "bed", "double_bed", "low_table", "sofa", "armchair", "toilet", "sink", "television", "shower", "wardrobe", "dressing", "chest_of_drawers", "counter", "sink_counter", "bookshelf", "shoe_rack", "desk", "bedside_table", "water_heater", "boiler", "air_conditioner", "chest_freezer", "tv_cabinet", "kitchen_base", "kitchen_drawers", "kitchen_sink", "kitchen_tall", "washing_line", "garden_table", "garden_chair", "grill", "porch_bench", "toy_box", "car"]
 	check(layout.Devices.KEYS == current and layout.Devices.FLOOR.size() == current.size()
-		and layout.Devices.FLOOR.has_all(current), "F6 offers only the ten appliances and the furniture")
+		and layout.Devices.FLOOR.has_all(current), "F6 offers only the appliances, the furniture and the car")
 	check(layout.recipes.has_all(current), "B editor offers the same objects")
 
 func _library() -> void:

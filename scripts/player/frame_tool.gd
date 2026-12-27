@@ -1,5 +1,7 @@
 extends Node3D
 
+signal ground_changed # Roof stairs of a house need their own piece of platform.
+
 const PlotLayout := preload("res://scripts/salvage/plot_layout.gd")
 const MODES := ["panel", "single_door", "plate", "shelf", "double_door", "device", "stairs", "window_panel", "vent_panel"]
 const Stairs := BuildingBlueprint.Stairs
@@ -262,6 +264,8 @@ func _blocker(target: Dictionary) -> String:
 	var item := plot.items[target.index]
 	if mode not in ["stairs", "plate"] and item.fittings.has(BuildingBlueprint.LINING):
 		return "Lined walls can't be changed"
+	if mode in ["stairs", "plate"] and BuildingBlueprint.Gable.wanted(item.fittings, item.size):
+		return "The pitched roof is in the way"
 	if mode == "stairs":
 		if target.part:
 			var landing := "%s_%s_%s_landing" % [target.id, target.slot.get_slice(":", 0), target.slot.get_slice(":", 1)]
@@ -390,5 +394,7 @@ func _change(target: Dictionary, remove: bool) -> String:
 		item.fittings = previous
 		return "Could not save this change"
 	town.sync_frame(target.id, mounted)
+	if mode == "stairs" and item.fittings.has(BuildingBlueprint.LINING):
+		ground_changed.emit()
 	town.cue.emit("pickup" if remove else "deposit")
 	return "Removed and saved" if remove else "Fitted and saved"

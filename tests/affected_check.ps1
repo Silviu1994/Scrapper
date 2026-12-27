@@ -27,8 +27,13 @@ $cases = @(
     @('testing:radiator testing:low_table', 'scripts/player/wrench.gd', 'scripts/salvage/device_carry.gd'),
     @('family_house street', 'data/rooms/kitchen.tres'),
     @('plot_smoke family_house street', 'data/objects/building_modules.tres', 'scripts/sites/asphalt.gd'),
+    @('family_house street', 'scripts/salvage/gable_roof.gd', 'scripts/salvage/porch_art.gd', 'scripts/salvage/siding.gd', 'scripts/salvage/insulation_art.gd'),
+    @('street', 'scripts/sites/platform.gd', 'scripts/sites/front_yard.gd', 'data/materials/dirt.gdshader', 'data/materials/driveway.gdshader'),
     @('audio', 'scripts/systems/game_audio.gd'),
+    @('car empty_plot', 'data/vehicles/sol_hatchback.tres', 'scripts/vehicles/car_art.gd'),
+    @('car', 'data/materials/vehicle_paint.gdshader', 'tests/car.gd'),
     @('lids', 'tests/lids.gd'),
+    @('ladder', 'scripts/ladder/ladder.gd', 'scripts/player/reach.gd', 'tests/ladder.gd'),
     @('testing:toy_box', 'tests/play_fixture.gd'),
     @('plot_smoke appliance_smoke', 'tests/smoke_base.gd'),
     @('empty_plot', 'data/objects/removed.tres')

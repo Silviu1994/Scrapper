@@ -44,18 +44,32 @@ static func _house(runs: Array[Dictionary], plot: RefCounted, index: int) -> voi
 		return
 	var doors := _doors(item.fittings, half)
 	var around := 4.0 * (half.x + half.y)
+	# One entry usually serves the whole house. Doors on two sides cut the walls into stretches,
+	# so what the first entry can't reach is fed by another just past a door.
+	var entries: Array[float] = [ENTRY]
+	for door: Array in doors:
+		entries.append(door[1] + ENTRY)
+	var id := "plot_%03d" % index
+	for entry in entries:
+		targets = _feed(runs, id, item, pose, half, doors, around, entry, targets)
+
+# Lay pipes from one entry to what it can reach, and give back the rest.
+static func _feed(runs: Array[Dictionary], id: String, item: Dictionary, pose: Transform3D, half: Vector2,
+		doors: Array, around: float, entry: float, targets: Array) -> Array:
 	# How far the shared pipe runs from the entry, each way round.
+	var left := []
 	var forward := 0.0
 	var back := 0.0
 	var reached: Array[float] = []
 	for target: float in targets:
-		var ahead := fposmod(target - ENTRY, around)
+		var ahead := fposmod(target - entry, around)
 		var ways := []
-		if not _crosses(doors, ENTRY, ENTRY + ahead, around):
+		if not _crosses(doors, entry, entry + ahead, around):
 			ways.append(ahead)
-		if not _crosses(doors, ENTRY + ahead - around, ENTRY, around):
+		if not _crosses(doors, entry + ahead - around, entry, around):
 			ways.append(ahead - around)
 		if ways.is_empty():
+			left.append(target)
 			continue
 		if ways.size() == 2 and absf(ways[1]) < absf(ways[0]):
 			ways.reverse()
@@ -63,32 +77,34 @@ static func _house(runs: Array[Dictionary], plot: RefCounted, index: int) -> voi
 		back = minf(back, ways[0])
 		reached.append(target)
 	if reached.is_empty():
-		return
-	var id := "plot_%03d" % index
+		return left
 	for pipe: String in KINDS:
 		var kind: Dictionary = KINDS[pipe]
-		var from := ENTRY + back
-		while from < ENTRY + forward - 0.005:
+		var from := entry + back
+		while from < entry + forward - 0.005:
 			# Split at every metre, so each run belongs to one sheet.
-			var to := minf(floorf(from + 0.001) + 1.0, ENTRY + forward)
+			var to := minf(floorf(from + 0.001) + 1.0, entry + forward)
 			var wall := _sheet(id, item.fittings, (from + to) * 0.5, half)
 			_add(runs, pipe, wall, pose, _point(from, half, kind), _point(to, half, kind))
 			from = to
 		# A riser with a cap at the entry and behind each appliance.
-		var risers: Array[float] = [ENTRY]
+		var risers: Array[float] = [entry]
 		risers.append_array(reached)
 		for along: float in risers:
 			var at := _point(along, half, kind)
 			var floor_point := Vector3(at.x, 0.05, at.z)
 			var wall := _sheet(id, item.fittings, along, half)
-			if along == ENTRY:
+			if along == entry:
 				_add(runs, pipe, wall, pose, floor_point, at, true)
 			else:
 				_add(runs, pipe, wall, pose, at, Vector3(at.x, STUB, at.z), true)
+	return left
 
 static func _add(runs: Array[Dictionary], pipe: String, wall: String, pose: Transform3D,
 		from: Vector3, to: Vector3, capped := false) -> void:
-	runs.append({"pipe": pipe, "wall": wall, "from": pose * from, "to": pose * to, "capped": capped})
+	runs.append({"pipe": pipe, "wall": wall, "from": pose * from, "to": pose * to, "capped": capped,
+			# The end away from the run: the floor at the entry, the top behind an appliance.
+			"end": pose * (from if from.y < 0.1 else to)})
 
 # Where along the walls an appliance's back touches one, or -1.
 static func _against(local: Transform3D, key: String, half: Vector2) -> float:
@@ -188,9 +204,7 @@ func _draw(group: Node3D, run: Dictionary) -> void:
 	var middle: Vector3 = (run.from + run.to) * 0.5
 	Geo.drum(group, kind.radius, length, middle, kind.color, turn, 10)
 	if run.capped:
-		# The end away from the run: the floor at the entry, the top behind an appliance.
-		var end: Vector3 = run.from if run.from.y < 0.1 else run.to
-		Geo.drum(group, kind.radius * 1.45, 0.045, end, Geo.ORANGE, turn, 10)
+		Geo.drum(group, kind.radius * 1.45, 0.045, run.end, Geo.ORANGE, turn, 10)
 	else:
 		Geo.drum(group, kind.radius * 1.3, 0.035, middle, "8b979e", turn, 10)
 

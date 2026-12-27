@@ -1,0 +1,166 @@
+extends RefCounted
+
+# The pitched roof people built over Sol's flat steel one: iron sheets on timber. It follows from
+# the lining and a whole steel roof, so nothing extra is saved. The ridge runs along the longer side.
+#
+# Order: the lower sheets from the yard, then the ones above them, then the trusses and gable ends that
+# carried them, then the steel plates those stood on. Everything is placed from the middle of the
+# house: `u` runs along the ridge and `v` towards the eaves.
+const Art := preload("res://scripts/salvage/gable_roof_art.gd")
+const BAY := BuildingModules.CELL # Between trusses, which stand on the seams of the steel plates.
+const SLOPE := 0.42 # Rise per metre.
+const EAVE := 0.7 # Past the frame line, half a metre past the wall.
+const RAKE := 0.7
+# Top of the boards at the eave. The outer doors reach 3 m and swing out under it.
+const EAVE_TOP := 3.21
+const DECK := 0.025 # From the roof line down to the timber under the sheets.
+# Along the slope. The longest sheet the Recycler takes at full size is a little over 3 m.
+const LOWER := 2.9
+const UPPER := 1.0 # The least that is left for the sheets above the lower ones.
+const LAP := 0.08 # How far a sheet lies over the one below it.
+const STEP := 0.022 # How much higher it lies for that.
+const SHEET_AREA := 3.0 # Of one steel wall sheet. Iron pays at the same rate.
+const FOOT := BuildingModules.HEIGHT + BuildingModules.SKIN * 0.5 # Top of the steel plates.
+const TRUSS := 0.09
+const GABLE := 0.16
+const WALL := 0.2 # Outer face of the walls, from the frame line.
+const SCREW_INSET := 0.15 # From the middle of a truss, into the block on its tail.
+
+static func wanted(fittings: Dictionary, bays: Vector2i) -> bool:
+	if not fittings.has(BuildingBlueprint.LINING):
+		return false
+	for x in bays.x * BuildingModules.FRAME_CELL:
+		for row in bays.y * BuildingModules.ROOF_ROWS:
+			if not fittings.has("roof:%d:%d" % [x, row]):
+				return false
+	return true
+
+static func ridge_top(half: float) -> float:
+	return EAVE_TOP + (half + EAVE) * SLOPE
+
+# Adds the roof and returns, by slot, what holds each steel plate.
+static func attach(recipe: ModularBuilding, bays: Vector2i) -> Dictionary:
+	var span := Vector2(bays) * BuildingModules.FRAME_CELL
+	var turned := span.y > span.x
+	var length := span.y if turned else span.x
+	var half := (span.x if turned else span.y) * 0.5
+	var yaw := 90.0 if turned else 0.0
+	var count := roundi(length / BAY)
+	var sheets := {}
+	var rows := courses(half)
+	for side: int in [1, -1]:
+		for bay in count:
+			var laid: Array[Dictionary] = []
+			for row in rows.size() - 1:
+				laid.append(_sheet(recipe, side, bay, count, half, yaw, rows, row))
+			sheets[Vector2i(side, bay)] = laid
+	var stands: Array[String] = []
+	for joint in count + 1:
+		var carried := []
+		for bay: int in [joint - 1, joint]:
+			for side: int in [1, -1]:
+				for sheet: Dictionary in sheets.get(Vector2i(side, bay), []):
+					carried.append(sheet.key)
+		stands.append(_stand(recipe, joint, count, half, yaw, carried))
+	# A plate waits for the sheets of its bay, then for whatever stands on it.
+	var held := {}
+	var back := Basis(Vector3.UP, deg_to_rad(-yaw))
+	var plate := Vector2(1, float(BuildingModules.FRAME_CELL) / BuildingModules.ROOF_ROWS)
+	for x in roundi(span.x):
+		for row in bays.y * BuildingModules.ROOF_ROWS:
+			var center := back * Vector3(x + 0.5 - span.x * 0.5, 0, (row + 0.5) * plate.y - span.y * 0.5)
+			var reach := (plate.y if turned else plate.x) * 0.5
+			var along := center.x + length * 0.5
+			var over: Array[String] = []
+			for sheet: Dictionary in sheets[Vector2i(1 if center.z > 0 else -1, floori(along / BAY))]:
+				over.append(sheet.key)
+			for joint in count + 1:
+				if absf(joint * BAY - along) < reach + 0.01:
+					over.append(stands[joint])
+			held["roof:%d:%d" % [x, row]] = over
+	return held
+
+static func _put(yaw: float, at: Vector3) -> Vector3:
+	return Basis(Vector3.UP, deg_to_rad(yaw)) * at
+
+# Where the rows of sheets meet, in metres up the slope from the eave.
+static func courses(half: float) -> Array[float]:
+	var length := (half + EAVE) / cos(atan(SLOPE))
+	var lower := minf(LOWER, length - UPPER)
+	var above := ceili((length - lower) / LOWER)
+	var rows: Array[float] = [0.0]
+	for i in above + 1:
+		rows.append(lower + (length - lower) * i / above)
+	return rows
+
+# One bay's width of iron, screwed down along its lower edge. Local +Z runs down the slope, so the
+# screws are in the front of the lip there.
+static func _sheet(recipe: ModularBuilding, side: int, bay: int, count: int, half: float, yaw: float,
+		rows: Array[float], row: int) -> Dictionary:
+	var side_name := ("Front" if side > 0 else "Rear") if yaw == 0.0 else ("Right" if side > 0 else "Left")
+	var angle := atan(SLOPE)
+	var from := (bay - count * 0.5) * BAY - (RAKE if bay == 0 else 0.0)
+	var to := (bay + 1 - count * 0.5) * BAY + (RAKE if bay == count - 1 else 0.0)
+	var foot: float = rows[row] - (LAP if row else 0.0)
+	var length := rows[row + 1] - foot
+	var raise := row * STEP
+	var low := raise + (-0.035 if row else -0.1)
+	var high := raise + (0.05 if row else 0.03)
+	var size := Vector3(to - from, high - low, length)
+	var normal := Vector3(0, cos(angle), sin(angle) * side)
+	var v := half + EAVE - (foot + length * 0.5) * cos(angle)
+	var middle := Vector3((from + to) * 0.5, ridge_top(half) - v * SLOPE, side * v) + normal * (low + high) * 0.5
+	# Local X runs backwards on the rear.
+	var screws := [((bay - count * 0.5) * BAY + SCREW_INSET - middle.x) * side,
+			((bay + 1 - count * 0.5) * BAY - SCREW_INSET - middle.x) * side]
+	screws.sort()
+	var rank := "lower" if row == 0 else "upper" if row == rows.size() - 2 else "middle"
+	var key := "gable_sheet_%s_%d_%d" % [side_name.to_lower(), bay, row]
+	# Ribs keep one pitch over the whole roof, so the one on a seam covers where two sheets meet.
+	var ribs := PackedFloat32Array()
+	for k in range(ceili(from / Art.RIB_PITCH - 0.001), ceili(to / Art.RIB_PITCH - 0.001)):
+		var u := k * Art.RIB_PITCH
+		if bay == 0 and u < from + 0.03:
+			continue
+		ribs.append((u - middle.x) * side)
+	var part := {"key": key, "title": "%s roof sheet %d %s" % [side_name, bay + 1, rank], "kind": "slope",
+			"material": "metal", "connection": "screw", "art": Art, "size": size, "center": _put(yaw, middle),
+			"rotation": Vector3(rad_to_deg(angle), yaw + (0 if side > 0 else 180), 0),
+			"points": PackedVector2Array([Vector2(screws[0], 0), Vector2(screws[1], 0)]),
+			"scrap": 1, "scrap_yield": roundi(ScrapLine.SETTINGS.wall_scrap * size.x * size.z / SHEET_AREA),
+			"ribs": ribs, "seat": raise - (low + high) * 0.5, "top": int(row == rows.size() - 2),
+			"hint": "Two screws in its lower edge, from %s" % ("outside" if row == 0 else "the steel roof")}
+	# A sheet waits for the one below it.
+	if row:
+		part.requires = ["gable_sheet_%s_%d_%d" % [side_name.to_lower(), bay, row - 1]]
+	recipe.parts.append(part)
+	return {"key": key}
+
+# A truss on every seam and a closed gable at both ends. Local X runs across the house.
+static func _stand(recipe: ModularBuilding, joint: int, count: int, half: float, yaw: float, carried: Array) -> String:
+	var angle := atan(SLOPE)
+	var top := ridge_top(half) - DECK / cos(angle)
+	var u := (joint - count * 0.5) * BAY
+	var part := {"material": "wood", "connection": "screw", "art": Art, "requires": carried, "half": half}
+	if joint in [0, count]:
+		var out := 1 if joint else -1
+		var end_name := ("Right" if out > 0 else "Left") if yaw == 0.0 else ("Rear" if out > 0 else "Front")
+		part.merge({"key": "gable_end_" + end_name.to_lower(), "title": end_name + " gable", "kind": "gable_end",
+				"hint": "Two screws along its foot, from outside"})
+		part.size = Vector3((half + WALL) * 2, top - BuildingModules.HEIGHT, GABLE)
+		part.center = _put(yaw, Vector3(u + out * (WALL + 0.04 - GABLE * 0.5), BuildingModules.HEIGHT + part.size.y * 0.5, 0))
+		part.rotation = Vector3(0, yaw + 90 * out, 0)
+		# Through the foot board into the edge of the steel roof.
+		var y: float = 0.075 - part.size.y * 0.5
+		part.points = PackedVector2Array([Vector2(-1.5, y), Vector2(1.5, y)])
+	else:
+		part.merge({"key": "gable_truss_%d" % joint, "title": "Roof truss %d" % joint, "kind": "truss",
+				"hint": "Two screws at its ends, from the roof"})
+		part.size = Vector3(half * 2, top - FOOT, TRUSS)
+		part.center = _put(yaw, Vector3(u, FOOT + part.size.y * 0.5, 0))
+		part.rotation = Vector3(0, yaw + 90, 0)
+		var x := half - 0.45
+		var y: float = Art.CHORD * 0.5 - part.size.y * 0.5
+		part.points = PackedVector2Array([Vector2(-x, y), Vector2(x, y)])
+	recipe.parts.append(part)
+	return part.key

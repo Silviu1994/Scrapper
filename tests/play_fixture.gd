@@ -1,4 +1,5 @@
 extends SceneTree
+const Reach := preload("res://scripts/player/reach.gd")
 
 const PlotLayout := preload("res://scripts/salvage/plot_layout.gd")
 const Devices := preload("res://scripts/salvage/device_catalog.gd")
@@ -94,8 +95,12 @@ func strip(id: String) -> bool:
 	var part: ScrapComponent = parts[id]
 	if not line.detached(id):
 		for i in part.bolts.size():
+			# A screw over the head is not turned from the ground.
+			if line.progress(id, i) < 1.0 and high(id, i) and not ladder_sight(id, i):
+				return false
 			if not game.town.turn(part, i, 10):
 				return false
+	put_ladder_back()
 	return game.town.pick_up(part) and line.held == id
 
 func press_escape() -> void:
@@ -132,6 +137,9 @@ func look(point: Vector3) -> void:
 # Only accept a real camera hit from a standing position clear of colliders.
 func sight(id: String, bolt := -1) -> bool:
 	var part: ScrapComponent = parts[id]
+	if bolt >= 0 and high(id, bolt):
+		return ladder_sight(id, bolt)
+	put_ladder_back()
 	var point := part.global_position if bolt < 0 else part.bolts[bolt].global_position
 	var direction: Vector3 = line.catalog[id].approach
 	if absf(direction.y) > 0.9:
@@ -141,18 +149,106 @@ func sight(id: String, bolt := -1) -> bool:
 	query.shape = player.get_node("Collider").shape
 	query.collision_mask = player.collision_mask
 	var space := player.get_world_3d().direct_space_state
-	for radius: float in [1.5, 0.9, 2.2]:
-		for angle: float in [0, 0.5, -0.5, PI / 2, -PI / 2, PI]:
-			var pos := point + direction.rotated(Vector3.UP, angle) * radius
-			pos.y = 0.01
-			query.transform.origin = pos + player.get_node("Collider").position
-			if not space.intersect_shape(query, 1).is_empty():
-				continue
-			player.global_position = pos
-			look(point)
-			if tool.target == part and (bolt < 0 or tool.bolt_index == bolt):
-				return true
+	# A lamp in a corner can leave only a slanting place to stand, tried after all the others.
+	for angles: Array in [[0, 0.5, -0.5, PI / 2, -PI / 2, PI, PI - 0.5, PI + 0.5], [1.1, -1.1]]:
+		for radius: float in [1.5, 0.9, 2.2]:
+			for angle: float in angles:
+				var pos := point + direction.rotated(Vector3.UP, angle) * radius
+				pos.y = game.plot.Platform.height_at(game.plot, pos) + 0.01
+				query.transform.origin = pos + player.get_node("Collider").position
+				if not space.intersect_shape(query, 1).is_empty():
+					continue
+				player.global_position = pos
+				look(point)
+				if tool.target == part and (bolt < 0 or tool.bolt_index == bolt):
+					return true
 	return false
+
+# Is this screw of the house over the head of someone standing under it?
+func high(id: String, bolt: int) -> bool:
+	var part: ScrapComponent = parts[id]
+	var point: Vector3 = part.bolts[bolt].global_position
+	return part.data.has("footprint") and point.y - game.plot.Platform.height_at(game.plot, point) > Reach.HIGH
+
+# Off the ladder and the ladder away, so it stands in nobody's way.
+func put_ladder_back() -> void:
+	var ladder: Ladder = game.town.ladder
+	if ladder.in_use():
+		ladder.dismount()
+	if ladder.carried or not ladder.at_home():
+		ladder.go_home()
+
+# Bolts on top of a roof, from the roof itself, where the ladder's top lets them step.
+func roof_sight(id: String, bolt: int) -> bool:
+	if line.catalog[id].kind != "roof":
+		return false
+	put_ladder_back()
+	var point: Vector3 = parts[id].bolts[bolt].global_position
+	for aside: Vector3 in [Vector3.RIGHT, Vector3.LEFT, Vector3.BACK, Vector3.FORWARD]:
+		player.global_position = point + aside * 0.7 + Vector3.UP * 0.05
+		look(point)
+		if tool.target == parts[id] and tool.bolt_index == bolt and tool.too_far.is_empty():
+			return true
+	return false
+
+# Get off the ladder, pick it up and set it down the way the player does, looking from
+# `stand` towards `aim`. False where the game refuses that spot.
+func place_ladder(stand: Vector3, aim: Vector3) -> bool:
+	var ladder: Ladder = game.town.ladder
+	if ladder.in_use():
+		ladder.dismount()
+	if not ladder.carried and not ladder.take():
+		return false
+	player.global_position = stand
+	look(aim)
+	return tool.drop()
+
+# Walk to the foot of the standing ladder and get on.
+func mount_ladder() -> bool:
+	var ladder: Ladder = game.town.ladder
+	player.global_position = ladder.stand_point(0.0)
+	player.rotation.y = ladder.global_rotation.y
+	player.step(Vector3.FORWARD, player.walk_speed, STEP)
+	return ladder.in_use()
+
+# Climb until the screw is under the crosshair and within reach.
+func climb_to(id: String, bolt: int) -> bool:
+	var ladder: Ladder = game.town.ladder
+	var point: Vector3 = parts[id].bolts[bolt].global_position
+	for i in 80:
+		look(point)
+		if tool.target == parts[id] and tool.bolt_index == bolt and not tool.too_far:
+			return true
+		var before := ladder.climb
+		if before > ladder.top_climb() - 0.001:
+			break
+		ladder.climb_move(Vector3.FORWARD, STEP * 4)
+		if ladder.climb == before:
+			break
+	return false
+
+# A screw that the ground does not reach: set the ladder before it, climb and aim. A plate on a roof
+# or a board indoors, the same steps as the player takes. Leaves the player on the rung.
+func ladder_sight(id: String, bolt: int) -> bool:
+	var ladder: Ladder = game.town.ladder
+	var point: Vector3 = parts[id].bolts[bolt].global_position
+	if ladder.in_use() and climb_to(id, bolt):
+		return true
+	var out: Vector3 = (parts[id].bolts[bolt].global_basis.z).slide(Vector3.UP)
+	if out.length() < 0.3:
+		out = line.catalog[id].object_basis.z
+	out = out.normalized()
+	# Straight before it first, then to either side, as a corner or furniture may be in the way.
+	for aside: float in [0.0, 0.8, -0.8, 1.3, -1.3]:
+		var beside := point + out.cross(Vector3.UP) * aside
+		for angle: float in [0.0, 0.6, -0.6, PI / 2, -PI / 2, PI]:
+			for away: float in [1.1, 1.8, 2.6, 0.7, 3.2]:
+				var pos := beside + out.rotated(Vector3.UP, angle) * away
+				pos.y = game.plot.Platform.height_at(game.plot, pos) + 0.01
+				if (place_ladder(pos, Vector3(beside.x, pos.y + 0.6, beside.z))
+						and mount_ladder() and climb_to(id, bolt)):
+					return true
+	return roof_sight(id, bolt)
 
 func turn_bolt(seconds: float) -> void:
 	var mouse := InputEventMouseButton.new()

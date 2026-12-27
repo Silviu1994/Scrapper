@@ -32,7 +32,7 @@ static func accepts(spec: Dictionary) -> bool:
 	return spec.get("recovery", "") == "intact"
 
 static func matches_ingredient(spec: Dictionary, ingredient: String) -> bool:
-	if not accepts(spec):
+	if not accepts(spec) or spec.get("no_upgrade", false):
 		return false
 	match ingredient:
 		"Motor": return spec.kind == "motor"

@@ -1,0 +1,7 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/salvage/component_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+definition = {"title": "Driving computer", "kind": "part", "recovery": "intact", "size": Vector3(0.3, 0.2, 0.05), "connection": "screw", "points": PackedVector2Array(-0.125, 0, 0.125, 0), "scrap": 1, "seat_depth": 0.02}

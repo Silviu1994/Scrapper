@@ -300,16 +300,28 @@ func _fittings(game: Node) -> void:
 			await _aim(player, part.bolts[0].global_position)
 			player.tool.scan(0)
 			_check(player.tool.target != part or player.tool.bolt_index == -1, "reject underside")
-			await _aim(player, part.global_position)
-			player.tool.interact()
-			await physics_frame
-			_check(player.global_position.y >= 3.07, "roof access from below")
+			# The ladder leans on the front under the plate, and its top steps onto the roof.
+			var climbed: bool = await _on_ladder(player, frame * Vector3(0.5, 0.02, 5.5), frame * Vector3(0.5, 0.6, 3))
+			for i in 200:
+				if not player.ladder:
+					break
+				player.step(Vector3.FORWARD, player.walk_speed, 1.0 / 60.0)
+				await physics_frame
+			_check(climbed and not player.ladder and player.global_position.y >= 3.07,
+				"up the ladder onto the roof: %.2f" % player.global_position.y)
+			_leave_ladder(player)
+			# A few steps along the roof, to the middle of the plate.
+			player.global_position = Vector3(part.global_position.x, player.global_position.y, part.global_position.z)
 			await _aim(player, part.bolts[0].global_position)
 			await _capture("roof_bolts")
 		for i in 2:
 			await _aim(player, part.bolts[i].global_position)
 			player.tool.scan(0)
-			if player.tool.target == part and player.tool.bolt_index == i:
+			if front and player.tool.too_far:
+				var stand := player.global_position
+				_check(await _on_ladder(player, stand, frame * Vector3(1, 0.6, 3)) and await _climb_to(player, part, i),
+					"reach the top hinge from the ladder")
+			if player.tool.target == part and player.tool.bolt_index == i and player.tool.too_far.is_empty():
 				var glows := func() -> bool:
 					return part.bolts[i].find_children("*", "GeometryInstance3D", true, false).any(
 						func(mesh: GeometryInstance3D) -> bool: return mesh.material_overlay != null)
@@ -318,6 +330,7 @@ func _fittings(game: Node) -> void:
 				_check(not glows.call(), "and goes dark when the aim leaves " + key)
 				player.tool.scan(0)
 				game.town.turn(part, i, 5.0)
+			_leave_ladder(player)
 		_check(game.state.line.ready.has(key) and not game.state.line.dropped.has(key)
 			and part.freeze and not part.packed, "release from service face and keep mounted " + key)
 		_check(game.town.pick_up(part) and game.state.line.held == key
@@ -389,8 +402,13 @@ func _double_door(game: Node, frame: Transform3D) -> void:
 	for i in 2:
 		await _aim(player, a.bolts[i].global_position)
 		player.tool.scan(0)
-		if player.tool.target == a and player.tool.bolt_index == i:
+		if player.tool.too_far:
+			var stand := player.global_position
+			_check(await _on_ladder(player, stand, a.global_position - Vector3.UP * 0.6) and await _climb_to(player, a, i),
+				"reach the double door's top hinge from the ladder")
+		if player.tool.target == a and player.tool.bolt_index == i and player.tool.too_far.is_empty():
 			game.town.turn(a, i, 5.0)
+		_leave_ladder(player)
 	_check(game.state.line.detached(a.id) and not game.state.line.detached(b.id) and b.door_open, "independent double door salvage")
 	_check(game.town.pick_up(a) and game.town.drop_at(frame * Vector3(14, 0.2, 12)),
 		"take and move the released double door leaf")

@@ -503,6 +503,10 @@ func run() -> void:
 		await _mini_oven_clearance()
 		quit()
 		return
+	if "--car-only" in options:
+		await preload("res://tests/render_car.gd").new().run(self)
+		quit()
+		return
 	if "--recycler-only" in options:
 		await _factory()
 		quit()
@@ -543,6 +547,14 @@ func run() -> void:
 		return
 	if "--house-only" in options:
 		await _house()
+		quit()
+		return
+	if "--ladder-only" in options:
+		await _ladder()
+		quit()
+		return
+	if "--porch-only" in options:
+		await _porch()
 		quit()
 		return
 	if "--street-only" in options:
@@ -681,6 +693,10 @@ func _house() -> void:
 	camera.make_current()
 	for shot: Array in [["front", Vector3(-5, 2.2, 13), Vector3(0, 1.4, 0)],
 			["corner", Vector3(12, 8, -12), Vector3(0, 1, 0)],
+			["outline", Vector3(-15, 1.7, 17), Vector3(0, 2.6, 0)],
+			["side", Vector3(19, 1.7, 3), Vector3(5, 3, 0)],
+			["eave", Vector3(7.4, 1.25, 8.4), Vector3(8.6, 3.2, 6.4)],
+			["rake", Vector3(11, 1.6, 7.5), Vector3(9.3, 3.4, 5.6)],
 			["living", Vector3(-0.7, 1.6, 2.4), Vector3(-5, 1.2, -2)],
 			["other_half", Vector3(0.6, 1.6, 2.4), Vector3(5, 1.2, -2)],
 			["along", Vector3(5.4, 1.6, 0.6), Vector3(-6, 1.3, 0)]]:
@@ -692,6 +708,310 @@ func _house() -> void:
 			["kitchen_calendar", Vector3(3.9, 1.55, -0.5), Vector3(3, 1.48, -0.5)]]:
 		camera.look_at_from_position(at * shot[1], at * shot[2])
 		await capture("house_" + shot[0])
+	await _siding(game, camera, at)
+	await _roof_apart(game, camera, at)
+	game.free()
+	await process_frame
+	await _insulation()
+
+# The wooden siding: whole, then with the front left half off, then bare steel there.
+func _siding(game: Node, camera: Camera3D, at: Transform3D) -> void:
+	var town: ScrapTown = game.town
+	var shoot := func(shots: Array) -> void:
+		for shot: Array in shots:
+			camera.look_at_from_position(at * shot[1], at * shot[2])
+			await capture("siding_" + shot[0])
+	await shoot.call([["street", Vector3(5, 1.7, 13), Vector3(-1, 1.6, 6)],
+			["corner", Vector3(-11.6, 1.7, 8.4), Vector3(-9, 1.5, 6)],
+			["window", Vector3(-4.6, 1.6, 8.2), Vector3(-5.6, 1.6, 6)],
+			["door", Vector3(1.2, 1.7, 10), Vector3(0, 1.5, 6)],
+			["screw", Vector3(-6.6, 1.5, 7.2), Vector3(-6.5, 1.0, 6.2)]])
+	var away := 0
+	for id: String in game.state.line.catalog:
+		var spec: Dictionary = game.state.line.catalog[id]
+		if spec.kind == "siding" and (at.affine_inverse() * spec.center).x < -4 and (at.affine_inverse() * spec.center).z > 6:
+			var part: ScrapComponent = town.parts[id]
+			for i in part.bolts.size():
+				town.turn(part, i, 10)
+			if not town.pick_up(part) or not town.drop_at(at * Vector3(-14, 0.1, 9 + away * 4)):
+				push_error("The siding did not come off: " + id)
+			away += 1
+	await physics_frame
+	await shoot.call([["half_off", Vector3(-3, 1.7, 13), Vector3(-5, 1.5, 6)],
+			["steel", Vector3(-6.6, 1.7, 9), Vector3(-6.4, 1.5, 6)],
+			["edge", Vector3(-5.6, 1.7, 7.6), Vector3(-3.6, 1.5, 6.2)],
+			["load", Vector3(-11, 2, 12), Vector3(-14, 0, 10)]])
+
+# Inside, along a wall with pipes: a panel off, then a batt out as well.
+func _insulation() -> void:
+	var layout := Fixture.PlotLayout.new()
+	layout.place({"key": "family_house", "cell": Vector2i(8, 7), "turn": 2, "size": layout.recipes.family_house.size})
+	# A washer with its back to the rear wall, so that pipes run along it.
+	var house: Transform3D = layout.pose(0)
+	var box := Fixture.Devices.bounds("washer")
+	var turn := roundi(Vector3.FORWARD.signed_angle_to(house.basis * Vector3.FORWARD, Vector3.UP) / (PI / 2))
+	var back := house * Vector3(3.5, 0, -5.75)
+	var middle := back - Basis(Vector3.UP, turn * PI / 2) * Vector3(box.get_center().x, 0, box.position.z)
+	layout.floor_devices["device_1"] = {"key": "washer", "x": roundi(middle.x / layout.SNAP),
+			"z": roundi(middle.z / layout.SNAP), "turn": posmod(turn, 4)}
+	var game := _open(layout)
+	await physics_frame
+	await physics_frame
+	game.hud.hide()
+	var camera := Camera3D.new()
+	game.add_child(camera)
+	camera.fov = 60.0
+	camera.make_current()
+	var line: ScrapLine = game.state.line
+	var town: ScrapTown = game.town
+	var piped: Array = game.pipes.get_children().map(
+			func(group: Node) -> String: return String(group.name))
+	var walls: Array = line.catalog.keys().filter(func(id: String) -> bool:
+		var spec: Dictionary = line.catalog[id]
+		return spec.kind == "lining" and piped.any(func(wall: String) -> bool:
+			return wall in line.catalog and id in line.catalog[wall].requires))
+	print("Lining panels with pipes: ", walls)
+	var taken := [0]
+	var take := func(id: String, again: Callable) -> void:
+		if line.detached(id) and id not in line.ready:
+			return
+		for required: String in line.catalog[id].requires:
+			again.call(required, again)
+		var part: ScrapComponent = town.parts[id]
+		for i in part.bolts.size():
+			town.turn(part, i, 10)
+		taken[0] += 1
+		if not town.pick_up(part) or not town.drop_at(Vector3(-20 + taken[0] % 15 * 2.2, 0.4, -58 - taken[0] / 15 * 4)):
+			push_error("Did not come off: " + id)
+	var view := func(id: String, label: String, away: float, side: float) -> void:
+		var part: ScrapComponent = town.parts[id]
+		var aim := Vector3(part.data.center.x, house.origin.y + 1.1, part.data.center.z)
+		camera.look_at_from_position(aim + part.data.approach * away
+				+ part.data.basis.x * side + Vector3.UP * 0.5, aim)
+		await capture("insulation_" + label)
+	for i in mini(walls.size(), 3):
+		var id: String = walls[i]
+		await view.call(id, "%d_lined" % i, 2.4, 0.8)
+		take.call(id, take)
+		await physics_frame
+		await view.call(id, "%d_lining_off" % i, 2.4, 0.8)
+		await view.call(id, "%d_close" % i, 1.2, 0.3)
+		if i == 0:
+			await view.call(id, "wool", 0.65, 0.25)
+			# Without the washer, to see the pipes against the flattened wool.
+			var washer: Array = town.parts.values().filter(
+					func(part: ScrapComponent) -> bool: return part.data.get("object_id", "") == "device_1")
+			for part: ScrapComponent in washer:
+				part.hide()
+			await view.call(id, "pipes", 1.3, 0.3)
+			for part: ScrapComponent in washer:
+				part.show()
+	for i in mini(walls.size(), 3):
+		var batt: String = line.catalog.keys().filter(func(id: String) -> bool:
+			return line.catalog[id].get("behind", "") == walls[i])[0]
+		take.call(batt, take)
+		await physics_frame
+		await view.call(walls[i], "%d_batt_out" % i, 2.4, 0.8)
+		if i == 0:
+			var lying: Vector3 = town.parts[batt].global_position
+			camera.look_at_from_position(lying + Vector3(1.6, 1.6, 2.2), lying)
+			await capture("insulation_lying")
+	# A window: from inside, and through it from the yard with the siding off.
+	var window: String = line.catalog.keys().filter(func(id: String) -> bool:
+		return line.catalog[id].kind == "lining" and line.catalog[id].has("opening") and id not in walls)[0]
+	await view.call(window, "window_lined", 2.4, 0.3)
+	take.call(window, take)
+	await physics_frame
+	await view.call(window, "window_off", 2.4, 0.3)
+	await view.call(window, "window_outside", -2.6, 0.5)
+	game.free()
+	await process_frame
+
+# The roof on its way down: the lower sheets of one side, then all the iron, then the timber.
+func _roof_apart(game: Node, camera: Camera3D, at: Transform3D) -> void:
+	var town: ScrapTown = game.town
+	var gone := 0
+	var lower := []
+	var rest := []
+	var timber := []
+	for bay in 6:
+		lower.append("sheet_front_%d_0" % bay)
+	for row in 3:
+		for side: String in ["front", "rear"]:
+			for bay in 6:
+				if row or side == "rear":
+					rest.append("sheet_%s_%d_%d" % [side, bay, row])
+	for joint in range(1, 6):
+		timber.append("truss_%d" % joint)
+	timber.append_array(["end_left", "end_right"])
+	for step: Array in [["half", lower], ["frame", rest], ["bare", timber]]:
+		for name: String in step[1]:
+			var part: ScrapComponent = town.parts["plot_000_gable_" + name]
+			for i in part.bolts.size():
+				town.turn(part, i, 10)
+			town.pick_up(part)
+			town.drop_at(at * Vector3(-12 + gone % 8 * 3.4, 0.2, 9 + gone / 8 * 1.4))
+			gone += 1
+		await physics_frame
+		for shot: Array in [["", Vector3(-13, 5, 14), Vector3(0, 2.6, 0)], ["_top", Vector3(-7.6, 4.9, 5.4), Vector3(-4, 4.2, 2)],
+				["_load", Vector3(-12, 1.7, 13), Vector3(-10, 0.2, 9.6)]]:
+			camera.look_at_from_position(at * shot[1], at * shot[2])
+			await capture("roof_%s%s" % [step[0], shot[0]])
+
+# The platform and the porch of the street's house: from the road, close by, with the door open and coming apart.
+# The folding ladder as the player sees it: at the workshop, set down, climbed and refused.
+func _ladder() -> void:
+	var layout := Fixture.PlotLayout.new()
+	layout.place({"key": "family_house", "cell": Vector2i(8, 7), "turn": 2, "size": layout.recipes.family_house.size})
+	var game := _open(layout)
+	await physics_frame
+	await physics_frame
+	var at: Transform3D = game.plot.pose(0) # The floor is at 0 and the yard 0.45 below it.
+	var player: FirstPersonController = game.player
+	var tool: SalvageTool = player.tool
+	var town: ScrapTown = game.town
+	var ladder: Ladder = town.ladder
+	player.set_physics_process(false)
+	var look := func(point: Vector3) -> void:
+		for i in 3:
+			_aim(player, point)
+			await physics_frame
+	# Carry the ladder to `from`, set it down looking at `aim` and get on.
+	var climb := func(from: Vector3, aim: Vector3) -> bool:
+		if ladder.in_use():
+			ladder.dismount()
+		if not ladder.carried:
+			ladder.take()
+		player.global_position = from
+		await look.call(aim)
+		if not tool.drop():
+			return false
+		player.global_position = ladder.stand_point(0.0)
+		player.rotation.y = ladder.global_rotation.y
+		player.step(Vector3.FORWARD, player.walk_speed, 1.0 / 60.0)
+		return ladder.in_use()
+	var reach := func(part: ScrapComponent, screw: int) -> bool:
+		for i in 60:
+			await look.call(part.bolts[screw].global_position)
+			if tool.target == part and tool.bolt_index == screw and tool.too_far.is_empty():
+				return true
+			ladder.climb_move(Vector3.FORWARD, 1.0 / 15.0)
+		return false
+	var top := func(part: ScrapComponent) -> int:
+		var best := 0
+		for i in part.bolts.size():
+			if part.bolts[i].global_position.y > part.bolts[best].global_position.y:
+				best = i
+		return best
+
+	player.global_position = ladder.home.origin + ladder.home.basis.z * 2.4 + ladder.home.basis.x * 0.8 + Vector3.UP * 0.01
+	await look.call(ladder.home.origin + Vector3.UP * 0.9)
+	await capture("ladder_hooks")
+
+	var panel: ScrapComponent = town.parts["plot_000_siding_rear_3"]
+	var screw: int = top.call(panel)
+	var point: Vector3 = panel.bolts[screw].global_position
+	var ground := Vector3(point.x, at.origin.y - 0.44, point.z) - at.basis.z * 1.8
+	player.global_position = ground
+	await look.call(point)
+	await capture("ladder_too_high")
+
+	await climb.call(at * Vector3(-5, -0.44, -9.6), at * Vector3(-5, 0.6, -6))
+	ladder.dismount()
+	player.global_position = at * Vector3(-8.2, -0.44, -10.2)
+	await look.call(at * Vector3(-5, 1.2, -6.4))
+	await capture("ladder_leaning")
+	await climb.call(at * Vector3(-5, -0.44, -9.6), at * Vector3(-5, 0.6, -6))
+	print("rung ", await reach.call(panel, screw))
+	await capture("ladder_rung_screw")
+
+	var porch: ScrapComponent = town.parts["plot_000_porch_roof_0"]
+	var found := false
+	for from: Vector3 in [Vector3(-2.2, 0.01, 7.0), Vector3(-1.0, 0.01, 7.0), Vector3(-5.0, -0.44, 7.5),
+			Vector3(-2.0, -0.44, 10.0), Vector3(1.0, 0.01, 7.0), Vector3(2.0, -0.44, 10.0), Vector3(-5.5, -0.44, 9.0)]:
+		for i in porch.bolts.size():
+			if await climb.call(at * from, porch.bolts[i].global_position * Vector3(1, 0, 1) + Vector3.UP * (at.origin.y + from.y + 0.6)):
+				found = await reach.call(porch, i)
+			if found:
+				break
+		if found:
+			break
+	print("porch ", found)
+	if ladder.in_use():
+		await capture("ladder_porch_rung")
+		ladder.dismount()
+	player.global_position = at * Vector3(-7.0, -0.44, 11.0)
+	await look.call(at * Vector3(-1.5, 1.4, 7.5))
+	await capture("ladder_porch_side")
+
+	for i in 2:
+		var sheet: ScrapComponent = town.parts["plot_000_gable_sheet_rear_%d_0" % i]
+		for n in 2:
+			town.turn(sheet, n, 10)
+		town.pick_up(sheet)
+		town.drop_at(Vector3(-24 + i * 4, 0.3, -56))
+	await physics_frame
+	await physics_frame
+	await climb.call(at * Vector3(-5, -0.44, -9), at * Vector3(-5, 0.6, -6))
+	ladder.climb_move(Vector3.FORWARD, 10.0 if ladder.top_climb() < 0.1 else (ladder.top_climb() - 0.1) / ladder.SPEED)
+	await look.call(at * Vector3(-4.2, 3.0, -2))
+	await capture("ladder_eave")
+
+	await climb.call(at * Vector3(-1.0, 0.01, 1.0), at * Vector3(-1.0, 0.0, 3.0))
+	ladder.dismount()
+	player.global_position = at * Vector3(-3.2, 0.01, 0.4)
+	await look.call(at * Vector3(-1.0, 0.8, 2.6))
+	await capture("ladder_step_room")
+	game.free()
+
+func _porch() -> void:
+	var layout := Fixture.PlotLayout.new()
+	layout.build_street()
+	var game := _open(layout)
+	await physics_frame
+	await physics_frame
+	game.hud.hide()
+	var at: Transform3D = game.plot.pose(0)
+	var town: ScrapTown = game.town
+	var camera := Camera3D.new()
+	game.add_child(camera)
+	camera.fov = 60.0
+	camera.make_current()
+	# House space: the floor is at 0 and the yard 0.45 below it.
+	var shots := {"road": [Vector3(-3.5, 1.2, 14.5), Vector3(1.5, 1.0, 6)], "front": [Vector3(1.2, 1.2, 12.5), Vector3(1.2, 1.0, 6)],
+		"side": [Vector3(6.6, 1.0, 9.2), Vector3(1.6, 0.9, 7)], "steps": [Vector3(-2.6, 0.9, 10.4), Vector3(0.2, 0.3, 7.6)],
+		"under": [Vector3(3.0, 1.6, 7.9), Vector3(0.2, 2.1, 6.4)], "corner": [Vector3(12.5, 2.5, 12), Vector3(3, 0.6, 3)],
+		"inside": [Vector3(0.6, 1.6, 2.2), Vector3(0, 1.4, 6)], "seat": [Vector3(0.2, 1.6, 8.2), Vector3(3.4, 0.4, 6.4)],
+		"wide": [Vector3(-9, 2.0, 19), Vector3(0, 1.0, 4)]}
+	var show := func(names: Array, tag: String) -> void:
+		for name: String in names:
+			camera.look_at_from_position(at * shots[name][0], at * shots[name][1])
+			await capture("porch_" + tag + name)
+	await show.call(shots.keys(), "")
+	var door: ScrapComponent = town.parts["plot_000_door_front_8"]
+	var issue := door.toggle_door()
+	if issue:
+		push_error(issue)
+	for i in 40:
+		await physics_frame
+	await show.call(["front", "side", "steps"], "open_")
+	door.toggle_door()
+	for i in 40:
+		await physics_frame
+	var stages := {"roofless_": ["roof_0", "roof_1"], "half_": ["mailbox", "beam", "rail_front", "rail_right", "post_2"],
+		"bare_": ["rail_left", "post_0", "post_1", "mat", "deck_0"]}
+	var gone := 0
+	for tag: String in stages:
+		for key: String in stages[tag]:
+			var part: ScrapComponent = town.parts["plot_000_porch_" + key]
+			for i in part.bolts.size():
+				town.turn(part, i, 10)
+			if not town.pick_up(part) or not town.drop_at(Vector3(20 + gone % 5 * 3, 0.4, -60 - gone / 5 * 3)):
+				push_error("Cannot remove " + key)
+			gone += 1
+			# The boards look for what lies on them, so the load has to be gone for a physics step.
+			await physics_frame
+		await show.call(["front", "side"], tag)
 	game.free()
 	await process_frame
 
@@ -713,30 +1033,94 @@ func _street() -> void:
 	game.add_child(camera)
 	camera.fov = 70.0
 	camera.make_current()
-	for shot: Array in [["above", Vector3(middle.x, 46, middle.y + 30), Vector3(middle.x, 0, middle.y)],
+	# Shots of the house and its yard move with it; X runs along the front, +Z towards the road.
+	var house: Transform3D = game.plot.pose(0)
+	var car := house * Vector3(13.5, 0, 7.5)
+	car.y = 0
+	var cars: Array = game.town.parts.values().filter(func(part: ScrapComponent) -> bool:
+		return part.data.has("vehicle_part"))
+	# Draw calls of the start view, along the road and near the car, with and without the car.
+	for spot: Array in [["start", [], []], ["road", Vector3(-26, 1.7, road), Vector3(20, 1.4, road)],
+			["near the car", car + Vector3(-3.5, 1.7, 5.5), car + Vector3.UP * 0.6]]:
+		if spot[0] == "start":
+			game.player.eyes.make_current()
+		else:
+			camera.look_at_from_position(spot[1], spot[2])
+			camera.make_current()
+		var counts: Array[int] = []
+		for shown: bool in [true, false]:
+			for part: ScrapComponent in cars:
+				part.visible = shown
+			for i in 3:
+				await process_frame
+			await RenderingServer.frame_post_draw
+			counts.append(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
+		for part: ScrapComponent in cars:
+			part.visible = true
+		print("Draw calls, %s view: %d with the car, %d without, car %d" % [spot[0], counts[0], counts[1], counts[0] - counts[1]])
+	camera.make_current()
+	for shot: Array in [["car_road", car + Vector3(-5.5, 1.7, 9.0), car + Vector3.UP * 0.7],
+			["car_from_door", house * Vector3(1.5, 1.7, 6.9), car + Vector3.UP * 0.5],
+			["car_above", car + Vector3(-5, 9, 7), car],
+			["car_side", car + Vector3(-6.0, 1.2, 0.3), car + Vector3.UP * 0.7],
+			["car_outer", car + Vector3(2.2, 1.6, 4.5), car + Vector3.UP * 0.5],
+			["roof_seam", house * Vector3(9.0, 7.0, 13.0), house * Vector3(4.0, 3.8, 3.0)],
+			["above", Vector3(middle.x, 46, middle.y + 30), Vector3(middle.x, 0, middle.y)],
 			["road", Vector3(-26, 1.7, road), Vector3(20, 1.4, road)],
-			["fence", Vector3(31, 1.7, road - 6), Vector3(38, 0.8, road - 12)],
 			["drive", Vector3(4, 1.7, road - 11), Vector3(4, 1.2, road + 6)],
 			["fence", Vector3(17, 1.7, road - 6), Vector3(22, 0.4, road - 14)],
-			["yard", Vector3(-7, 1.7, -88), Vector3(-12, 0.3, -96)],
-			["house", Vector3(-9, 4, road + 3), Vector3(-19, 1, road - 10)],
-			["porch", Vector3(-13.5, 1.7, -75.8), Vector3(-17.5, 0.8, -79.5)],
-			["back_yard", Vector3(-11.8, 2.6, -97), Vector3(-20, 0.5, -93)],
-			["washing", Vector3(-20, 1.6, -96.8), Vector3(-23.5, 1.0, -94)],
-			["living", Vector3(-18.5, 2.5, -80.5), Vector3(-18.5, 0.5, -90)],
-			["kitchen", Vector3(-14.8, 2.6, -81), Vector3(-12, 0.3, -90)],
-		["units", Vector3(-15.2, 1.9, -86.2), Vector3(-11, 0.9, -90.2)],
-		["sink", Vector3(-14.5, 1.9, -88.6), Vector3(-10, 0.9, -87.6)],
-			["bathroom", Vector3(-15.3, 2.7, -81.3), Vector3(-10.5, 0.2, -80.8)],
-			["bedroom", Vector3(-22, 2.6, -86.6), Vector3(-27, 0.3, -89.5)],
-			["plan", Vector3(-18.5, 22, -83), Vector3(-18.5, 0, -85.6)]]:
+			["lot_above", Vector3(-15, 40, -66), Vector3(-15, 0, -87)],
+			["back_door_inside", house * Vector3(-1.4, 1.7, -1.2), house * Vector3(1, 1, -6)],
+			["front_door_inside", house * Vector3(-1.4, 1.7, 1.2), house * Vector3(0.6, 1, 6)],
+			["back_door_yard", house * Vector3(5, 1.9, -11.5), house * Vector3(0, 1, -6.5)],
+			["dirt_along", Vector3(30, 1.7, -58), Vector3(-5, 0.3, -74)],
+			["dirt_feet", Vector3(16, 1.7, -62), Vector3(16, 0, -63.4)],
+			["yard_above", house * Vector3(9, 15, 19), house * Vector3(2, 0, 2)],
+			["front_road", house * Vector3(-3, 1.7, 14.5), house * Vector3(1, 1, 4)],
+			["driveway", Vector3(-4.6, 1.7, road + 0.5), Vector3(-6, 0.4, road - 9)],
+			["path", Vector3(-5.2, 1.7, road - 2.0), house * Vector3(0, 0.3, 7.5)],
+			["front_yard", house * Vector3(-10.5, 2.6, 11), house * Vector3(0, 0, 7)],
+			["beds", house * Vector3(9.5, 1.6, 9.5), house * Vector3(4, 0.2, 6)],
+			["yard", house * Vector3(11.5, 1.7, -2.5), house * Vector3(5, 0.3, -8.5)],
+			["house", house * Vector3(9.5, 4, 13.5), house * Vector3(-0.5, 1, 0.5)],
+			["porch", house * Vector3(5, 1.7, 9.7), house * Vector3(1, 0.8, 6)],
+			["back_yard", house * Vector3(10.8, 2.4, -9.6), house * Vector3(0, 0.4, -7.4)],
+			["washing", house * Vector3(-8.5, 1.7, -9.8), house * Vector3(0, 0.7, -7.4)],
+			["living", house * Vector3(0, 2.5, 5), house * Vector3(0, 0.5, -4.5)],
+			["kitchen", house * Vector3(3.7, 2.5, 2.4), house * Vector3(6.5, 0.3, -4.5)],
+			["units", house * Vector3(3.3, 1.9, -0.7), house * Vector3(7.5, 0.9, -4.7)],
+			["sink", house * Vector3(4, 1.9, -3.1), house * Vector3(8.5, 0.9, -2.1)],
+			["bathroom", house * Vector3(3.2, 2.7, 4.2), house * Vector3(8, 0.2, 4.7)],
+			["bedroom", house * Vector3(-3.5, 2.6, -1.1), house * Vector3(-8.5, 0.3, -4)],
+			["plan", house * Vector3(0, 22, 2.5), house * Vector3(0, 0, -0.1)]]:
 		if shot[0] == "plan":
 			# Lift the lid to see the whole floor.
 			for id: String in game.town.parts:
-				if game.state.line.catalog[id].kind in ["plate", "beam", "roof"]:
+				if game.state.line.catalog[id].kind in ["plate", "beam", "roof", "slope", "truss", "gable_end"]:
 					game.town.parts[id].hide()
 		camera.look_at_from_position(shot[1], shot[2])
 		await capture("street_" + shot[0])
+	# A wheel bolt under the crosshair, as the player sees it.
+	for id: String in game.town.parts:
+		if game.state.line.catalog[id].kind in ["plate", "beam", "roof", "slope", "truss", "gable_end"]:
+			game.town.parts[id].show()
+	game.hud.show()
+	var pilot: FirstPersonController = game.player
+	pilot.set_physics_process(false)
+	pilot.eyes.make_current()
+	var wheel: ScrapComponent
+	for part: ScrapComponent in cars:
+		if part.id.ends_with("/wheel_fr"):
+			wheel = part
+	var bolt: Vector3 = wheel.bolts[0].global_position
+	pilot.global_position = Vector3(bolt.x - 0.55, 0.01, bolt.z + 0.3)
+	await physics_frame
+	await physics_frame
+	# A little under the head, so the crosshair does not hide its glow.
+	_aim(pilot, bolt + Vector3.DOWN * 0.035)
+	if pilot.tool.target != wheel or pilot.tool.bolt_index != 0:
+		push_error("The tool does not target the wheel bolt")
+	await capture("street_car_bolt")
 	game.free()
 	await process_frame
 

@@ -93,9 +93,11 @@ static func names_for(files: Array) -> Array:
 			rooms["room:" + ROOM] = true
 		elif path == "data/objects/building_modules.tres" or base in ["building_blueprint", "building_modules",
 				"modular_building", "partitions", "house_plan", "room", "room_floor", "frame_stairs", "frame_stair_art",
-				"steel_art", "garage_art"]:
+				"steel_art", "garage_art",
+				"gable_roof", "gable_roof_art", "siding", "siding_art", "insulation", "insulation_art", "porch", "porch_art"]:
 			rooms["walls:" + ROOM] = true
-		elif base in ["asphalt", "grass", "fence", "desert", "paving", "industrial_horizon", "plot_yard"]:
+		elif base in ["asphalt", "grass", "fence", "desert", "industrial_horizon", "plot_yard",
+				"driveway", "front_yard", "platform", "dirt"]:
 			pieces["road"] = true
 		elif TOOL_OBJECTS.has(base):
 			tools[TOOL_OBJECTS[base]] = true
@@ -104,6 +106,8 @@ static func names_for(files: Array) -> Array:
 	return rooms.keys() if rooms else tools.keys()
 
 static func _pieces_of(path: String, base: String) -> Array:
+	if path.begins_with("data/vehicles/") or path.begins_with("scripts/vehicles/") or base == "vehicle_paint":
+		return Devices.VEHICLES
 	match base:
 		"decor", "decor_art": return Decor.KINDS
 		"wall_paper_art": return ["clock", "calendar"]

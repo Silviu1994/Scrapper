@@ -1,6 +1,7 @@
 extends RefCounted
 
-const KEYS := ["microwave", "washer", "fridge", "dryer", "dishwasher", "oven", "countertop_oven", "dining_table", "chair", "bed", "double_bed", "low_table", "sofa", "armchair", "toilet", "sink", "television", "shower", "wardrobe", "dressing", "chest_of_drawers", "counter", "sink_counter", "bookshelf", "shoe_rack", "desk", "bedside_table", "water_heater", "boiler", "air_conditioner", "chest_freezer", "tv_cabinet", "kitchen_base", "kitchen_drawers", "kitchen_sink", "kitchen_tall", "washing_line", "garden_table", "garden_chair", "grill", "porch_bench", "toy_box"]
+const KEYS := ["microwave", "washer", "fridge", "dryer", "dishwasher", "oven", "countertop_oven", "dining_table", "chair", "bed", "double_bed", "low_table", "sofa", "armchair", "toilet", "sink", "television", "shower", "wardrobe", "dressing", "chest_of_drawers", "counter", "sink_counter", "bookshelf", "shoe_rack", "desk", "bedside_table", "water_heater", "boiler", "air_conditioner", "chest_freezer", "tv_cabinet", "kitchen_base", "kitchen_drawers", "kitchen_sink", "kitchen_tall", "washing_line", "garden_table", "garden_chair", "grill", "porch_bench", "toy_box", "car"]
+const VEHICLES := ["car"]
 const FURNITURE := ["dining_table", "chair", "bed", "double_bed", "low_table", "sofa", "armchair", "toilet", "sink", "shower", "wardrobe", "dressing", "chest_of_drawers", "counter", "sink_counter", "bookshelf", "shoe_rack", "desk", "bedside_table", "tv_cabinet", "kitchen_base", "kitchen_drawers", "kitchen_sink", "kitchen_tall", "washing_line", "garden_table", "garden_chair", "grill", "porch_bench", "toy_box"]
 const FLOOR := {
 	"microwave": preload("res://data/objects/microwave.tres"),
@@ -45,6 +46,7 @@ const FLOOR := {
 	"grill": preload("res://data/objects/grill.tres"),
 	"porch_bench": preload("res://data/objects/porch_bench.tres"),
 	"toy_box": preload("res://data/objects/toy_box.tres"),
+	"car": preload("res://data/vehicles/sol_hatchback.tres"),
 }
 
 static func recipe(key: String) -> ModularObject:
@@ -58,7 +60,7 @@ static func bounds(key: String) -> AABB:
 		var rotation: Vector3 = part.get("rotation", Vector3.ZERO)
 		var pose := Transform3D(Basis.from_euler(rotation * (PI / 180)), part.center)
 		box = box.merge(pose * AABB(-part.size * 0.5, part.size))
-	if key in FURNITURE or key in ["water_heater", "boiler", "air_conditioner", "chest_freezer"]:
+	if key in FURNITURE or key in VEHICLES or key in ["water_heater", "boiler", "air_conditioner", "chest_freezer"]:
 		return box
 	var depth: float = {"microwave": 0.5, "countertop_oven": 0.66, "television": 0.4}.get(key, 1.0)
 	box.position.x = -0.5

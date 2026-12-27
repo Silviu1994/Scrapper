@@ -10,6 +10,8 @@ extends CharacterBody3D
 @export var sensitivity := 0.0023
 
 var is_crouching := false
+var gear: Ladder # The workshop's ladder.
+var ladder: Ladder # The one being climbed, or null.
 var _ctrl_held := false
 var _standing_height: float
 var _eye_height: float
@@ -52,7 +54,7 @@ func handle_control(event: InputEvent) -> void:
 	elif event is InputEventKey and event.physical_keycode == KEY_CTRL:
 		_ctrl_held = event.pressed
 	elif event is InputEventKey and event.pressed and not event.echo:
-		if event.physical_keycode == KEY_SPACE and is_on_floor():
+		if event.physical_keycode == KEY_SPACE and is_on_floor() and not ladder:
 			velocity.y = jump_speed
 		if event.physical_keycode == KEY_E:
 			tool.interact()
@@ -98,6 +100,11 @@ func _update_stance(delta: float) -> void:
 		eyes.position.y = _eye_height - (_standing_height - height)
 
 func step(direction: Vector3, speed: float, delta: float) -> void:
+	if ladder:
+		ladder.climb_move(direction, delta)
+		return
+	if gear and direction and gear.try_mount(basis * direction.normalized()):
+		return
 	if is_crouching:
 		speed = minf(speed, crouch_speed)
 	var move := basis * direction * speed

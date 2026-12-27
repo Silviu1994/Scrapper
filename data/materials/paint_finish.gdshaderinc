@@ -15,7 +15,12 @@ varying vec3 axis_v;
 
 void vertex() {
 	// Instance colors arrive as sRGB; the uniform is already linear.
+#ifdef VERTEX_FINISH
+	// Merged meshes carry each colour and finish on their corners.
+	finish = vec4(pow(COLOR.rgb, vec3(2.2)), COLOR.a);
+#else
 	finish = use_instance_finish ? vec4(pow(INSTANCE_CUSTOM.rgb, vec3(2.2)), INSTANCE_CUSTOM.a) : paint;
+#endif
 	// Map in object space so the hand tool and moving parts carry their scratches.
 	vec3 u = abs(NORMAL.x) > 0.5 ? vec3(0,0,1) : vec3(1,0,0);
 	vec3 v = abs(NORMAL.y) > 0.5 ? vec3(0,0,1) : vec3(0,1,0);

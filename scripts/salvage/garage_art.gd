@@ -36,23 +36,26 @@ static func _personnel_door(root: Node3D, spec: Dictionary) -> void:
 	var width := size.x - 0.14
 	var gap := 0.0 if spec.get("inner_door", false) else DOOR_GAP
 	var body := Vector3(0, gap * 0.5, 0)
+	# A front door under a porch roof is lower than the others.
+	var low := size.y < 2.5
+	var drop := (BuildingModules.HEIGHT - size.y) * 0.5 if low else 0.0
 	Geo.box(root, size - Vector3(0, gap, 0), body, INK)
-	Geo.box(root, Vector3(width, 2.86, size.z + 0.014), Vector3(hand * 0.015, 0, 0),
+	Geo.box(root, Vector3(width, size.y - 0.14 if low else 2.86, size.z + 0.014), Vector3(hand * 0.015, 0, 0),
 			INNER_DOOR if spec.get("inner_door", false) else FRONT_DOOR)
 	Geo.box(root, Vector3(0.095, size.y - gap, size.z + 0.036), body + Vector3(jamb, 0, 0), Geo.STEEL)
 	for hinge: Vector2 in spec.points:
 		Geo.box(root, Vector3(0.41, 0.28, 0.025), Vector3(hinge.x + hand * 0.03, hinge.y, face), Geo.STEEL)
 		Geo.drum(root, 0.04, 0.32, Vector3(jamb, hinge.y, face + 0.024), INK)
-	var window := Vector3(hand * 0.045, 0.36, 0)
+	var window := Vector3(hand * 0.045, 0.55 if low else 0.36, 0)
 	Geo.box(root, Vector3(size.x - 0.41, 0.57, size.z + 0.044), window, IVORY)
 	Geo.box(root, Vector3(size.x - 0.49, 0.49, size.z + 0.052), window, "183740")
 	Geo.box(root, Vector3(size.x - 0.46, 0.038, size.z + 0.062), window + Vector3.UP * 0.04, INK)
 	if size.x > 1.0:
 		Geo.box(root, Vector3(0.04, 0.5, size.z + 0.064), window, INK)
-	Geo.box(root, Vector3(width, 0.29, size.z + 0.024), Vector3(hand * 0.015, -1.285, 0), INK)
+	Geo.box(root, Vector3(width, 0.29, size.z + 0.024), Vector3(hand * 0.015, drop - 1.285, 0), INK)
 	for side: int in [-1, 1]:
-		Geo.box(root, Vector3(0.105, 0.21, 0.07), Vector3(hand * (half - 0.18), -0.36, side * (face + 0.036)), INK)
-		Geo.box(root, Vector3(0.22, 0.045, 0.038), Vector3(hand * (half - 0.25), -0.32, side * (face + 0.082)), IVORY)
+		Geo.box(root, Vector3(0.105, 0.21, 0.07), Vector3(hand * (half - 0.18), drop - 0.46 if low else -0.36, side * (face + 0.036)), INK)
+		Geo.box(root, Vector3(0.22, 0.045, 0.038), Vector3(hand * (half - 0.25), drop - 0.42 if low else -0.32, side * (face + 0.082)), IVORY)
 
 # Three independent plates form one square. The darker perimeter seams
 # and yellow ticks mark the 3 m boundaries from either side of the roof.
@@ -74,7 +77,7 @@ static func _plate(root: Node3D, spec: Dictionary) -> void:
 		if boundary:
 			Geo.box(root, Vector3(seam, 0.38, size.z + 0.026), Vector3(side * (size.x - seam) * 0.5, 0, 0), SUN)
 		Geo.box(root, Vector3(size.x, 0.12, 0.016), Vector3(0, side * (size.y - 0.12) * 0.5, face), INK)
-	if spec.has("footprint"):
+	if spec.has("footprint") and not spec.get("gabled", false):
 		_eaves(root, spec)
 
 # A plate at the edge of the roof carries its own length of overhang and fascia, so both
@@ -110,7 +113,7 @@ static func _ceiling(root: Node3D, spec: Dictionary) -> void:
 	var size: Vector3 = spec.size
 	var thick := 0.01
 	# The plate lies flat, so its own -Z points down.
-	var under: float = CEILING_HEIGHT - spec.center.y
+	var under: float = spec.origin.y + CEILING_HEIGHT - spec.center.y
 	Geo.box(root, Vector3(size.x, size.y, thick), Vector3(0, 0, under + thick * 0.5), CEILING)
 	var drop := -size.z * 0.5 - under - thick
 	for side: int in [-1, 1]:
@@ -144,6 +147,21 @@ static func _lining(root: Node3D, spec: Dictionary) -> void:
 		_boards(root, size, hole, face * side, side)
 	if spec.has("post_cover"):
 		_post_cover(root, spec)
+	if spec.has("casings"):
+		var casing := Geo.group(root, Vector3.ZERO, "Casing")
+		for end: float in spec.casings:
+			_casing(casing, size, end)
+
+# The casing stays in the doorway: a loose board is only a flat board to carry and stack.
+static func loosen(shell: Node3D) -> void:
+	for casing: Node in shell.find_children("Casing", "Node3D", true, false):
+		casing.free()
+
+# A return from the board's end back to the steel, so nothing shows between it and a door.
+static func _casing(root: Node3D, size: Vector3, end: float) -> void:
+	var thick := 0.02
+	var deep := BuildingModules.LINING_INSET + BuildingModules.POST * 0.5 - size.z * 0.5
+	Wood._wood(root, Vector3(thick, size.y, deep), Vector3(end * (size.x - thick) * 0.5, 0, -(size.z + deep) * 0.5), 0.004, true)
 
 static func _boards(root: Node3D, size: Vector3, hole: AABB, face: float, out: int) -> void:
 	var boards := maxi(1, roundi(size.x / 0.25))
@@ -187,8 +205,8 @@ static func _sheet(root: Node3D, spec: Dictionary) -> void:
 	Geo.box(root, Vector3(Vector2(run, 1.72).length(), 0.072, 0.036), Vector3(0, 0.4, -face - 0.012),
 			INK, false, Vector3(0, 0, slope * rad_to_deg(atan2(1.72, run))))
 
-# The last sheet of a wall carries a board that closes the corner of the house. The front
-# and rear boards run past the side ones.
+# The last sheet of a wall carries a folded strip that closes the corner of the box. The
+# front and rear strips run past the side ones.
 static func _corners(root: Node3D, spec: Dictionary) -> void:
 	var size: Vector3 = spec.size
 	var across: bool = spec.edge in ["front", "rear"]
@@ -199,7 +217,7 @@ static func _corners(root: Node3D, spec: Dictionary) -> void:
 	for end: int in [-1, 1]:
 		if spec.index == (0 if end < 0 else length - 1):
 			Geo.box(root, Vector3(0.09 + reach, size.y + 0.002, size.z + 0.03),
-					Vector3(end * way * (size.x * 0.5 + (reach - 0.09) * 0.5), 0, 0.015), IVORY)
+					Vector3(end * way * (size.x * 0.5 + (reach - 0.09) * 0.5), 0, 0.015), INK)
 
 # The four sections follow ScrapComponent's collision boxes. Stop the
 # corrugations at the folded lip and leave the inner face clear as well.
@@ -217,16 +235,8 @@ static func _cutout(root: Node3D, size: Vector3, opening: Vector2, y: float, pai
 				Geo.box(root, Vector3(0.048, height, 0.034), Vector3(x, center, size.z * 0.5), paint)
 			elif side > 0:
 				Geo.box(root, Vector3(0.048, size.y, 0.034), Vector3(x, 0, size.z * 0.5), paint)
-	if opening.y < 0.5:
-		_frame(root, opening, 0.115, size.z + 0.1, Vector3(0, y, 0.015), INK)
-		return
-	# A window gets a pale casing, glazing bars, a drip cap and a sill that stands out.
-	_frame(root, opening, 0.09, size.z + 0.1, Vector3(0, y, 0.015), IVORY)
-	Geo.box(root, Vector3(0.035, opening.y, 0.03), Vector3(0, y, 0.02), IVORY)
-	Geo.box(root, Vector3(opening.x, 0.035, 0.03), Vector3(0, y, 0.02), IVORY)
-	var half := opening.y * 0.5
-	Geo.box(root, Vector3(0.96, 0.05, 0.11), Vector3(0, y + half + 0.115, size.z * 0.5 + 0.045), OXIDE)
-	Geo.box(root, Vector3(0.96, 0.065, 0.16), Vector3(0, y - half - 0.03, size.z * 0.5 + 0.07), OXIDE)
+	# Flat enough to stay behind the siding of a house, which brings the window trim.
+	_frame(root, opening, 0.115, size.z + 0.05, Vector3(0, y, 0), INK)
 
 static func _frame(root: Node3D, clear: Vector2, width: float, depth: float, center: Vector3, paint: String) -> void:
 	for side: int in [-1, 1]:

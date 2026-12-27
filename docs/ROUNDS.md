@@ -94,7 +94,14 @@ is kept, move it to Done as one line.
 
 ## Next
 
-**Goal: a neighborhood.** [Map and rounds](requirements/neighborhood.md)
+**Goal: a neighborhood.** [Maps, contracts and steps](requirements/neighborhood.md)
+
+- **Two maps, after the ladder** (planned; starts when the developer says go): today's one-house street and a four-house
+  cul-de-sac.
+- **Contracts, after the ladder** (planned): 20 ingots end map 1's contract; every ingot is sold and upgrades are
+  bought between contracts, starting with only screwdriver, wrench and ladder.
+- **One drone, at the end of the demo** (planned, built last): a bought frame with a motherboard, a car battery and a
+  tool, taking the job closest to the workshop.
 
 - **Components storage** (agreed; starts when the developer says go, after the car and house are committed). Both racks
   flat against the wall, shallower shelves, free placing without the wheel. [Requirements](requirements/components-storage.md)
@@ -109,6 +116,7 @@ Build only what a requirements file asks for. If its status is still waiting or 
 ## Later, in no fixed order
 
 - More of the Marins: height marks, calendar, shoe, plates, Sol notice
+- More than one drone, through a workshop upgrade. [Drones](requirements/neighborhood.md#drones)
 - Comfort items to craft for the workshop, which also gives iron a purpose
 - **Parked idea: wood and fabric build comfort.** Iron and components make the workshop stronger. Planks and cloth make
   it feel like home: a shelf, a curtain, a better chair, a blanket for the bunk. The player could still burn wood.
@@ -117,6 +125,10 @@ Build only what a requirements file asks for. If its status is still waiting or 
 
 ## Open questions for the developer
 
+- Contracts and the cul-de-sac: see the [open choices](requirements/neighborhood.md#open-choices), first of all the
+  money's name, the rack filling during a contract and whether 50 m is too far to carry.
+- The drone: when it goes on sale, how the demo ends and whether its tool can be swapped.
+  [Choices](requirements/neighborhood.md#drones)
 - "Wreck salvage I" costs 4 iron, a motor and a motherboard, and does nothing now that there are no wrecks. Remove it or
   give it a new job? The same goes for tool 3, the powered cutter: only its plasma mode (5) has something to cut.
 - Only the table top gives wood, and nothing gives ceramic.

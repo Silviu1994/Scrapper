@@ -47,17 +47,17 @@ func _who() -> void:
 	check(_runs(empty).is_empty(), "A house with no appliances has no pipes")
 	for key: String in ["washer", "dishwasher"]:
 		var layout := _house()
-		_stand(layout, "device_1", key, "rear", 1.0)
-		check(_reaches(_runs(layout), Vector3(1, 0, -6)), "Water and drain reach the " + key)
+		_stand(layout, "device_1", key, "rear", -2.0)
+		check(_reaches(_runs(layout), Vector3(-2, 0, -6)), "Water and drain reach the " + key)
 	for key: String in ["fridge", "dryer", "oven"]:
 		var layout := _house()
-		_stand(layout, "device_1", key, "rear", 1.0)
+		_stand(layout, "device_1", key, "rear", -2.0)
 		check(_runs(layout).is_empty(), "No pipes for the " + key)
 	var away := _house()
-	_stand(away, "device_1", "washer", "rear", 1.0, 1.0)
+	_stand(away, "device_1", "washer", "rear", -2.0, 1.0)
 	check(_runs(away).is_empty(), "A washer in the middle of the room has none")
 	var turned := _house()
-	_stand(turned, "device_1", "washer", "rear", 1.0)
+	_stand(turned, "device_1", "washer", "rear", -2.0)
 	turned.floor_devices.device_1.turn = (turned.floor_devices.device_1.turn + 1) % 4
 	check(_runs(turned).is_empty(), "A washer standing sideways to the wall has none")
 	var yard := PlotLayout.new()
@@ -78,6 +78,13 @@ func _route() -> void:
 	check(runs.all(func(run: Array) -> bool:
 		var middle: Vector3 = (run[1] + run[2]) * 0.5
 		return not (middle.z > 5.5 and middle.x > -1.0 and middle.x < 1.0)), "No pipe crosses the doorway")
+	# The front and back doors cut the walls in two, so each side of them is fed on its own.
+	_stand(layout, "device_2", "washer", "front", -8.0)
+	runs = _runs(layout)
+	check(_reaches(runs, Vector3(3, 0, 6)) and _reaches(runs, Vector3(-8, 0, 6)) and runs.all(func(run: Array) -> bool:
+		var middle: Vector3 = (run[1] + run[2]) * 0.5
+		return not (middle.z < -5.5 and middle.x > 0.0 and middle.x < 2.0)),
+		"Water reaches both sides of the two doors and crosses neither")
 	check(runs.all(func(run: Array) -> bool:
 		return maxf(run[1].y, run[2].y) < 1.0 and absf(run[1].x) <= 9.0 and absf(run[1].z) <= 6.0),
 		"Pipes stay low and inside the wall")
@@ -100,5 +107,13 @@ func _in_game() -> void:
 	var wall := "plot_000_wall_rear_12"
 	var piece := pipes.get_node_or_null(NodePath(wall)) as Node3D
 	check(piece != null and piece.visible and piece.get_child_count() > 0, "The plot loads with pipes in the rear wall")
-	check(strip(wall), "Take the lining and then the steel sheet off")
+	var batt: String = line.catalog[wall].requires.filter(func(id: String) -> bool:
+		return line.catalog[id].kind == "insulation")[0]
+	var board: String = line.catalog[batt].behind
+	check(not game.town.pick_up(parts[batt]), "The wool can't be pulled through the lining")
+	check(strip(board) and parts[batt].shell.visible and piece.visible,
+		"Behind the lining the wool shows, with the pipes still there")
+	check(game.town.drop_at(Vector3(-20, 0.3, -62)) and strip(batt) and piece.visible, "Pulling the batt leaves the pipes")
+	check(game.town.drop_at(Vector3(-24, 0.3, -62)), "Set it down")
+	check(strip(wall), "Then the steel sheet comes off")
 	check(not piece.visible, "The pipes in that metre of wall go with the sheet, so nothing floats")

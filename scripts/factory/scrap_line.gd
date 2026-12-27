@@ -23,6 +23,8 @@ var racked_parts: Dictionary = {}
 var held := ""
 # Moving an assembly changes its origin, never the ownership or yield of its parts.
 var held_device := ""
+# The workshop's ladder is in the hands. It is a tool, so it is nobody's load.
+var held_ladder := false
 var device_positions: Dictionary = {}
 # Quarter turns relative to the original recipe pose, even before the first drop.
 var device_turns: Dictionary = {}
@@ -72,7 +74,7 @@ static func device_part(spec: Dictionary) -> bool:
 	if spec.get("storage", false):
 		return false
 	return spec.has("hardware") or spec.get("map_symbol", "") in ["washer", "dryer", "dishwasher", "oven", "countertop_oven", "microwave",
-		"refrigerator", "furniture", "television", "water_heater", "chest_freezer", "air_conditioner", "boiler"]
+		"refrigerator", "furniture", "television", "water_heater", "chest_freezer", "air_conditioner", "boiler", "vehicle"]
 
 # Applied to metal loads only. Intake still protects intact valuables.
 static func scrap_for(spec: Dictionary) -> int:
@@ -92,7 +94,7 @@ static func scrap_for(spec: Dictionary) -> int:
 	return int(spec.metal) * SETTINGS.scrap_per_metal
 
 func hands_full() -> bool:
-	return held != "" or held_device != "" or held_iron > 0
+	return held != "" or held_device != "" or held_iron > 0 or held_ladder
 
 func take_iron(from_rack: bool) -> bool:
 	if hands_full():
@@ -152,7 +154,7 @@ func can_lift_device(object_id: String) -> bool:
 		return false
 	for id: String in catalog:
 		var spec: Dictionary = catalog[id]
-		if spec.get("object_id") == object_id and device_part(spec) and not detached(id):
+		if spec.get("object_id") == object_id and device_part(spec) and not spec.get("fixed", false) and not detached(id):
 			return true
 	return false
 
@@ -200,6 +202,8 @@ func will_release(id: String, index: int, delta: float, mode: String) -> bool:
 func blocker(id: String, index := -1, mode := "auto") -> String:
 	if not catalog.has(id) or detached(id):
 		return "Already removed"
+	if held_ladder:
+		return "Set the ladder down first"
 	if held_iron > 0:
 		return "Store the ingot first"
 	if held_device != "":

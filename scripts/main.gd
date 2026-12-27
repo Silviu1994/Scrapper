@@ -2,6 +2,8 @@ extends Node3D
 
 const PlotLayout := preload("res://scripts/salvage/plot_layout.gd")
 const Asphalt := preload("res://scripts/sites/asphalt.gd")
+const Driveway := preload("res://scripts/sites/driveway.gd")
+const FrontYard := preload("res://scripts/sites/front_yard.gd")
 const Grass := preload("res://scripts/sites/grass.gd")
 const RoomFloor := preload("res://scripts/sites/room_floor.gd")
 const WallPipes := preload("res://scripts/salvage/wall_pipes.gd")
@@ -42,6 +44,8 @@ func _ready() -> void:
 	state.purchased.assign(["wrench", "powered", "radio"])
 	sites.prepare()
 	Asphalt.build(self, plot)
+	Driveway.build(self, plot)
+	FrontYard.build(self, plot)
 	Grass.build(self, plot)
 	Fence.build(self, plot)
 	RoomFloor.build(self, plot)
@@ -52,6 +56,7 @@ func _ready() -> void:
 	bench.setup("Workbench")
 	player.tool.town = town
 	town.setup(state.line, $Crawler, player.tool, recycler)
+	town.ladder.plot = plot
 	add_child(pipes)
 	pipes.setup(plot, state.line)
 	_apply_upgrades()
@@ -73,6 +78,7 @@ func _ready() -> void:
 	fitter.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(fitter)
 	fitter.setup(plot, plot_path, town, hud)
+	fitter.ground_changed.connect(_rebuild_floors)
 	town.notice.connect(hud.notify)
 	town.cue.connect(sounds.cue)
 	state.upgrade_purchased.connect(_apply_upgrades)
@@ -80,6 +86,12 @@ func _ready() -> void:
 	sounds.attach_line(recycler)
 	state.upgrade_purchased.connect(func(_id: String): sounds.cue("upgrade"))
 	set_paused(false)
+
+func _rebuild_floors() -> void:
+	var old := $RoomFloors
+	remove_child(old)
+	old.free()
+	RoomFloor.build(self, plot)
 
 func _edit_layout() -> void:
 	player.tool.stop()

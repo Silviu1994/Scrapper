@@ -43,11 +43,11 @@ function Get-Suites([string] $File) {
         # Godot writes these itself, also on a plain import. Whatever they belong to counts.
         '\.(uid|import)$' { , @(); break }
         '^(docs|\.claude|\.codex|\.agents|output|tools)/|\.md$|^\.git|^Play\.cmd$' { , @(); break }
-        '^tests/(verify|affected|affected_check)\.ps1$|^tests/(render|profile|grid_render)\.gd$' { , @(); break }
+        '^tests/(verify|affected|affected_check)\.ps1$|^tests/(render|render_car|profile|grid_render)\.gd$' { , @(); break }
         '^tests/testing_(mode|stage|pieces)\.gd$' { 'testing:toy_box', 'testing:mirror', 'testing:kettle'; break }
         '^tests/play_fixture\.gd$' { $shared; break }
         '^tests/smoke_base\.gd$' { 'plot_smoke', 'appliance_smoke'; break }
-        '^tests/(audio|empty_plot|furniture|stacking|lids|bench|family_house|pipes|street|plot_smoke|appliance_smoke|crafting_smoke|panel_library|countertop_clearance|shredder_feed)\.gd$' { $Matches[1]; break }
+        '^tests/(audio|empty_plot|furniture|stacking|lids|bench|family_house|pipes|street|plot_smoke|appliance_smoke|crafting_smoke|panel_library|countertop_clearance|shredder_feed|car|ladder)\.gd$' { $Matches[1]; break }
         '^project\.godot$' { 'empty_plot'; break }
 
         # Recipes and the component library.
@@ -87,14 +87,21 @@ function Get-Suites([string] $File) {
         '^scripts/salvage/hung_cupboards\.gd$' { 'street'; break }
         '^scripts/salvage/wall_pipes\.gd$' { 'pipes'; break }
 
+        # The car's own library. The editor lists it too.
+        '^(data|scripts)/vehicles/' { 'car', 'empty_plot'; break }
+        '^data/materials/vehicle_paint\.gdshader$' { 'car'; break }
+
+        # The ladder, and how far the player reaches from it.
+        '^scripts/ladder/|^scripts/player/reach\.gd$' { 'ladder'; break }
+
         # Frames, rooms, houses and the ground.
         '^scripts/salvage/(building_blueprint|building_modules|frame_stair_art|frame_stairs|modular_building|steel_art|garage_art)\.gd$' { $frame; break }
-        '^data/rooms/[^/]+\.tres$|^data/houses/family_house\.tres$|^scripts/salvage/(partitions|house_plan|room)\.gd$' { $house; break }
+        '^data/rooms/[^/]+\.tres$|^data/houses/family_house\.tres$|^scripts/salvage/(partitions|house_plan|room|gable_roof|gable_roof_art|siding|siding_art|insulation|insulation_art|porch|porch_art)\.gd$' { $house; break }
         # furniture.gd builds the two ready-made rooms of the plot editor.
         '^data/houses/(kitchen|bathroom)\.tres$' { $furniture; break }
-        '^scripts/salvage/street\.gd$|^scripts/sites/(asphalt|fence|grass|room_floor)\.gd$|^data/materials/(asphalt|floor)\.gdshader$' { 'street'; break }
+        '^scripts/salvage/street\.gd$|^scripts/sites/(asphalt|driveway|fence|front_yard|grass|platform|room_floor)\.gd$|^data/materials/(asphalt|dirt|driveway|floor)\.gdshader$' { 'street'; break }
         '^scripts/sites/plot_yard\.gd$' { 'empty_plot'; break }
-        '^scripts/sites/(desert|industrial_horizon)\.gd$|^scripts/systems/site_manager\.gd$|^data/materials/(paving|dust|dust_sky|rock|quarry)\.gdshader$|^data/materials/quarry\.png$' { 'testing:road'; break }
+        '^scripts/sites/(desert|industrial_horizon)\.gd$|^scripts/systems/site_manager\.gd$|^data/materials/(dust|dust_sky|rock|quarry)\.gdshader$|^data/materials/quarry\.png$' { 'testing:road'; break }
 
         # The plot, its editor and the workshop.
         '^scripts/salvage/plot_layout\.gd$|^scripts/ui/plot_editor\.gd$' { 'plot_smoke', 'empty_plot'; break }

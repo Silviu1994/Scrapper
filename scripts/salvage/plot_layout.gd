@@ -5,6 +5,8 @@ const Devices := preload("res://scripts/salvage/device_catalog.gd")
 const Stairs := preload("res://scripts/salvage/frame_stairs.gd")
 const Street := preload("res://scripts/salvage/street.gd")
 const Kitchenware := preload("res://scripts/salvage/kitchenware.gd")
+const Platform := preload("res://scripts/sites/platform.gd")
+const Porch := preload("res://scripts/salvage/porch.gd")
 const SNAP := 0.1
 const CELL := BuildingModules.CELL
 const PATH := "user://custom_plot.json"
@@ -35,14 +37,21 @@ func _init() -> void:
 		_add(key, "Appliances", Devices.recipe(key))
 	for key: String in Devices.FURNITURE:
 		_add(key, "Furniture", Devices.recipe(key))
+	for key: String in Devices.VEHICLES:
+		_add(key, "Vehicles", Devices.recipe(key))
 	# Ground, not salvage: it has a place in the layout and no parts.
 	recipes["road"] = {"title": "Asphalt road", "group": "Ground", "size": Vector2i.ONE, "source": null}
+	recipes["driveway"] = {"title": "Concrete driveway", "group": "Ground", "size": Vector2i(1, 3), "source": null}
 
 func _add(key: String, group: String, source: Resource) -> void:
 	var cells := Vector2i.ONE
 	if source is BuildingBlueprint:
 		var meters := (source as BuildingBlueprint).dimensions()
 		cells = Vector2i(ceili(meters.x / CELL), ceili(meters.z / CELL))
+	elif group == "Vehicles":
+		# Longer than one editor square.
+		var box := Devices.bounds(key).size
+		cells = Vector2i(ceili(box.x / CELL), ceili(box.z / CELL))
 	recipes[key] = {"title": source.title, "group": group, "size": cells, "source": source}
 
 func bounds(item: Dictionary) -> Rect2i:
@@ -73,6 +82,9 @@ func problem(item: Dictionary, restoring := false) -> String:
 		for device: Dictionary in floor_devices.values():
 			if floor_area(device).intersects(Rect2(area)):
 				return "Move the floor device with F then 6 first."
+		var issue := _porch_problem(item)
+		if issue:
+			return issue
 	for other in items:
 		var occupied := bounds(other)
 		if area.intersects(occupied):
@@ -80,6 +92,37 @@ func problem(item: Dictionary, restoring := false) -> String:
 		if recipes[item.key].source is BuildingBlueprint and recipes[other.key].source is BuildingBlueprint:
 			if area.grow(1).intersects(occupied):
 				return "Leave one grid square between buildings for access."
+	return ""
+
+# The ground a porch and its steps take before a front door, in grid cells. Empty without one.
+func porch_area(item: Dictionary) -> Rect2:
+	var fittings: Dictionary = item.get("fittings", {})
+	var bays: Vector2i = item.size
+	var source := recipes[item.key].source as BuildingBlueprint
+	if source and item.key != "frame":
+		fittings = source.fittings
+		bays = Vector2i(source.width, source.depth)
+	var porch := Porch.plan(fittings, bays)
+	if not porch:
+		return Rect2()
+	var deck: Rect2 = porch.deck
+	var box := pose_of(item) * AABB(Vector3(deck.position.x, 0, deck.position.y),
+			Vector3(deck.size.x, 1, deck.size.y + Platform.TREAD * (Platform.STEPS - 1)))
+	return Rect2((Vector2(box.position.x, box.position.z) - corner()) / CELL, Vector2(box.size.x, box.size.z) / CELL)
+
+func _porch_problem(item: Dictionary) -> String:
+	var area := Rect2(bounds(item))
+	var porch := porch_area(item)
+	for other in items:
+		if porch_area(other).intersects(area):
+			return "Keep the porch clear."
+	if not porch.has_area():
+		return ""
+	if not Rect2(Vector2.ZERO, Vector2(grid)).encloses(porch) or porch.intersects(Rect2(reserved)) \
+			or _overlaps_storage(porch) or overlaps_stairs(porch) \
+			or items.any(func(other: Dictionary) -> bool: return porch.intersects(Rect2(bounds(other))) or porch.intersects(porch_area(other))) \
+			or floor_devices.values().any(func(device: Dictionary) -> bool: return porch.intersects(floor_area(device))):
+		return "Leave room for the porch in front of the door."
 	return ""
 
 func storage_area(at: Transform3D, size: Vector3) -> Rect2:
@@ -174,12 +217,18 @@ func corner() -> Vector2:
 	return SiteManager.YARD.BOUNDS.get_center() - Vector2(grid) * CELL * 0.5
 
 func pose(index: int) -> Transform3D:
-	var area := bounds(items[index])
+	return pose_of(items[index])
+
+# A lined house stands on its platform, so its floor is above the yard.
+func pose_of(item: Dictionary) -> Transform3D:
+	var area := bounds(item)
 	var center := corner() + (Vector2(area.position) + Vector2(area.size) * 0.5) * CELL
-	return Transform3D(Basis(Vector3.UP, -items[index].turn * PI / 2), Vector3(center.x, 0, center.y))
+	var base := Platform.HEIGHT if Platform.raised(item.get("fittings", {})) else 0.0
+	return Transform3D(Basis(Vector3.UP, -item.turn * PI / 2), Vector3(center.x, base, center.y))
 
 func floor_pose(device: Dictionary) -> Transform3D:
 	var point := Vector3(device.x, 0, device.z) * SNAP
+	point.y = Platform.height_at(self, point)
 	return Transform3D(Basis(Vector3.UP, device.turn * PI / 2), point)
 
 # Plot editor coordinates for the appliance footprint.
@@ -245,6 +294,23 @@ func stair_problem(root: Transform3D) -> String:
 			return "Move the device out of the stairway"
 	return ""
 
+# Storage is saved with its height above the ground it stands on. These rows are in world space.
+func standing_storage() -> Dictionary:
+	var rows := {}
+	for id: String in storage:
+		rows[id] = storage[id].duplicate()
+		rows[id].y += _ground_mm(rows[id])
+	return rows
+
+# The other way: from world space to what is saved.
+func grounded(item: Dictionary) -> Dictionary:
+	var row := item.duplicate()
+	row.y -= _ground_mm(row)
+	return row
+
+func _ground_mm(item: Dictionary) -> int:
+	return roundi(Platform.height_at(self, Storage.pose(item).origin) * 1000)
+
 func mount_floor(parts: Dictionary, id: String, device: Dictionary) -> void:
 	Devices.recipe(device.key).mount(parts, id, floor_pose(device).origin, device.turn * PI / 2)
 	if device.has("ware"):
@@ -267,7 +333,7 @@ func mount(parts: Dictionary, index: int) -> void:
 	var yaw: float = -item.turn * PI / 2
 	recipe.mount(parts, id, transform.origin, yaw)
 	if item.key == "frame" and not storage.is_empty():
-		Storage.link_walls(parts, storage)
+		Storage.link_walls(parts, standing_storage())
 
 func catalog() -> Dictionary:
 	var parts := {}
@@ -275,7 +341,7 @@ func catalog() -> Dictionary:
 		mount(parts, index)
 	for id: String in floor_devices:
 		mount_floor(parts, id, floor_devices[id])
-	parts.merge(Storage.mount(storage))
+	parts.merge(Storage.mount(standing_storage()))
 	return parts
 
 func read(path: String) -> bool:
@@ -364,11 +430,12 @@ func _decode(data: Variant) -> bool:
 		for index in items.size():
 			if items[index].key == "frame":
 				mount(walls, index)
-		for item: Dictionary in storage.values():
+		var standing := standing_storage()
+		for item: Dictionary in standing.values():
 			if item.kind == "bracket" and not walls.values().any(
 					func(wall: Dictionary) -> bool: return Storage.wall_supports(wall, item)):
 				return false
-			if item.kind == "shelf" and storage[item.left].kind == "bracket" and not Storage.backed(walls, item):
+			if item.kind == "shelf" and standing[item.left].kind == "bracket" and not Storage.backed(walls, item):
 				return false
 	return true
 

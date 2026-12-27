@@ -313,7 +313,7 @@ func _more_devices(game: Node, origin: Vector3) -> void:
 	var saved := preload("res://scripts/salvage/plot_layout.gd").new()
 	var line: ScrapLine = game.state.line
 	# Cycle backwards from the microwave, wrapping past the newer appliances and the furniture to the countertop oven.
-	for i in preload("res://scripts/salvage/device_catalog.gd").FURNITURE.size() + 5:
+	for i in preload("res://scripts/salvage/device_catalog.gd").FURNITURE.size() + 6:
 		_key(KEY_Q)
 	for key: String in ["countertop_oven", "oven", "dishwasher", "dryer"]:
 		_key(KEY_Q)
@@ -335,7 +335,7 @@ func _more_devices(game: Node, origin: Vector3) -> void:
 		await _capture(key)
 		await _fit(MOUSE_BUTTON_RIGHT)
 	# Return from dryer to microwave through the dishwasher, both ovens and the furniture.
-	for step in 9 + preload("res://scripts/salvage/device_catalog.gd").FURNITURE.size():
+	for step in 10 + preload("res://scripts/salvage/device_catalog.gd").FURNITURE.size():
 		_key(KEY_E)
 
 func _devices(game: Node) -> void:

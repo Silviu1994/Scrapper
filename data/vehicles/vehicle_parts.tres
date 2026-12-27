@@ -1,0 +1,58 @@
+[gd_resource type="Resource" load_steps=25 format=3]
+
+[ext_resource type="Script" path="res://scripts/salvage/component_library.gd" id="script"]
+[ext_resource type="Resource" path="res://data/vehicles/parts/battery_pack.tres" id="battery_pack"]
+[ext_resource type="Resource" path="res://data/vehicles/parts/drive_unit.tres" id="drive_unit"]
+[ext_resource type="Resource" path="res://data/vehicles/parts/charger.tres" id="charger"]
+[ext_resource type="Resource" path="res://data/vehicles/parts/driving_computer.tres" id="driving_computer"]
+[ext_resource type="Resource" path="res://data/vehicles/parts/cooling_fan.tres" id="cooling_fan"]
+[ext_resource type="Resource" path="res://data/vehicles/parts/hood.tres" id="hood"]
+[ext_resource type="Resource" path="res://data/vehicles/parts/front_wing.tres" id="front_wing"]
+[ext_resource type="Resource" path="res://data/vehicles/parts/door_left.tres" id="door_left"]
+[ext_resource type="Resource" path="res://data/vehicles/parts/door_right.tres" id="door_right"]
+[ext_resource type="Resource" path="res://data/vehicles/parts/tailgate.tres" id="tailgate"]
+[ext_resource type="Resource" path="res://data/vehicles/parts/front_bumper.tres" id="front_bumper"]
+[ext_resource type="Resource" path="res://data/vehicles/parts/rear_bumper.tres" id="rear_bumper"]
+[ext_resource type="Resource" path="res://data/vehicles/parts/wheel.tres" id="wheel"]
+[ext_resource type="Resource" path="res://data/vehicles/parts/roof.tres" id="roof"]
+[ext_resource type="Resource" path="res://data/vehicles/parts/side_left.tres" id="side_left"]
+[ext_resource type="Resource" path="res://data/vehicles/parts/side_right.tres" id="side_right"]
+[ext_resource type="Resource" path="res://data/vehicles/parts/floor_frame.tres" id="floor_frame"]
+[ext_resource type="Resource" path="res://data/vehicles/parts/windshield.tres" id="windshield"]
+[ext_resource type="Resource" path="res://data/vehicles/parts/rear_window.tres" id="rear_window"]
+[ext_resource type="Resource" path="res://data/vehicles/parts/front_seat.tres" id="front_seat"]
+[ext_resource type="Resource" path="res://data/vehicles/parts/rear_bench.tres" id="rear_bench"]
+[ext_resource type="Resource" path="res://data/vehicles/parts/carpet.tres" id="carpet"]
+[ext_resource type="Resource" path="res://data/vehicles/parts/dash_cover.tres" id="dash_cover"]
+
+[resource]
+script = ExtResource("script")
+hardware = {
+"screw": {"diameter": 0.02, "height": 0.01, "target": 0.05},
+"bolt": {"diameter": 0.028, "height": 0.014, "target": 0.07}
+}
+components = {
+"battery_pack": ExtResource("battery_pack"),
+"drive_unit": ExtResource("drive_unit"),
+"charger": ExtResource("charger"),
+"driving_computer": ExtResource("driving_computer"),
+"cooling_fan": ExtResource("cooling_fan"),
+"hood": ExtResource("hood"),
+"front_wing": ExtResource("front_wing"),
+"door_left": ExtResource("door_left"),
+"door_right": ExtResource("door_right"),
+"tailgate": ExtResource("tailgate"),
+"front_bumper": ExtResource("front_bumper"),
+"rear_bumper": ExtResource("rear_bumper"),
+"wheel": ExtResource("wheel"),
+"roof": ExtResource("roof"),
+"side_left": ExtResource("side_left"),
+"side_right": ExtResource("side_right"),
+"floor_frame": ExtResource("floor_frame"),
+"windshield": ExtResource("windshield"),
+"rear_window": ExtResource("rear_window"),
+"front_seat": ExtResource("front_seat"),
+"rear_bench": ExtResource("rear_bench"),
+"carpet": ExtResource("carpet"),
+"dash_cover": ExtResource("dash_cover")
+}

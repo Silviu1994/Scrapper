@@ -18,7 +18,8 @@ static func under(hit: Dictionary) -> bool:
 		# Aiming at the edge of the bench also means its top.
 		return hit.normal.y > -0.5
 	var part := hit.get("collider") as ScrapComponent
-	if not part or part.packed or not ScrapLine.device_part(part.data) or hit.normal.y < 0.99:
+	if (not part or part.packed or not ScrapLine.device_part(part.data) or part.data.get("fixed", false)
+			or hit.normal.y < 0.99):
 		return false
 	var top := top_of(part)
 	return absf(hit.position.y - top.end.y) < FACE_TOLERANCE and minf(top.size.x, top.size.z) >= SMALLEST

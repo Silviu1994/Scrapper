@@ -1,6 +1,6 @@
 extends RefCounted
 
-# The bare plot: paving and a fixed backyard fence around it. World-space bounds.
+# The bare plot: packed dirt and a fixed backyard fence around it. World-space bounds.
 const ORIGIN := Vector3(0, 0, -75)
 const BOUNDS := Rect2(-30, -100, 68, 50)
 # The boards stop just under eye level. The collision goes on up, so nobody climbs out.
@@ -14,18 +14,19 @@ static func build(yard: Node3D, home_pose: Vector4) -> void:
 
 static func _ground(yard: Node3D, home_pose: Vector4) -> void:
 	# Leave the desert floor as the sole ground collider for loose cargo.
-	var pad := Geo.group(yard, Vector3.ZERO, "YardPaving")
-	var concrete := ShaderMaterial.new()
-	concrete.shader = preload("res://data/materials/paving.gdshader")
-	concrete.set_shader_parameter("aggregate", preload("res://data/materials/quarry.png"))
-	concrete.set_shader_parameter("tint", Color("95826a"))
-	concrete.set_shader_parameter("sand", Color("b39d7e"))
-	concrete.set_shader_parameter("home_pose", home_pose)
-	# Flush slabs keep the desert from showing through the shaded joints.
+	var pad := Geo.group(yard, Vector3.ZERO, "YardGround")
+	var dirt := ShaderMaterial.new()
+	dirt.shader = preload("res://data/materials/dirt.gdshader")
+	dirt.set_shader_parameter("aggregate", preload("res://data/materials/quarry.png"))
+	dirt.set_shader_parameter("earth", Color("6b5140"))
+	dirt.set_shader_parameter("trodden", Color("866b55"))
+	dirt.set_shader_parameter("pebble", Color("8a7a68"))
+	dirt.set_shader_parameter("home_pose", home_pose)
+	# Flush pieces cover the desert floor.
 	for x: float in [-22.5, -7.5, 7.5, 22.5, 34.0]:
 		var width := 8.0 if x == 34.0 else 15.0
 		for z in [-20, -10, 0, 10, 20]:
-			Geo.box(pad, Vector3(width, 0.025, 10), Vector3(x, 0, z), Geo.DARK).material_override = concrete
+			Geo.box(pad, Vector3(width, 0.025, 10), Vector3(x, 0, z), Geo.DARK).material_override = dirt
 	Geo.batch_static(pad)
 	for node in pad.get_children():
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

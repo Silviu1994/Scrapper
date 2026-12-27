@@ -39,6 +39,20 @@ in [ROUNDS](ROUNDS.md).
   shelves. There was "to much space between the wall and the compoents". (27 Dec)
 - **A mechanic view** that lights up the screws or bolts for the tool in hand. Auto mode goes at the end. (26 Dec)
 - **No story for now.** "Lets not focus on the story for now." (26 Dec)
+- **A cul-de-sac.** "The layout of the 4 houses, i want a culdusac", with the workshop "at the other end" from the turning
+  circle, and "we can add extra room if needed". (26 Dec)
+- **A demo with two maps.** "This game is a demo, we will have two maps, one with one house and one with the sac". (26 Dec)
+- **Contracts.** "The upgrades can be bought between rounds", a round ends "when a minimum amount of iron was colected",
+  "its the contract", and for the one-house map "Yes, 20" big ingots. (26 Dec)
+- **Few tools at the start.** "We will start only with the screwdriver and the wrench and ladder", and for the steel
+  frame, "Yes, buy the cutter". (26 Dec)
+- **Drones.** Should upgrades cost salvaged parts? "No, we will use the parts for drones". "We can buy the drone frame and
+  we need to add parts in it, motherboard car battery and a tool", "screwdriver, wrench or hook". It takes work "closest
+  to the workshop". The old design is from "a long time ago". Drones are "in the demo at the end, to give a taste of what
+  the game can do", the demo has "One drone", and "more drone will require workshop upgrade". (27 Dec)
+- **Selling.** On the ingot rack filling up: "you sell between runs". On pay: "for all, the contract will tell you the
+  minimum payment". On prices: "i have no idea, i dont know how much the rest will cost, lets not worry about that". Set
+  them once contracts and upgrades can be played, and don't ask before then. (27 Dec)
 - **Old saves don't matter.** "I don't care about save compatibility." (25 Dec)
 
 ## Said: working together

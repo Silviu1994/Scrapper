@@ -3,6 +3,9 @@ extends "res://tests/play_fixture.gd"
 # The empty Family house: placed from the Buildings menu, walked into, saved and stripped to the ground.
 const HOUSE := "family_house"
 const DOOR := "plot_000_door_front_8"
+const PORCH := "plot_000_porch_"
+const Platform := preload("res://scripts/sites/platform.gd")
+const BACK_DOOR := "plot_000_door_rear_9"
 var at: Transform3D
 var burned: Array[String] = []
 
@@ -11,13 +14,17 @@ func run() -> void:
 	_place()
 	await restore()
 	at = game.plot.pose(0)
-	_saved()
+	await _saved()
 	_decor()
 	_coat_rack()
 	_bathroom_wall()
 	_frame_edit()
 	_radiators()
 	await _door()
+	_porch_order()
+	await _walk_up()
+	await _use_back_door()
+	await _gable()
 	await _take_apart()
 	finish()
 
@@ -52,8 +59,11 @@ func _saved() -> void:
 	var fasteners := 0
 	for spec: Dictionary in line.catalog.values():
 		fasteners += spec.bolts
-	check(parts.size() == 306 and fasteners == 634, "306 loads and 634 fasteners: got %d and %d" % [parts.size(), fasteners])
+	check(parts.size() == 420 and fasteners == 939, "420 loads and 939 fasteners: got %d and %d" % [parts.size(), fasteners])
 	_lining()
+	await _siding()
+	_insulation()
+	_back_door()
 	_rooms()
 	_hidden_frame()
 
@@ -74,6 +84,8 @@ func _hidden_frame() -> void:
 	check(plates.all(func(id: String) -> bool: return line.catalog[id].get("ceiling", false))
 		and rails.all(func(id: String) -> bool: return _waits_for_plate(id)),
 		"Roof plates carry the ceiling and come off before any top beam")
+	var heights := plates.map(_lowest)
+	check(heights.min() > 2.84 and heights.max() < 2.87, "The ceiling hangs just over the lining: %.3f to %.3f above the floor" % [heights.min(), heights.max()])
 	var covered := ids.filter(func(id: String) -> bool: return line.catalog[id].has("post_cover"))
 	var posts := covered.map(func(id: String) -> Vector2:
 		var part: ScrapComponent = parts[id]
@@ -86,7 +98,7 @@ func _hidden_frame() -> void:
 	var floor_top := preload("res://scripts/sites/room_floor.gd").TOP
 	check(ids.all(func(id: String) -> bool:
 		var spec: Dictionary = line.catalog[id]
-		return not spec.get("ground", false) or spec.center.y + spec.size.z * 0.5 < floor_top),
+		return not spec.get("ground", false) or spec.center.y - at.origin.y + spec.size.z * 0.5 < floor_top),
 		"The floor covers every ground beam")
 	var bare := BuildingBlueprint.new()
 	bare.fittings = {"roof:0:0": "plate"}
@@ -100,14 +112,23 @@ func _waits_for_plate(id: String) -> bool:
 func _lining() -> void:
 	var boards := parts.keys().filter(func(id: String) -> bool: return id.begins_with("plot_000_lining"))
 	var sheets := parts.keys().filter(func(id: String) -> bool: return line.catalog[id].kind == "wall")
-	check(boards.size() == 40 and sheets.all(func(id: String) -> bool:
-		return line.catalog[id].requires.size() == 1 and line.catalog[id].requires[0] in boards),
-		"Every wall sheet waits behind one of 40 lining panels")
+	check(boards.size() == 39 and sheets.all(func(id: String) -> bool:
+		return line.catalog[id].requires.size() == 3 and line.catalog[id].requires[0] in boards),
+		"Every wall sheet waits behind one of 39 lining panels")
 	check(boards.all(func(id: String) -> bool:
 		var spec: Dictionary = line.catalog[id]
-		return (line.waste_destination(id) == "Burner" and spec.connections == ["screw", "screw"]
-			and absf(spec.center.y + spec.points[0].y - (1.18 if spec.has("opening") and spec.opening.y > 0.5 else 1.3)) < 0.01)),
-		"Two screws at chest height, under the trim beside a window, then the Burner")
+		return (line.waste_destination(id) == "Burner" and _top_and_bottom(spec))),
+		"Two screws near the top and two near the bottom, then the Burner")
+	var inner := parts.keys().filter(func(id: String) -> bool: return line.catalog[id].kind == "lining" and id not in boards)
+	check(inner.size() > 0 and inner.all(func(id: String) -> bool: return _top_and_bottom(line.catalog[id])),
+		"The %d boards of the inner walls are held the same way" % inner.size())
+	var hidden := []
+	for id: String in boards + inner:
+		if line.catalog[id].requires.is_empty():
+			for screw in 4:
+				if not sight(id, screw):
+					hidden.append([id, screw])
+	check(hidden.is_empty(), "All four are in reach from inside the room: missed %s" % [hidden])
 	var sheet: String = sheets[0]
 	var cover: String = line.catalog[sheet].requires[0]
 	check(line.blocker(sheet, 0) == "Remove %s first" % line.catalog[cover].title, "A covered sheet names its lining")
@@ -132,6 +153,215 @@ func _lining() -> void:
 		"Every bolt head is narrower than 14 cm")
 	check(marks.size() > 0 and marks.all(func(mesh: GeometryInstance3D) -> bool: return mesh.material_override is ShaderMaterial),
 		"The cut marks take the room's light")
+
+# Four screws in pairs, well apart, and none of them in a window.
+func _top_and_bottom(spec: Dictionary) -> bool:
+	var hole := Rect2()
+	if spec.has("opening"):
+		hole = Rect2(Vector2(spec.get("opening_x", 0.0), spec.opening_y) - spec.opening * 0.5, spec.opening)
+	var floor_y: float = at.origin.y - spec.center.y
+	return (spec.connections == ["screw", "screw", "screw", "screw"]
+		and spec.points[0].y == spec.points[1].y and spec.points[2].y == spec.points[3].y
+		and spec.points[0].y - floor_y > 2.5 and spec.points[2].y - floor_y < 0.5
+		and Array(spec.points).all(func(point: Vector2) -> bool: return not hole.has_point(point)))
+
+# Outside, wooden siding hides the steel. Every sheet waits for the panel over it.
+func _siding() -> void:
+	var panels := parts.keys().filter(func(id: String) -> bool: return line.catalog[id].kind == "siding")
+	var sheets := parts.keys().filter(func(id: String) -> bool: return line.catalog[id].kind == "wall")
+	check(panels.size() == 20 and panels.all(func(id: String) -> bool:
+		var spec: Dictionary = line.catalog[id]
+		return (spec.size.x > 1.9 and spec.size.x < 3.6 and _top_and_bottom(spec)
+			and spec.requires.all(func(other: String) -> bool: return "_porch_" in other) and line.waste_destination(id) == "Burner" and ScrapLine.scrap_for(spec) == 0)),
+		"%d siding panels, 2 to 3 m wide, on screws at the top and bottom, that burn and pay nothing" % panels.size())
+	check(sheets.all(func(id: String) -> bool:
+		var over: Array = line.catalog[id].requires.filter(func(required: String) -> bool: return required in panels)
+		return over.size() == 1 and _over(over[0], id)),
+		"Each steel sheet waits for the one panel that covers all of it")
+	var holes := panels.filter(func(id: String) -> bool: return line.catalog[id].has("opening"))
+	check(holes.size() == 11 and holes.all(func(id: String) -> bool:
+		return sheets.any(func(sheet: String) -> bool: return _same_hole(id, sheet))),
+		"The hole in the siding lines up with the hole in the steel, at all 11 windows")
+	# Posts and top beams near the siding all wait for it, by way of the sheets.
+	for joint: String in ["post_0_0", "post_3_0", "post_0_2", "post_3_2", "post_1_2", "rail_x_0_1_2"]:
+		check(_waits_for("plot_000_" + joint, "siding"), "%s cannot be cut while siding is up" % joint)
+	var plain := BuildingBlueprint.new()
+	plain.fittings = {"front:0:0": "panel", "front:1:0": "window_panel"}
+	var kitchen: BuildingBlueprint = load("res://data/houses/kitchen.tres")
+	var bathroom: BuildingBlueprint = load("res://data/houses/bathroom.tres")
+	var count := func(plan: BuildingBlueprint) -> int:
+		return plan.expand().parts.filter(func(part: Dictionary) -> bool: return part.kind == "siding").size()
+	check(count.call(plain) == 0 and count.call(kitchen) > 0 and count.call(bathroom) > 0,
+		"The ready-made rooms have siding too and a plain steel frame has none")
+	check(kitchen.fittings.keys().all(func(slot: String) -> bool: return not slot.begins_with("siding")), "Siding is never saved")
+	check(sight(DOOR, 0) and sight(DOOR, 1), "The front door's hinge bolts stay clear of the trim")
+	await _reachable(panels, sheets)
+
+# Whether a siding panel is right in front of a whole sheet.
+func _over(panel: String, sheet: String) -> bool:
+	var gap: Vector3 = parts[panel].global_transform.affine_inverse() * parts[sheet].global_position
+	var room: float = (line.catalog[panel].size.x - line.catalog[sheet].size.x) * 0.5
+	return absf(gap.x) < room + 0.005 and gap.z < 0 and gap.z > -0.1
+
+func _same_hole(panel: String, sheet: String) -> bool:
+	var outer: Dictionary = line.catalog[panel]
+	var inner: Dictionary = line.catalog[sheet]
+	if not inner.has("opening"):
+		return false
+	var gap: Vector3 = parts[panel].global_transform.affine_inverse() * parts[sheet].to_global(Vector3(0, inner.opening_y, 0))
+	return absf(gap.x - outer.opening_x) < 0.01 and absf(gap.y - outer.opening_y) < 0.01 and inner.opening == outer.opening
+
+func _waits_for(id: String, kind: String) -> bool:
+	return line.catalog[id].requires.any(func(required: String) -> bool:
+		return line.catalog[required].kind == kind or _waits_for(required, kind))
+
+func _reachable(panels: Array, sheets: Array) -> void:
+	var missed := []
+	for id: String in panels:
+		# The porch parts in front of a panel are off before it is unscrewed.
+		var gone := _clear_away(line.catalog[id].requires)
+		for screw in 4:
+			if not _from_yard(id, screw):
+				missed.append([id, screw])
+		for part: ScrapComponent in gone:
+			part.collision_layer = gone[part]
+	check(missed.is_empty(), "Every siding screw is in reach from the yard, the top ones by ladder: missed %s" % [missed])
+	check(sheets.all(func(id: String) -> bool: return _bolts_out(id, false)),
+		"Bolts under the siding are not drawn and can't be aimed at")
+	# A window panel, a plain one and what is behind them.
+	var first := "plot_000_siding_front_0"
+	var under := sheets.filter(func(id: String) -> bool: return first in line.catalog[id].requires)
+	check(under.size() >= 2 and under.all(func(id: String) -> bool:
+		return first in line.catalog[id].requires and not game.town.turn(parts[id], 0, 10)), "The steel stays shut under the siding")
+	check(strip(first) and game.town.drop_at(Vector3(-30, 0.3, -56)), "Unscrew a panel and carry it off")
+	await physics_frame
+	await physics_frame
+	check(under.all(func(id: String) -> bool: return _bolts_out(id, true)),
+		"Its sheets show their bolts once it is gone")
+	var high := []
+	for id: String in under:
+		for bolt in 4:
+			if not _from_yard(id, bolt):
+				high.append([id, bolt])
+	check(high.is_empty(), "Every steel bolt behind it can be aimed at from the yard: missed %s" % [high])
+
+func _bolts_out(id: String, out: bool) -> bool:
+	for i in parts[id].bolts.size():
+		if parts[id].bolts[i].visible != out or parts[id].sockets[i].disabled == out:
+			return false
+	return true
+
+# Let rays and the player through these parts and what covers them, until their layers are put back.
+func _clear_away(ids: Array, gone := {}) -> Dictionary:
+	for id: String in ids:
+		var part: ScrapComponent = parts[id]
+		if not gone.has(part):
+			gone[part] = part.collision_layer
+			part.collision_layer = 0
+			_clear_away(line.catalog[id].requires, gone)
+	return gone
+
+# Stand outside in front of a fastener, on whatever ground is there.
+func _from_yard(id: String, bolt: int) -> bool:
+	var point: Vector3 = parts[id].bolts[bolt].global_position
+	var out: Vector3 = line.catalog[id].approach.slide(Vector3.UP).normalized()
+	# A screw over the head is worked from the ladder.
+	if not line.detached(id) and high(id, bolt):
+		return ladder_sight(id, bolt)
+	put_ladder_back()
+	for away: float in [1.0, 1.4, 2.0]:
+		var stand := point + out * away
+		stand.y = Platform.height_at(game.plot, stand) + 0.01
+		player.global_position = stand
+		look(point)
+		if tool.target == parts[id] and tool.bolt_index == bolt:
+			return true
+	return false
+
+# Draw a part afresh and find how far its lowest point is above the house floor.
+func _lowest(id: String) -> float:
+	var model := Node3D.new()
+	ModularObject.build_art(model, line.catalog[id])
+	var house: Transform3D = at.affine_inverse() * parts[id].global_transform
+	var low := INF
+	for mesh: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		low = minf(low, (house * mesh.transform * mesh.get_aabb()).position.y)
+	model.free()
+	return low
+
+# Wool behind every outer lining panel: lining, then batt, then the steel sheet.
+func _insulation() -> void:
+	var batts := parts.keys().filter(func(id: String) -> bool: return line.catalog[id].kind == "insulation")
+	var boards := line.catalog.keys().filter(func(id: String) -> bool: return id.begins_with("plot_000_lining"))
+	var behind := batts.map(func(id: String) -> String: return line.catalog[id].behind)
+	check(batts.size() == boards.size() and boards.all(func(id: String) -> bool: return behind.count(id) == 1),
+		"One batt behind each of the %d outer lining panels" % boards.size())
+	check(batts.all(func(id: String) -> bool:
+		var spec: Dictionary = line.catalog[id]
+		return (spec.material == "fabric" and spec.bolts == 0 and line.waste_destination(id) == "Burner"
+			and ScrapLine.scrap_for(spec) == 0 and spec.requires.size() == 1 and spec.requires[0] == spec.behind)),
+		"It has no fasteners, burns, pays nothing and waits for its lining")
+	check(line.catalog.keys().all(func(id: String) -> bool:
+		var spec: Dictionary = line.catalog[id]
+		return spec.kind != "wall" or spec.requires.filter(func(required: String) -> bool: return required in batts).size() == 1),
+		"Each steel sheet waits for one batt")
+	check(batts.all(func(id: String) -> bool: return not parts[id].shell.visible), "Nothing is drawn while the lining is up")
+	var bare := BuildingBlueprint.new()
+	bare.fittings = {"front:0:0": "panel", "front:1:0": "window_panel"}
+	check(bare.expand().parts.all(func(part: Dictionary) -> bool: return part.kind != "insulation"), "A plain frame has none")
+	var holes := batts.filter(func(id: String) -> bool: return line.catalog[id].has("opening"))
+	check(holes.size() == 11 and holes.all(_hole_clear), "Behind every window the batt has a hole wider than the lining's")
+	var wrong := batts.filter(func(id: String) -> bool: return not _in_cavity(id))
+	check(wrong.is_empty(), "The wool stays behind the pipes and clear of braces, posts and beams: %s" % [wrong])
+
+func _hole_clear(id: String) -> bool:
+	var batt: Dictionary = line.catalog[id]
+	var board: Dictionary = line.catalog[batt.behind]
+	var gap: Vector3 = parts[id].global_transform.affine_inverse() * parts[batt.behind].to_global(
+			Vector3(board.opening_x, board.opening_y, 0))
+	var spare: Vector2 = (batt.opening - board.opening) * 0.5 - Vector2(absf(gap.x - batt.opening_x), absf(gap.y - batt.opening_y))
+	return spare.x > 0.005 and spare.y > 0.005
+
+# Draw the batt afresh and measure every corner of its mesh.
+func _in_cavity(id: String) -> bool:
+	var spec: Dictionary = line.catalog[id]
+	var model := Node3D.new()
+	ModularObject.build_art(model, spec)
+	var house: Transform3D = at.affine_inverse() * parts[id].global_transform
+	var out: Vector3 = -house.basis.z
+	var across := absf(out.z) > 0.5
+	var half := Vector2(9, 6)
+	var fits := true
+	var corners := 0
+	for mesh: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		for corner: Vector3 in mesh.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+			corners += 1
+			var point := house * mesh.transform * corner
+			var outward := point.dot(out) - (half.y if across else half.x)
+			# Behind the drain pipe and its rings below 70 cm, behind the posts' room face above.
+			fits = fits and outward <= 0.0885 and outward >= (0.055 if point.y < 0.7 else -0.12)
+			fits = fits and point.y >= 0.025 and point.y <= 2.86
+			var along: float = point.x + half.x if across else point.z + half.y
+			fits = fits and absf(along - roundf(along / 6.0) * 6.0) >= 0.119
+	model.free()
+	return fits and corners > 0
+
+# A door in any outer wall: nothing is put across it, and the boards either side get its casing.
+func _back_door() -> void:
+	var plan := BuildingBlueprint.new()
+	plan.fittings = {"lining": "wood", "rear:0:0": "panel", "rear:1:0": "panel", "rear:2:0": "single_door",
+			"rear:4:0": "window_panel", "rear:5:0": "panel"}
+	var recipe := plan.expand()
+	var door: Dictionary = recipe.parts.filter(func(part: Dictionary) -> bool: return part.kind == "door")[0]
+	var layers := recipe.parts.filter(func(part: Dictionary) -> bool: return part.kind in ["siding", "lining", "insulation"])
+	check(layers.size() == 8 and layers.all(func(part: Dictionary) -> bool:
+		return absf(part.center.x - door.center.x) >= (part.size.x + door.size.x) * 0.5 - 0.001),
+		"A back door splits the siding, lining and wool, and none of them crosses it")
+	var casings := 0
+	for part: Dictionary in layers:
+		if part.kind == "siding":
+			casings += part.ends.values().count("casing")
+	check(casings == 2, "The boards on both sides of the back door end in its casing")
 
 # Curtains, pictures, rugs and lamps: loose things of cloth and wood that pay nothing.
 func _decor() -> void:
@@ -315,6 +545,7 @@ func _frame_edit() -> void:
 
 # Positions are in house space: +Z is the front, X runs from -9 to 9.
 func _walk_house(points: Array) -> bool:
+	put_ladder_back()
 	for point: Vector2 in points:
 		var goal := at * Vector3(point.x, 0, point.y)
 		if not await walk_to(Vector2(goal.x, goal.z)):
@@ -323,6 +554,7 @@ func _walk_house(points: Array) -> bool:
 
 # Stand on one side of a door, look at it and press E.
 func _open(id: String, stand: Vector2) -> bool:
+	put_ladder_back()
 	player.global_position = at * Vector3(stand.x, 0.01, stand.y)
 	await physics_frame
 	await physics_frame
@@ -350,6 +582,264 @@ func _door() -> void:
 		check(await _walk_house([Vector2(near.x, 0), near]) and await _open("plot_000_inner_%s" % room[0], near)
 			and await _walk_house([beyond, near, Vector2(near.x, 0)]), "Walk into the %s and out" % room[3])
 	check(await _walk_house([Vector2(0, 4), Vector2(0, 7.5)]), "Walk back out")
+
+# From the yard up the steps, in through the door and back down.
+func _walk_up() -> void:
+	player.global_position = at * Vector3(0, -Platform.HEIGHT + 0.01, 11)
+	await physics_frame
+	var up := await _walk_house([Vector2(0, 7.5), Vector2(0, 4)])
+	check(up and absf(player.global_position.y - Platform.HEIGHT) < 0.03,
+		"Walk up the steps and inside: %.2f" % player.global_position.y)
+	var down := await _walk_house([Vector2(0, 7.5), Vector2(0, 10)])
+	check(down and absf(player.global_position.y) < 0.03, "Walk down to the yard: %.2f" % player.global_position.y)
+
+# Outermost first: roof, beam, railings, posts and the deck last.
+func _porch_order() -> void:
+	var porch := parts.keys().filter(func(id: String) -> bool: return id.begins_with(PORCH))
+	check(porch.size() == 14 and porch.all(func(id: String) -> bool:
+		return line.waste_destination(id) == "Burner" and ScrapLine.scrap_for(line.catalog[id]) == 0),
+		"A wooden porch of 14 loads that pays nothing")
+	var needs := func(id: String) -> Array: return line.catalog[PORCH + id].requires
+	check(needs.call("roof_0").is_empty() and needs.call("roof_1").is_empty()
+		and PORCH + "roof_0" in needs.call("beam") and PORCH + "beam" in needs.call("post_0")
+		and PORCH + "rail_front" in needs.call("post_2") and PORCH + "post_0" in needs.call("deck_0")
+		and PORCH + "mat" in needs.call("deck_0") + needs.call("deck_1")
+		and PORCH + "head" in line.catalog[DOOR].requires,
+		"Roof, beam, railings, posts, then the deck")
+	var leaning := porch.filter(func(id: String) -> bool: return "_roof_" in id or id.ends_with("_rail_left") or id.ends_with("_rail_right"))
+	check(leaning.all(func(id: String) -> bool:
+		return line.catalog.values().any(func(spec: Dictionary) -> bool:
+			return spec.kind == "siding" and id in spec.requires)), "The siding the porch leans on waits for it")
+	var unseen := []
+	for id: String in ["roof_0", "roof_1"]:
+		for bolt in 2:
+			if not sight(PORCH + id, bolt):
+				unseen.append([id, bolt])
+	check(unseen.is_empty(), "Every screw of the porch roof is in reach: %s" % [unseen])
+	put_ladder_back()
+
+# The iron roof over the steel one: which parts, what waits for what, and who can reach it.
+func _gable() -> void:
+	var kinds := {}
+	for id: String in parts:
+		if "_gable_" in id:
+			kinds[line.catalog[id].kind] = kinds.get(line.catalog[id].kind, []) + [id]
+	check(kinds.slope.size() == 36 and kinds.truss.size() == 5 and kinds.gable_end.size() == 2,
+		"Thirty-six loads of roofing, five trusses and two gable ends")
+	check((kinds.truss + kinds.gable_end).all(func(id: String) -> bool:
+		return (line.catalog[id].connections == ["screw", "screw"] and line.waste_destination(id) == "Burner"
+			and ScrapLine.scrap_for(line.catalog[id]) == 0)), "The timber is on two screws, burns and pays nothing")
+	_iron(kinds.slope)
+	var lower: Array = kinds.slope.filter(func(id: String) -> bool: return id.ends_with("_0"))
+	check(lower.size() == 12 and kinds.slope.all(func(id: String) -> bool:
+		var row := id.right(1).to_int()
+		var waits: Array = line.catalog[id].requires.filter(func(other: String) -> bool: return PORCH not in other)
+		return waits == ([] if row == 0 else [id.left(-1) + str(row - 1)])),
+		"A sheet waits for the one below it")
+	# The porch roof is in the way of the screws above it, so it comes off first.
+	var above := lower.filter(func(id: String) -> bool: return not line.catalog[id].requires.is_empty())
+	check(above.size() == 3 and above.all(func(id: String) -> bool: return line.blocker(id, 0).begins_with("Remove Porch roof")),
+		"The iron over the porch waits for the porch roof: %s" % [above])
+	_away(PORCH + "roof_0")
+	_away(PORCH + "roof_1")
+	await physics_frame
+	check(kinds.truss.all(func(id: String) -> bool: return line.catalog[id].requires.size() == 12)
+		and kinds.gable_end.all(func(id: String) -> bool: return line.catalog[id].requires.size() == 6),
+		"Then the trusses and gables that carried them")
+	_plates_wait(kinds)
+	_other_roofs()
+	var unseen := []
+	for id: String in lower:
+		for screw in 2:
+			if not _from_yard(id, screw):
+				unseen.append([id, screw])
+	check(unseen.is_empty(), "Every lower sheet's screws are in reach from the ladder: %s" % [unseen])
+	await _open_roof(kinds)
+
+# Iron pays by area, as a steel wall sheet of 3 m2 does, and fits the Recycler.
+func _iron(sheets: Array) -> void:
+	var total := 0
+	var fair := true
+	var fits := true
+	for id: String in sheets:
+		var spec: Dictionary = line.catalog[id]
+		total += ScrapLine.scrap_for(spec)
+		fair = (fair and spec.connections == ["screw", "screw"] and line.waste_destination(id).is_empty()
+			and ScrapLine.scrap_for(spec) == roundi(ScrapLine.SETTINGS.wall_scrap * spec.size.x * spec.size.z / 3.0))
+		fits = (fits and spec.size.z <= ProcessingStation.FEED_LENGTH - ProcessingStation.FEED_START - 0.03
+			and ceili(spec.size.x - 0.01) * 0.045 + 0.02 < ProcessingStation.FEED_HEIGHT)
+	check(fair, "The sheets are iron for the Recycler, at the wall sheet rate")
+	check(fits, "Every stack fits the Recycler at full size")
+	print("Roof iron: %d scrap, %.1f ingots" % [total, float(total) / ScrapLine.SCRAP_PER_INGOT])
+
+func _plates_wait(kinds: Dictionary) -> void:
+	var plates := parts.keys().filter(func(id: String) -> bool: return line.catalog[id].kind == "roof")
+	check(plates.all(func(id: String) -> bool:
+		var spec: Dictionary = line.catalog[id]
+		var middle: Vector3 = at.affine_inverse() * spec.center
+		var under: Array = spec.requires.filter(func(over: String) -> bool:
+			var sheet: Dictionary = line.catalog[over]
+			var local: Vector3 = at.affine_inverse() * sheet.center
+			return sheet.kind == "slope" and absf(local.x - middle.x) < sheet.size.x * 0.5 and local.z * middle.z > 0)
+		var stands: Array = (kinds.truss + kinds.gable_end).filter(func(over: String) -> bool:
+			return absf((at.affine_inverse() * line.catalog[over].center).x - middle.x) < 0.7)
+		return (under.size() == 3 and stands.all(func(over: String) -> bool: return over in spec.requires)
+			and spec.requires.size() == 3 + stands.size())),
+		"Every steel plate waits for the sheets over it and for what stands on it")
+
+func _other_roofs() -> void:
+	var counts := []
+	for key: String in ["kitchen", "bathroom"]:
+		var room: BuildingBlueprint = load("res://data/houses/%s.tres" % key)
+		counts.append(room.expand().parts.filter(func(part: Dictionary) -> bool: return part.key.begins_with("gable_")).size())
+	check(counts == [11, 11], "The ready-made rooms have a small one: %s" % [counts])
+	var frame := BuildingBlueprint.new()
+	for x in 6:
+		for row in 2:
+			frame.fittings["roof:%d:%d" % [x, row]] = "plate"
+	check(frame.expand().parts.all(func(part: Dictionary) -> bool: return not part.key.begins_with("gable_")),
+		"A steel frame keeps its flat roof")
+	# A house deeper than it is wide turns its ridge.
+	frame.depth = 2
+	frame.fittings = {"lining": "wood"}
+	for x in 6:
+		for row in 4:
+			frame.fittings["roof:%d:%d" % [x, row]] = "plate"
+	var deep := frame.expand().parts
+	check(deep.filter(func(part: Dictionary) -> bool: return part.key.begins_with("gable_sheet")).size() == 16
+		and deep.all(func(part: Dictionary) -> bool:
+			return part.kind != "roof" or part.requires.any(func(key: String) -> bool: return key.begins_with("gable_end") or key.begins_with("gable_truss"))),
+		"On a deep house the ridge runs from front to back")
+
+# Lean the ladder on the front eave before a plate, climb to the top and try to step onto the roof.
+func _up_to_roof(plate: String) -> bool:
+	put_ladder_back()
+	var x: float = (at.affine_inverse() * parts[plate].global_position).x
+	var mounted := false
+	for aside: float in [0.0, -0.6, 0.6, -1.0, 1.0]:
+		var stand := at * Vector3(x + aside, 0, 7.4)
+		stand.y = Platform.height_at(game.plot, stand) + 0.01
+		if (place_ladder(stand, at * Vector3(x + aside, 0.6, 6))
+				and game.town.ladder.form == Ladder.Form.LEAN and mount_ladder()):
+			mounted = true
+			break
+	var ladder: Ladder = game.town.ladder
+	for i in 400:
+		if not ladder.in_use():
+			break
+		player.step(Vector3.FORWARD, player.walk_speed, STEP)
+	return mounted and not ladder.in_use() and player.global_position.y > 3.0
+
+# One bay after another, as a player would do it.
+func _open_roof(kinds: Dictionary) -> void:
+	# Metre 7 of the front half lies in the open living room, under the third bay of front sheets.
+	var plate := "plot_000_roof_7_3"
+	var sheet := "plot_000_gable_sheet_front_2_0"
+	check(line.blocker(plate, 0) == "Remove Front roof sheet 3 lower first", "A plate under the iron stays shut")
+	check(_from_yard(sheet, 0), "Aim at the first sheet from the ladder")
+	for i in 2:
+		game.town.turn(parts[sheet], i, 10)
+	check(line.blocker(plate, 0) == "Take Front roof sheet 3 lower first", "A loose sheet still closes it")
+	check(_from_yard(sheet, 0) == false and game.town.pick_up(parts[sheet]), "Take the sheets down")
+	var load_size: Vector3 = parts[sheet].loose_size()
+	check(load_size.x < 3.1 and load_size.y < 0.3 and load_size.z < 1.1
+		and parts[sheet].wall_sections.all(func(section: CollisionShape3D) -> bool: return section.disabled),
+		"They are carried as a flat stack: %s" % load_size)
+	check(process_load(sheet, ScrapLine.scrap_for(line.catalog[sheet])),
+		"Feed them to the Recycler, which pays once")
+	await physics_frame
+	check(line.blocker("plot_000_roof_7_2", 0) == "Remove Front roof sheet 3 middle first",
+		"The inner plate is still closed: %s" % line.blocker("plot_000_roof_7_2", 0))
+	check(_up_to_roof(plate), "Then the ladder leads onto the steel roof: %.2f" % player.global_position.y)
+	put_ladder_back() # Or walking back that way would only get on it again.
+	check(await _walk_off(), "The open side of the bay leads back down to the yard")
+	for id: String in kinds.slope:
+		if id != sheet and id.ends_with("_0"):
+			_away(id)
+	for row in [1, 2]:
+		await physics_frame
+		var missed := []
+		for id: String in kinds.slope:
+			if id.ends_with("_%d" % row):
+				for screw in 2:
+					if not _from_roof(id, screw):
+						missed.append([id, screw])
+		check(missed.is_empty(), "Row %d of screws is in reach from the steel roof: %s" % [row + 1, missed])
+		for id: String in kinds.slope:
+			if id.ends_with("_%d" % row):
+				_away(id)
+	await physics_frame
+	var unseen := []
+	for id: String in kinds.gable_end:
+		for screw in 2:
+			if not _from_yard(id, screw):
+				unseen.append([id, screw])
+	check(unseen.is_empty(), "The gable screws are in reach from the ladder: %s" % [unseen])
+	unseen.clear()
+	for id: String in kinds.truss:
+		for screw in 2:
+			if not _from_roof(id, screw):
+				unseen.append([id, screw])
+	check(unseen.is_empty(), "The truss screws are in reach from the steel roof: %s" % [unseen])
+	check(line.blocker("plot_000_roof_0_0", 0) == "Remove Left gable first"
+		and line.blocker("plot_000_roof_2_0", 0) == "Remove Roof truss 1 first", "A plate names what still stands on it")
+	for id: String in kinds.truss + kinds.gable_end:
+		_away(id)
+	check(line.blocker("plot_000_roof_0_0", 0).is_empty() and line.blocker("plot_000_roof_2_0", 0).is_empty(), "Then the plates are free")
+	player.global_position = at * Vector3(0, 0.01, 9)
+
+func _away(id: String) -> void:
+	put_ladder_back()
+	for i in 2:
+		game.town.turn(parts[id], i, 10)
+	check(game.town.pick_up(parts[id]) and game.town.drop_at(Vector3(-24 + line.dropped.size() % 8 * 2.6, 0.3, -56 + line.dropped.size() / 8 * 0.7)),
+		"Take down " + line.catalog[id].title)
+
+# Stand on the plate beside a truss, clear of everything, and aim down at its screw.
+func _from_roof(id: String, screw: int) -> bool:
+	var point: Vector3 = parts[id].bolts[screw].global_position
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = player.get_node("Collider").shape
+	query.collision_mask = player.collision_mask
+	# Beside the screw, towards the middle of the bay, clear of the rafter under it.
+	var inward: Vector3 = (parts[id].global_position - point).project(parts[id].global_basis.x).normalized()
+	put_ladder_back()
+	for offset: Vector2 in [Vector2(0.9, 0), Vector2(1.4, 0), Vector2(0.9, 0.4), Vector2(1.4, 0.4)]:
+		var pos: Vector3 = point + line.catalog[id].approach * offset.x + inward * offset.y
+		pos.y = at.origin.y + 3.12
+		query.transform.origin = pos + player.get_node("Collider").position
+		if not player.get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty():
+			continue
+		player.global_position = pos
+		look(point)
+		if tool.target == parts[id] and tool.bolt_index == screw:
+			return true
+	return false
+
+func _walk_off() -> bool:
+	var goal := at * Vector3(-2.4, 0, 9) # Beside the porch.
+	for i in 400:
+		var delta := goal - player.global_position
+		player.rotation.y = atan2(-delta.x, -delta.z)
+		await physics_frame
+		player.step(Vector3.FORWARD, player.walk_speed, STEP)
+		if player.global_position.y < 0.1:
+			return true
+	return false
+
+# The back door is the front door again, but tall, as no porch roof is in its way.
+func _use_back_door() -> void:
+	var front: Dictionary = line.catalog[DOOR]
+	var back: Dictionary = line.catalog.get(BACK_DOOR, {})
+	check(not back.is_empty() and ["kind", "connections", "bolts"].all(func(field: String) -> bool:
+		return back.get(field) == front.get(field))
+		and ScrapLine.scrap_for(back) == ScrapLine.scrap_for(front), "A back door like the front one")
+	check(await _walk_house([Vector2(0, 2), Vector2(2.4, 0), Vector2(2.4, -4.8)])
+		and await _open(BACK_DOOR, Vector2(1, -4.2)), "The back door opens")
+	check((at.affine_inverse() * parts[BACK_DOOR].global_position).z < -6.3, "It swings out into the back yard")
+	player.global_position = at * Vector3(0, 0.01, 2)
+	check(await _walk_house([Vector2(2.4, 0), Vector2(2.4, -4.8), Vector2(1.2, -5.4), Vector2(1.2, -7.6)]),
+		"Walk from the living room out into the back yard")
 
 func _take_apart() -> void:
 	# One radiator has already been through the Recycler, and some decor through the Burner.

@@ -1,0 +1,7 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/salvage/component_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+definition = {"title": "Front wing", "kind": "part", "recovery": "scrap", "size": Vector3(0.16, 1.04, 0.5), "connection": "screw", "points": PackedVector2Array(-0.065, 0.25, -0.065, -0.25), "scrap": 1, "scrap_yield": 5, "seat_depth": 0.09}

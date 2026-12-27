@@ -17,7 +17,8 @@ const BOARD := 0.04
 const LINING_INSET := POST * 0.5 + BOARD * 0.5 + 0.005
 const LINING_BOTTOM := 0.02
 const LINING_TOP := 2.86
-const SCREW_HEIGHT := 1.3
+# Boards are screwed on in pairs near the foot and the head, in metres above the floor.
+const SCREW_HEIGHTS: Array[float] = [2.6, 0.3]
 
 @export var art: Script
 @export var post: Dictionary
@@ -55,15 +56,21 @@ func lining(edge: String, slot: int, middle: Vector3, width: float, inset: float
 	var normal := Vector3.BACK.rotated(Vector3.UP, deg_to_rad(angle))
 	var height := LINING_TOP - LINING_BOTTOM
 	var centre := middle + Vector3.UP * (LINING_BOTTOM + height * 0.5) - normal * LINING_INSET
-	var screw := Vector2(width * 0.5 - inset, SCREW_HEIGHT - centre.y)
 	return {
 		"key": "lining_%s_%d" % [edge, slot], "title": "%s lining %d" % [edge.capitalize(), slot + 1],
 		"kind": "lining", "material": "wood", "connection": "screw",
 		"size": Vector3(width, height, BOARD), "center": centre,
 		# It faces into the room.
 		"rotation": Vector3(0, angle + 180, 0),
-		"points": PackedVector2Array([Vector2(-screw.x, screw.y), screw]),
+		"points": corner_screws(width * 0.5 - inset, SCREW_HEIGHTS, centre.y),
 	}
+
+# Two screws at each height, `out` metres either side of the middle of a board.
+static func corner_screws(out: float, heights: Array[float], middle: float) -> PackedVector2Array:
+	var points := PackedVector2Array()
+	for height in heights:
+		points.append_array([Vector2(-out, height - middle), Vector2(out, height - middle)])
+	return points
 
 func roof_plate(x: int, row: int, center: Vector3) -> Dictionary:
 	var part := frame_plate.duplicate(true)

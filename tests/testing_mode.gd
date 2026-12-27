@@ -208,7 +208,7 @@ func _check_reach(entry: Dictionary, id: String, left: Array) -> void:
 
 # The fixture's own sight first, then every standing spot around the point.
 func _reach(id: String, bolt := -1) -> bool:
-	return sight(id, bolt) or _search(id, bolt, [0.9, 1.4, 0.55, 2.0])
+	return sight(id, bolt) or _search(id, bolt, [0.9, 1.4, 0.55, 2.0, 2.7])
 
 func _search(id: String, bolt: int, distances: Array) -> bool:
 	var part: ScrapComponent = parts[id]

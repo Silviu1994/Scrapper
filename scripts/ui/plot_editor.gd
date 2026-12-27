@@ -56,6 +56,11 @@ func setup(model: PlotLayout, font: Font, heavy: Font, start: Vector3) -> void:
 		var rect := Rect2(SIDEBAR + _tabs.size() * tab_width, 134, tab_width - 6, 43)
 		var tab := _button(rect, group.capitalize(), _select_group.bind(group))
 		tab.add_theme_font_size_override("font_size", 16)
+		# Five names share the sidebar, so their buttons pad them very little.
+		for state: String in ["normal", "hover", "pressed"]:
+			var box := tab.get_theme_stylebox(state)
+			box.content_margin_left = 2
+			box.content_margin_right = 2
 		tab.toggle_mode = true
 		_tabs.append(tab)
 	# Two columns keep a long list above the controls, and the rows close up as it grows.

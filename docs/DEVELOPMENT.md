@@ -335,7 +335,7 @@ The [geometry helpers](../scripts/systems/geometry.gd) share meshes and send eac
 If the desktop throttles presentation, the following commands still use the GPU and require a graphical display. They draw frames without swapping the window buffers.
 
 ```powershell
-godot --path . --script res://tests/profile.gd --disable-vsync --disable-render-loop -- --offscreen
+godot --path . --script res://tests/profile.gd --disable-render-loop -- --offscreen
 godot --path . --script res://tests/render.gd --disable-render-loop -- --offscreen
 ```
 

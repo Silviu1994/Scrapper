@@ -1,0 +1,42 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/vehicles/vehicle.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/vehicles/car_art.gd" id="2"]
+
+[resource]
+script = ExtResource("1")
+title = "Sol hatchback"
+map_symbol = "vehicle"
+art = ExtResource("2")
+assembly = Array[Dictionary]([
+{"key": "wheel_fl", "module": "wheel", "center": Vector3(0.77, 0.31, 1.32), "rotation": Vector3(0, 90, 0)},
+{"key": "wheel_rl", "module": "wheel", "center": Vector3(0.77, 0.31, -1.32), "rotation": Vector3(0, 90, 0)},
+{"key": "wheel_fr", "module": "wheel", "center": Vector3(-0.77, 0.31, 1.32), "rotation": Vector3(0, -90, 0)},
+{"key": "wheel_rr", "module": "wheel", "center": Vector3(-0.77, 0.31, -1.32), "rotation": Vector3(0, -90, 0)},
+{"key": "hood", "module": "hood", "center": Vector3(0, 0.86, 1.47), "rotation": Vector3(-90, 0, 0)},
+{"key": "charger", "module": "charger", "center": Vector3(0, 0.76, 1.3), "rotation": Vector3(-90, 0, 0), "requires": ["hood"]},
+{"key": "drive", "module": "drive_unit", "center": Vector3(0, 0.535, 1.3), "rotation": Vector3(-90, 0, 0), "requires": ["charger"]},
+{"key": "front_bumper", "module": "front_bumper", "center": Vector3(0, 0.56, 2.01), "rotation": Vector3(-90, 0, 0), "requires": ["hood"]},
+{"key": "fan", "module": "cooling_fan", "center": Vector3(0, 0.53, 1.67), "requires": ["front_bumper"]},
+{"key": "wing_l", "module": "front_wing", "center": Vector3(0.78, 0.65, 1.44), "rotation": Vector3(-90, 0, 0), "requires": ["hood", "front_bumper"]},
+{"key": "wing_r", "module": "front_wing", "center": Vector3(-0.78, 0.65, 1.44), "rotation": Vector3(-90, 180, 0), "requires": ["hood", "front_bumper"]},
+{"key": "windshield", "module": "windshield", "center": Vector3(0, 1.16, 0.66), "requires": ["hood"]},
+{"key": "door_l", "module": "door_left", "center": Vector3(0.78, 0.915, 0.24), "rotation": Vector3(0, 90, 0)},
+{"key": "door_r", "module": "door_right", "center": Vector3(-0.78, 0.915, 0.24), "rotation": Vector3(0, -90, 0)},
+{"key": "dash", "module": "dash_cover", "center": Vector3(0, 0.78, 0.655), "rotation": Vector3(0, 180, 0), "requires": ["door_l", "door_r"]},
+{"key": "computer", "module": "driving_computer", "center": Vector3(0.32, 0.76, 0.825), "rotation": Vector3(0, 180, 0), "requires": ["dash"]},
+{"key": "seat_l", "module": "front_seat", "center": Vector3(0.36, 0.79, 0.285), "rotation": Vector3(-90, 0, 0), "requires": ["door_l"]},
+{"key": "seat_r", "module": "front_seat", "center": Vector3(-0.36, 0.79, 0.285), "rotation": Vector3(-90, 0, 0), "requires": ["door_r"]},
+{"key": "bench", "module": "rear_bench", "center": Vector3(0, 0.75, -0.58), "requires": ["seat_l", "seat_r"]},
+{"key": "carpet", "module": "carpet", "center": Vector3(0, 0.39, 0.06), "requires": ["seat_l", "seat_r", "bench"]},
+{"key": "battery_front", "module": "battery_pack", "center": Vector3(0, 0.295, 0.46), "rotation": Vector3(-90, 0, 0), "requires": ["carpet"]},
+{"key": "battery_middle", "module": "battery_pack", "center": Vector3(0, 0.295, 0.02), "rotation": Vector3(-90, 0, 0), "requires": ["carpet"]},
+{"key": "battery_rear", "module": "battery_pack", "center": Vector3(0, 0.295, -0.42), "rotation": Vector3(-90, 0, 0), "requires": ["carpet"]},
+{"key": "rear_window", "module": "rear_window", "center": Vector3(0, 1.14, -1.92), "requires": ["bench"]},
+{"key": "tailgate", "module": "tailgate", "center": Vector3(0, 0.99, -1.905), "rotation": Vector3(0, 180, 0), "requires": ["rear_window"]},
+{"key": "rear_bumper", "module": "rear_bumper", "center": Vector3(0, 0.435, -1.81), "rotation": Vector3(-90, 0, 0), "requires": ["tailgate"]},
+{"key": "roof", "module": "roof", "center": Vector3(0, 1.45, -0.655), "rotation": Vector3(-90, 0, 0), "requires": ["windshield", "tailgate", "door_l", "door_r"]},
+{"key": "side_l", "module": "side_left", "center": Vector3(0.76, 0.82, -0.55), "rotation": Vector3(0, 90, 0), "requires": ["roof", "door_l", "wing_l"]},
+{"key": "side_r", "module": "side_right", "center": Vector3(-0.76, 0.82, -0.55), "rotation": Vector3(0, -90, 0), "requires": ["roof", "door_r", "wing_r"]},
+{"key": "frame", "module": "floor_frame", "center": Vector3(0, 0.43, 0.05)}
+])

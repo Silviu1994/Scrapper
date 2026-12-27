@@ -21,6 +21,7 @@ extends Resource
 ## ["picture", "coats", "mirror", "towel_rail", "clock" or "calendar", wall side, metres from the rear or left end of that side].
 @export var decor: Array = []
 @export var front_door := -1 ## Metre of the front side, or -1 for none.
+@export var rear_door := -1 ## Metre of the rear side, or -1 for none.
 ## The door to the rest of the house: its side, and metres to where it starts.
 @export var door_side := ""
 @export var door_at := 0.0
