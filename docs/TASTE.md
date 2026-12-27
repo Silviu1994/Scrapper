@@ -13,6 +13,7 @@ in [ROUNDS](ROUNDS.md).
   Kept the wardrobe, chest, dressing cabinet, desk and chair in the sandbox too. (26 Dec)
 - **Living room.** Kept the walnut coffee table with brass inlay, fluted TV cabinet and steel-framed bookshelves. (26 Dec)
 - **Kitchen.** Kept warm cream panels, walnut worktops, brass pulls and dark steel on the fitted units, with a matching dining table. (26 Dec)
+- **Bathroom.** Kept curved porcelain, a brass mixer, dark steel, clear shower glass, a rounded walnut mirror and a textured towel on a brass rail. (27 Dec)
 - **Everything is modular.** "The end town will be built with modules, not from scratch." Parts make furniture and
   appliances, those make rooms, rooms make houses, houses make the town. Each piece is made once, goes in its library
   and is placed as it is. (25 and 26 Dec)
@@ -41,7 +42,7 @@ in [ROUNDS](ROUNDS.md).
 
 - Codex and Claude should "use the same project files and testing rules". (26 Dec)
 - Building is done by agents on Sonnet. (26 Dec)
-- At most three instances of the game at the same time for tests. The computer shuts down under load. (26 Dec)
+- Use one Godot instance at a time across all sessions. The computer shuts down under load. (26 Dec)
 - Test "only if there is a change in the code", and "only in the particular library that they are changing". While working,
   agents use only the testing mode; the library's tests run once, before a commit. Shared code, such as the screwdriver,
   runs only its own tests, never everything. (26 Dec)

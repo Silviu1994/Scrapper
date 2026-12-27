@@ -9,6 +9,8 @@ $cases = @(
     @('furniture', 'data/objects/wardrobe.tres', 'scripts/salvage/wardrobe_art.gd', 'scripts/salvage/wardrobe_art.gd.uid'),
     @('furniture', 'scripts/salvage/storage_art.gd', 'scripts/salvage/storage_art.gd.uid'),
     @('furniture', 'scripts/salvage/study_art.gd', 'scripts/salvage/study_art.gd.uid'),
+    @('furniture', 'scripts/salvage/bathroom_art.gd', 'scripts/salvage/bathroom_art.gd.uid'),
+    @('family_house', 'scripts/salvage/bath_linen_art.gd', 'scripts/salvage/bath_linen_art.gd.uid'),
     @('furniture', 'scripts/salvage/coffee_table_art.gd', 'scripts/salvage/coffee_table_art.gd.uid'),
     @('furniture', 'scripts/salvage/tv_cabinet_art.gd', 'scripts/salvage/tv_cabinet_art.gd.uid'),
     @('furniture', 'scripts/salvage/bookshelf_art.gd', 'scripts/salvage/bookshelf_art.gd.uid'),

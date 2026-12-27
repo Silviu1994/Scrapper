@@ -413,7 +413,21 @@ func _toilet() -> void:
 	await _stage_one("toilet")
 	var toilet: ScrapComponent = parts[TABLE + "/bowl"]
 	check(parts.size() == 1 and toilet.bolts.is_empty(), "The toilet is one ceramic piece")
+	check(_mesh_count(toilet.id, "FootAndBowl") == 1 and _mesh_count(toilet.id, "SeatRing") == 1
+		and _mesh_count(toilet.id, "Cistern") == 1 and _mesh_count(toilet.id, "FlushButton") == 1,
+		"The curved foot, bowl, seat and cistern fittings travel together")
 	_discard(toilet.id)
+
+func _check_mounts(fitting: String, ceramic: String) -> void:
+	var part: ScrapComponent = parts[fitting]
+	var base: ScrapComponent = parts[ceramic]
+	var holes := base.shell.find_children("MountBore*", "MeshInstance3D", true, false)
+	check(holes.size() == 2, "Two empty holes stay with the " + base.data.title.to_lower())
+	for bolt in part.bolts:
+		var axis := bolt.global_position
+		check(holes.any(func(hole: Node3D) -> bool:
+			return Vector2(hole.global_position.x - axis.x, hole.global_position.z - axis.z).length() < 0.001),
+			"A mounting hole lies directly beneath each fastener")
 
 func _sink() -> void:
 	check(Devices.bounds("sink").is_equal_approx(AABB(Vector3(-0.3, 0, -0.25), Vector3(0.6, 0.9, 0.5))),
@@ -422,6 +436,14 @@ func _sink() -> void:
 	var tap := TABLE + "/tap"
 	var basin := TABLE + "/basin"
 	var stand := TABLE + "/sink_stand"
+	_check_mounts(tap, basin)
+	check(_mesh_count(tap, "MixerPlate") == 1 and _mesh_count(basin, "WashBasin") == 1
+		and _mesh_count(stand, "BasinStand") == 1, "The mixer, porcelain shell and stand are separate loads")
+	for label: String in ["BasinStand", "BasinFerrules"]:
+		var piece := parts[stand].shell.find_child(label, true, false) as MeshInstance3D
+		check(piece != null and piece.mesh != null and piece.mesh.get_surface_count() == 1
+			and piece.material_override != null and piece.material_override == piece.mesh.surface_get_material(0),
+			label + " carries its own finish for the Recycler")
 	check(line.blocker(basin) == "Remove Tap first" and line.blocker(stand) == "Remove Tap first", "Tap, basin, then stand")
 	_unscrew(tap)
 	_take_frame(tap, 5)
@@ -484,6 +506,18 @@ func _shower() -> void:
 	check(line.blocker(pipe, 0) == "Remove Glass screen first" and line.blocker(tray) == "Remove Glass screen first",
 		"Screen, pipe, then tray")
 	check(parts[screen].data.material == "glass", "The screen is glass")
+	var glass: ScrapComponent = parts[screen]
+	var panes := glass.shell.find_children("ClearPane*", "MeshInstance3D", true, false)
+	check(panes.size() == 2 and panes.all(func(pane: MeshInstance3D) -> bool:
+		var finish := pane.material_override as StandardMaterial3D
+		return (finish != null and finish.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA
+			and finish.albedo_color.a > 0.0 and finish.albedo_color.a < 0.4
+			and pane.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)),
+		"Both panes let the player see the pipe through the screen")
+	_check_mounts(pipe, tray)
+	check(_mesh_count(pipe, "ShowerRose") == 1 and _mesh_count(pipe, "SprayJets") == 1
+		and _mesh_count(pipe, "MixerLever") == 1 and _mesh_count(tray, "DrainCap") == 1,
+		"The rose and mixer stay on the pipe while the drain stays in the tray")
 	_discard(screen)
 	_unscrew(pipe)
 	_take_frame(pipe, 5)

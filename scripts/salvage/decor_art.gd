@@ -4,11 +4,20 @@ extends RefCounted
 # Local +Z is the front.
 const Cabin := preload("res://scripts/factory/cabin.gd")
 const Furniture := preload("res://scripts/salvage/home_furniture_art.gd")
+const BathLinen := preload("res://scripts/salvage/bath_linen_art.gd")
+const Case := preload("res://scripts/salvage/wardrobe_art.gd")
+const Rails := preload("res://scripts/salvage/seating_frame_art.gd")
+const Bed := preload("res://scripts/salvage/bed_frame_art.gd")
+const Table := preload("res://scripts/salvage/coffee_table_art.gd")
+const CORNER := 0.095
+const BORDER := 0.02
 const LINEN := "d8c39a"
 const WARM := "ffb36b"
 # Sky, sun and ridge of each print.
 const PRINTS := [["557e95", "e79956", "9a513c"], ["bb6853", "ffdc8a", "505377"], ["8fb0a6", "efe0b0", "4f6b4a"]]
 static var _glow: StandardMaterial3D
+static var _glass: ArrayMesh
+static var _backing: ArrayMesh
 
 static func build(root: Node3D, spec: Dictionary) -> void:
 	var key: String = spec.key
@@ -22,14 +31,23 @@ static func build(root: Node3D, spec: Dictionary) -> void:
 	elif spec.title == "Curtains":
 		_curtains(root, size)
 	elif spec.title == "Mirror glass":
-		_mirror_glass(root, size)
+		if not _glass:
+			_glass = _mirror_glass(size)
+		var pane := MeshInstance3D.new()
+		pane.mesh = _glass
+		pane.name = "SilveredGlass"
+		root.add_child(pane)
 	elif spec.title == "Mirror backing":
-		for section: AABB in part_sections(spec):
-			Geo.box(root, section.size, section.get_center(), Geo.STEEL)
+		if not _backing:
+			_backing = _mirror_backing(size)
+		var frame := MeshInstance3D.new()
+		frame.mesh = _backing
+		frame.name = "WalnutFrame"
+		root.add_child(frame)
 	elif spec.title == "Towel":
-		_towel(root, size)
+		BathLinen.build(root, size)
 	elif spec.title == "Towel rail":
-		_towel_rail(root)
+		_towel_rail(root, part_sections(spec))
 	elif spec.title == "Dead plant":
 		_plant(root, size)
 	else:
@@ -48,7 +66,7 @@ static func part_sections(spec: Dictionary) -> Array[AABB]:
 			result.append(_at(Vector3(side * (half.x - 0.1), -0.03, 0), Vector3(0.18, size.y - 0.06, 0.05)))
 		return result
 	if spec.title == "Mirror backing":
-		# A flat sheet, with a ledge under the glass and two clips over it.
+		# Keep the sheet, ledge and two top targeting sections under the trim.
 		var sheet: Array[AABB] = [_at(Vector3(0, 0, -half.z + 0.003), Vector3(size.x, size.y, 0.006)),
 				_at(Vector3(0, -half.y + 0.01, 0), Vector3(size.x, 0.02, size.z))]
 		for side: int in [-1, 1]:
@@ -111,31 +129,118 @@ static func _picture(root: Node3D, size: Vector3, print_index: int) -> void:
 	card.position = Vector3(0, -0.015, -0.004)
 	card.rotation = Vector3.ZERO
 
-static func _mirror_glass(root: Node3D, size: Vector3) -> void:
-	Geo.box(root, size, Vector3.ZERO, "a9c4cc")
-	# Two slanted streaks of light make it read as a mirror.
-	for streak: Array in [[-0.07, 0.07], [0.04, 0.025]]:
-		Geo.box(root, Vector3(streak[1], size.y * 0.62, 0.001), Vector3(streak[0], 0.03, size.z * 0.5 + 0.0005),
-				"dcebee", false, Vector3(0, 0, -32))
+# The sheet stays against the wall. A routed walnut lip with a narrow
+# brass bead supports the pane all the way around its rounded perimeter.
+static func _mirror_backing(size: Vector3) -> ArrayMesh:
+	var steel := Rails._surface(Case._steel)
+	var walnut := Rails._surface(Bed._wood("ac683c", "512712"))
+	var brass := Rails._surface(Case._brass)
+	var h := size.z * 0.5
+	var seat := -h + 0.006
+	var rear := _outline(size, CORNER, 0.002, -h)
+	var plate := _outline(size, CORNER, 0.002, seat)
+	var edge := _outline(size, CORNER, 0, seat + 0.003)
+	var shoulder := _outline(size, CORNER, 0, h - 0.008)
+	var bevel := _outline(size, CORNER, 0.002, h - 0.003)
+	var face := _outline(size, CORNER, 0.007, h)
+	var lip := _outline(size, CORNER, 0.015, h)
+	var bead := _outline(size, CORNER, 0.019, h - 0.001)
+	var rim := _outline(size, CORNER, BORDER, h - 0.003)
+	var base := _outline(size, CORNER, BORDER, seat)
+	_cap(steel, rear, false)
+	_strip(steel, rear, plate)
+	_strip(walnut, plate, edge)
+	_strip(walnut, edge, shoulder)
+	_strip(walnut, shoulder, bevel)
+	_strip(walnut, bevel, face)
+	_strip(walnut, face, lip)
+	_strip(brass, lip, bead)
+	_strip(brass, bead, rim)
+	_strip(walnut, rim, base)
+	_cap(steel, base, true)
+	return Bed._mesh([steel, walnut, brass])
 
-# Folded over the tube: a short flap behind it and a longer one in front.
-static func _towel(root: Node3D, size: Vector3) -> void:
-	var half := size * 0.5
-	Furniture._cloth(root, Vector3(size.x, 0.022, size.z), Vector3(0, half.y - 0.011, 0), Cabin.TEAL, 0.01)
-	Furniture._cloth(root, Vector3(size.x, size.y * 0.6, 0.014), Vector3(0, half.y * 0.4, -half.z + 0.007),
-			Cabin.TEAL, 0.006)
-	Furniture._cloth(root, Vector3(size.x, size.y - 0.01, 0.016), Vector3(0, -0.005, half.z - 0.008),
-			Cabin.TEAL, 0.006)
-	for band: float in [0.07, 0.11]:
-		Geo.box(root, Vector3(size.x + 0.002, 0.018, 0.002), Vector3(0, -half.y + band, half.z), LINEN)
+# Soft diagonal daylight is part of the silvered face. It stops at the
+# polished bevel, and travels with the glass when lifted out of its frame.
+static func _mirror_glass(size: Vector3) -> ArrayMesh:
+	var ramp := Gradient.new()
+	ramp.offsets = PackedFloat32Array([0, 0.24, 0.30, 0.40, 0.42, 0.46, 0.49, 0.506, 0.71, 1])
+	ramp.colors = PackedColorArray([Color("819ca8"), Color("c4d6db"), Color("edf3f2"), Color("dae7ea"),
+			Color("aec7d2"), Color("bbd0da"), Color("e6f1f3"), Color("aec6d1"), Color("899faa"), Color("d6dedd")])
+	var light := GradientTexture1D.new()
+	light.gradient = ramp
+	var silver := Rails._metal("ffffff", 0.32, 0.14)
+	silver.albedo_texture = light
+	silver.emission_enabled = true
+	silver.emission_texture = light
+	silver.emission = Color.WHITE
+	silver.emission_energy_multiplier = 0.12
+	var face := Rails._surface(silver)
+	var edge := Rails._surface(Rails._metal("b5d3d5", 0.46, 0.2))
+	var back := Rails._surface(Rails._metal("747e80", 0.32, 0.42))
+	var h := size.z * 0.5
+	var rear := _outline(size, CORNER - BORDER, 0, -h)
+	var bevel := _outline(size, CORNER - BORDER, 0, h - 0.003)
+	var pane := _outline(size, CORNER - BORDER, 0.007, h)
+	_cap(back, rear, false)
+	_strip(edge, rear, bevel)
+	_strip(edge, bevel, pane)
+	for i in pane.size():
+		for p: Vector3 in [Vector3.BACK * h, pane[(i + 1) % pane.size()], pane[i]]:
+			face.set_uv(Vector2(0.5 + p.x * 1.05 - p.y * 0.62, 0.5))
+			face.add_vertex(p)
+	return Bed._mesh([face, edge, back])
 
-static func _towel_rail(root: Node3D) -> void:
-	Geo.drum(root, 0.01, 0.55, Vector3(0, 0.02, 0.035), "bfc7cb", Vector3(0, 0, 90), 12)
-	for side: int in [-1, 1]:
-		var x := side * 0.275
-		Geo.box(root, Vector3(0.05, 0.1, 0.006), Vector3(x, 0, -0.047), Geo.STEEL)
-		Geo.drum(root, 0.01, 0.079, Vector3(x, 0.02, -0.0045), Geo.STEEL, Vector3(90, 0, 0), 10)
-		Geo.drum(root, 0.016, 0.02, Vector3(x, 0.02, 0.035), "bfc7cb", Vector3(0, 0, 90), 12)
+static func _outline(size: Vector3, radius: float, inset: float, z: float) -> PackedVector3Array:
+	var ring := PackedVector3Array()
+	var core := Vector2(size.x, size.y) * 0.5 - Vector2.ONE * radius
+	for corner in 4:
+		var start := corner * PI * 0.5
+		var center := Vector2.from_angle(start + PI * 0.25).sign() * core
+		for i in Table.ARC_STEPS + 1:
+			var angle := start + PI * 0.5 * float(i) / Table.ARC_STEPS
+			var p := center + Vector2.from_angle(angle) * (radius - inset)
+			ring.append(Vector3(p.x, p.y, z))
+	return ring
+
+static func _cap(tool: SurfaceTool, ring: PackedVector3Array, front: bool) -> void:
+	var center := Vector3.BACK * ring[0].z
+	for i in ring.size():
+		var j := (i + 1) % ring.size()
+		Table._triangle(tool, center, ring[j] if front else ring[i], ring[i] if front else ring[j])
+
+static func _strip(tool: SurfaceTool, a: PackedVector3Array, b: PackedVector3Array) -> void:
+	for i in a.size():
+		var j := (i + 1) % a.size()
+		Table._triangle(tool, a[i], b[i], b[j])
+		Table._triangle(tool, a[i], b[j], a[j])
+
+# The screw seats occupy the lower half of each wall plate. The upper
+# half carries a turned brass socket, a short stem and a collared end cap.
+static func _towel_rail(root: Node3D, sections: Array[AABB]) -> void:
+	var bar := sections[0]
+	var tube := Geo.drum(root, BathLinen.RADIUS, bar.size.x, bar.get_center(), Geo.STEEL, Vector3(0, 0, 90), 32)
+	tube.material_override = Case._brass
+	tube.name = "TowelBar"
+	for i in [1, 3]:
+		var plate: AABB = sections[i]
+		var stem: AABB = sections[i + 1]
+		var mount := Geo.rounded_box(root, plate.size, plate.get_center(), Geo.STEEL, 0.0025)
+		mount.material_override = Case._steel
+		var anchor := Vector3(plate.get_center().x, stem.get_center().y, plate.end.z)
+		var out := Vector3(90, 0, 0)
+		var across := Vector3(0, 0, 90)
+		var end := Vector3(anchor.x, anchor.y, bar.get_center().z)
+		for fitting: Array in [
+				[0.020, 0.006, anchor + Vector3.BACK * 0.003, out],
+				[0.015, 0.006, anchor + Vector3.BACK * 0.009, out],
+				[0.010, 0.060, anchor + Vector3.BACK * 0.041, out],
+				[0.015, 0.032, end, across],
+				[0.013, 0.006, end - Vector3.RIGHT * signf(end.x) * 0.021, across]]:
+			var piece := Geo.drum(root, fitting[0], fitting[1], fitting[2], Geo.STEEL, fitting[3], 24)
+			piece.material_override = Case._brass
+		var cap := end + Vector3.RIGHT * signf(end.x) * 0.017
+		Geo.drum(root, 0.011, 0.002, cap, Geo.STEEL, across, 24).material_override = Case._steel
 
 static func _shade(root: Node3D, size: Vector3) -> void:
 	var cloth := Geo.drum(root, size.x * 0.5, size.y, Vector3.ZERO, LINEN, Vector3.ZERO, 16, 0.66)
