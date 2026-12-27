@@ -90,6 +90,8 @@ is kept, move it to Done as one line.
 
 **Goal: a neighborhood.** [Map and rounds](requirements/neighborhood.md)
 
+- **Components storage** (agreed; starts when the developer says go, after the car and house are committed). Both racks
+  flat against the wall, shallower shelves, free placing without the wheel. [Requirements](requirements/components-storage.md)
 - **Rooms, bathroom and living room** (agreed). Lining, sofa, low table, toilet, sink, shower and television are built.
   [Requirements](requirements/family-house-rooms.md)
 - **Pipes, round 2: take them** (agreed). [Requirements](requirements/pipes.md)

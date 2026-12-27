@@ -26,6 +26,8 @@ in [ROUNDS](ROUNDS.md).
 - **Ingots by hand.** "I want to have a button to create the ingot", it "should hold only one ingot" and "that ingot has to
   be bigger". One is worth five old ones, is carried one at a time and is stacked on the rack with its short end to the
   aisle. Upgrade prices drop to match. (26 Dec)
+- **Storage is free.** "Just allow the player to place them in any slot." No fixed places, no groups, no names on the
+  shelves. There was "to much space between the wall and the compoents". (27 Dec)
 - **A mechanic view** that lights up the screws or bolts for the tool in hand. Auto mode goes at the end. (26 Dec)
 - **No story for now.** "Lets not focus on the story for now." (26 Dec)
 - **Old saves don't matter.** "I don't care about save compatibility." (25 Dec)
