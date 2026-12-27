@@ -22,6 +22,7 @@ var heavy := SystemFont.new()
 var tool: SalvageTool
 var player: FirstPersonController
 var state: GameState
+var place: MapPlan # The map of this scene.
 var target: Node3D
 var message := ""
 var timer := 0.0
@@ -142,11 +143,20 @@ func _draw() -> void:
 		draw_rect(Rect2(Vector2.ZERO, size), Color("09151ddc"))
 		draw_rect(Rect2(mid - Vector2(206, 164), Vector2(412, 333)), Color("10232e"))
 		draw_rect(Rect2(mid - Vector2(206, 164), Vector2(412, 4)), ACCENT)
-		_text(mid - Vector2(300, 118), "SCRAP TOWN   /   MY PLOT", 18, ACCENT, true, 600)
+		_text(mid - Vector2(300, 118), "SCRAP TOWN   /   " + place.title.to_upper(), 18, ACCENT, true, 600)
 		_text(mid - Vector2(300, 64), "Paused", 44, WHITE, true, 600)
 		_text(mid + Vector2(-325, 201), "Your layout is kept. Salvage resets each session.", 19, MUTED, true, 650)
-		_text(mid + Vector2(-550, 242), "WASD   Move     Shift   Sprint     Space   Jump     E   Interact / Carry / Set down     G   Drop     Hold LMB   Salvage", 20, MUTED, false, 1100)
-		_text(mid + Vector2(-550, 282), "0  Auto    1  Wrench    2  Ratchet    3  Cutter    4  Screwdriver    5  Plasma    B  Edit plot    F  Fit parts    V  Mechanic view", 20, MUTED, false, 1100)
+		var walking := "WASD   Move     Shift   Sprint     Space   Jump     E   Interact"
+		if state.line.contract:
+			walking += " / Carry / Set down     G   Drop     Hold LMB   Salvage"
+		_text(mid + Vector2(-550, 242), walking, 20, MUTED, false, 1100)
+		if state.line.contract:
+			var keys := "0  Auto    1  Wrench    2  Ratchet    3  Cutter    4  Screwdriver    5  Plasma    "
+			keys += "B  Edit plot    F  Fit parts    " if place.keeps_layout else ""
+			_text(mid + Vector2(-550, 282), keys + "V  Mechanic view", 20, MUTED, false, 1100)
+		return
+	if not state.line.contract:
+		_draw_idle(mid)
 		return
 	if tool.mechanic.on:
 		# Right under the contract count, as wide and on the same right edge.
@@ -155,9 +165,10 @@ func _draw() -> void:
 		_text(Vector2(size.x - 102, 116), "[ V ]", 17, WHITE, true)
 	var carrying_device := not state.line.held_device.is_empty()
 	var hands_free := not state.line.hands_full()
-	var show_device_key := fit_mode.is_empty() and not carrying_device
+	# A yard with a contract of its own has no layout to edit.
+	var show_device_key := place.keeps_layout and fit_mode.is_empty() and not carrying_device
 	_panel(Rect2(36, 34, 349, 112 if show_device_key else 83))
-	_text(Vector2(56, 64), "MY PLOT", 17, ACCENT, true)
+	_text(Vector2(56, 64), place.title.to_upper(), 17, ACCENT, true)
 	_contract_count()
 	if carrying_device:
 		_text(Vector2(56, 98), "[ R ]  Rotate 90°", 21, WHITE, true)
@@ -170,8 +181,9 @@ func _draw() -> void:
 			_text(Vector2(56, 98), "Fitting   /   " + FIT_OPTIONS[fit_mode], 24, WHITE, true)
 			_draw_fitting(mid)
 			return
-		_text(Vector2(56, 98), "B   Edit layout", 21, WHITE, true)
-		_text(Vector2(228, 98), "F   Fit parts", 21, WHITE, true)
+		if place.keeps_layout:
+			_text(Vector2(56, 98), "B   Edit layout", 21, WHITE, true)
+			_text(Vector2(228, 98), "F   Fit parts", 21, WHITE, true)
 		if show_device_key:
 			_text(Vector2(56, 129), "F  then  6     Place devices", 18, MUTED, true)
 	var bottom := size.y - 36
@@ -199,6 +211,8 @@ func _draw() -> void:
 		_text(pos + Vector2(17, 58), rack.prompt(), 18, WHITE)
 	elif not carrying_device and target is FurnaceButton:
 		_furnace_card(mid)
+	elif target is ContractBoard:
+		_board_card(mid, target.terms)
 	elif not carrying_device and target is ContractButton:
 		_contract_card(mid)
 	elif not carrying_device and target is Station:
@@ -208,6 +222,20 @@ func _draw() -> void:
 		hint = task
 	if timer > 0 and hands_free:
 		hint = ""
+	_draw_messages(mid, hint)
+
+# With no contract running: nothing is counted, held or worked, so only what still answers is shown.
+func _draw_idle(mid: Vector2) -> void:
+	if target is WorkshopRadio:
+		_radio_card(mid, target)
+	elif target is Ladder or target is SalvageTool.Stand:
+		_ladder_card(mid)
+	elif target is ContractBoard:
+		_board_card(mid, target.terms)
+	_draw_messages(mid, "" if timer > 0 and not state.line.held_ladder else _line_hint())
+
+func _draw_messages(mid: Vector2, hint: String) -> void:
+	var bottom := size.y - 36
 	if hint:
 		draw_rect(Rect2(mid.x - 248, bottom - 51, 496, 51), PANEL)
 		_text(Vector2(mid.x - 248, bottom - 18), hint, 20, WHITE, false, 496)
@@ -265,6 +293,15 @@ func _contract_count() -> void:
 	_panel(Rect2(pos, Vector2(323, 45)))
 	_text(pos + Vector2(19, 30), "Contract %d / %d iron" % [line.melted, line.contract.minimum_iron],
 			21, TEAL if line.iron_missing() == 0 else WHITE, true)
+
+func _board_card(mid: Vector2, terms: ContractTerms) -> void:
+	var pos := Vector2(mid.x - 204, size.y - 208)
+	_panel(Rect2(pos, Vector2(408, 76)))
+	_text(pos + Vector2(17, 30), terms.title, 21, WHITE, true)
+	_text(pos + Vector2(203, 30), "at least %d iron" % terms.minimum_iron, 17, TEAL, false, 190)
+	var held := state.line.held_ladder
+	_text(pos + Vector2(17, 58), "Put the ladder down first" if held else "[ E ]   Start the contract", 18,
+			ACCENT if held else WHITE)
 
 func _contract_card(mid: Vector2) -> void:
 	var line := state.line

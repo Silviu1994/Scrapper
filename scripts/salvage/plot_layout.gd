@@ -10,11 +10,13 @@ const Porch := preload("res://scripts/salvage/porch.gd")
 const SNAP := 0.1
 const CELL := BuildingModules.CELL
 const PATH := "user://custom_plot.json"
+# The map the layout is made for: its size, and the cells kept for the factory.
+const STREET: MapPlan = preload("res://data/maps/street.tres")
 # Raise this when the format changes or an item is removed. Older plans are set aside.
 const VERSION := 18
 # A centered grid leaves 2.5 m of walking space along each fence.
-var grid := Vector2i(21, 15)
-var reserved := Rect2i(7, 1, 9, 3) # Factory, ramp and player start.
+var grid := STREET.grid
+var reserved := STREET.workshop # Factory, ramp and player start.
 var recipes := {}
 var items: Array[Dictionary] = []
 var floor_devices := {}

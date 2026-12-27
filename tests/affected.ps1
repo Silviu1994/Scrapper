@@ -47,7 +47,7 @@ function Get-Suites([string] $File) {
         '^tests/testing_(mode|stage|pieces)\.gd$' { 'testing:toy_box', 'testing:mirror', 'testing:kettle'; break }
         '^tests/play_fixture\.gd$' { $shared; break }
         '^tests/smoke_base\.gd$' { 'plot_smoke', 'appliance_smoke'; break }
-        '^tests/(audio|empty_plot|furniture|stacking|lids|bench|family_house|pipes|street|plot_smoke|appliance_smoke|crafting_smoke|panel_library|countertop_clearance|shredder_feed|car|ladder|contract|mechanic_view)\.gd$' { $Matches[1]; break }
+        '^tests/(audio|empty_plot|furniture|stacking|lids|bench|family_house|pipes|street|plot_smoke|appliance_smoke|crafting_smoke|panel_library|countertop_clearance|shredder_feed|car|ladder|contract|mechanic_view|sol_yard)\.gd$' { $Matches[1]; break }
         '^project\.godot$' { 'empty_plot'; break }
 
         # Recipes and the component library.
@@ -102,16 +102,22 @@ function Get-Suites([string] $File) {
         # furniture.gd builds the two ready-made rooms of the plot editor.
         '^data/houses/(kitchen|bathroom)\.tres$' { $furniture; break }
         '^scripts/salvage/street\.gd$|^scripts/sites/(asphalt|driveway|fence|front_yard|grass|platform|room_floor)\.gd$|^data/materials/(asphalt|dirt|driveway|floor)\.gdshader$' { 'street'; break }
-        '^scripts/sites/plot_yard\.gd$' { 'empty_plot'; break }
-        '^scripts/sites/(desert|industrial_horizon)\.gd$|^scripts/systems/site_manager\.gd$|^data/materials/(dust|dust_sky|rock|quarry)\.gdshader$|^data/materials/quarry\.png$' { 'testing:road'; break }
+        '^scripts/sites/plot_yard\.gd$' { 'empty_plot', 'sol_yard'; break }
+        '^scripts/sites/(desert|industrial_horizon)\.gd$|^scripts/systems/site_manager\.gd$' { 'testing:road', 'sol_yard'; break }
+        '^data/materials/(dust|dust_sky|rock|quarry)\.gdshader$|^data/materials/quarry\.png$' { 'testing:road'; break }
 
         # The plot, its editor and the workshop.
         '^scripts/salvage/plot_layout\.gd$|^scripts/ui/plot_editor\.gd$' { 'plot_smoke', 'empty_plot'; break }
-        '^scripts/main\.gd$|^scenes/plot\.tscn$|^scripts/factory/waste_station\.gd$' { 'empty_plot'; break }
+        '^scripts/main\.gd$' { 'empty_plot', 'contract', 'sol_yard'; break }
+        '^scenes/plot\.tscn$|^scripts/factory/waste_station\.gd$' { 'empty_plot'; break }
+
+        # The Sol yard: maps as data, the contract list, the board, the gate and the way there and back.
+        '^data/maps/street\.tres$' { 'empty_plot', 'sol_yard'; break }
+        '^data/maps/[^/]+\.tres$|^scripts/salvage/map_plan\.gd$|^scripts/factory/(contract_board|contract_list)\.gd$|^scripts/sites/(yard_gate|steel_fence)\.gd$' { 'sol_yard'; break }
         '^scripts/factory/(cabin|mobile_factory)\.gd$|^scenes/factory/mobile_factory\.tscn$' { 'empty_plot', 'shredder_feed'; break }
         '^scripts/factory/(processing_station|furnace_button)\.gd$|^data/materials/shredder_(enamel|feed)\.gdshader$' { 'shredder_feed'; break }
         '^scripts/factory/push_button\.gd$' { 'shredder_feed', 'contract'; break }
-        '^scripts/factory/(contract_button|contract_terms)\.gd$|^scripts/ui/contract_screen\.gd$|^data/contract\.tres$' { 'contract'; break }
+        '^scripts/factory/(contract_button|contract_terms)\.gd$|^scripts/ui/contract_screen\.gd$|^data/contracts?\.tres$' { 'contract', 'sol_yard'; break }
         '^scripts/factory/line_settings\.gd$|^data/line\.tres$' { $processing; break }
         '^scripts/factory/(upgrade_definition|workbench)\.gd$|^scripts/systems/game_state\.gd$|^scripts/ui/upgrade_panel\.gd$|^data/upgrades/(powered|shredder|smelter|speed|wrench)\.tres$' { 'crafting_smoke'; break }
         '^scripts/factory/(radio_art|radio_settings|workshop_radio)\.gd$|^data/radio\.tres$|^data/upgrades/radio\.tres$|^audio/radio/' { 'plot_smoke'; break }

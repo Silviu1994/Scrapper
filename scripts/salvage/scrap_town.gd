@@ -9,7 +9,7 @@ var shelf_loads: Dictionary[String, String] = {}
 const COMPONENT := preload("res://scenes/salvage/scrap_component.tscn")
 const Bench := preload("res://scripts/factory/service_bench.gd")
 const LadderStand := preload("res://scripts/ladder/ladder_stand.gd")
-var ladder := Ladder.new()
+var ladder: Ladder # Null on a map without the kit.
 const WasteStation := preload("res://scripts/factory/waste_station.gd")
 var parts: Dictionary[String, ScrapComponent] = {}
 var line: ScrapLine
@@ -23,7 +23,8 @@ var recycler: ProcessingStation
 var inlet: Node3D
 var feed_load: Node3D
 
-func setup(model: ScrapLine, base: Node3D, tool: Node3D, station: ProcessingStation) -> void:
+# "kit" is the Burner, the service bench and the ladder. "station" is the Recycler, or null.
+func setup(model: ScrapLine, base: Node3D, tool: Node3D, station: ProcessingStation, kit: bool) -> void:
 	line = model
 	crawler = base
 	player = tool.get_parent().get_parent() as FirstPersonController
@@ -33,16 +34,9 @@ func setup(model: ScrapLine, base: Node3D, tool: Node3D, station: ProcessingStat
 	crawler.add_child(iron_rack)
 	iron_rack.setup(model, true, tool)
 	recycler = station
-	inlet = station.inlet
-	_add_waste_station("Burner", -4.4, 0.54)
-	add_child(Bench.new())
-	var hooks := LadderStand.new()
-	add_child(hooks)
-	add_child(ladder)
-	ladder.setup(self, hooks.global_transform)
-	ladder.notice.connect(notice.emit)
-	ladder.cue.connect(cue.emit)
-	player.gear = ladder
+	inlet = station.inlet if station else null
+	if kit:
+		_add_kit()
 	for id: String in line.catalog:
 		_spawn(id)
 	# Loose things still where they were put lock what they stand on.
@@ -54,6 +48,18 @@ func setup(model: ScrapLine, base: Node3D, tool: Node3D, station: ProcessingStat
 		device.lift(self, line.held_device)
 	line.state.component_installed.connect(_install_part)
 	line.shredded.connect(_finish)
+
+func _add_kit() -> void:
+	_add_waste_station("Burner", -4.4, 0.54)
+	add_child(Bench.new())
+	var hooks := LadderStand.new()
+	add_child(hooks)
+	ladder = Ladder.new()
+	add_child(ladder)
+	ladder.setup(self, hooks.global_transform)
+	ladder.notice.connect(notice.emit)
+	ladder.cue.connect(cue.emit)
+	player.gear = ladder
 
 func _add_waste_station(title: String, ramp_offset: float, half_height: float) -> void:
 	var waste := WasteStation.new()

@@ -12,4 +12,4 @@ func setup(source: ScrapLine) -> void:
 	_refresh()
 
 func _refresh() -> void:
-	set_lit(line.iron_missing() == 0)
+	set_lit(line.contract != null and line.iron_missing() == 0)

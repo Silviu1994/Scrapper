@@ -5,6 +5,7 @@ var rock_materials := {}
 var soil := ShaderMaterial.new()
 const PLAY_AREA := Rect2(-34, -104, 76, 72)
 var drift: CPUParticles3D
+var ruins := true # The far skyline. A map with scenery of its own leaves it out.
 
 func _ready() -> void:
 	rng.seed = 829
@@ -31,6 +32,11 @@ func _border(bounds: Rect2) -> void:
 			var z := bounds.position.y + bounds.size.y * i / 7.0
 			_cliff(Vector3(x, 0, edge.y + side * 67))
 			_cliff(Vector3(edge.x + side * 67, 0, z))
+	if ruins:
+		_skyline(bounds)
+
+func _skyline(bounds: Rect2) -> void:
+	var mid := bounds.get_center()
 	# Both skyline silhouettes sit beyond the fence. Their lowest beams
 	# cannot be reached by walking past the crawler.
 	var horizon := Geo.group(self, Vector3.ZERO, "IndustrialHorizon")

@@ -3,6 +3,7 @@
 **Status:** map 1 (the one-house street) and its contract are built. Map 2 (the cul-de-sac) is started and paused. The
 choice of maps, selling, buying and drones are not built. **Agreed** below is what the developer decided on 26 and
 27 Dec; **Open choices** wait for a yes. Each step starts when the developer says go.
+**Order:** the cul-de-sac is left for the end (27 Dec), whatever order the steps below suggest.
 
 The player empties family homes, one contract at a time, while the workshop fills with what they kept.
 
@@ -16,6 +17,8 @@ A **contract** is one round of play on a map. A **step** here is one round of de
 **Maps**
 
 - The game is a demo with **two maps**: one house, and a cul-de-sac with four.
+- **A contract is a place with its own contents** (newer, 27 Dec): smaller houses and a contract with just a car join
+  these two. [Places](sol-base.md#places)
 - **Map 1** is today's street, at its present size (63 × 45 m), unchanged.
 - **Map 2** is a cul-de-sac on its own bigger plot, about 66 × 72 m. Extra room may be added if needed.
   - The workshop is at the open end of the road, facing up the street. The turning circle is at the other end.
@@ -30,15 +33,27 @@ A **contract** is one round of play on a map. A **step** here is one round of de
 - **At the minimum the player may leave or stay.** Nothing ends by itself, and the count goes on.
 - **A contract is ended at the workshop**, with a button like the CAST button that lights up once the minimum is
   reached.
-- **The cul-de-sac can be chosen only after the first contract.**
+- **Rank decides which contracts can be taken**, and the cul-de-sac is the top one. This replaces "only after the first
+  contract" (27 Dec). [Ranks](sol-base.md#12-ranks-open-places)
+- **The demo ends when the debt for the workshop is paid off** (newer, 27 Dec). [The debt](sol-base.md#3-the-bill)
 - **The player sells between contracts**, and **buys upgrades between contracts**. What is earned and bought carries
   over.
 - **There is money.** The player is paid for **all** ingots, the contract's minimum included, and **the contract states
   the minimum payment**.
-- **Upgrades cost no salvaged parts.** The price is paid with what the iron sold for. Parts kept whole (motors, power
-  units, motherboards, the car's battery packs and drive unit, and so on) are for drones.
-- The player **starts with only the screwdriver, the wrench and the ladder**. The ratchet wrench, powered cutter and
-  radio are no longer free.
+- **The money is called credits.** Ingots are sold on one screen after the contract ends.
+- **Upgrades cost no salvaged parts**, only credits. Parts kept whole (motors, power units, motherboards, the car's battery
+  packs and drive unit, and so on) are for drones, and can be **sold** to Sol. **The booth sells no parts:** they come
+  from contracts (newer than buying them, 27 Dec).
+- **Between contracts the player goes to the corporation base** and buys tools, workshop upgrades and drone kits there.
+  Nothing is bought during a contract. Parts are sold after FINISH too.
+- **After closing the game**, credits, upgrades and kept parts are still there, in their own small save file. A
+  half-emptied house is not kept.
+- The player **starts with only the screwdriver, the wrench and the ladder**. The ratchet wrench and
+  powered cutter are no longer free. The radio stays free. (Newer, 27 Dec: a new game starts with only the two tools,
+  in a [tutorial](sol-base.md#6-the-fridge-job-tutorial); the workshop and ladder come after it, and are owed for.)
+- **The screwdriver and the wrench become slower**, and the player can buy an **electric screwdriver** and an **electric
+  wrench** that are faster. The electric wrench replaces the ratchet
+  wrench. How fast each one is, is tuned by playing.
 - **The powered cutter is bought between contracts**, and the steel joints of the house frame keep needing it. On the
   first contract the player strips a house to its steel skeleton, and takes the skeleton later.
 
@@ -58,25 +73,15 @@ None of these is agreed. The defaults are the manager's proposals.
 
 | Choice | Suggested default |
 | --- | --- |
-| How the player gets to map 2 | A choice of maps between contracts; the cul-de-sac opens after the first one |
 | Order of building | Two maps to choose, then road, circle, workshop and one house; measure how it runs; then the other three |
 | The four houses | The same house shape four times, with different siding, roof and door colours, rooms and furniture. A second floor plan later |
 | Cars | At two houses; the other two driveways are empty |
-| What counts | Ingots melted during this contract. Loose scrap does not |
-| What is sold | All ingots, after each contract. The rack is empty at the next one; money, upgrades and kept parts carry over. The manager's reading, not confirmed |
 | What "minimum payment" means | What the contract's minimum of iron sells for (map 1: 20 ingots), shown when choosing the contract; every further ingot adds at the same price. The manager's reading, not confirmed |
-| The money's name | Open |
 | Prices: an ingot, upgrades, the drone frame | Set once contracts and upgrades can be played. Don't ask the developer before then |
-| Can kept parts be sold too | No, or the player could sell the battery the drone needs |
-| A rack that fills during one contract | Open. It holds 54, plus one in the tray and one in the hands; one house gives about 118 |
+| A rack that fills during one contract | Open. One contract melts 55 at most: 54 on the rack and one in the tray or the hands. One house gives about 118 |
 | The minimum for map 2 | None yet. Play map 2 first |
 | Where the minimum is kept | A number in each map's data |
-| What a visit is, end to end | The player leaves from the workshop, sees what was earned, buys upgrades, picks the next map. This reading is not confirmed |
-| Buying during a contract | No, only between |
-| After closing the game | Money, upgrades and kept parts stay, in their own small save file, apart from the map layouts |
-| Kept parts between contracts | They carry over. The manager's conclusion from the drone decision, not confirmed |
-| "The wrench" | The plain wrench. The ratchet wrench is an upgrade. This reading is not confirmed |
-| Further upgrades | Ratchet wrench, Shredder I, Smelter I; the radio as a cheap extra; a hand cart and a longer ladder as new ones |
+| New upgrades | A hand cart and a longer ladder |
 | Is about 50 m too far to carry | Judge it after the first house on map 2 is played |
 
 The choices about drones are in [Drones](#drones).
@@ -288,14 +293,8 @@ One step is one change to play. Each waits for the developer's yes.
 
 ### E. Buying between contracts
 
-- **The player gets:** a start with screwdriver, wrench and ladder; a screen between contracts to buy the powered
-  cutter and other upgrades with what the iron sold for; money left, upgrades and kept parts are still there next time.
-- **Rules:** every ingot is paid, the contract's minimum included.
-- **Needs first:** D, and answers on the money's name and further upgrades; prices are set then. Save file and economy.
-- **Done when:** a check covers that every ingot is paid exactly once, the rack starts the next contract empty, steel
-  joints refuse without the cutter and say so and work after buying it, no purchase takes a part, and money, upgrades
-  and kept parts survive the next contract.
-- **Playtest:** was leaving the skeleton behind a reason to come back for the cutter?
+Moved to [the Sol base](sol-base.md): a yard to walk in after FINISH, with a booth that sells and buys, a board for the
+next contract and ranks, split into its own rounds.
 
 ### F. Four different houses
 
@@ -320,7 +319,8 @@ Colours, rooms, furniture and two empty driveways, from data. Details after C ha
 
 ### I. The other drone tools and the end of the demo
 
-Screwdriver and wrench on the same drone if time allows, then a short closing screen. Details after H has been played.
+Screwdriver and wrench on the same drone if time allows. Details after H has been played. The demo now ends when the
+[debt is paid](sol-base.md#17-the-debt-is-paid-end-of-the-demo), not after this step.
 
 ## Drones
 
@@ -342,8 +342,7 @@ the workshop. So it clears a map outward from the workshop; on map 2 it starts w
 
 | Choice | Suggested default |
 | --- | --- |
-| When the frame goes on sale | Once map 2's contract is met |
-| How the demo ends | The player builds the drone, keeps playing map 2 with it, then a short closing screen |
+| When the frame goes on sale | Once half the debt is paid. [Choice 9](sol-base.md#open-choices) |
 | Which tool the drone takes | The player chooses freely. The hook is built first; screwdriver and wrench if time allows |
 | Can the tool be swapped afterwards | None yet |
 | Where the drone's tool comes from: bought, or included | None yet |
@@ -353,6 +352,8 @@ the workshop. So it clears a map outward from the workshop; on map 2 it starts w
 | Do parts go into the frame by hand at the bench | None yet |
 | The workshop upgrade for more drones | It belongs to the full game, and the closing screen may hint at it. This reading is not confirmed |
 | What that upgrade is | A drone bay, one more dock per level, visible on the workshop. Highest number open |
+
+The plan in [ROUNDS](../ROUNDS.md#next) has the drone before the cul-de-sac; that order waits for a yes.
 
 For the full game, not the demo: whether two drones may carry the same tool.
 

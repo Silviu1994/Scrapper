@@ -1,18 +1,20 @@
 extends RefCounted
 
-# The bare plot: packed dirt and a fixed backyard fence around it. World-space bounds.
-const ORIGIN := Vector3(0, 0, -75)
-const BOUNDS := Rect2(-30, -100, 68, 50)
-# The boards stop just under eye level. The collision goes on up, so nobody climbs out.
+# A bare yard: packed dirt and a fence around it, sized by the map.
+const Gate := preload("res://scripts/sites/yard_gate.gd")
+const Steel := preload("res://scripts/sites/steel_fence.gd")
+# World bounds of the street, where the player's layout stands.
+static var BOUNDS: Rect2 = preload("res://data/maps/street.tres").boards()
+# The fence stops low. Its collision goes on up, so nobody climbs out.
 const WOOD := ["8b745c", "7d6852", "96826b", "857059"]
 const POST := "5c4b3b"
 
-static func build(yard: Node3D, home_pose: Vector4) -> void:
-	yard.position = ORIGIN
-	_ground(yard, home_pose)
-	_fence(yard)
+static func build(yard: Node3D, home_pose: Vector4, map: MapPlan) -> void:
+	yard.position = Vector3(0, 0, map.center.y)
+	_ground(yard, home_pose, map.boards())
+	_fence(yard, map)
 
-static func _ground(yard: Node3D, home_pose: Vector4) -> void:
+static func _ground(yard: Node3D, home_pose: Vector4, bounds: Rect2) -> void:
 	# Leave the desert floor as the sole ground collider for loose cargo.
 	var pad := Geo.group(yard, Vector3.ZERO, "YardGround")
 	var dirt := ShaderMaterial.new()
@@ -23,27 +25,56 @@ static func _ground(yard: Node3D, home_pose: Vector4) -> void:
 	dirt.set_shader_parameter("pebble", Color("8a7a68"))
 	dirt.set_shader_parameter("home_pose", home_pose)
 	# Flush pieces cover the desert floor.
-	for x: float in [-22.5, -7.5, 7.5, 22.5, 34.0]:
-		var width := 8.0 if x == 34.0 else 15.0
-		for z in [-20, -10, 0, 10, 20]:
-			Geo.box(pad, Vector3(width, 0.025, 10), Vector3(x, 0, z), Geo.DARK).material_override = dirt
+	var half := bounds.size.y * 0.5
+	var x := bounds.position.x
+	while x < bounds.end.x - 0.01:
+		var width := minf(15.0, bounds.end.x - x)
+		var z := -half
+		while z < half - 0.01:
+			var depth := minf(10.0, half - z)
+			var slab := Geo.box(pad, Vector3(width, 0.025, depth), Vector3(x + width * 0.5, 0, z + depth * 0.5), Geo.DARK)
+			slab.material_override = dirt
+			z += depth
+		x += width
 	Geo.batch_static(pad)
 	for node in pad.get_children():
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
-static func _fence(yard: Node3D) -> void:
-	# The last four spans on the long sides are two metres wider.
-	for i in 10:
-		var x := -27 + i * 6 if i < 6 else 10 + (i - 6) * 8
-		var width := 6 if i < 6 else 8
-		_span(yard, i, Vector3(x, 0, -25), width, 0)
-		_span(yard, 10 + i, Vector3(x, 0, 25), width, 180)
-		_span(yard, 20 + i, Vector3(-30, 0, -22.5 + i * 5), 5, 90)
-		_span(yard, 30 + i, Vector3(38, 0, -22.5 + i * 5), 5, -90)
+static func _fence(yard: Node3D, map: MapPlan) -> void:
+	var bounds := map.boards()
+	var half := bounds.size.y * 0.5
+	var across := map.boards_x.size()
+	var down := map.boards_z.size()
+	# All of a steel fence is drawn together.
+	var steel: Node3D = Geo.group(yard, Vector3.ZERO, "SteelFence") if map.fence == "steel" else null
+	var x := bounds.position.x
+	for i in across:
+		var width := map.boards_x[i]
+		_span(yard, i, Vector3(x + width * 0.5, 0, -half), width, 0, map.wall, steel)
+		_span(yard, across + i, Vector3(x + width * 0.5, 0, half), width, 180, map.wall, steel)
+		x += width
+	var z := -half
+	for i in down:
+		var width := map.boards_z[i]
+		_span(yard, 2 * across + i, Vector3(bounds.position.x, 0, z + width * 0.5), width, 90, map.wall, steel)
+		_span(yard, 2 * across + down + i, Vector3(bounds.end.x, 0, z + width * 0.5), width, -90, map.wall, steel,
+				i == map.gate)
+		z += width
+	if steel:
+		Geo.batch_static(steel)
 
-static func _span(yard: Node3D, i: int, pos: Vector3, width: float, yaw: float) -> void:
-	var wall := Geo.solid(yard, Vector3(width, 3.65, 0.16), pos + Vector3.UP * 1.825, Vector3(0, yaw, 0))
-	var section := Geo.group(wall, Vector3.DOWN * 1.825, "Fence")
+static func _span(yard: Node3D, i: int, pos: Vector3, width: float, yaw: float, high: float, steel: Node3D,
+		gate := false) -> void:
+	if gate:
+		_gate(yard, pos, width, yaw, high)
+		return
+	var wall := Geo.solid(yard, Vector3(width, high, 0.16), pos + Vector3.UP * high * 0.5, Vector3(0, yaw, 0))
+	if steel:
+		var half := Basis(Vector3.UP, deg_to_rad(yaw)) * Vector3(width * 0.5, 0, 0)
+		# Each span leaves its far end to the next one, which also closes the corners.
+		Steel.stretch(steel, pos - half, pos + half, false)
+		return
+	var section := Geo.group(wall, Vector3.DOWN * high * 0.5, "Fence")
 	# Local +Z faces into the plot, so the rails and posts show from the yard.
 	var boards := int(width / 0.18)
 	var step := width / boards
@@ -60,3 +91,19 @@ static func _span(yard: Node3D, i: int, pos: Vector3, width: float, yaw: float) 
 		Geo.box(section, Vector3(0.12, 1.62, 0.12), Vector3(x, 0.81, 0.02), POST)
 		Geo.box(section, Vector3(0.15, 0.04, 0.15), Vector3(x, 1.63, 0.02), POST)
 	Geo.batch_static(section)
+
+# The gate stands open round the workshop. Its collision closes each side up to the body and goes on
+# over the roof.
+static func _gate(yard: Node3D, pos: Vector3, width: float, yaw: float, high: float) -> void:
+	var turn := Basis(Vector3.UP, deg_to_rad(yaw))
+	var facing := Vector3(0, yaw, 0)
+	# Just inside the body's side walls, so there is no seam.
+	var inside := MapPlan.BODY - 0.25
+	var side_width := width * 0.5 - inside
+	for side: int in [-1, 1]:
+		var at := pos + turn * Vector3(side * (inside + side_width * 0.5), high * 0.5, 0)
+		Geo.solid(yard, Vector3(side_width, high, 0.16), at, facing)
+	Geo.solid(yard, Vector3(inside * 2, high - MapPlan.ROOF, 0.16), pos + Vector3.UP * (MapPlan.ROOF + high) * 0.5, facing)
+	var art := Geo.group(yard, pos, "GateSpan")
+	art.rotation.y = deg_to_rad(yaw)
+	Gate.build(art, width)

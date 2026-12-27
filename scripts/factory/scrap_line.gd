@@ -41,7 +41,8 @@ var melting := false
 var melt_fraction := 0.0
 # Ingots melted during this contract. Moving or spending one changes nothing here.
 var melted := 0
-var contract: ContractTerms = preload("res://data/contract.tres")
+# The contract that is running, or null. With none, nothing is counted or taken apart.
+var contract: ContractTerms = preload("res://data/contracts.tres").opening
 # Ingots are in the tray, in the hands or on the rack, all within the same spendable
 # Metal balance. The tray and the hands each hold one at most.
 var racked_iron := 0

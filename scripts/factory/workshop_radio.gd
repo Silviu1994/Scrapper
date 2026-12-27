@@ -4,9 +4,22 @@ extends Station
 const SETTINGS := preload("res://data/radio.tres")
 const QUIET_DB := -100.0
 
-var powered := false
-var level := 3
-var station_index := 0
+# The set is left as it was from map to map, like the sound choice. Not saved to disk.
+static var _on_choice := false
+static var _level_choice := 3
+static var _station_choice := 0
+var powered := _on_choice:
+	set(value):
+		powered = value
+		_on_choice = value
+var level := _level_choice:
+	set(value):
+		level = value
+		_level_choice = value
+var station_index := _station_choice:
+	set(value):
+		station_index = value
+		_station_choice = value
 var station_name: String:
 	get: return SETTINGS.stations[station_index]
 var speaker := AudioStreamPlayer3D.new()
@@ -44,7 +57,7 @@ func setup(sounds: GameAudio, ears: Camera3D) -> void:
 	speaker.volume_db = QUIET_DB
 	add_child(speaker)
 	_tune()
-	set_physics_process(false)
+	set_physics_process(powered)
 
 func toggle() -> void:
 	powered = not powered

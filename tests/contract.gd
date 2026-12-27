@@ -1,10 +1,10 @@
 extends "res://tests/play_fixture.gd"
 
-# The contract: the count of melted iron, the button that ends it and a fresh start.
+# The contract: the count of melted iron, the button that ends it and the yard it leads to.
 var button: ContractButton
 
 func _initialize() -> void:
-	# The restart builds its own scene. Give it the same isolated layout.
+	# Each move builds its own scene. Give it the same isolated layout.
 	node_added.connect(func(node: Node):
 		if node.scene_file_path == PLOT.resource_path:
 			node.interactive = false
@@ -123,13 +123,22 @@ func _ladder_in_hand() -> void:
 func _confirm_and_cancel() -> void:
 	await _stand()
 	game.sounds.playback_enabled = true
+	# The sound lasts 0.09 s and can be over before it is read, so wait for its end instead. A sound
+	# held back by the pause never ends while the game is paused.
+	var pick: int = game.sounds.next_voice
+	var voice: AudioStreamPlayer = game.sounds.voices[pick]
+	var ended := [false]
+	voice.finished.connect(func(): ended[0] = true, CONNECT_ONE_SHOT)
 	_press()
-	var voice: AudioStreamPlayer = game.sounds.voices[game.sounds.next_voice - 1]
-	check(paused and voice.stream == GameAudio.clips.open and voice.playing and voice.can_process(),
+	var started: bool = game.sounds.next_voice == (pick + 1) % game.sounds.voices.size() and voice.stream == GameAudio.clips.open
+	var until := Time.get_ticks_msec() + 2000
+	while not ended[0] and Time.get_ticks_msec() < until:
+		await process_frame
+	check(started and paused and voice.can_process() and ended[0],
 		"The press is heard at once, not held back by the pause")
 	var next: int
 	var screen: ContractScreen = game.contract_screen
-	check(screen.asking() and paused and not game.hud.visible and not screen.leave.visible
+	check(screen.visible and paused and not game.hud.visible
 		and "Whatever is still here stays behind." in screen.body.text, "Pressing at 21 asks before ending")
 	press_escape()
 	check(not screen.visible and not paused and game.hud.visible and button.lit and line.melted == 21,
@@ -163,55 +172,53 @@ func _loosen() -> bool:
 			return not line.bolts.is_empty()
 	return false
 
+# The scene that a key or a click asked for.
+func _arrive(old: int) -> bool:
+	for i in 6:
+		await physics_frame
+	game = current_scene
+	if game == null or game.get_instance_id() == old:
+		return false
+	player = game.player
+	tool = player.tool
+	state = game.state
+	line = state.line
+	button = game.get_node("Crawler/ContractButton")
+	return true
+
 func _end_and_restart() -> void:
 	var saved := FileAccess.get_file_as_bytes(slot)
 	check(_loosen(), "Leave a half-loosened part behind")
+	game._toggle_sound()
 	await _stand()
 	_press()
 	var screen: ContractScreen = game.contract_screen
+	check(game.hud.quit_requested.is_connected(game._quit), "Quit stays in the Esc menu")
 	await process_frame
 	await process_frame
-	var ended := screen.confirm.get_global_rect()
-	await _click(screen.confirm)
-	await _click_at(ended.get_center())
-	check(not screen.again.get_global_rect().intersects(ended) and not screen.leave.get_global_rect().intersects(ended),
-		"No button of the closing screen lies where End contract was")
-	check(screen.again.disabled and screen.leave.disabled and screen.again.modulate.a < 0.5,
-		"The closing screen's buttons start dimmed and dead")
-	var kept := game.get_instance_id()
-	await _click(screen.again)
-	check(screen.visible and paused and current_scene.get_instance_id() == kept, "An early click does nothing")
-	await screen.settle.timeout
-	check(not screen.again.disabled and not screen.leave.disabled and screen.again.modulate.a == 1.0,
-		"They wake while the game is paused")
-	check(screen.visible and not screen.asking() and paused and "Iron melted   21" in screen.body.text
-		and "Above the contract   1" in screen.body.text, "The closing screen counts 21 melted and 1 above")
-	press_escape()
-	check(screen.visible and paused, "Esc does not leave the closing screen")
-	# Listen in place of the game, which would end this run.
-	var asked := []
-	check(screen.leave.visible and screen.quit_requested.is_connected(game._quit), "The closing screen offers to quit")
-	screen.quit_requested.disconnect(game._quit)
-	screen.quit_requested.connect(func(): asked.append(true))
-	await _click(screen.leave)
-	check(asked.size() == 1, "Quit asks the game to close")
-	game._toggle_sound()
 	var old := game.get_instance_id()
-	await _click(screen.again)
-	for i in 4:
-		await physics_frame
-	game = current_scene
-	check(game != null and game.get_instance_id() != old and not paused, "Start again builds a fresh map")
-	if game == null or game.get_instance_id() == old:
-		return
-	line = game.state.line
-	button = game.get_node("Crawler/ContractButton")
-	check(line.melted == 0 and game.state.refined.metal == 0 and line.racked_iron == 0 and line.held_iron == 0
-		and line.scrap == 0 and not line.melting and line.bolts.is_empty() and line.racked_parts.is_empty()
-		and line.dropped.is_empty() and line.held.is_empty() and not button.lit
-		and not game.contract_screen.visible and game.state.purchased == ["wrench", "powered", "radio"],
+	var ended := screen.confirm.get_global_rect().get_center()
+	await _click(screen.confirm)
+	await _click_at(ended)
+	check(await _arrive(old), "End contract leads to another map")
+	check(not paused and line.contract == null and not game.contract_screen.visible and not button.lit,
+		"A double-click ends the contract once, in the Sol yard, with none running")
+	check("21 iron melted" in game.hud.message and "1 above" in game.hud.message,
+		"The yard says how it went: " + game.hud.message)
+	old = game.get_instance_id()
+	var board := game.get_node("ContractBoard") as ContractBoard
+	player.global_position = board.to_global(Vector3(0, 0.02, 2.0))
+	await physics_frame
+	await physics_frame
+	look(board.global_position + Vector3.UP * 1.4)
+	press_e()
+	check(await _arrive(old), "The board starts the contract")
+	check(line.contract != null and line.melted == 0 and state.refined.metal == 0 and line.racked_iron == 0
+		and line.held_iron == 0 and line.scrap == 0 and not line.melting and line.bolts.is_empty()
+		and line.racked_parts.is_empty() and line.dropped.is_empty() and line.held.is_empty() and not button.lit
+		and not game.contract_screen.visible and state.purchased == ["wrench", "powered", "radio"],
 		"Nothing is left from the old contract")
-	check(not game.state.sound_enabled and "Off" in game.hud.sound_button.text,
-		"Start again keeps the sound off")
+	check(not state.sound_enabled and "Off" in game.hud.sound_button.text, "The new map keeps the sound off")
 	check(FileAccess.get_file_as_bytes(slot) == saved and game.plot.floor_devices.has("device_1"),
 		"The saved layout is untouched")
+	game._toggle_sound()

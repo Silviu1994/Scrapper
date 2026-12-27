@@ -507,6 +507,10 @@ func run() -> void:
 		await preload("res://tests/render_car.gd").new().run(self)
 		quit()
 		return
+	if "--sol-yard-only" in options:
+		await _sol_yard()
+		quit()
+		return
 	if "--contract-only" in options:
 		await _contract()
 		quit()
@@ -1132,7 +1136,64 @@ func _street() -> void:
 	game.free()
 	await process_frame
 
-# The contract: the button dark and lit, the count, the question and the closing screen.
+# The Sol yard from the player's eyes and its corners, with its draw calls beside the street's.
+func _sol_yard() -> void:
+	var path := "user://render-%d.json" % Time.get_ticks_usec()
+	var street := Fixture.PlotLayout.new()
+	street.build_street()
+	var game := _open(street)
+	await _yard_shot(game, "yard_street_start")
+	game.free()
+	await process_frame
+	game = preload("res://tools/sol_base_preview.tscn").instantiate()
+	game.interactive = false
+	game.plot_path = path
+	root.add_child(game)
+	var pilot: FirstPersonController = game.player
+	pilot.set_physics_process(false)
+	game.hud.notify("Contract complete   /   21 iron melted, 1 above", 60.0)
+	await _yard_shot(game, "yard_arrival")
+	game.hud.notify("")
+	var board: Node3D = game.get_node("ContractBoard")
+	pilot.global_position = board.to_global(Vector3(0, 0.02, 1.9))
+	await physics_frame
+	await physics_frame
+	_aim(pilot, board.global_position + Vector3.UP * 1.45)
+	await _yard_shot(game, "yard_board")
+	var camera := Camera3D.new()
+	game.add_child(camera)
+	camera.fov = 75.0
+	camera.make_current()
+	game.hud.hide()
+	camera.look_at_from_position(board.to_global(Vector3(1.0, 1.7, -2.3)), board.to_global(Vector3(0, 1.3, 0)))
+	await _yard_shot(game, "yard_board_back")
+	for shot: Array in [["yard_far_corner", Vector3(-6, 1.7, -95.5), Vector3(7, 2.0, -86)],
+			["yard_other_corner", Vector3(5.5, 1.7, -81), Vector3(-3, 1.5, -93)],
+			["yard_up_the_ramp", Vector3(-3, 1.65, -90), Vector3(12, 1.9, -90)],
+			["yard_gate_south", Vector3(3.5, 1.65, -82.5), Vector3(7.2, 1.0, -86.5)],
+			["yard_gate_north", Vector3(3.5, 1.65, -95.5), Vector3(7.2, 1.0, -93)],
+			["yard_gate_outside", Vector3(17, 3.0, -80.5), Vector3(8, 1.2, -90)],
+			["yard_fence", Vector3(-4, 1.65, -82.6), Vector3(-2, 1.6, -76)],
+			["yard_south", Vector3(0, 1.7, -87), Vector3(0, 3.5, -70)],
+			["yard_north", Vector3(-4, 1.7, -83), Vector3(1, 4, -100)],
+			["yard_overhead", Vector3(-8, 21, -69), Vector3(7, 0, -90)]]:
+		camera.look_at_from_position(shot[1], shot[2])
+		await _yard_shot(game, shot[0])
+	game.hud.show()
+	pilot.eyes.make_current()
+	game.set_paused(true)
+	await capture("yard_paused")
+	paused = false
+	game.free()
+	await process_frame
+
+func _yard_shot(game: Node, label: String) -> void:
+	for i in 8:
+		await process_frame
+	print("%s: %d draw calls" % [label, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)])
+	await capture(label)
+
+# The contract: the button dark and lit, the count and the question.
 func _contract() -> void:
 	var game := _open(Fixture.PlotLayout.new())
 	await physics_frame
@@ -1173,10 +1234,6 @@ func _contract() -> void:
 	_aim(pilot, button.global_position)
 	game.use_station(button)
 	await capture("contract_ask")
-	game.contract_screen.confirmed.emit()
-	await capture("contract_closed_dim")
-	await game.contract_screen.settle.timeout
-	await capture("contract_closed")
 	paused = false
 	game.free()
 	await process_frame

@@ -81,6 +81,8 @@ func setup(tool: SalvageTool) -> void:
 	hide()
 
 func toggle() -> void:
+	if _tool.stowed():
+		return
 	on = not on
 	visible = on
 	_dirty = true

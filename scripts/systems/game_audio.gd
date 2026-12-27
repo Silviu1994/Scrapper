@@ -57,8 +57,9 @@ func silence() -> void:
 	for voice in voices:
 		voice.stop()
 	cutter.stop()
-	grinders.stop()
-	furnace.stop()
+	if grinders:
+		grinders.stop()
+		furnace.stop()
 
 func _loop(source: AudioStreamPlayer3D, active: bool, upgraded: bool) -> void:
 	source.pitch_scale = 1.28 if upgraded else 1.0
@@ -70,8 +71,9 @@ func _loop(source: AudioStreamPlayer3D, active: bool, upgraded: bool) -> void:
 func _physics_process(_delta: float) -> void:
 	if not playback_enabled or not state.sound_enabled:
 		return
-	_loop(grinders, state.line.shredding != "", "shredder" in state.purchased)
-	_loop(furnace, state.line.melting, "smelter" in state.purchased)
+	if grinders:
+		_loop(grinders, state.line.shredding != "", "shredder" in state.purchased)
+		_loop(furnace, state.line.melting, "smelter" in state.purchased)
 	var clip := clips.ratchet if tool.wrenching else clips.cut
 	if tool.wrenching and tool.active_tool == "screwdriver":
 		clip = clips.screw

@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="ContractList" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/factory/contract_list.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/factory/contract_terms.gd" id="2"]
+[ext_resource type="Resource" path="res://data/maps/street.tres" id="3"]
+
+[sub_resource type="Resource" id="one_house"]
+script = ExtResource("2")
+title = "One house"
+map = ExtResource("3")
+minimum_iron = 20
+found = [
+["Motors", "Electric motor"],
+["Motherboards", "Motherboard"],
+["Car batteries", "Battery pack"]
+]
+
+[resource]
+script = ExtResource("1")
+opening = SubResource("one_house")
+contracts = Array[ExtResource("2")]([SubResource("one_house")])

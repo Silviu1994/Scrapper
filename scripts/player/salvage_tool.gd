@@ -79,8 +79,12 @@ func apply_upgrades(inventory: GameState) -> void:
 func _carrying() -> bool:
 	return town != null and town.line.hands_full()
 
+# With no contract running there is nothing to take apart, so no tool is held.
+func stowed() -> bool:
+	return town != null and town.line != null and town.line.contract == null
+
 func select_mode(value: String) -> bool:
-	if not can_process() or value not in Connections.MODES:
+	if not can_process() or stowed() or value not in Connections.MODES:
 		return false
 	stop()
 	if not Connections.owned(value, state):
@@ -98,7 +102,7 @@ func _equip() -> void:
 		# Keep the correct tool in hand while sweeping across a panel between screws.
 		connection = town.line.connection(target.id, maxi(bolt_index, 0))
 	active_tool = Connections.select(connection, mode, state)
-	var hands_free := not _carrying()
+	var hands_free := not _carrying() and not stowed()
 	wrench.visible = hands_free and active_tool in ["wrench", "ratchet"]
 	wrench.collar.visible = active_tool == "ratchet"
 	screwdriver.visible = hands_free and active_tool == "screwdriver"

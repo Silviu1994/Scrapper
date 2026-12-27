@@ -101,32 +101,66 @@ is kept, move it to Done as one line.
   arrows are out of reach. In Auto the last tool's marks stay lit. Not played by hand or measured for speed yet.
 - **The first contract.** Melting 20 ingots lights a FINISH button on the back of the workshop. The player may leave or stay.
   A short result follows, then the same map again until selling and the second map exist.
+- **The Sol yard.** FINISH leads to a fenced yard at the Sol base, with the workshop backed into its gate and none of the
+  yard machines. The contract board starts the house again. [Open it directly](<../tools/Sol base.cmd>).
 
 ## Next
 
-**Goal: a neighborhood.** [Maps, contracts and steps](requirements/neighborhood.md)
+**The development plan for the demo,** in order. Goal: [a neighborhood](requirements/neighborhood.md).
 
-- **The cul-de-sac** (started, paused 27 Dec until the developer says go): the second map, with its ground, workshop and
-  first house. It opens after the first contract.
-- **Selling and buying between contracts** (planned): every ingot is sold and upgrades are bought between contracts,
-  starting with only screwdriver, wrench and ladder.
-- **Auto mode goes away** (agreed), once the developer has played the mechanic view.
-  [Requirements](requirements/mechanic-view.md)
-- **One drone, at the end of the demo** (planned, built last): a bought frame with a motherboard, a car battery and a
-  tool, taking the job closest to the workshop.
+**Part 1, the loop**
 
-- **Components storage** (agreed; starts when the developer says go; the car and house are committed). Both racks
-  flat against the wall, shallower shelves, free placing without the wheel. [Requirements](requirements/components-storage.md)
-- **Rooms, bathroom and living room** (agreed). Lining, sofa, low table, toilet, sink, shower and television are built.
-  [Requirements](requirements/family-house-rooms.md)
-- **Pipes, round 2: take them** (agreed). [Requirements](requirements/pipes.md)
-- **Finish and furnish it.** [Home components](requirements/home-components.md)
-- **The family photo.** [Requirements](requirements/round-3-family-photo.md)
+1. **Sol yard and contract board:** done.
+2. **The booth buys iron** (being built, worktree `booth`): sell for credits, which are still there after closing the game.
+   [Requirements](requirements/sol-base.md#2-the-booth-buys-your-iron)
+3. **The bill** (draft): you owe Sol for the workshop; a share of every sale pays it, and you can pay more.
+   [Requirements](requirements/sol-base.md#3-the-bill)
+4. **Slow hand tools and the tool shop** (draft): buy the electric screwdriver, electric wrench and cutter. The ratchet
+   and the free tools go, the radio stays. [Requirements](requirements/sol-base.md#4-slow-hand-tools-and-the-tool-shop)
+5. **Recycler upgrades at the booth** (draft). [Requirements](requirements/sol-base.md#5-recycler-upgrades-at-the-booth)
+6. **The fridge job, a tutorial** (draft): a new game takes a fridge apart in the Sol yard with the two slow tools, one
+   task at a time; it can be skipped. [Requirements](requirements/sol-base.md#6-the-fridge-job-tutorial)
+7. **The workshop drives in** (draft): after the tutorial, with the ladder.
+   [Requirements](requirements/sol-base.md#7-the-workshop-drives-in)
+8. **The ID badge** (draft): sign your name; a Sol badge beside a new steering wheel shows it with your job title.
+   [Requirements](requirements/sol-base.md#8-the-id-badge)
+
+**Stop:** the developer plays the loop and the tutorial; prices, speeds, scrap values and the debt are tuned.
+
+**Part 2, reasons to choose**
+
+9. **Components storage** (agreed, planned by another session): racks flat on the wall, parts placed freely.
+   [Requirements](requirements/components-storage.md)
+10. **Keep parts and sell them** (draft). [Requirements](requirements/sol-base.md#10-keep-your-parts-and-sell-them)
+11. **The first small contract** (draft): a car or a small house, with what can be found there on the board.
+    [Requirements](requirements/sol-base.md#11-the-first-small-contract)
+12. **Ranks open places** (draft). [Requirements](requirements/sol-base.md#12-ranks-open-places)
+
+**Stop:** play, tune.
+
+**Part 3, tidy up**
+
+13. **Auto mode goes, fewer tool slots** (agreed, once the developer has played the mechanic view).
+    [Requirements](requirements/mechanic-view.md)
+14. **Small fixes** (noted, no requirements yet except the [rooms](requirements/family-house-rooms.md)): bathroom
+    layout, grass through the garden table, machine hints while holding the ladder.
+
+**Part 4, the end of the demo**
+
+15. **The drone** (planned, choices open): a bought frame with a motherboard, a car battery and a tool.
+    [Requirements](requirements/neighborhood.md#drones)
+16. **The cul-de-sac** (started and paused): the last map, the top rank's contract.
+    [Requirements](requirements/neighborhood.md#map-2-the-cul-de-sac)
+17. **The debt is paid: end of the demo** (draft): the workshop is yours, a short closing screen, and you may go on.
+    [Requirements](requirements/sol-base.md#17-the-debt-is-paid-end-of-the-demo)
 
 Build only what a requirements file asks for. If its status is still waiting or draft, get a yes on its choices first.
 
 ## Later, in no fixed order
 
+- **Pipes, round 2: take them** (agreed). [Requirements](requirements/pipes.md)
+- **Finish and furnish it.** [Home components](requirements/home-components.md)
+- **The family photo.** [Requirements](requirements/round-3-family-photo.md)
 - More of the Marins: height marks, calendar, shoe, plates, Sol notice
 - More than one drone, through a workshop upgrade. [Drones](requirements/neighborhood.md#drones)
 - Comfort items to craft for the workshop, which also gives iron a purpose
@@ -137,9 +171,14 @@ Build only what a requirements file asks for. If its status is still waiting or 
 
 ## Open questions for the developer
 
+- New scrap values, at the first stop when prices are tuned (the developer: "Later, when tuning", 27 Dec): today about 99 of the 118 ingots of map 1 are the house itself, a fridge gives 1
+  and the car about 2. The manager suggests more for appliances and the car, less for house sheets.
+- Drone before cul-de-sac? The drone was once "the last thing", and the cul-de-sac is now last. The plan's order is the
+  manager's reading and needs a yes.
+- Which small contract comes first, a car or a small house? [Choices](requirements/sol-base.md#open-choices)
 - Contracts and the cul-de-sac: see the [open choices](requirements/neighborhood.md#open-choices), first of all the
-  money's name, the rack filling during a contract and whether 50 m is too far to carry.
-- The drone: when it goes on sale, how the demo ends and whether its tool can be swapped.
+  rack filling during a contract and whether 50 m is too far to carry.
+- The drone: when it goes on sale, now that paying the debt ends the demo, and whether its tool can be swapped.
   [Choices](requirements/neighborhood.md#drones)
 - "Wreck salvage I" costs 4 iron, a motor and a motherboard, and does nothing now that there are no wrecks. Remove it or
   give it a new job? The same goes for tool 3, the powered cutter: only its plasma mode (5) has something to cut.

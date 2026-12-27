@@ -10,6 +10,16 @@ const WallPipes := preload("res://scripts/salvage/wall_pipes.gd")
 const Fence := preload("res://scripts/sites/fence.gd")
 const PlotEditor := preload("res://scripts/ui/plot_editor.gd")
 const FrameTool := preload("res://scripts/player/frame_tool.gd")
+const CONTRACTS := preload("res://data/contracts.tres")
+const SOL_YARD := preload("res://data/maps/sol_yard.tres")
+## A preview opens this map, with no contract running. Empty opens the game's first contract.
+@export var opens_on: MapPlan
+# The map and the running contract, or null, of the next fresh scene. It reads them once.
+static var _next: Array = []
+static var _report := "" # How the last contract went, said on arriving.
+static var _there: Array = [] # The titles of the parts on the street as last left, for the board.
+var map: MapPlan
+var _leaving := false
 var plot: PlotLayout
 var editor: PlotEditor
 var fitter: FrameTool
@@ -38,19 +48,39 @@ func _ready() -> void:
 	if interactive and DisplayServer.get_name() != "headless":
 		get_window().title = "Scrap Town"
 		plot_path = PlotLayout.PATH
+	# The one place that says where a scene opens and whether a contract runs there.
+	var here: Array = _next
+	_next = []
+	if here.is_empty():
+		here = [opens_on, null] if opens_on else [CONTRACTS.opening.map, CONTRACTS.opening]
+	map = here[0]
+	state.line.contract = here[1]
+	$Crawler.transform = map.workshop_pose()
 	plot = PlotLayout.new()
-	if not plot.read(plot_path):
+	if map.keeps_layout and not plot.read(plot_path):
 		hud.notify(plot.read_error)
 	state.line.catalog = plot.catalog()
 	state.purchased.assign(["wrench", "powered", "radio"])
-	sites.prepare()
-	Asphalt.build(self, plot)
-	Driveway.build(self, plot)
-	FrontYard.build(self, plot)
-	Grass.build(self, plot)
-	Fence.build(self, plot)
-	RoomFloor.build(self, plot)
-	var recycler := _processing_station("Recycler", Vector3(3.2, -0.03, -4.4), PI / 2)
+	sites.prepare(map)
+	if map.keeps_layout:
+		Asphalt.build(self, plot)
+		Driveway.build(self, plot)
+		FrontYard.build(self, plot)
+		Grass.build(self, plot)
+		Fence.build(self, plot)
+		RoomFloor.build(self, plot)
+	else:
+		player.position = map.arrival
+		player.rotation.y = deg_to_rad(map.arrival_yaw)
+	if map.board != Vector3.ZERO:
+		var board := ContractBoard.new()
+		add_child(board)
+		board.position = map.board
+		board.rotation.y = deg_to_rad(map.board_yaw)
+		board.setup(CONTRACTS.contracts[0], _there)
+	var recycler: ProcessingStation
+	if map.kit:
+		recycler = _processing_station("Recycler", Vector3(3.2, -0.03, -4.4), PI / 2)
 	var bench := preload("res://scripts/factory/workbench.gd").new()
 	$Crawler.add_child(bench)
 	bench.position = Vector3(-2.15, 1.05, 1.43)
@@ -62,10 +92,13 @@ func _ready() -> void:
 	finish.setup(state.line)
 	state.line.smelted.connect(_announce_contract)
 	player.tool.town = town
-	town.setup(state.line, $Crawler, player.tool, recycler)
-	town.ladder.plot = plot
+	town.setup(state.line, $Crawler, player.tool, recycler, map.kit)
+	if town.ladder:
+		town.ladder.plot = plot
 	add_child(pipes)
 	pipes.setup(plot, state.line)
+	# Before the radio, which may come on already playing.
+	sounds.setup(state, player.tool)
 	_apply_upgrades()
 	player.tool.station_used.connect(use_station)
 	player.tool.focus_changed.connect(hud.focus)
@@ -74,32 +107,36 @@ func _ready() -> void:
 	hud.quit_requested.connect(_quit)
 	hud.sound_requested.connect(_toggle_sound)
 	hud.close_requested.connect(show_station.bind(""))
+	hud.place = map
 	hud.initialize(player.tool, player)
-	editor = PlotEditor.new()
-	editor.hide()
-	add_child(editor)
-	editor.setup(plot, hud.font, hud.heavy, player.position)
-	editor.cancel_requested.connect(_cancel_edit)
-	editor.apply_requested.connect(_apply_layout)
+	if map.keeps_layout:
+		editor = PlotEditor.new()
+		editor.hide()
+		add_child(editor)
+		editor.setup(plot, hud.font, hud.heavy, player.position)
+		editor.cancel_requested.connect(_cancel_edit)
+		editor.apply_requested.connect(_apply_layout)
 	contract_screen = ContractScreen.new()
 	add_child(contract_screen)
 	contract_screen.setup(hud.font, hud.heavy)
 	contract_screen.cancelled.connect(_close_contract)
 	contract_screen.confirmed.connect(_end_contract)
-	contract_screen.restart_requested.connect(_restart_contract)
-	contract_screen.quit_requested.connect(_quit)
-	fitter = FrameTool.new()
-	fitter.process_mode = Node.PROCESS_MODE_PAUSABLE
-	add_child(fitter)
-	fitter.setup(plot, plot_path, town, hud)
-	fitter.ground_changed.connect(_rebuild_floors)
+	if map.keeps_layout:
+		fitter = FrameTool.new()
+		fitter.process_mode = Node.PROCESS_MODE_PAUSABLE
+		add_child(fitter)
+		fitter.setup(plot, plot_path, town, hud)
+		fitter.ground_changed.connect(_rebuild_floors)
 	town.notice.connect(hud.notify)
 	town.cue.connect(sounds.cue)
 	state.upgrade_purchased.connect(_apply_upgrades)
-	sounds.setup(state, player.tool)
-	sounds.attach_line(recycler)
+	if recycler:
+		sounds.attach_line(recycler)
 	state.upgrade_purchased.connect(func(_id: String): sounds.cue("upgrade"))
 	set_paused(false)
+	if _report:
+		hud.notify(_report, 8.0)
+		_report = ""
 
 func _rebuild_floors() -> void:
 	var old := $RoomFloors
@@ -132,7 +169,9 @@ func _apply_layout() -> void:
 	# All temporary salvage state belongs to this run, including carried parts.
 	# Rebuild from the saved plan so no joints or claims survive a layout edit.
 	get_tree().paused = false
+	_next = [map, state.line.contract]
 	if get_tree().reload_current_scene() != OK:
+		_next = []
 		get_tree().paused = true
 		editor.show_error("Layout saved. Reopen the game to play it.")
 
@@ -161,15 +200,33 @@ func _close_contract() -> void:
 	set_paused(false)
 
 func _end_contract() -> void:
-	sounds.silence()
-	contract_screen.summarize(state.line.melted, state.line.contract.minimum_iron)
+	if not contract_screen.visible:
+		return
+	contract_screen.hide()
+	var melted := state.line.melted
+	_report = "Contract complete   /   %d iron melted, %d above" % [melted, melted - state.line.contract.minimum_iron]
+	if map.keeps_layout:
+		_there = plot.catalog().values().map(func(spec: Dictionary) -> String: return spec.title)
+	_leave(SOL_YARD, null)
 
-# A fresh scene holds nothing of the old contract. The saved layout is only read.
-func _restart_contract() -> void:
-	get_tree().paused = false
+# A fresh scene holds nothing of this one. The saved layout is only read.
+func _leave(to: MapPlan, contract: ContractTerms) -> void:
+	if _leaving:
+		return
+	_leaving = true
+	_next = [to, contract]
+	sounds.silence()
+	# After the key or click that asked for it is done with this scene.
+	_reload.call_deferred()
+
+func _reload() -> void:
 	if get_tree().reload_current_scene() != OK:
-		get_tree().paused = true
-		contract_screen.body.text = "Could not start again. Reopen the game."
+		_leaving = false
+		_next = []
+		_report = ""
+		hud.show()
+		set_paused(false)
+		hud.notify("Could not load the map. Reopen the game.", 8.0)
 
 func _processing_station(title: String, location: Vector3, yaw: float) -> ProcessingStation:
 	var station := ProcessingStation.new()
@@ -188,6 +245,12 @@ func _apply_upgrades(_id := "") -> void:
 	hud.queue_redraw()
 
 func use_station(station: Station) -> void:
+	if station is ContractBoard:
+		_leave(station.terms.map, station.terms)
+		return
+	# With no contract running the machines stand idle. The radio always plays.
+	if not state.line.contract and station != radio:
+		return
 	if ScrapLine.WASTE_STATIONS.has(station.title):
 		town.use_machine(station.title)
 		return
@@ -227,17 +290,19 @@ func show_station(title: String) -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if open else Input.MOUSE_MODE_CAPTURED
 
 func _input(event: InputEvent) -> void:
+	if _leaving:
+		return
 	if editor and editor.visible:
 		if event.is_action_pressed("ui_cancel"):
 			_cancel_edit()
 			get_viewport().set_input_as_handled()
 		return
 	if contract_screen and contract_screen.visible:
-		if contract_screen.asking() and event.is_action_pressed("ui_cancel"):
+		if event.is_action_pressed("ui_cancel"):
 			_close_contract()
 			get_viewport().set_input_as_handled()
 		return
-	if not get_tree().paused and not hud.monitor_open:
+	if map.keeps_layout and not get_tree().paused and not hud.monitor_open:
 		if event.is_action_pressed("edit_plot"):
 			if fitter.active:
 				fitter.set_active(false)

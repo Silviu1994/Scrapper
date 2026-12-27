@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="MapPlan" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/salvage/map_plan.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "My plot"
+keeps_layout = true
+grid = Vector2i(21, 15)
+workshop = Rect2i(7, 1, 9, 3)
+boards_x = PackedFloat32Array(6, 6, 6, 6, 6, 6, 8, 8, 8, 8)
+boards_z = PackedFloat32Array(5, 5, 5, 5, 5, 5, 5, 5, 5, 5)

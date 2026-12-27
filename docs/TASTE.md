@@ -56,6 +56,40 @@ in [ROUNDS](ROUNDS.md).
 - **Ending a contract.** At the minimum the player "may leave or stay". It is ended "at the workshop", with a button or
   lever like the CAST button that lights up once the 20 are reached. The cul-de-sac can be chosen only "after the first
   contract". (27 Dec)
+- **The cul-de-sac comes last.** "i want to leave the cul-de-sac at the end". (27 Dec)
+- **Selling and buying.** After FINISH everything is sold on one screen. The money is called credits. Money, upgrades and kept
+  parts survive closing the game. "we can also sell and buy the parts we remove"; every kind can be bought from the start.
+  On the Workbench: "you can buy tools and upgrades for the workshop and drone kits". (27 Dec)
+- **The corporation base.** "between contract we go to the corporation base, there we can buy tools and upgraders". Parts are
+  sold and bought after FINISH. (27 Dec)
+  Selling and buying happen "like a booth", and "we can see the whole base in the background but we interact with the
+  booth and also a contract board". (27 Dec)
+  "only the back of the workshop should be in the yard, also the rest of the devices should not be there, we dont need the
+  scrapper or the bin". (27 Dec)
+  Picked: the workshop is backed into the open gate and can be walked into; the bench and the ladder are not there. (27 Dec)
+- **Rank.** "lets add some kind of rank, the rank decides what type of contract can you take". It rises with all the iron
+  sold to Sol, uses Sol job titles and opens different places, the cul-de-sac last. This replaces opening the cul-de-sac
+  after the first contract. (27 Dec)
+- **Places.** "we will develop smaller houses or even a contract with just a car / this matters becasue you may need a
+  specific part that can be found in a specific contract: car battery". The booth sells no parts, which replaces buying
+  every kind from the start. On the car giving little iron: "we will update the car or have more cars, dont worry about
+  that". (27 Dec)
+- **Scrap values.** "we may need to update the yield, that one worked with the big house with lots of appliances". Small
+  contracts must be worth doing. (27 Dec)
+- **Start tools.** Screwdriver, wrench and ladder, the rest is bought, "but keep the radio :D". (27 Dec)
+- **The tutorial.** "the first contract will be in the sol yard, a fridge", "this will be some kind of tutorial".
+  "after the tutorial you would get your workshop and leader" (the ladder) and "we start with the two tools": no
+  workshop or ladder until it is over. Picked: one short task at a time, Sol's machines in the yard, the workshop drives
+  in afterwards, skip yes and repeat no. (27 Dec)
+- **Debt.** "and also debt, nothing is free". Picked: Sol takes a share of every sale for the workshop, the debt only
+  goes down, and paying it off ends the demo. (27 Dec)
+  "yes, put the tools and radio on the bill too": the workshop, ladder, radio, screwdriver and wrench are all owed for,
+  never bought separately. (27 Dec)
+- **ID badge.** "also, i want to have a a card with the name of the scrapper and the title in the workshop". The player
+  types the name, and it is an "ID badge near the steering whell". (27 Dec)
+  "yes, put my name on the bill too". (27 Dec)
+  The workshop had no steering wheel: "Add a wheel", with the badge beside it. (27 Dec)
+- **Hand tools.** "i want to rework the screwdriver and the wrench / make them slower", "and be able to buy a electic screwdriver and wrench". (27 Dec)
 - **Old saves don't matter.** "I don't care about save compatibility." (25 Dec)
 
 ## Said: working together
