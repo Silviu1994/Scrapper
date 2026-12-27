@@ -14,6 +14,7 @@ in [ROUNDS](ROUNDS.md).
 - **Living room.** Kept the walnut coffee table with brass inlay, fluted TV cabinet and steel-framed bookshelves. (26 Dec)
 - **Kitchen.** Kept warm cream panels, walnut worktops, brass pulls and dark steel on the fitted units, with a matching dining table. (26 Dec)
 - **Bathroom.** Kept curved porcelain, a brass mixer, dark steel, clear shower glass, a rounded walnut mirror and a textured towel on a brass rail. (27 Dec)
+- **Porch and backyard.** Kept walnut slats, brass trim, cream, teal and terracotta sling chairs, a dark enamel grill and laundry with soft folds and wooden pegs. (27 Dec)
 - **Everything is modular.** "The end town will be built with modules, not from scratch." Parts make furniture and
   appliances, those make rooms, rooms make houses, houses make the town. Each piece is made once, goes in its library
   and is placed as it is. (25 and 26 Dec)

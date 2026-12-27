@@ -89,6 +89,7 @@ is kept, move it to Done as one line.
 - **Living room sandbox.** Kept the rounded walnut coffee table, fluted TV cabinet and bookshelves with varied books in [the living room](../Play.cmd).
 - **Kitchen sandbox.** Kept the [base, tall and wall cupboards, drawer unit, sink unit and dining table](<../tools/Kitchen.cmd>) with the existing layout and appliances.
 - **Bathroom sandbox.** Kept the [porcelain sink and toilet, glass shower, walnut mirror and brass towel rail](<../tools/Bathroom.cmd>) in the existing bathroom.
+- **Porch and backyard sandbox.** Kept the [slatted bench and garden table, striped sling chairs, enamel grill and washing line](<../tools/Backyard.cmd>) with the existing layout, dismantling steps and payouts.
 
 ## Next
 

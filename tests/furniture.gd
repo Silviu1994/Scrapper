@@ -383,9 +383,13 @@ func _garden_chair() -> void:
 		"The garden chair takes up 0.54 by 0.62 m and is 0.85 m high")
 	await _stage_one("garden_chair")
 	var frame := TABLE + "/garden_frame"
+	var cloth := TABLE + "/garden_cloth"
+	check(_mesh_count(cloth, "WovenSling") == 1 and _mesh_count(cloth, "FrontSleeve") == 1
+		and _mesh_count(cloth, "BackSleeve") == 1 and _mesh_count(frame, "Pivot*") == 2,
+		"The woven sling lifts off with both sleeves and leaves the two pivots on the frame")
 	check(parts.size() == 2 and parts.values().all(func(part: ScrapComponent) -> bool: return part.bolts.is_empty())
 		and line.blocker(frame) == "Remove Chair cloth first", "A slung cloth and a frame, no fasteners")
-	_burn_fabric(TABLE + "/garden_cloth")
+	_burn_fabric(cloth)
 	_take_frame(frame, 10)
 
 # Ceramic and glass lift off by hand, pay nothing and only the Burner takes it.
@@ -907,6 +911,45 @@ func _bedside_table() -> void:
 	check(line.held.is_empty() and line.load_blocker(top) == "Take the load off the top first"
 		and not game.town.pick_up(parts[drawer]), "A loose part rests on the bedside table and locks it")
 
+func _textured_laundry(id: String, pattern: String) -> bool:
+	var cloth: ScrapComponent = parts[id]
+	var drapes := cloth.shell.find_children(pattern, "MeshInstance3D", true, false)
+	for drape: MeshInstance3D in drapes:
+		var fabric := drape.material_override as ShaderMaterial
+		if not fabric or fabric.get_shader_parameter("wear") != Geo.WEAR or not drape.mesh or drape.mesh.get_surface_count() == 0:
+			return false
+		var arrays := drape.mesh.surface_get_arrays(0)
+		if not arrays[Mesh.ARRAY_TEX_UV] is PackedVector2Array:
+			return false
+		var uvs: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+		if uvs.is_empty() or uvs.size() != arrays[Mesh.ARRAY_VERTEX].size():
+			return false
+		var extent := Rect2(uvs[0], Vector2.ZERO)
+		for uv in uvs:
+			extent = extent.expand(uv)
+		if extent.size.x <= 0 or extent.size.y <= 0:
+			return false
+	return not drapes.is_empty() and _mesh_count(id, "PegJaw*") > 0
+
+# Compare the average heights of the wire's cross sections at the midpoint and both eyes.
+func _line_sags(cord: String) -> bool:
+	var wire := parts[cord].shell.find_child("SaggingLine*", true, false) as MeshInstance3D
+	if not wire or not wire.mesh or wire.mesh.get_surface_count() == 0:
+		return false
+	var vertices: PackedVector3Array = wire.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var heights := Vector3.ZERO
+	var counts := Vector3.ZERO
+	for vertex in vertices:
+		if absf(vertex.x) >= 0.05 and absf(vertex.x) <= 1.05:
+			continue
+		var section := 1 if absf(vertex.x) < 0.05 else (0 if vertex.x < 0 else 2)
+		heights[section] += vertex.y
+		counts[section] += 1
+	if counts[counts.min_axis_index()] == 0:
+		return false
+	var mean := heights / counts
+	return mean.y + 0.01 < minf(mean.x, mean.z)
+
 # Laundry by hand, then the line, then the two posts in either order.
 func _washing_line() -> void:
 	check(Devices.bounds("washing_line").is_equal_approx(AABB(Vector3(-1.28, 0, -0.18), Vector3(2.56, 1.9, 0.36))),
@@ -915,6 +958,10 @@ func _washing_line() -> void:
 	var cord := TABLE + "/line"
 	var left := TABLE + "/left_post"
 	var right := TABLE + "/right_post"
+	check(_textured_laundry(TABLE + "/sheet", "SheetDrape*"), "The sheet has textured folds and its own pegs")
+	check(_textured_laundry(TABLE + "/shirt", "ShirtDrape*"), "The shirt has textured folds and its own pegs")
+	check(_line_sags(cord) and _mesh_count(left, "PostEye*") > 0 and _mesh_count(right, "PostEye*") > 0,
+		"The wire dips below both ends and the eyes stay on the posts")
 	var goal := Vector3(6, 0, -62)
 	check(game.town.pick_up_device(parts[left]), "Carry the washing line whole")
 	player.global_position = goal + Vector3(0, 0.01, 1.8)
@@ -990,6 +1037,8 @@ func _garden_table() -> void:
 	await _stage_one("garden_table")
 	var top: ScrapComponent = parts[TOP]
 	var legs: ScrapComponent = parts[LEGS]
+	check(_mesh_count(TOP, "TopSlat*") == 7 and _mesh_count(TOP, "Batten*") == 2,
+		"Seven wooden slats and both battens stay together on the removable tabletop")
 	check(top.data.material == "wood" and top.bolts.is_empty() and legs.data.connections == ["screw", "screw", "screw", "screw"]
 		and legs.bolts.all(func(screw: Node3D) -> bool: return screw.global_position.y < 0.67 and screw.global_basis.z.y < -0.9),
 		"Four screws go up through the frame into the battens")
@@ -1025,6 +1074,10 @@ func _grill() -> void:
 	var grate := TABLE + "/grill_grate"
 	var bowl := TABLE + "/grill_bowl"
 	var stand := TABLE + "/grill_stand"
+	check(_mesh_count(lid, "LidEnamel*") > 0 and _mesh_count(lid, "WalnutGrip*") > 0 and _mesh_count(lid, "LidVent*") > 0,
+		"The grip and vent lift off with the enamel lid")
+	check(_mesh_count(grate, "GrateHoop*") > 0 and _mesh_count(bowl, "BowlEnamel*") > 0 and _mesh_count(stand, "StandRing*") > 0,
+		"The grate hoop, enamel bowl and stand ring belong to separate loads")
 	check(line.blocker(grate) == "Remove Grill lid first" and line.blocker(bowl) == "Remove Charcoal grate first"
 		and not line.blocker(stand).is_empty(), "Lid, grate, bowl, then the stand")
 	var hinge: ScrapComponent = parts[lid]
@@ -1060,6 +1113,8 @@ func _porch_bench() -> void:
 	var seat := TABLE + "/bench_seat"
 	var back := TABLE + "/bench_back"
 	var frame := TABLE + "/bench_frame"
+	check(_mesh_count(seat, "SeatSlat*") == 3 and _mesh_count(back, "BackSlat*") == 2,
+		"The three seat slats and two back slats come off on separate bench loads")
 	check(line.blocker(seat) == "Turn it over first" and line.blocker(back).is_empty()
 		and line.blocker(frame) == "Remove Bench seat first", "Only the seat needs turning over, and the frame is last")
 	check(parts[seat].data.material == "wood" and parts[seat].bolts.size() == 4
