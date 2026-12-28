@@ -21,6 +21,9 @@ static func under(hit: Dictionary) -> bool:
 	if (not part or part.packed or not ScrapLine.device_part(part.data) or part.data.get("fixed", false)
 			or hit.normal.y < 0.99):
 		return false
+	# Nothing is set on what rides on the cart.
+	if part.get_parent() is Cart or part.get_parent().get_parent() is Cart:
+		return false
 	var top := top_of(part)
 	return absf(hit.position.y - top.end.y) < FACE_TOLERANCE and minf(top.size.x, top.size.z) >= SMALLEST
 

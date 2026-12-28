@@ -97,6 +97,11 @@ in [ROUNDS](ROUNDS.md).
 - **The roof is annoying.** "how about throwing sheets, one of things that got annoying is the roof, i need to carry all sheets
   individually". Picked: any loose part can be thrown, with left click, heavily (3 to 5 m);
   metal thrown between the rollers is shredded; nothing breaks. (28 Dec)
+- **The radio moves.** "i want to be able to move the radio around". Picked: G picks it up, it can stand anywhere flat, plays on while carried,
+  and is back in the cab after FINISH. (29 Dec)
+- **Sol news.** "i want a sol news channel, where we will hear ghiberish". Picked: a calm newsreader, only names can be understood,
+  with a jingle and pauses around it. (29 Dec)
+- **More music.** "can we add more music?" Picked: more songs on the two stations, our own ("i have no rights :D", "cool. go for it"). Liked all four new songs: "Yes, all four". (29 Dec)
 - **Key bar.** "we can have a small UI in the bottom of the screen with the key binding". Picked: a drawing of each owned tool with
   its key, the one in hand lit; while carrying it shows the keys that work then. Always shown, and it replaces the tool
   panel and the carrying keys at the top. (28 Dec)

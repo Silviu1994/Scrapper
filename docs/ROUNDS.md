@@ -137,6 +137,13 @@ is kept, move it to Done as one line.
 - **One minute an ingot, and a scrap tank.** The Recycler fills a tank of 500 scrap beside the smelter and refuses more when it is full.
   One press melts 100 scrap into an ingot in 60 seconds, also while the player is away. FINISH says how much scrap stays behind.
 
+- **A cart.** A flat Sol trolley with a parts bin hangs on the truck's side away from the house. It carries 4 sheets and 4 small parts, or one
+  whole appliance or bulky frame instead of the sheets. Two arms slide out under long loads. Flat ground only, slower when full.
+- **The ramp is the back door.** A RAMP button outside and one inside fold it up and down. It waits when something is in the way.
+- **A radio to carry, and six songs.** G lifts the radio, it stands anywhere flat and plays on in the hands. Frontier FM and Orbit AM play three songs
+  each, one after the other, made by `tools/radio/compose.py`.
+- **Throwing.** Left click throws the loose part in the hands: a sheet 3 m, a small part 5 m. Aimed at the open rollers or the Burner, it goes in.
+
 ## Next
 
 **The development plan for the demo,** in order. Goal: [a neighborhood](requirements/neighborhood.md).
@@ -198,17 +205,8 @@ Build only what a requirements file asks for. If its status is still waiting or 
 - **The family photo.** [Requirements](requirements/round-3-family-photo.md)
 - More of the Marins: height marks, calendar, shoe, plates, Sol notice
 - More than one drone, through a workshop upgrade. [Drones](requirements/neighborhood.md#drones)
-- **Cart** (agreed 28 December, "Yes, build it"; starts when truck and smelter are joined). A flat Sol trolley with a parts bin at the
-  handle end, hung on the truck's long side away from the house, there from the start. E takes the handle, slower when full. 4 sheets on
-  the deck and 4 small parts in the bin; 8 and 12 with the medium and big workshops. Big flat parts count as sheets. One whole appliance fits on the deck instead of the sheets.
-  Any load can be taken off with E and the rest settles. Flat ground outside only: no house steps, no ramp. Must be empty to hang up.
-  What is on it at FINISH stays behind.
-- **Closing the back of the workshop** (agreed 28 December, after truck and smelter are joined): the ramp folds up and becomes the back
-  door, chosen by the manager ("up to you"). A button inside and one outside. It waits and says why when someone or something is in the
-  way. Open on arrival. Nothing in the game needs it closed.
-- **Throwing parts** (asked for on 28 December for the roof's sheets, agreed, "Yes, build it"; starts when the cart is joined): left click throws the
-  loose part in the hands 3 to 5 m, big sheets less far. It lands flat, stays whole and can be picked up again. Metal thrown between the
-  open rollers is shredded and paid; with a full tank it bounces off. No whole appliances. E and G still set things down.
+- **Sol news channel** (agreed 29 December, voice samples first): a third station on the radio. A calm newsreader in gibberish, only names such as
+  Sol and Sunfinch can be understood, between a short jingle and soft music.
 - **Keepsake shelf** (liked by the developer on 28 December, not planned yet): keep one small thing from each house, such as a radio, a
   lamp or a photo, on a shelf in the truck. It stays there for good and earns nothing.
 - **Parts tester** (future idea, for the atmosphere): a spot in the workshop where a salvaged motor or motherboard is plugged in and

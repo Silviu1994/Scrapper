@@ -1,9 +1,9 @@
 class_name Gear
 extends Station
 
-# A tool of the workshop's that is carried, like the ladder and the worktable. It hangs on its own
-# hooks, is taken with E, shows where it would stand and is set down there. Not salvage: it has no
-# parts, nothing takes it and it is never saved. `title` is its name in every message.
+# A thing of the workshop's that is carried: the ladder, the worktable and the radio. It has a home on
+# the workshop, shows where it would stand and is set down there. Not salvage: it has no parts,
+# nothing takes it and it is never saved. `title` is its name in every message.
 signal notice(message: String)
 signal cue(sound: String)
 
@@ -15,6 +15,9 @@ var home: Transform3D:
 	get: return hooks.global_transform.translated_local(hooks.hang)
 var turn := 0 # Quarter turns where it stands, chosen with R.
 var carried := false
+# E works it where it stands, and only G takes it into the hands. The others are taken with E.
+var worked := false
+var home_word := "hooks" # What it goes home to.
 var spot := {} # Where the carried tool would go.
 var _ghost: Node3D
 var _ghost_shape := ""
@@ -102,7 +105,7 @@ func fetch() -> void:
 		return
 	go_home()
 	cue.emit("pickup")
-	notice.emit("The %s is back on its hooks" % title)
+	notice.emit("The %s is back on its %s" % [title, home_word])
 
 func aim() -> void:
 	spot = _find_spot()

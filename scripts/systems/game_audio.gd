@@ -4,6 +4,8 @@ extends Node
 # Small mono PCM clips, synthesized once and reused throughout the block.
 const RATE := 22050
 static var clips: Dictionary[String, AudioStreamWAV] = {}
+# A thrown part coming down: the thud of a part coming free, lower for what is softer.
+const THUDS := {"thud_metal": 1.0, "thud_hard": 1.4, "thud_wood": 0.55, "thud_soft": 0.3}
 var voices: Array[AudioStreamPlayer] = []
 var next_voice := 0
 var cutter: AudioStreamPlayer
@@ -49,8 +51,9 @@ func cue(id: String, quiet := false, through_pause := false) -> void:
 	var voice := voices[next_voice]
 	next_voice = (next_voice + 1) % voices.size()
 	voice.process_mode = Node.PROCESS_MODE_ALWAYS if through_pause else Node.PROCESS_MODE_INHERIT
-	voice.stream = clips[id]
-	voice.volume_db = -23.0 if quiet else -12.0
+	voice.stream = clips["detach" if id in THUDS else id]
+	voice.pitch_scale = THUDS.get(id, 1.0)
+	voice.volume_db = -23.0 if quiet or id == "thud_soft" else -12.0
 	voice.play()
 
 func silence() -> void:

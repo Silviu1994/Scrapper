@@ -101,7 +101,7 @@ func _closed(which: String) -> void:
 
 func _radio() -> void:
 	var spot: Vector3 = crawler.radio_spot()
-	check(spot.z > Layout.cab_start(3) and game.radio.position.is_equal_approx(spot), "The radio is in the cab")
+	check(spot.z > Layout.cab_start(3) and game.radio.global_position.is_equal_approx(crawler.to_global(spot)), "The radio is in the cab")
 	await _put(crawler.to_global(Vector3(-0.4, 0.02, spot.z)))
 	look(game.radio.global_position)
 	press_e()

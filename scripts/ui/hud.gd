@@ -163,7 +163,11 @@ func _draw() -> void:
 	_bar = KeyBar.entries(tool)
 	var hint := "" if timer > 0 and hands_free else _line_hint()
 	_stack_messages(hint)
-	if hands_free and target is ScrapComponent:
+	var cart := tool.town.cart
+	var at_cart := cart != null and cart.owns(target)
+	if at_cart:
+		_cart_card(mid, cart)
+	elif hands_free and target is ScrapComponent:
 		_component_card(mid, target)
 	elif target is WorkshopRadio:
 		if hands_free:
@@ -185,8 +189,8 @@ func _draw() -> void:
 		_board_card(mid, target)
 	elif target is SolBooth:
 		_booth_card(mid, target)
-	elif not carrying_device and target is RollerButton:
-		_roller_card(mid, target.scrapper)
+	elif not carrying_device and target is FoldButton:
+		_fold_card(mid, target.fold)
 	elif not carrying_device and target is ContractButton:
 		_contract_card(mid)
 	elif not carrying_device and target is Station:
@@ -291,10 +295,14 @@ func _board_card(mid: Vector2, board: ContractBoard) -> void:
 
 func _booth_card(mid: Vector2, booth: SolBooth) -> void:
 	var pos := Vector2(mid.x - 204, minf(size.y - 208, _top - 76))
-	_panel(Rect2(pos, Vector2(408, 76)))
+	var text := booth_prompt(booth)
+	_panel(Rect2(pos, Vector2(408, 76 if text else 46)))
 	_text(pos + Vector2(17, 30), booth.title, 21, WHITE, true)
 	_text(pos + Vector2(203, 30), "%d credits" % booth.save.credits, 17, TEAL, false, 190)
-	_text(pos + Vector2(17, 58), booth.prompt(), 18, WHITE)
+	_text(pos + Vector2(17, 58), text, 18, WHITE)
+
+func booth_prompt(booth: SolBooth) -> String:
+	return _offer(booth.prompt())
 
 func _contract_card(mid: Vector2) -> void:
 	var line := state.line
@@ -318,7 +326,7 @@ func _gear_card(mid: Vector2, gear: Gear) -> void:
 	var held := state.line.held_gear == gear.title
 	var action := "[ E ]   Pick up"
 	if target is GearStand:
-		action = "[ E ]   Hang the %s up" % gear.title if held else (
+		action = ("[ E ]   Put the %s back" if gear.worked else "[ E ]   Hang the %s up") % gear.title if held else (
 				"The %s is here" % gear.title if gear.at_home() else "[ E ]   Bring the %s back" % gear.title)
 	elif gear is Ladder and (gear as Ladder).form != Ladder.Form.FOLDED:
 		action = "[ E ]   Pick up   /   Walk into it to climb"
@@ -327,8 +335,18 @@ func _gear_card(mid: Vector2, gear: Gear) -> void:
 	_text(pos + Vector2(17, 30), gear.title.capitalize(), 21, WHITE, true)
 	_text(pos + Vector2(17, 58), action, 18, WHITE)
 
+func _cart_card(mid: Vector2, cart: Cart) -> void:
+	var card := cart.card(target)
+	var pos := mid + Vector2(-204, 52)
+	_panel(Rect2(pos, Vector2(408, 76)))
+	_text(pos + Vector2(17, 30), card[0], 21, WHITE, true)
+	_text(pos + Vector2(203, 30), card[1], 17, TEAL, false, 190)
+	_text(pos + Vector2(17, 58), card[2], 18, WHITE if card[3] else ACCENT)
+
 func _line_hint() -> String:
 	var line := state.line
+	if line.held_gear == Cart.ID:
+		return ""
 	if line.held_gear:
 		var issue: String = tool.town.held_gear().spot.get("problem", "")
 		return issue if issue else line.held_gear.capitalize()
@@ -481,20 +499,24 @@ func _component_card(mid: Vector2, part: ScrapComponent) -> void:
 		draw_rect(Rect2(pos + Vector2(17, 72), Vector2((wide - 34) * amount, 6)), ACCENT)
 
 func _radio_card(mid: Vector2, radio: WorkshopRadio) -> void:
-	var pos := Vector2(mid.x - 246, minf(size.y - 144, _top - 96))
-	_panel(Rect2(pos, Vector2(492, 96)))
+	# Wider where it can be carried, for the key that does that.
+	var more := 140.0 if radio.portable else 0.0
+	var pos := Vector2(mid.x - 246 - more / 2, minf(size.y - 144, _top - 96))
+	_panel(Rect2(pos, Vector2(492 + more, 96)))
 	var nameplate := radio.station_name if radio.powered else "Workshop radio   /   Off"
 	_text(pos + Vector2(20, 35), nameplate, 22, WHITE, true)
 	if not state.sound_enabled:
-		_text(pos + Vector2(299, 34), "Sound off in pause menu", 16, ACCENT, true)
+		_text(pos + Vector2(299 + more, 34), "Sound off in pause menu", 16, ACCENT, true)
 	else:
-		_text(pos + Vector2(309, 34), "VOL", 16, MUTED, true)
+		_text(pos + Vector2(309 + more, 34), "VOL", 16, MUTED, true)
 		for i in 5:
 			var color := TEAL if i < radio.level else Color("405664")
-			draw_rect(Rect2(pos + Vector2(354 + 24 * i, 20), Vector2(18, 15)), color)
+			draw_rect(Rect2(pos + Vector2(354 + more + 24 * i, 20), Vector2(18, 15)), color)
 	_text(pos + Vector2(20, 72), "[ E ]  Switch %s" % ("off" if radio.powered else "on"), 18, WHITE, true)
-	_text(pos + Vector2(171, 72), "[ R ]  Tune", 18, WHITE, true)
-	_text(pos + Vector2(293, 72), "Wheel  or  + / −   Volume", 17, WHITE)
+	if radio.portable:
+		_text(pos + Vector2(171, 72), "[ G ]  Pick up", 18, WHITE, true)
+	_text(pos + Vector2(171 + more, 72), "[ R ]  Tune", 18, WHITE, true)
+	_text(pos + Vector2(293 + more, 72), "Wheel  or  + / −   Volume", 17, WHITE)
 
 func _machine_card(mid: Vector2, title: String) -> void:
 	var line := state.line
@@ -571,18 +593,28 @@ func _machine_card(mid: Vector2, title: String) -> void:
 	if active:
 		_progress_bar(pos, progress)
 
-func roller_prompt(scrapper: Scrapper) -> String:
-	if scrapper.waiting:
-		var refused := scrapper.blocker()
-		return refused if refused else "%s   /   [ E ] Send it back" % scrapper.waiting
-	var reason := "Moving" if scrapper.moving() else scrapper.blocker()
-	return reason if reason else "[ E ]   Fold the rollers " + ("up" if scrapper.goal > 0.0 else "down")
+# A tool or the cart in the hands takes E for itself, so nothing else may offer it.
+func _offer(prompt: String) -> String:
+	return "" if state.line.held_gear and prompt.begins_with("[ E ]") else prompt
 
-func _roller_card(mid: Vector2, scrapper: Scrapper) -> void:
+func furnace_prompt(slot: int) -> String:
+	var reason := state.line.furnace_blocker(slot)
+	return reason if reason else _offer("[ E ]   Melt one ingot")
+
+func fold_prompt(fold: Folding) -> String:
+	if fold.waiting:
+		var refused := fold.blocker()
+		if refused:
+			return refused
+		return fold.waiting if state.line.held_gear else "%s   /   [ E ] Send it back" % fold.waiting
+	var reason := "Moving" if fold.moving() else fold.blocker()
+	return reason if reason else _offer("[ E ]   " + fold.action())
+
+func _fold_card(mid: Vector2, fold: Folding) -> void:
 	var pos := mid + Vector2(-204, -144)
-	var text := roller_prompt(scrapper)
-	_panel(Rect2(pos, Vector2(408, 76)))
-	_text(pos + Vector2(17, 30), "Recycler rollers", 21, WHITE, true)
+	var text := fold_prompt(fold)
+	_panel(Rect2(pos, Vector2(408, 76 if text else 46)))
+	_text(pos + Vector2(17, 30), fold.card, 21, WHITE, true)
 	_text(pos + Vector2(17, 58), text, 18, WHITE if text.begins_with("[") else ACCENT)
 
 func _progress_bar(pos: Vector2, fraction: float) -> void:
@@ -594,9 +626,10 @@ func _furnace_card(mid: Vector2, slot: int) -> void:
 	var pos := mid + Vector2(-204, -172)
 	var reason := line.furnace_blocker(slot)
 	var melting := line.slots[slot].melting
-	_panel(Rect2(pos, Vector2(408, 94 if melting else 76)))
+	var text := furnace_prompt(slot)
+	_panel(Rect2(pos, Vector2(408, 94 if melting else 76 if text else 46)))
 	_text(pos + Vector2(17, 30), "Smelter", 21, WHITE, true)
 	_text(pos + Vector2(203, 30), "%d / %d scrap" % [line.scrap, line.workshop.storage], 17, TEAL, false, 190)
-	_text(pos + Vector2(17, 58), reason if reason else "[ E ]   Melt one ingot", 18, ACCENT if reason else WHITE)
+	_text(pos + Vector2(17, 58), text, 18, ACCENT if reason else WHITE)
 	if melting:
 		_progress_bar(pos, line.slots[slot].fraction)

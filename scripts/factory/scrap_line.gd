@@ -20,6 +20,10 @@ var ready: Array[String] = []
 var dropped: Dictionary = {}
 # Workshop positions refer to existing dropped parts by their stable IDs.
 var racked_parts: Dictionary = {}
+# Parts on the cart, in the order they were loaded. They are neither dropped nor racked.
+var carted: Array[String] = []
+# Whole appliances standing on the cart, by their object id.
+var carted_devices: Array[String] = []
 var held := ""
 # Moving an assembly changes its origin, never the ownership or yield of its parts.
 var held_device := ""
@@ -213,7 +217,7 @@ func storage_blocker(id: String) -> String:
 		", %d coming" % coming if coming else "", load_scrap]
 
 func can_lift_device(object_id: String) -> bool:
-	if object_id.is_empty() or hands_full():
+	if object_id.is_empty() or hands_full() or object_id in carted_devices:
 		return false
 	for id: String in catalog:
 		var spec: Dictionary = catalog[id]
@@ -239,8 +243,10 @@ func load_blocker(id: String) -> String:
 
 # Why a part has to stay on its object, even with every fastener out.
 func mount_blocker(id: String) -> String:
-	if not catalog.has(id) or dropped.has(id) or held == id:
+	if not catalog.has(id) or dropped.has(id) or held == id or id in carted:
 		return ""
+	if catalog[id].get("object_id", "") in carted_devices and not racked_parts.has(id):
+		return "Take it off the cart first"
 	var weight := load_blocker(id)
 	if weight.is_empty() and catalog[id].get("underside", false) and catalog[id].object_basis.y.y > 0:
 		return "Turn it over first"
@@ -311,7 +317,7 @@ func pick_up(id: String) -> bool:
 		return false
 	if mount_blocker(id):
 		return false
-	if id not in ready and not dropped.has(id):
+	if id not in ready and not dropped.has(id) and id not in carted:
 		if not catalog.get(id, {}).get("freestanding", false) or blocker(id) != "":
 			return false
 		# No joints to turn. Record removal only when the player lifts the frame.
@@ -319,6 +325,7 @@ func pick_up(id: String) -> bool:
 	ready.erase(id)
 	dropped.erase(id)
 	racked_parts.erase(id)
+	carted.erase(id)
 	held = id
 	state.inventory_changed.emit()
 	return true
@@ -331,13 +338,58 @@ func drop_at(point: Vector3) -> bool:
 	state.inventory_changed.emit()
 	return true
 
+# The carried part goes on the cart, which keeps it until it is taken off again.
+func load_cart() -> bool:
+	if held == "":
+		return false
+	carted.append(held)
+	held = ""
+	state.inventory_changed.emit()
+	return true
+
+# The carried appliance goes on the cart whole, and comes back into the hands whole.
+func load_cart_device() -> bool:
+	if held_device == "":
+		return false
+	carted_devices.append(held_device)
+	held_device = ""
+	state.inventory_changed.emit()
+	return true
+
+func take_cart_device(object_id: String) -> bool:
+	if hands_full() or object_id not in carted_devices:
+		return false
+	carted_devices.erase(object_id)
+	held_device = object_id
+	state.inventory_changed.emit()
+	return true
+
 # Transfer against the current source, never a caller-provided yield. These
 # bounded operations let a transport use the same checks as a manual handoff.
 func accept_component(id: String) -> bool:
-	if id == "" or held != id or shredding != "" or is_valuable(id) or waste_destination(id) != "" or storage_blocker(id):
+	if id == "" or held != id or not _shreds(id):
 		return false
 	shredding = id
 	held = ""
+	state.inventory_changed.emit()
+	return true
+
+func _shreds(id: String) -> bool:
+	return shredding == "" and not is_valuable(id) and waste_destination(id) == "" and not storage_blocker(id)
+
+# A thrown part lies dropped until its art arrives. In the rollers or the Burner it is taken from there.
+func feed_dropped(id: String) -> bool:
+	if not dropped.has(id) or not _shreds(id):
+		return false
+	dropped.erase(id)
+	shredding = id
+	state.inventory_changed.emit()
+	return true
+
+func burn_dropped(id: String) -> bool:
+	if not dropped.has(id) or waste_destination(id) != "Burner":
+		return false
+	dropped.erase(id)
 	state.inventory_changed.emit()
 	return true
 

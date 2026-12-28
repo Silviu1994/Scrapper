@@ -1,13 +1,30 @@
-[gd_resource type="Resource" load_steps=4 format=3]
+[gd_resource type="Resource" load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://scripts/factory/radio_settings.gd" id="1"]
-[ext_resource type="AudioStreamOggVorbis" path="res://audio/radio/frontier.ogg" id="2"]
-[ext_resource type="AudioStreamOggVorbis" path="res://audio/radio/orbit.ogg" id="3"]
+[ext_resource type="Script" path="res://scripts/factory/radio_station.gd" id="2"]
+[ext_resource type="AudioStreamOggVorbis" path="res://audio/radio/frontier.ogg" id="frontier"]
+[ext_resource type="AudioStreamOggVorbis" path="res://audio/radio/frontier_2_washing_on_the_line.ogg" id="frontier_2_washing_on_the_line"]
+[ext_resource type="AudioStreamOggVorbis" path="res://audio/radio/frontier_3_porch_light_left_on.ogg" id="frontier_3_porch_light_left_on"]
+[ext_resource type="AudioStreamOggVorbis" path="res://audio/radio/orbit.ogg" id="orbit"]
+[ext_resource type="AudioStreamOggVorbis" path="res://audio/radio/orbit_2_greenhouse_window.ogg" id="orbit_2_greenhouse_window"]
+[ext_resource type="AudioStreamOggVorbis" path="res://audio/radio/orbit_3_empty_platform.ogg" id="orbit_3_empty_platform"]
+
+[sub_resource type="Resource" id="frontier_fm"]
+script = ExtResource("2")
+title = "Frontier FM"
+songs = Array[AudioStreamOggVorbis]([ExtResource("frontier"), ExtResource("frontier_2_washing_on_the_line"), ExtResource("frontier_3_porch_light_left_on")])
+
+[sub_resource type="Resource" id="orbit_am"]
+script = ExtResource("2")
+title = "Orbit AM"
+songs = Array[AudioStreamOggVorbis]([ExtResource("orbit"), ExtResource("orbit_2_greenhouse_window"), ExtResource("orbit_3_empty_platform")])
 
 [resource]
 script = ExtResource("1")
-stations = PackedStringArray("Frontier FM", "Orbit AM")
-tracks = Array[AudioStreamOggVorbis]([ExtResource("2"), ExtResource("3")])
+stations = Array[ExtResource("2")]([SubResource("frontier_fm"), SubResource("orbit_am")])
+loops = Array[AudioStreamOggVorbis]([ExtResource("frontier"), ExtResource("orbit")])
+loop_fade_in = 0.5
+loop_fade_out = 6.0
 ranges = PackedFloat32Array(12, 24, 40, 48, 56)
 gains_db = PackedFloat32Array(-20, -14, -9, -5, -2)
 clear_distance = 5.0

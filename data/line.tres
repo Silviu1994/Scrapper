@@ -8,18 +8,29 @@ script = ExtResource("2")
 title = "Small workshop"
 slots = 1
 storage = 500
+cart_loads = 4
+cart_deck = Vector2(1.2, 1.46)
+cart_bin = 0.5
 
 [sub_resource type="Resource" id="medium"]
 script = ExtResource("2")
 title = "Medium workshop"
 slots = 2
 storage = 1000
+cart_loads = 8
+cart_appliances = 2
+cart_deck = Vector2(1.24, 1.9)
+cart_bin = 0.6
 
 [sub_resource type="Resource" id="large"]
 script = ExtResource("2")
 title = "Large workshop"
 slots = 4
 storage = 2000
+cart_loads = 12
+cart_appliances = 3
+cart_deck = Vector2(1.28, 2.3)
+cart_bin = 0.7
 
 [resource]
 script = ExtResource("1")

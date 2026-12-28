@@ -12,6 +12,7 @@ extends CharacterBody3D
 var is_crouching := false
 var climbable: Ladder # The workshop's ladder.
 var ladder: Ladder # The one being climbed, or null.
+var pushing: Cart # The cart whose handle is held, or null.
 var _ctrl_held := false
 var _standing_height: float
 var _eye_height: float
@@ -47,6 +48,8 @@ func handle_control(event: InputEvent) -> void:
 		eyes.rotation.x = clampf(eyes.rotation.x - event.screen_relative.y * sensitivity, -1.51, 1.51)
 	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		tool.trigger = event.pressed
+		if event.pressed:
+			tool.throw_held()
 	elif event is InputEventMouseButton and event.pressed and tool.target is WorkshopRack:
 		if event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 			tool.target.shift_depth(1 if event.button_index == MOUSE_BUTTON_WHEEL_UP else -1)
@@ -54,7 +57,7 @@ func handle_control(event: InputEvent) -> void:
 	elif event is InputEventKey and event.physical_keycode == KEY_CTRL:
 		_ctrl_held = event.pressed
 	elif event is InputEventKey and event.pressed and not event.echo:
-		if event.physical_keycode == KEY_SPACE and is_on_floor() and not ladder:
+		if event.physical_keycode == KEY_SPACE and is_on_floor() and not ladder and not pushing:
 			velocity.y = jump_speed
 		if event.physical_keycode == KEY_E:
 			tool.interact()
@@ -103,6 +106,9 @@ func _update_stance(delta: float) -> void:
 func step(direction: Vector3, speed: float, delta: float) -> void:
 	if ladder:
 		ladder.climb_move(direction, delta)
+		return
+	if pushing:
+		pushing.roll(direction, delta)
 		return
 	if climbable and direction and climbable.try_mount(basis * direction.normalized()):
 		return

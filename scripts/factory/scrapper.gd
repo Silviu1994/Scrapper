@@ -1,32 +1,23 @@
 class_name Scrapper
-extends Station
+extends Folding
 
 # The Recycler: a bed of rollers that folds down out of a wall, like a wall bed. Closed, it is
 # one more panel of that wall. Loads ride along the rollers into the cutting rolls behind it,
 # and the line collects the scrap for the smelter.
 # Local +X points out of the wall, Y = 0 is the top of the lowered rollers.
 
-# Something came into the way while the bed was moving, so it waits.
-signal held_up(reason: String)
-
 const Art := preload("res://scripts/factory/scrapper_art.gd")
 const Clip := preload("res://scripts/factory/feed_clip.gd")
 const CUT_PLANE_X := Art.CUT_X
 const FEED_START := 0.12
 const FEED_CLEARANCE := 0.015
-const SECONDS := 1.7
-const CHECKS := 12 # Poses tried along the way for anything that stands in it.
 
 var line: ScrapLine
 var inlet: Node3D
-var button: RollerButton
+var button: FoldButton
 var rollers: Array[Node3D] = []
 var cutters: Array[Node3D] = []
 var embers := CPUParticles3D.new()
-# 0 folded up, 1 down. The goal is where the button last sent it.
-var progress := 0.0
-var goal := 0.0
-var waiting := "" # Why the bed waits part way, or nothing.
 var feed_start := 0.0
 var feed_end := 0.0
 var _feed_bounds := AABB()
@@ -44,6 +35,8 @@ func setup(source: ScrapLine, usable: bool) -> void:
 	line = source
 	title = "Recycler"
 	name = title
+	card = "Recycler rollers"
+	seconds = 1.7
 	_mouth = Art.mouth(self)
 	_sill = Art.sill(self)
 	_flap = Art.flap(self)
@@ -72,12 +65,13 @@ func setup(source: ScrapLine, usable: bool) -> void:
 	_process(0.0)
 
 func _add_button() -> void:
-	button = RollerButton.new()
+	button = FoldButton.new()
 	add_child(button)
 	# On the cover beside it, towards the ramp, clear of the way the bed takes.
 	button.position = Vector3(0.13, 0.52, 1.46)
 	button.rotation.y = -PI / 2
-	button.setup(self)
+	button.setup(self, "Roller button", "ROLLERS")
+	buttons.append(button)
 
 func _add_solid(size: Vector3) -> void:
 	var box := BoxShape3D.new()
@@ -89,9 +83,6 @@ func _add_solid(size: Vector3) -> void:
 
 func is_down() -> bool:
 	return progress >= 1.0
-
-func moving() -> bool:
-	return progress != goal
 
 # The poses of the panel and legs, this far down, in the scrapper's frame.
 func _parts_at(amount: float) -> Array[Transform3D]:
@@ -121,9 +112,8 @@ func _pose() -> void:
 		# Nothing is pushed or lifted by a moving bed: it is only solid at rest.
 		_solid[i].disabled = progress > 0.0 and progress < 1.0
 
-# Why the button would not move it now.
-func blocker() -> String:
-	return _blocker(1.0 - goal)
+func action() -> String:
+	return "Fold the rollers " + ("up" if goal > 0.0 else "down")
 
 func _blocker(to: float) -> String:
 	if to == 0.0:
@@ -136,65 +126,18 @@ func _blocker(to: float) -> String:
 			return "Step off the rollers first" if _has_player(on_top) else "Clear the rollers first"
 	return _path_blocker(to)
 
-# Anything standing where the panel or a leg has still to go.
-func _path_blocker(to: float) -> String:
-	for step in CHECKS + 1:
-		var poses := _parts_at(lerpf(progress, to, float(step) / CHECKS))
-		# The painted panel alone: its rollers start out inside the wall.
-		var found := _overlaps(Vector3(0.06, Art.TOP - Art.FOOT - 0.02, Art.WIDTH - 0.02),
-				poses[0].translated_local(Vector3((Art.OUTER - Art.INNER) * 0.5 - 0.02, 0, 0)))
-		# The legs, thinner than they are so that folded up they stay clear of the wall, and
-		# stopping just short of the ground they stand on.
-		for leg in [1, 2]:
-			found.append_array(_overlaps(Vector3(0.03, Art.LEG_LENGTH - 0.07, 0.055),
-					poses[leg].translated_local(Vector3(0, 0.02, 0))))
-		if found:
-			return "Step out of the way first" if _has_player(found) else "Something is in the way"
-	return ""
-
-func _has_player(found: Array) -> bool:
-	return found.any(func(contact: Dictionary) -> bool: return contact.collider is FirstPersonController)
-
-func _overlaps(size: Vector3, pose: Transform3D) -> Array:
-	var shape := BoxShape3D.new()
-	shape.size = size
-	var query := PhysicsShapeQueryParameters3D.new()
-	query.shape = shape
-	query.transform = global_transform * pose
-	query.collision_mask = 7
-	query.exclude = [get_rid()]
-	return get_world_3d().direct_space_state.intersect_shape(query, 8)
-
-# The button. Returns why it refused, or nothing when it started.
-func press() -> String:
-	var reason := blocker()
-	if reason:
-		return reason
-	goal = 1.0 - goal
-	waiting = ""
-	button.set_lit(goal > 0.0)
-	return ""
-
-# Down or up at once, for staging a scene.
-func snap(down: bool) -> void:
-	goal = 1.0 if down else 0.0
-	progress = goal
-	waiting = ""
-	button.set_lit(down)
-	_pose()
-
-func _physics_process(delta: float) -> void:
-	if not moving():
-		return
-	var reason := _path_blocker(goal)
-	if reason:
-		if waiting.is_empty():
-			held_up.emit(reason)
-		waiting = reason
-		return
-	waiting = ""
-	progress = move_toward(progress, goal, delta / SECONDS)
-	_pose()
+# Where the panel and each leg would be.
+func _probes(amount: float) -> Array[Array]:
+	var poses := _parts_at(amount)
+	# The painted panel alone: its rollers start out inside the wall.
+	var probes: Array[Array] = [[Vector3(0.06, Art.TOP - Art.FOOT - 0.02, Art.WIDTH - 0.02),
+			poses[0].translated_local(Vector3((Art.OUTER - Art.INNER) * 0.5 - 0.02, 0, 0))]]
+	# The legs, thinner than they are so that folded up they stay clear of the wall, and
+	# stopping just short of the ground they stand on.
+	for leg in [1, 2]:
+		probes.append([Vector3(0.03, Art.LEG_LENGTH - 0.07, 0.055),
+				poses[leg].translated_local(Vector3(0, 0.02, 0))])
+	return probes
 
 # The disposable feed visual keeps its real size. A long one hangs out past the end of the bed;
 # only one too wide or too tall for the mouth is scaled.

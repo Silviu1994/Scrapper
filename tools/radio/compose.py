@@ -1,87 +1,21 @@
-"""Rebuild Scrap Town's two original radio loops offline with numpy and soundfile."""
+"""Rebuild all of Scrap Town's radio songs offline with numpy and soundfile.
+
+Every song is written to audio/radio. One that already sounds exactly the same is left alone.
+"""
 from pathlib import Path
 
-import numpy as np
-import soundfile as sf
+from frontier_songs import porch_light_left_on, washing_on_the_line
+from mix import Mix, save
+from orbit_songs import empty_platform, greenhouse_window
 
 
-RATE = 24000
-LENGTH = 80 * RATE
 DIR = Path(__file__).resolve().parents[2] / "audio" / "radio"
-TAU = np.pi * 2
-sin = np.sin
-
-
-class Mix:
-    def __init__(self, bpm):
-        self.beat = 60 / bpm
-        self.rng = np.random.default_rng(bpm)
-        self.track = np.zeros(LENGTH)
-
-    def note(self, when, voice, key, gain, beats=1, bend=0):
-        start = round((when * self.beat + self.rng.uniform(-.009, .009)) * RATE) % LENGTH
-        t = np.arange(round(beats * self.beat * RATE)) / RATE
-        hz = 440 * 2 ** ((key - 69 + self.rng.normal(0, .018)) / 12)
-        phase = TAU * hz * t
-        if voice == "guitar":
-            # The higher modes die away quickly after the pick hits the string.
-            x = np.zeros_like(t)
-            for h in range(1, 10):
-                mode = sin(phase * h * (1 + .000017 * h**2))
-                x += mode * sin(h * .77) / h * np.exp(-t * (1.7 + .28 * h**1.5))
-            x += .12 * self.rng.normal(size=len(t)) * np.exp(-190*t)
-            x *= 1 - np.exp(-600*t)
-        elif voice == "steel":
-            phase += TAU * hz * .11 * (2 ** (bend/12) - 1) * (1-np.exp(-t/.11))
-            phase += .27 * sin(TAU*4.9*t) * np.minimum(1, t*2)
-            x = (sin(phase) + .36*sin(phase*2) + .15*sin(phase*3))
-            x *= (1-np.exp(-t*18)) * np.exp(-1.08*t)
-        elif voice == "bass":
-            x = sin(phase) + .43*sin(2*phase) + .14*sin(3*phase)
-            x *= (1-np.exp(-t*95)) * np.exp(-1.6*t)
-        elif voice == "brush":
-            noise = self.rng.normal(size=len(t))
-            x = np.convolve(noise, [.25, .5, .25], mode="same")
-            x = (x - np.roll(x, 3)) * np.exp(-key*t) * (1-np.exp(-350*t))
-        elif voice == "kick":
-            x = sin(phase + 7*(1-np.exp(-90*t))) * np.exp(-17*t)
-        elif voice == "keys":
-            x = sin(phase + .58*sin(2*phase)*np.exp(-3.2*t))
-            x += .19 * sin(phase*2.997) * np.exp(-1.8*t)
-            x += .23 * sin(phase*1.003)
-            x *= (1-np.exp(-100*t)) * np.exp(-1.12*t)
-        elif voice == "pad":
-            x = sin(phase) + .6*sin(phase*.997) + .28*sin(phase*2.003)
-            x *= np.sin(np.pi*t/t[-1])**2
-        else:
-            raise ValueError(voice)
-        x *= gain * self.rng.uniform(.91, 1.06) * np.minimum(1, (t[-1]-t)*19)
-        # Wrap every note tail across the seam, including humanized early attacks.
-        n = min(len(t), LENGTH-start)
-        self.track[start:start+n] += x[:n]
-        self.track[:len(t)-n] += x[n:]
-
-    def render(self, name, decay, wet):
-        # Circular convolution retains reflections at the start of the loop.
-        time = np.arange(LENGTH)/RATE
-        room = self.rng.normal(size=LENGTH) * np.exp(-time/decay)
-        room[time < .027] = 0
-        room /= np.linalg.norm(room)
-        freq = np.fft.rfftfreq(LENGTH, 1/RATE)
-        eq = (1 - 1/(1+(freq/42)**4)) / (1 + (freq/6800)**4)
-        mix = np.fft.irfft(np.fft.rfft(self.track) * (1+wet*np.fft.rfft(room)) * eq)
-        mix = np.tanh(mix * .22 / np.std(mix))
-        mix *= min(.84/np.max(abs(mix)), .168/np.std(mix))
-        path = DIR / (name + ".ogg")
-        DIR.mkdir(exist_ok=True, parents=True)
-        # Feed the Vorbis encoder in small blocks even for a long broadcast.
-        with sf.SoundFile(path, "w", RATE, 1, subtype="VORBIS", compression_level=.53) as out:
-            for start in range(0, LENGTH, 4096):
-                out.write(mix[start:start+4096])
-        check, rate = sf.read(path)
-        assert check.shape == (LENGTH,) and rate == RATE and np.max(abs(check)) < 1
-        print(name, "peak", np.max(abs(check)), "RMS", np.std(check),
-              "seam delta", abs(check[-1]-check[0]), "bytes", path.stat().st_size)
+SONGS = {
+    "frontier_2_washing_on_the_line": washing_on_the_line,
+    "frontier_3_porch_light_left_on": porch_light_left_on,
+    "orbit_2_greenhouse_window": greenhouse_window,
+    "orbit_3_empty_platform": empty_platform,
+}
 
 
 def frontier():
@@ -130,7 +64,7 @@ def frontier():
         if i in (3, 7, 11, 15, 23, 27):
             for n, key in enumerate(strings[1:]):
                 play(t+2+n*.5, "guitar", key+12, .39, 1.3)
-    mix.render("frontier", .24, .24)
+    mix.render(DIR / "frontier.ogg", .24, .24)
 
 
 def orbit():
@@ -168,9 +102,16 @@ def orbit():
                 play(t+k, "brush", 21, .051, .47)
         if i >= 16:
             play(t+1, "pad", keys[-1]+12, .068, 4.5)
-    mix.render("orbit", .73, .45)
+    mix.render(DIR / "orbit.ogg", .73, .45)
+
+
+def new_songs():
+    for name, write in SONGS.items():
+        song, decay, wet = write()
+        song.render(DIR / (name + ".ogg"), decay, wet, save)
 
 
 if __name__ == "__main__":
     frontier()
     orbit()
+    new_songs()

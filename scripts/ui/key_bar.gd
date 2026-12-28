@@ -8,6 +8,7 @@ const TOOL := 84.0 # The width of a tool's cell.
 const EDGE := 8.0
 # Auto has an entry of its own. Nothing in the game needs the old powered cutter, though its key still works.
 const NO_CELL := ["auto", "powered"]
+const CLICK := "LMB" # Drawn as a mouse with its left button lit.
 const PANEL_LIT := Color(1.0, 0.61, 0.27, 0.2)
 const CAP := Color("294552")
 const INK := Color("10222c")
@@ -40,6 +41,8 @@ static func _tools(tool: SalvageTool) -> Array[Dictionary]:
 				"icon": ("electric_" if Connections.electric(mode, purchased) else "") + mode,
 				"text": Connections.label(tool.active_tool, purchased) if lit else ""})
 	found.append({"caps": ["V"], "text": "Mechanic view", "lit": tool.mechanic.on})
+	if tool.target is WorkshopRadio and tool.target.portable:
+		found.append(_row(["G"], "Pick up"))
 	return found
 
 static func _row(caps: Array, text: String, dim := false) -> Dictionary:
@@ -51,10 +54,17 @@ static func _carried(tool: SalvageTool) -> Array[Dictionary]:
 	var line := town.line
 	var target := tool.target
 	var found: Array[Dictionary] = []
+	# At the cart, and pushing it, the cart says which keys work.
+	for row: Array in town.cart.keys(target) if town.cart else []:
+		found.append(_row(row[0], row[1], row[2]))
+	if found:
+		if line.held:
+			found.append(_row([CLICK], "Throw"))
+		return found
 	if line.held_gear:
 		var gear := town.held_gear()
 		if target is GearStand and target.gear == gear:
-			found.append(_row(["E"], "Hang up"))
+			found.append(_row(["E"], "Put back" if gear.worked else "Hang up"))
 			found.append(_row(["G"], "Set down"))
 		else:
 			found.append(_row(["E", "G"], "Set down"))
@@ -70,7 +80,7 @@ static func _carried(tool: SalvageTool) -> Array[Dictionary]:
 		found.append(_iron(town, target))
 	else:
 		# At a station E works the station, and only G lets go.
-		if target is Station and not (target is Gear or target is GearStand):
+		if target is Station and not (target is GearStand or target is Gear and not target.worked):
 			var use := _use(town, target)
 			if use:
 				found.append(_row(["E"], use))
@@ -81,6 +91,7 @@ static func _carried(tool: SalvageTool) -> Array[Dictionary]:
 			found.append(_row(["E", "G"], "Set down"))
 		if ScrapLine.device_part(town.parts[line.held].data):
 			found.append(_row(["R"], "Rotate"))
+		found.append(_row([CLICK], "Throw"))
 	return found
 
 # E is the only key for an ingot. Away from where it works, say where that is.
@@ -103,8 +114,8 @@ static func _iron(town: ScrapTown, target: Node3D) -> Dictionary:
 
 # Whether this button would do anything, or only say why not.
 static func _presses(town: ScrapTown, button: PushButton) -> bool:
-	if button is RollerButton:
-		return button.scrapper.blocker().is_empty()
+	if button is FoldButton:
+		return button.fold.blocker().is_empty()
 	if button is FurnaceButton:
 		return town.line.furnace_blocker((button as FurnaceButton).slot).is_empty()
 	return button is ContractButton and town.line.iron_missing() == 0
@@ -176,8 +187,18 @@ static func _draw_row(hud: SalvageHUD, entry: Dictionary, cell: Rect2) -> void:
 
 static func _cap(hud: SalvageHUD, rect: Rect2, key: String, lit: bool, dim := false) -> void:
 	hud.draw_rect(rect, SalvageHUD.ACCENT if lit else CAP)
+	if key == CLICK:
+		_mouse(hud, rect.get_center())
+		return
 	var color := INK if lit else (SalvageHUD.MUTED if dim else SalvageHUD.WHITE)
 	hud._text(rect.position + Vector2(0, rect.size.y / 2 + 6), key, 16, color, true, rect.size.x)
+
+static func _mouse(hud: SalvageHUD, at: Vector2) -> void:
+	var body := Rect2(at - Vector2(7, 10), Vector2(14, 20))
+	hud.draw_rect(Rect2(body.position, Vector2(7, 9)), SalvageHUD.ACCENT)
+	hud.draw_rect(body, SalvageHUD.WHITE, false, 1.5)
+	hud.draw_line(at + Vector2(-7, -1), at + Vector2(7, -1), SalvageHUD.WHITE, 1.5)
+	hud.draw_line(at + Vector2(0, -10), at + Vector2(0, -1), SalvageHUD.WHITE, 1.5)
 
 # About 48 by 40, centred on `at`. A tool with no drawing yet gets a plain box.
 static func _icon(hud: SalvageHUD, id: String, at: Vector2, alpha: float) -> void:

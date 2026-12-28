@@ -9,8 +9,11 @@ var shelf_loads: Dictionary[String, String] = {}
 const COMPONENT := preload("res://scenes/salvage/scrap_component.tscn")
 const LadderStand := preload("res://scripts/ladder/ladder_stand.gd")
 const WorktableStand := preload("res://scripts/worktable/worktable_stand.gd")
+const RadioStand := preload("res://scripts/factory/radio_stand.gd")
+var radio: WorkshopRadio
 var ladder: Ladder # Null on a map without the kit, as is the worktable.
 var worktable: Worktable
+var cart: Cart # Pushed, not carried. Null without the kit too.
 const WasteStation := preload("res://scripts/factory/waste_station.gd")
 var parts: Dictionary[String, ScrapComponent] = {}
 var line: ScrapLine
@@ -51,15 +54,19 @@ func setup(model: ScrapLine, base: Node3D, tool: Node3D, station: Scrapper, kit:
 		device.lift(self, line.held_device)
 	line.shredded.connect(_finish)
 
-# The hooks of the ladder and the worktable are part of the workshop. Without the kit they are only seen.
+# The hooks of the ladder and the worktable and the brackets of the cart are part of the workshop.
+# Without the kit they are only seen.
 func _add_fittings(kit: bool) -> void:
 	var ladder_hooks := LadderStand.new()
 	crawler.add_child(ladder_hooks)
 	var table_hooks := WorktableStand.new()
 	crawler.add_child(table_hooks)
+	var cart_brackets := CartStand.new()
+	crawler.add_child(cart_brackets)
 	if not kit:
 		ladder_hooks.decorate()
 		table_hooks.decorate()
+		cart_brackets.decorate(line.workshop)
 		return
 	_add_waste_station("Burner", -4.4, 0.54)
 	ladder = Ladder.new()
@@ -67,6 +74,11 @@ func _add_fittings(kit: bool) -> void:
 	worktable = Worktable.new()
 	_add_gear(worktable, table_hooks)
 	player.climbable = ladder
+	cart = Cart.new()
+	add_child(cart)
+	cart.setup(self, cart_brackets)
+	cart.notice.connect(notice.emit)
+	cart.cue.connect(cue.emit)
 
 func _add_gear(gear: Gear, hooks: GearStand) -> void:
 	add_child(gear)
@@ -74,9 +86,21 @@ func _add_gear(gear: Gear, hooks: GearStand) -> void:
 	gear.notice.connect(notice.emit)
 	gear.cue.connect(cue.emit)
 
+# The radio and its shelf in the cab. It can be carried where the workshop's kit can be used.
+func add_radio(receiver: WorkshopRadio, movable: bool) -> void:
+	var shelf := RadioStand.new()
+	crawler.add_child(shelf)
+	shelf.position = crawler.radio_spot()
+	radio = receiver
+	radio.portable = movable
+	_add_gear(radio, shelf)
+	# Only seen: nothing to aim at where the radio never leaves it.
+	if not movable:
+		shelf.collision_layer = 0
+
 # The workshop's tool in the hands, or null.
 func held_gear() -> Gear:
-	for gear: Gear in [ladder, worktable]:
+	for gear: Gear in [ladder, worktable, radio]:
 		if gear and gear.title == line.held_gear:
 			return gear
 	return null
@@ -122,6 +146,8 @@ func sync_frame(id: String, mounted: Dictionary) -> void:
 		line.device_positions.erase(id)
 		line.device_turns.erase(id)
 		line.device_flips.erase(id)
+	if mounted.is_empty() and id in line.carted_devices:
+		cart.discard(id)
 	for key: String in line.catalog.keys():
 		var old: Dictionary = line.catalog[key]
 		if old.object_id != id:
@@ -129,6 +155,9 @@ func sync_frame(id: String, mounted: Dictionary) -> void:
 		if not mounted.has(key):
 			var part := parts[key]
 			_lift_from_shelf(key)
+			if key in line.carted:
+				line.carted.erase(key)
+				line.state.inventory_changed.emit()
 			part.collision_layer = 0
 			part.hide()
 			part.queue_free()

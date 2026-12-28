@@ -125,6 +125,10 @@ func _ready() -> void:
 	scrapper.rotation.y = PI
 	scrapper.setup(state.line, map.kit)
 	scrapper.held_up.connect(hud.notify)
+	# The ramp closes the back. In the Sol yard it has no buttons and stays down.
+	$Crawler.ramp.held_up.connect(hud.notify)
+	if map.kit:
+		$Crawler.ramp.add_buttons($World)
 	var smelter := Smelter.new()
 	$Crawler.add_child(smelter)
 	smelter.position = Vector3(-2.65, 0, MobileFactory.MIDDLE_BAY)
@@ -143,6 +147,7 @@ func _ready() -> void:
 	finish.setup(state.line)
 	state.line.smelted.connect(_announce_contract)
 	player.tool.town = town
+	player.tool.throwing.yard = map.boards()
 	town.setup(state.line, $Crawler, player.tool, scrapper if map.kit else null, map.kit)
 	if town.ladder:
 		town.ladder.plot = plot
@@ -151,9 +156,8 @@ func _ready() -> void:
 	# Before the radio, which may come on already playing.
 	sounds.setup(state, player.tool)
 	radio = WorkshopRadio.new()
-	$Crawler.add_child(radio)
-	radio.setup(sounds, player.eyes)
-	radio.position = $Crawler.radio_spot()
+	radio.sounds = sounds
+	town.add_radio(radio, map.kit)
 	_apply_upgrades()
 	player.tool.station_used.connect(use_station)
 	player.tool.focus_changed.connect(hud.focus)
@@ -369,8 +373,8 @@ func use_station(station: Station) -> void:
 	if station is FurnaceButton:
 		town.press_furnace((station as FurnaceButton).slot)
 		return
-	if station is RollerButton:
-		var refused: String = station.scrapper.press()
+	if station is FoldButton:
+		var refused: String = station.fold.press()
 		if refused:
 			hud.notify(refused)
 		else:

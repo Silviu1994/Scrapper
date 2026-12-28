@@ -30,9 +30,9 @@ A stored part keeps its original ID in `line.dropped`. Its `racked_parts` entry 
 
 ## Workshop radio
 
-[WorkshopRadio](../scripts/factory/workshop_radio.gd) is a station mounted across from the sleeper. [Radio settings](../data/radio.tres) hold the two Ogg Vorbis streams, listening ranges, gain and filter values. The physical speaker stays active beyond earshot. A ray from the grille to the listener checks for obstructions, and a dedicated audio bus filters only the music. The bus is removed when the radio leaves the scene. The crawler ramp is open.
+[WorkshopRadio](../scripts/factory/workshop_radio.gd) is a station mounted across from the sleeper. [Radio settings](../data/radio.tres) hold the stations (a name and a list of Ogg Vorbis songs, played in turn and round again; any number of either), listening ranges, gain and filter values. A programme clock runs on while the radio is off or tuned elsewhere and from map to map, and each station starts the session at a random moment. The physical speaker stays active beyond earshot. A ray from the grille to the listener checks for obstructions, and a dedicated audio bus filters only the music. The bus is removed when the radio leaves the scene. The crawler ramp is open.
 
-The two original 80-second loops ship with the game. To regenerate them offline, run `python tools/radio/compose.py` with NumPy and SoundFile installed. Frontier FM plays *Dust on the Sills* and Orbit AM plays *Night Shift*. [The generator](../tools/radio/compose.py) wraps the instrument tails and reverb across each loop boundary. The runtime needs no Python packages.
+Frontier FM plays *Dust on the Sills*, *Washing on the Line* and *Porch Light Left On*; Orbit AM plays *Night Shift*, *Greenhouse Window* and *Empty Platform*. The songs ship with the game. To regenerate them offline, run `python tools/radio/compose.py` with NumPy and SoundFile installed; [the generator](../tools/radio/compose.py) writes into `audio/radio`. *Dust on the Sills* and *Night Shift* are 80-second loops with no ending, listed under `loops` in the settings, so the radio eases them in and fades their last six seconds out. The others have their own beginning and end. The runtime needs no Python packages.
 
 ## Follow a load
 

@@ -16,39 +16,30 @@ var _bars: Array[MeshInstance3D] = []
 
 func build(root: Node3D) -> void:
 	# All dimensions are local to the set, with the speaker facing +Z.
+	# Its middle is the origin and it stands on its two feet. The shelf is the stand's own.
 	var fixed := Geo.group(root, Vector3.ZERO, "Receiver")
-	_shelf(fixed)
 	_case(fixed)
 	_speaker(fixed)
 	_controls(fixed, root)
 	Geo.batch_static(fixed)
 
-func display(power: bool, level: int, station: String) -> void:
-	var fm := station == "Frontier FM"
+# "dial" is the station's place on the scale: 0 for the first, 1 for the last.
+func display(power: bool, level: int, station: String, dial: float) -> void:
 	_dial.material_override = Geo.material(AMBER if power else "66533f", power, true)
 	_station.text = station.to_upper() if power else "OFF"
 	_station.modulate = Color("492713" if power else CREAM)
-	_needle.position.x = 0.276 if fm else 0.097
+	_needle.position.x = lerpf(0.276, 0.097, dial)
 	_volume.rotation_degrees.z = 134 - (level - 1) * 67 if power else 151
-	_tuner.rotation_degrees.z = -72 if fm else 72
+	_tuner.rotation_degrees.z = lerpf(-72, 72, dial)
 	for i in _bars.size():
 		var lit := power and i < level
 		_bars[i].material_override = Geo.material("a6f5ce" if lit else "485250", lit, true)
-
-func _shelf(root: Node3D) -> void:
-	Geo.box(root, Vector3(1.02, 0.046, 0.66), Vector3(0, -0.267, -0.09), Geo.STEEL)
-	Geo.box(root, Vector3(1.024, 0.019, 0.012), Vector3(0, -0.26, 0.24), Sol.ORANGE)
-	for side in [-1, 1]:
-		var x: float = side * 0.327
-		Geo.box(root, Vector3(0.102, 0.48, 0.036), Vector3(x, -0.35, -0.343), Geo.DARK)
-		Geo.box(root, Vector3(0.058, 0.052, 0.59), Vector3(x, -0.425, -0.132), Geo.STEEL, false, Vector3(-28, 0, 0))
-		Geo.drum(root, 0.023, 0.014, Vector3(x, -0.16, -0.32), Geo.EDGE, FACE, 6)
-		Geo.box(root, Vector3(0.091, 0.03, 0.221), Vector3(x, -0.23, 0), Geo.RUBBER)
 
 func _case(root: Node3D) -> void:
 	# The rounded corners of the pressed shell continue around the back.
 	Sol.Finish.plate(root, Vector3(0.82, 0.44, 0.32), Vector3.ZERO, Sol.Finish.CREAM, 0.042)
 	for side in [-1, 1]:
+		Geo.box(root, Vector3(0.091, 0.03, 0.221), Vector3(side * 0.327, -0.23, 0), Geo.RUBBER)
 		var x: float = side * 0.402
 		Geo.box(root, Vector3(0.024, 0.302, 0.04), Vector3(x, 0, -0.105), Sol.Finish.IRON)
 		for i in 6:

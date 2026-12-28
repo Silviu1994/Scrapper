@@ -20,6 +20,7 @@ const MOUTH := Rect2(5.15, 0.2, 1.72, 1.36) # Along the wall and up.
 ## What stands along the trailer, one entry to a wall panel. Set it before the truck enters the tree.
 var sections: Array[Dictionary] = Layout.SMALL.duplicate(true)
 var tool_wall: Node3D # Null in a trailer with no panel for it.
+var ramp: RampDoor # Also the back door.
 var _panels := 0
 var _long := 0.0
 
@@ -66,7 +67,9 @@ func _ready() -> void:
 	for i in _panels:
 		Geo.lamp(self, Vector3(0, 2.58, Layout.middle(i)), "fff1d9", 0.8, 3.9)
 	_nameplate()
-	_ramp()
+	ramp = RampDoor.new()
+	add_child(ramp)
+	ramp.setup(Layout.front(_panels))
 	_roof_and_trim()
 	Chassis.build(self, _panels)
 	TrailerFront.build(self, _panels)
@@ -123,14 +126,16 @@ func _deck() -> void:
 		for side: int in [-1, 1]:
 			Geo.box(self, Vector3(1.02, 0.008, deep - 0.012), Vector3(side * 2.24, -0.001, i + deep * 0.5), Geo.STEEL)
 
-# Over the ramp, for players carrying a load up it.
+# Over the ramp, for players carrying a load up it. It hangs far enough in for the ramp's
+# folded end to close behind it.
 func _nameplate() -> void:
-	Finish.plate(self, Vector3(3.04, 0.34, 0.081), Vector3(0, 2.77, 0.32), Finish.CREAM, 0.035)
-	Geo.label(self, "S U N F I N C H", Vector3(0, 2.77, 0.367), 0.15, Sol.INK)
-	Geo.label(self, "S U N F I N C H", Vector3(0, 2.77, 0.272), 0.15, Sol.INK, 180)
+	const AT := 0.66
+	Finish.plate(self, Vector3(3.04, 0.34, 0.081), Vector3(0, 2.77, AT), Finish.CREAM, 0.035)
+	Geo.label(self, "S U N F I N C H", Vector3(0, 2.77, AT + 0.047), 0.15, Sol.INK)
+	Geo.label(self, "S U N F I N C H", Vector3(0, 2.77, AT - 0.048), 0.15, Sol.INK, 180)
 	for side in [-1, 1]:
-		Geo.box(self, Vector3(0.048, 0.1, 0.046), Vector3(1.24 * side, 2.975, 0.3), Geo.DARK)
-		Geo.box(self, Vector3(0.051, 0.305, 0.084), Vector3(1.476 * side, 2.77, 0.32), "ffbf72", false, Vector3.ZERO, true)
+		Geo.box(self, Vector3(0.048, 0.28, 0.046), Vector3(1.24 * side, 3.075, AT - 0.02), Geo.DARK)
+		Geo.box(self, Vector3(0.051, 0.305, 0.084), Vector3(1.476 * side, 2.77, AT), "ffbf72", false, Vector3.ZERO, true)
 
 func _wall_light(side: int, z: float) -> void:
 	# Recess the diffuser between two steel end caps on each structural rib.
@@ -230,24 +235,3 @@ func _outer_panels(side: int) -> void:
 			for i in 3:
 				Geo.box(self, Vector3(0.064, 1.12, 0.17), Vector3(side * 3.13, 1.43, z + (i - 1) * 0.42), "b39778")
 			Geo.box(self, Vector3(0.06, 0.13, 0.52), Vector3(side * 3.14, 2.19, z), Sol.INK)
-
-func _ramp() -> void:
-	var ramp := Geo.group(self, Vector3.ZERO, "Ramp")
-	ramp.rotation.x = -atan(1.08 / 4.0)
-	var length := Vector2(4, 1.08).length()
-	Geo.box(ramp, Vector3(3.95, 0.18, length), Vector3(0, -0.09, -length / 2), Geo.EDGE, true)
-	Geo.box(ramp, Vector3(3.45, 0.04, 3.78), Vector3(0, -0.19, -length / 2), Finish.IRON)
-	for i in 8:
-		Geo.box(ramp, Vector3(0.08, 0.075, 3.55), Vector3((i - 3.5) * 0.42, -0.22, -length / 2), Geo.STEEL)
-	for side in [-1, 1]:
-		Geo.box(ramp, Vector3(0.21, 0.09, 3.91), Vector3(side * 1.82, -0.22, -length / 2), Sol.ORANGE)
-	Geo.box(ramp, Vector3(3.46, 0.09, 0.88), Vector3(0, -0.29, -2.19), Geo.DARK)
-	var fleet_name := Geo.label(ramp, "S U N F I N C H", Vector3(0, -0.34, -2.19), 0.34, Geo.PAINT, 180)
-	fleet_name.rotation.x = PI / 2
-	for i in 13:
-		Geo.box(ramp, Vector3(3.23, 0.014, 0.09), Vector3(0, 0.004, -0.16 - i * 0.31), Geo.STEEL)
-	for side in [-1, 1]:
-		Geo.box(ramp, Vector3(0.24, 0.12, length), Vector3(side * 1.85, 0.05, -length / 2), Sol.ORANGE, true)
-		for i in 9:
-			Geo.box(ramp, Vector3(0.25, 0.012, 0.14), Vector3(side * 1.85, 0.11, -0.2 - i * 0.46), Geo.DARK, false, Vector3(0, 20, 0))
-	Geo.batch_static(ramp)

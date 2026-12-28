@@ -59,8 +59,9 @@ Several Godot runs may go side by side, in different folders. Agents run imports
 - The workshop is a truck (`mobile_factory.gd`, `docs/requirements/truck-workshop.md`): `truck_layout.gd` lists what stands at each wall
   panel of the trailer, the cab is fixed, `WorkshopSize` in `data/line.tres` sets the tank and the smelter's slots.
 - `Geo.box` and `Geo.drum` share their meshes: scale the node, never resize a returned mesh.
-- The ladder and the worktable are `Gear` (`scripts/gear/`): the workshop's own tools, not salvage. They hang on hooks on its side, are
-  carried and set down anywhere flat. The Recycler (`scrapper.gd`) folds down out of the same wall, the `Smelter` is behind it. Any flat object top can hold a load too (`support_surface.gd`). Nothing comes off an object while something rests on it.
+- The ladder, the worktable and the radio are `Gear` (`scripts/gear/`): the workshop's own things, not salvage. Each has its place on the truck,
+  is carried and set down anywhere flat. The cart (`scripts/cart/`) is pushed, `ScrapLine` owns what is on it. `throwing.gd` throws a loose part:
+  it is set down in the line at once and only its art flies. The ramp and the rollers fold through `Folding` (`folding.gd`). The Recycler (`scrapper.gd`) folds down out of the same wall, the `Smelter` is behind it. Any flat object top can hold a load too (`support_surface.gd`). Nothing comes off an object while something rests on it.
   Furniture can be turned over while carried (`undone_from_below`).
 - `BuildingBlueprint` builds steel frames with fittings.
 - Vehicles have their own library: `data/vehicles/` (parts, catalog and the car's list), art in `scripts/vehicles/`,

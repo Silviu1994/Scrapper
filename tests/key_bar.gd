@@ -76,18 +76,18 @@ func _device() -> void:
 
 func _part() -> void:
 	check(strip(BOARD), "Take a motherboard")
-	_expect(_at(null), ["E G Set down", "R Rotate"], "A loose part of a device")
+	_expect(_at(null), ["E G Set down", "R Rotate", "LMB Throw"], "A loose part of a device")
 	var crawler: Node3D = game.town.crawler
-	_expect(_at(game.town.component_rack), ["E Store", "G Drop", "R Rotate"], "At the component rack")
-	_expect(_at(crawler.get_node("Smelter")), ["G Drop", "R Rotate"], "The Smelter takes no part")
+	_expect(_at(game.town.component_rack), ["E Store", "G Drop", "R Rotate", "LMB Throw"], "At the component rack")
+	_expect(_at(crawler.get_node("Smelter")), ["G Drop", "R Rotate", "LMB Throw"], "The Smelter takes no part")
 	var keep := "Keep intact   /   For the rack"
 	check(game.town.smelter_refusal() == keep and not game.town.use_machine("Smelter")
 		and game.hud.message == keep, "The Smelter says to keep a motherboard intact: " + game.hud.message)
 	check(not "[" in game.hud._line_hint(), "Its hint repeats no key: " + game.hud._line_hint())
 	check(_put_down(), "Put the board down")
 	check(strip("device_2/front"), "Take a front panel")
-	_expect(_at(null), ["E G Set down"] if not ScrapLine.device_part(line.catalog[line.held]) else
-		["E G Set down", "R Rotate"], "A panel")
+	_expect(_at(null), ["E G Set down", "LMB Throw"] if not ScrapLine.device_part(line.catalog[line.held]) else
+		["E G Set down", "R Rotate", "LMB Throw"], "A panel")
 	check(game.town.smelter_refusal() == "Take scrap to the Recycler outside", "Scrap still goes to the Recycler")
 	game.town.scrapper.snap(true)
 	check(_at(game.town.scrapper)[0] == "E Deposit", "The lowered rollers take it")

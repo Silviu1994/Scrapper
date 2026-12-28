@@ -66,6 +66,24 @@ func lift(town: ScrapTown, object_id: String) -> void:
 	_marker.hide()
 	align_hand(town)
 
+# Onto the cart and back: the same bodies, still gathered and not yet relocated.
+func stow(holder: Node3D) -> void:
+	_marker.hide()
+	for part in members:
+		part.reparent(holder, false)
+		part.collision_layer = 2
+
+func take_up(town: ScrapTown) -> void:
+	for part in members:
+		part.collision_layer = 0
+		part.reparent(town.hand, false)
+	align_hand(town)
+
+# Its place is gone for good: the plot editor took the object away.
+func forget() -> void:
+	_marker.queue_free()
+	members.clear()
+
 func rotate_quarter(town: ScrapTown) -> void:
 	var id := town.line.held_device
 	var turns: int = town.line.device_turns.get(id, 0)

@@ -40,7 +40,8 @@ func fetch_blocker() -> String:
 		return ""
 	if _touching(global_transform, _above(), []).has(player):
 		return "Step off the worktable first"
-	return "Clear the worktable first" if not load_on_top().is_empty() else ""
+	var laden: bool = not load_on_top().is_empty() or town.shelf_loads.get(WorkshopRadio.ID, "") == ID
+	return "Clear the worktable first" if laden else ""
 
 func top() -> AABB:
 	return global_transform * AABB(Vector3(-Art.SIZE.x * 0.5, Art.UNDER, -Art.SIZE.z * 0.5),
@@ -78,10 +79,16 @@ func load_on_top() -> Array[ScrapComponent]:
 	return found
 
 func _set_on(surfaces: Array) -> Array:
-	return town.shelf_loads.keys().filter(func(id: String) -> bool: return town.shelf_loads[id] in surfaces).map(
+	# The radio is a load too, but no part.
+	return town.shelf_loads.keys().filter(func(id: String) -> bool:
+		return town.shelf_loads[id] in surfaces and town.parts.has(id)).map(
 			func(id: String) -> ScrapComponent: return town.parts[id])
 
 func _movable(part: ScrapComponent) -> bool:
+	# A load on the cart beside it belongs to the cart.
+	if part.id in town.line.carted or (not town.line.dropped.has(part.id)
+			and part.data.get("object_id", "") in town.line.carted_devices):
+		return false
 	return town.line.dropped.has(part.id) or part.data.has("object_id") and ScrapLine.device_part(part.data)
 
 # The thin space just over the top, in its own coordinates.

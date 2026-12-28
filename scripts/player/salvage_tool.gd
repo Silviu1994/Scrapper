@@ -19,6 +19,7 @@ const CUT_GLOW := Color(0.1, 0.6, 0.65)
 var town: ScrapTown
 var state: GameState
 var _shelf := preload("res://scripts/player/shelf_drop.gd").new()
+var throwing := preload("res://scripts/player/throwing.gd").new()
 var shelf_hint: String:
 	get: return _shelf.hint
 var mode := "auto"
@@ -44,6 +45,8 @@ var plasma_coil: Node3D
 @onready var eyes: Camera3D = get_parent()
 
 func _ready() -> void:
+	throwing.tool = self
+	add_child(throwing)
 	add_child(wrench)
 	add_child(screwdriver)
 	screwdriver.hide()
@@ -168,6 +171,8 @@ func scan(delta: float) -> void:
 	if gear:
 		gear.aim()
 		_shelf.sync("")
+	elif _pushing():
+		_shelf.sync("")
 	elif _carrying() and not town.line.held_iron:
 		if town.line.held_device:
 			town.device.align_hand(town)
@@ -231,7 +236,13 @@ func scan(delta: float) -> void:
 	screwdriver.animate(delta, wrenching and screwdriver.visible)
 	mechanic.update(delta)
 
+func _pushing() -> bool:
+	return town != null and town.cart != null and town.cart.pushed
+
 func interact() -> void:
+	if town.cart and town.cart.interact(target):
+		_equip()
+		return
 	var gear := town.held_gear()
 	if gear:
 		if target is GearStand and target.gear == gear:
@@ -240,7 +251,7 @@ func interact() -> void:
 		else:
 			gear.put()
 		_equip()
-	elif target is Gear and not _carrying():
+	elif target is Gear and not target.worked and not _carrying():
 		if target.take():
 			clear_focus()
 			_equip()
@@ -250,7 +261,7 @@ func interact() -> void:
 		notice.emit("Store at the iron rack or return to Smelter")
 	elif town.line.held_device:
 		drop()
-	elif target is Station and not (target is Gear or target is GearStand):
+	elif target is Station and not (target is GearStand or target is Gear and not target.worked):
 		station_used.emit(target)
 		_equip()
 	elif _carrying() and target is ScrapComponent and target.id in town.line.racked_parts:
@@ -276,7 +287,7 @@ func interact() -> void:
 			town.cue.emit("open")
 
 func rotate_device() -> void:
-	if not can_process() or not _carrying() or town.line.held_iron:
+	if not can_process() or not _carrying() or town.line.held_iron or _pushing():
 		return
 	if town.line.held_gear:
 		town.held_gear().rotate_quarter()
@@ -300,12 +311,28 @@ func turn_over() -> void:
 	else:
 		notice.emit("This one stays upright")
 
+# A fresh left click: only a loose part leaves the hands that way.
+func throw_held() -> void:
+	if can_process() and _carrying() and throwing.launch():
+		_equip()
+
 func drop() -> bool:
+	# G takes the one that E works.
+	if can_process() and not _carrying() and target is Gear and target.worked:
+		var taken: bool = target.take()
+		if taken:
+			clear_focus()
+			_equip()
+		return taken
 	if not can_process() or not _carrying():
 		return false
 	if town.line.held_iron:
 		notice.emit("Store at the iron rack or return to Smelter")
 		return false
+	if _pushing():
+		town.cart.let_go()
+		_equip()
+		return true
 	if town.line.held_gear:
 		var done := town.held_gear().put()
 		_equip()

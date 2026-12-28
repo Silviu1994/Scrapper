@@ -43,11 +43,11 @@ function Get-Suites([string] $File) {
         # Godot writes these itself, also on a plain import. Whatever they belong to counts.
         '\.(uid|import)$' { , @(); break }
         '^(docs|\.claude|\.codex|\.agents|output|tools)/|\.md$|^\.git|^Play\.cmd$' { , @(); break }
-        '^tests/(verify|affected|affected_check)\.ps1$|^tests/(render|render_car|render_truck|profile|grid_render)\.gd$' { , @(); break }
+        '^tests/(verify|affected|affected_check)\.ps1$|^tests/(render|render_car|render_cart|render_truck|profile|grid_render)\.gd$' { , @(); break }
         '^tests/testing_(mode|stage|pieces)\.gd$' { 'testing:toy_box', 'testing:mirror', 'testing:kettle', 'testing:washer', 'testing:dryer', 'testing:dishwasher', 'testing:oven', 'testing:countertop_oven', 'testing:microwave', 'testing:chest_freezer', 'testing:air_conditioner'; break }
         '^tests/play_fixture\.gd$' { $shared; break }
         '^tests/smoke_base\.gd$' { 'plot_smoke', 'appliance_smoke'; break }
-        '^tests/(audio|empty_plot|furniture|stacking|lids|bench|family_house|pipes|street|plot_smoke|appliance_smoke|crafting_smoke|panel_library|countertop_clearance|shredder_feed|car|ladder|contract|mechanic_view|sol_yard|sol_booth|tool_shop|key_bar|smelter|truck)\.gd$' { $Matches[1]; break }
+        '^tests/(audio|empty_plot|furniture|stacking|lids|bench|family_house|pipes|street|plot_smoke|appliance_smoke|crafting_smoke|panel_library|countertop_clearance|shredder_feed|car|ladder|contract|mechanic_view|sol_yard|sol_booth|tool_shop|key_bar|smelter|truck|ramp|radio|cart|throwing)\.gd$' { $Matches[1]; break }
         '^project\.godot$' { 'empty_plot'; break }
 
         # Recipes and the component library.
@@ -98,10 +98,16 @@ function Get-Suites([string] $File) {
         '^(data|scripts)/vehicles/' { 'car', 'empty_plot'; break }
         '^data/materials/vehicle_paint\.gdshader$' { 'car'; break }
 
+        # Throwing the part in the hands.
+        '^scripts/player/throwing\.gd$' { 'throwing'; break }
+
+        # The push cart. The workshop's sizes say how big it is.
+        '^scripts/cart/' { 'cart'; break }
+
         # The ladder, and how far the player reaches from it.
         '^scripts/ladder/' { 'ladder'; break }
         # What the ladder and the worktable share, then the worktable's own.
-        '^scripts/gear/' { 'ladder', 'bench'; break }
+        '^scripts/gear/' { 'ladder', 'bench', 'radio'; break }
         '^scripts/worktable/' { 'bench'; break }
         '^scripts/player/reach\.gd$' { 'ladder', 'mechanic_view'; break }
         '^scripts/player/mechanic_view\.gd$' { 'mechanic_view'; break }
@@ -131,15 +137,18 @@ function Get-Suites([string] $File) {
         # The Sol yard: maps as data, the contract list, the board, the gate and the way there and back.
         '^data/maps/street\.tres$' { 'empty_plot', 'sol_yard'; break }
         '^data/maps/[^/]+\.tres$|^scripts/salvage/map_plan\.gd$|^scripts/factory/(contract_board|contract_list)\.gd$|^scripts/sites/(yard_gate|steel_fence)\.gd$' { 'sol_yard', 'sol_booth'; break }
-        '^scripts/factory/(cabin|cab_shell|mobile_factory|truck_layout|truck_chassis|trailer_front|tool_wall)\.gd$|^scenes/factory/mobile_factory\.tscn$' { 'truck', 'empty_plot', 'shredder_feed'; break }
-        '^scripts/factory/(scrapper|scrapper_art|feed_clip|roller_button)\.gd$|^data/materials/shredder_(enamel|feed)\.gdshader$' { 'shredder_feed'; break }
+        '^scripts/factory/(cabin|cab_shell|mobile_factory|truck_layout|truck_chassis|trailer_front|tool_wall)\.gd$|^scenes/factory/mobile_factory\.tscn$' { 'truck', 'empty_plot', 'shredder_feed', 'ramp'; break }
+        '^scripts/factory/(scrapper|scrapper_art|feed_clip)\.gd$|^data/materials/shredder_(enamel|feed)\.gdshader$' { 'shredder_feed'; break }
+        # The ramp that closes the back, and what it shares with the rollers.
+        '^scripts/factory/ramp_(door|art)\.gd$' { 'ramp'; break }
+        '^scripts/factory/(folding|fold_button)\.gd$' { 'ramp', 'shredder_feed'; break }
         # The smelter, its slots and trays, the scrap tank and the workshop sizes.
-        '^scripts/factory/(smelter|smelter_slot|smelter_tray|furnace_button|scrap_tank|workshop_size)\.gd$' { 'smelter', 'shredder_feed'; break }
+        '^scripts/factory/(smelter|smelter_slot|smelter_tray|furnace_button|scrap_tank|workshop_size)\.gd$' { 'smelter', 'shredder_feed'; if ($path -match 'workshop_size') { 'cart' }; break }
         '^scripts/factory/push_button\.gd$' { 'shredder_feed', 'contract'; break }
         '^scripts/factory/(contract_button|contract_terms)\.gd$|^scripts/ui/contract_screen\.gd$|^data/contracts?\.tres$' { 'contract', 'sol_yard', 'sol_booth'; break }
-        '^scripts/factory/line_settings\.gd$|^data/line\.tres$' { $processing; 'smelter'; break }
+        '^scripts/factory/line_settings\.gd$|^data/line\.tres$' { $processing; 'smelter'; 'cart'; break }
         '^scripts/factory/upgrade_definition\.gd$|^scripts/systems/game_state\.gd$' { 'tool_shop', 'crafting_smoke'; break }
-        '^scripts/factory/(radio_art|radio_settings|workshop_radio)\.gd$|^data/radio\.tres$|^audio/radio/' { 'plot_smoke'; break }
+        '^scripts/factory/(radio_art|radio_settings|radio_spot|radio_stand|radio_station|workshop_radio)\.gd$|^data/radio\.tres$|^audio/radio/' { 'radio', 'plot_smoke'; break }
         '^scripts/factory/workshop_(rack|rack_art|slots)\.gd$' { 'appliance_smoke', 'plot_smoke'; break }
         '^scripts/salvage/rack_art\.gd$' { 'plot_smoke', 'furniture'; break }
         '^scripts/salvage/storage_layout\.gd$|^scripts/player/(storage_tool|frame_tool|device_tool|ground_grid|first_person_controller)\.gd$|^scenes/player/player\.tscn$' { 'plot_smoke'; break }
