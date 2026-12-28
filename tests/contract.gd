@@ -62,9 +62,10 @@ func _placed() -> void:
 		"The button is aimed at from free ground")
 	var town: ScrapTown = game.town
 	var near := INF
-	for other: Node3D in [town.recycler, town.recycler.button, town.crawler.get_node("Burner"), town.component_rack,
-			town.iron_rack, town.crawler.get_node("Workbench"), town.get_node("LadderStand"),
-			town.get_node("ServiceBench")]:
+	for other: Node3D in [town.scrapper, town.scrapper.button, town.crawler.get_node("Smelter"),
+			town.crawler.get_node("Smelter").button, town.crawler.get_node("Burner"), town.component_rack,
+			town.iron_rack, town.crawler.get_node("Workbench"), town.crawler.get_node("LadderStand"),
+			town.crawler.get_node("WorktableStand")]:
 		near = minf(near, button.global_position.distance_to(other.global_position))
 	check(near > 1.5, "The button stands more than 1.5 m from every station: " + str(near))
 

@@ -330,7 +330,7 @@ func _sol_workshop() -> void:
 		"bench": [48.0, Vector3(1, 1.64, 2.88), Vector3(-2.1, 1.12, 1.48)],
 		"cabin": [58.0, Vector3(0, 1.55, 6), Vector3(0, 1.36, 10.5)],
 		"rack": [56.0, Vector3(1, 1.52, 8.3), Vector3(-1.94, 1.18, 9.25)],
-		"radio": [47.0, Vector3(0, 1.6, 3.5), Vector3(-2.2, 1.32, 4.5)],
+		"radio": [47.0, Vector3(0, 1.6, 2.7), Vector3(-2.2, 1.32, 4.05)],
 	}
 	for label: String in views:
 		var view: Array = views[label]
@@ -340,61 +340,126 @@ func _sol_workshop() -> void:
 	game.free()
 	await process_frame
 
+# The folded Recycler and the smelter behind it, on the street: folded, moving, down and empty,
+# with a 3 m sheet, beside the loaded worktable, the smelter from the aisle, and the freed ground.
 func _factory() -> void:
-	var game := _open(Fixture.appliances())
+	var layout := Fixture.PlotLayout.new()
+	layout.build_street()
+	layout.floor_devices["device_90"] = {"key": "microwave", "x": 20, "z": -800, "turn": 0}
+	var game := _open(layout)
 	await physics_frame
 	await physics_frame
-	var pilot: FirstPersonController = game.player
-	var crawler := game.get_node("Crawler") as Node3D
-	var mill := crawler.get_node("Recycler") as Node3D
 	var town: ScrapTown = game.town
-	await _unfasten(town, WASHER + "/rear")
-	town.pick_up(town.parts[WASHER + "/rear"])
-	var line: ScrapLine = game.state.line
-	pilot.global_position = crawler.to_global(Vector3(0, -0.5, -1.9))
-	_aim(pilot, crawler.to_global(Vector3(0.15, 1.84, 3.2)))
-	await capture("entry")
-	pilot.global_position = crawler.to_global(Vector3(0.65, -1.06, mill.position.z - 1.0))
-	_aim(pilot, mill.to_global(Vector3(0.35, -0.3, -0.9)))
-	pilot.tool.interact()
-	await create_timer(0.7).timeout
-	await capture("processing")
-	line.advance(10)
-	await _furnace(game, mill as ProcessingStation)
-	await _iron_stock(game)
-	game.set_paused(true)
-	await capture("pause")
-	game.set_paused(false)
-	game.free()
-	await process_frame
-
-# The button dark and lit, the melt, then the one ingot in the tray and in hand.
-func _furnace(game: Node, mill: ProcessingStation) -> void:
 	var pilot: FirstPersonController = game.player
 	var line: ScrapLine = game.state.line
-	game.hud.timer = 0
-	pilot.global_position = mill.to_global(Vector3(0.45, 0, -2.15))
-	pilot.global_position.y = 0.02
-	_aim(pilot, mill.button.global_position)
-	await create_timer(0.2).timeout
-	await capture("button_dark")
+	pilot.set_physics_process(false)
+	var crawler: Node3D = town.crawler
+	var scrapper: Scrapper = town.scrapper
+	var smelter: Smelter = crawler.get_node("Smelter")
+	var camera := Camera3D.new()
+	game.add_child(camera)
+	camera.fov = 55.0
+	var shot := func(label: String, from: Vector3, to: Vector3) -> void:
+		game.hud.hide()
+		camera.make_current()
+		camera.look_at_from_position(crawler.to_global(from), crawler.to_global(to))
+		await _yard_shot(game, label)
+	var aim := func(label: String, stand: Vector3, at: Vector3) -> void:
+		pilot.global_position = crawler.to_global(stand)
+		await physics_frame
+		await physics_frame
+		_aim(pilot, at)
+		game.hud.show()
+		pilot.eyes.make_current()
+		await _yard_shot(game, label)
+	var front := Vector3(-9.0, 0.6, 6.0)
+	var three := Vector3(-7.6, 1.1, 9.6)
+	var side := Vector3(-4.4, 0.5, 10.6)
+	await shot.call("roll_closed_front", front, Vector3(-3, 0.6, 6))
+	await shot.call("roll_closed_angle", three, Vector3(-3.2, 0.4, 5.4))
+	await shot.call("roll_closed_low", Vector3(-4.6, -0.7, 8.4), Vector3(-3, 0.5, 5.8))
+	await aim.call("roll_button", Vector3(-4.3, -1.07, 4.56), scrapper.button.global_position)
+	scrapper.set_physics_process(false)
+	scrapper.progress = 0.5
+	scrapper._pose()
+	await shot.call("roll_half_angle", three, Vector3(-3.6, 0.3, 5.6))
+	await shot.call("roll_half_side", side, Vector3(-4, 0.1, 6))
+	scrapper.set_physics_process(true)
+	scrapper.snap(true)
+	await shot.call("roll_open_angle", three, Vector3(-3.8, 0, 5.6))
+	await shot.call("roll_open_side", side, Vector3(-4.2, -0.2, 6))
+	await shot.call("roll_open_end", front, Vector3(-3, 0, 6))
+	await shot.call("roll_open_mouth", Vector3(-5.2, 1.6, 5.0), Vector3(-3, 0.3, 6.1))
+	await shot.call("roll_open_under", Vector3(-6.2, -0.75, 9.0), Vector3(-3.6, -0.2, 6))
+	# A 3 m sheet on the rollers.
+	var wall := "plot_000_wall_front_2"
+	var frame := Fixture.PlotLayout.new()
+	frame.place({"key": "frame", "cell": Vector2i(1, 5), "turn": 0, "size": Vector2i.ONE})
+	frame.items[0].fittings["front:2:0"] = "panel"
+	town.sync_frame("plot_000", {wall: frame.catalog()[wall]})
+	var sheet: ScrapComponent = town.parts[wall]
+	for index in sheet.bolts.size():
+		town.turn(sheet, index, 10.0)
+	town.pick_up(sheet)
+	await aim.call("roll_load_prompt", Vector3(-6.4, -1.07, 6.0), crawler.to_global(Vector3(-4.6, 0.22, 6)))
+	game.state.set_physics_process(false)
+	town.use_machine("Recycler")
+	await shot.call("roll_sheet_angle", three, Vector3(-3.8, 0, 5.6))
+	line.advance(0.3 / line.shred_rate)
+	await create_timer(0.3).timeout
+	await shot.call("roll_sheet_side", side, Vector3(-4.4, -0.1, 6))
+	line.advance(30.0)
+	await process_frame
+	# The worktable loaded beside the lowered bed.
+	var table: Worktable = town.worktable
+	table.stand(false, Transform3D(Basis(Vector3.UP, -PI / 2), crawler.to_global(Vector3(-4.6, -crawler.position.y, 3.4))))
+	await physics_frame
+	town.pick_up_device(town.parts["device_90/shell"])
+	town.drop_at(table.global_position + Vector3.UP * 0.601, Worktable.ID)
+	await physics_frame
+	await shot.call("roll_with_table", Vector3(-8.4, 1.4, 1.4), Vector3(-3.6, -0.2, 4.8))
+	await shot.call("roll_with_table_front", Vector3(-9.2, 0.6, 4.6), Vector3(-3, 0, 4.6))
+	# The smelter indoors.
+	line.scrap = 40
+	game.state.inventory_changed.emit()
+	await shot.call("smelter_idle", Vector3(0.7, 1.6, 4.3), Vector3(-2.4, 1.0, 6.0))
+	await shot.call("smelter_front", Vector3(0.6, 1.55, 6.0), Vector3(-2.5, 1.15, 6.0))
 	line.scrap = 140
 	game.state.inventory_changed.emit()
-	await create_timer(0.2).timeout
-	await capture("button_lit")
-	pilot.tool.interact()
-	await create_timer(2.0).timeout
-	await capture("melting")
+	await aim.call("smelter_button", Vector3(-1.0, 0.01, 5.8), smelter.button.global_position)
+	town.press_furnace()
+	await create_timer(1.8).timeout
+	await shot.call("smelter_melting", Vector3(0.7, 1.6, 4.3), Vector3(-2.4, 1.0, 6.0))
 	line.advance(10)
-	game.hud.timer = 0
-	_aim(pilot, mill.tray_ingot.global_position + Vector3.UP * 0.08)
-	await create_timer(0.6).timeout
-	await capture("ingot_tray")
-	pilot.tool.interact()
-	game.hud.timer = 0
-	_aim(pilot, mill.to_global(Vector3(0.3, 0.1, -1.0)))
-	await create_timer(0.2).timeout
-	await capture("ingot_carried")
+	await aim.call("smelter_tray", Vector3(-0.95, 0.01, 6.1), smelter.to_global(Vector3(-0.1, 0.74, 0.72)))
+	await shot.call("aisle_from_ramp", Vector3(0.0, 1.6, -0.6), Vector3(-0.5, 1.2, 8))
+	await shot.call("aisle_to_radio", Vector3(0.9, 1.6, 2.6), Vector3(-2.3, 1.2, 4.6))
+	await shot.call("ramp_freed_ground", Vector3(2.2, 0.9, -10.0), Vector3(1.4, -0.7, -3.0))
+	await shot.call("ramp_freed_side", Vector3(8.5, 1.2, -7.5), Vector3(1.0, -0.6, -2.0))
+	await shot.call("roll_from_above", Vector3(-9, 7, 1), Vector3(-3.5, -0.6, 5.8))
+	game.free()
+	await process_frame
+	var path := "user://render-%d.json" % Time.get_ticks_usec()
+	game = preload("res://tools/sol_base_preview.tscn").instantiate()
+	game.interactive = false
+	game.plot_path = path
+	game.save_path = path + ".sol"
+	root.add_child(game)
+	game.player.set_physics_process(false)
+	game.hud.hide()
+	camera = Camera3D.new()
+	game.add_child(camera)
+	camera.fov = 60.0
+	camera.make_current()
+	crawler = game.town.crawler
+	for row: Array in [["yard_outside_panel", Vector3(-9.5, 1.4, 9.0), Vector3(-3, 0.4, 5.6)],
+			["yard_smelter", Vector3(0.7, 1.6, 4.0), Vector3(-2.4, 1.0, 6.0)],
+			["yard_aisle", Vector3(0.0, 1.6, -1.6), Vector3(-0.4, 1.2, 8)]]:
+		camera.look_at_from_position(crawler.to_global(row[1]), crawler.to_global(row[2]))
+		await _yard_shot(game, row[0])
+	DirAccess.remove_absolute(path + ".sol")
+	game.free()
+	await process_frame
 
 # Eleven ingots, then a full rack, seen from the aisle.
 func _iron_stock(game: Node) -> void:
@@ -433,22 +498,23 @@ func _shredder_wall() -> bool:
 			push_error("Cannot release the wall sheet for the shredder render")
 			game.free()
 			return false
+	town.scrapper.snap(true)
 	if not town.pick_up(sheet) or not town.use_machine("Recycler"):
 		push_error("Cannot feed the wall sheet for the shredder render")
 		game.free()
 		return false
-	var mill := town.recycler
+	var mill := town.scrapper
 	var camera := Camera3D.new()
 	game.add_child(camera)
 	camera.fov = 56
 	camera.make_current()
-	camera.look_at_from_position(mill.to_global(Vector3(4.6, 2.6, -3.2)),
+	camera.look_at_from_position(mill.to_global(Vector3(4.6, 1.8, -3.2)),
 		mill.to_global(Vector3(0.7, -0.3, -0.65)))
 	await capture("shredder_wall_staged")
 	town.line.advance(0.60 / town.line.shred_rate)
 	await capture("shredder_wall_feeding")
 	camera.look_at_from_position(town.crawler.to_global(Vector3(0.0, 1.57, -1.8)),
-		mill.to_global(Vector3(1.0, -0.35, 0.0)))
+		mill.to_global(Vector3(1.0, -0.1, 0.0)))
 	await capture("shredder_wall_from_ramp")
 	game.free()
 	await process_frame
@@ -578,8 +644,8 @@ func run() -> void:
 		await _street()
 		quit()
 		return
-	if "--bench-only" in options:
-		await _bench()
+	if "--worktable-only" in options:
+		await _worktable()
 		quit()
 		return
 	if "--garden-chair-only" in options:
@@ -1398,11 +1464,14 @@ func _mechanic_view() -> void:
 	game.free()
 	await process_frame
 
-# The service bench from the player start, empty, and with a table and an appliance on it.
-func _bench() -> void:
+# The worktable: hung beside the ladder, in the hands, set down, loaded, and from the Sol yard.
+func _worktable() -> void:
 	var layout := Fixture.PlotLayout.new()
-	layout.floor_devices["device_1"] = {"key": "dining_table", "x": -80, "z": -800, "turn": 2}
-	layout.floor_devices["device_2"] = {"key": "washer", "x": -50, "z": -800, "turn": 2}
+	layout.build_street()
+	var house: Dictionary = layout.items.filter(func(item: Dictionary) -> bool: return item.key == "frame")[0]
+	var at: Transform3D = layout.pose_of(house)
+	var drive: Dictionary = layout.items.filter(func(item: Dictionary) -> bool: return item.key == "driveway")[0]
+	layout.floor_devices = {"device_1": {"key": "washer", "x": -80, "z": -800, "turn": 0}}
 	var game := _open(layout)
 	await physics_frame
 	await physics_frame
@@ -1410,49 +1479,89 @@ func _bench() -> void:
 	var town: ScrapTown = game.town
 	var pilot: FirstPersonController = game.player
 	pilot.set_physics_process(false)
-	var bench: Node3D = town.get_node("ServiceBench")
-	var surface := bench.global_position + Vector3.UP * 0.6
-	await capture("bench_arrival")
+	var table: Worktable = town.worktable
+	var hung := table.home.origin
 	var camera := Camera3D.new()
 	game.add_child(camera)
-	camera.fov = 45.0
-	camera.make_current()
+	camera.fov = 55.0
+	var view := func(label: String, from: Vector3, to: Vector3) -> void:
+		game.hud.hide()
+		camera.make_current()
+		camera.look_at_from_position(from, to)
+		await _yard_shot(game, label)
+	# What the player sees, standing at `from` and aiming at `to`.
+	var mine := func(label: String, from: Vector3, to: Vector3) -> void:
+		pilot.global_position = from
+		await physics_frame
+		await physics_frame
+		for i in 3:
+			_aim(pilot, to)
+			await physics_frame
+		pilot.eyes.make_current()
+		game.hud.show()
+		game.hud.timer = 0
+		await _yard_shot(game, label)
+	await view.call("table_hung", hung + Vector3(-0.4, 0.2, 3.6), hung + Vector3(-0.5, 0.5, 0))
+	await view.call("table_hung_close", hung + Vector3(0.8, 0.7, 1.7), hung + Vector3(0, 0.5, 0))
+	await view.call("table_hung_side", hung + Vector3(2.4, 0.6, 0.7), hung + Vector3(0, 0.5, 0.05))
+	await mine.call("table_prompt", Vector3(hung.x + 0.3, 0.01, hung.z + 1.7), hung + Vector3.UP * 0.5)
+	table.take()
+	await view.call("table_hooks_empty", hung + Vector3(1.2, 0.6, 2.2), hung + Vector3(0, 0.6, 0))
+	var area: Rect2i = game.plot.bounds(drive)
+	var middle: Vector2 = game.plot.corner() + Rect2(area).get_center() * Fixture.PlotLayout.CELL
+	var spot := Vector3(middle.x, game.plot.Platform.height_at(game.plot, Vector3(middle.x, 0, middle.y)), middle.y)
+	await mine.call("table_carried_green", spot + Vector3(0.3, 0.05, 2.2), spot)
+	await mine.call("table_carried_red", spot + Vector3(0, 0.05, 0.25), spot + Vector3(0, 0, -0.3))
+	await mine.call("table_carried_ahead", spot + Vector3(0, 0.05, 2.2), spot + Vector3(0, 1.5, 0))
+	pilot.global_position = spot + Vector3(0, 0.05, 2.0)
+	_aim(pilot, spot)
+	pilot.tool.interact()
+	await physics_frame
+	await view.call("table_driveway", spot + Vector3(2.2, 1.5, 2.0), spot + Vector3(0, 0.25, 0))
+	await view.call("table_driveway_low", spot + Vector3(-1.6, 0.45, 1.9), spot + Vector3(0, 0.35, 0))
+	town.pick_up_device(town.parts["device_1/top"])
+	await mine.call("table_washer_preview", spot + Vector3(0, 0.05, 1.7), spot + Vector3.UP * 0.6)
+	pilot.tool.interact()
+	await physics_frame
+	await view.call("table_washer_front", spot + Vector3(1.5, 1.4, 2.2), spot + Vector3(0, 0.7, 0))
+	await view.call("table_washer_back", spot + Vector3(-2.0, 1.5, -1.9), spot + Vector3(0, 0.7, 0))
+	await mine.call("table_washer_prompt", spot + Vector3(0.9, 0.05, 1.4), spot + Vector3(0.6, 0.57, 0.4))
+	pilot.tool.interact()
+	await capture("table_clear_first")
+	town.pick_up_device(town.parts["device_1/top"])
+	# Out of the way, set down from where it is in reach.
+	pilot.global_position = spot + Vector3(1.6, 0.05, 2.0)
+	_aim(pilot, spot + Vector3(1.6, 0, 0.6))
+	pilot.tool.drop()
+	await physics_frame
+	table.take()
+	var indoors := at * Vector3(-1.0, 0.0, 2.5)
+	await mine.call("table_indoors_preview", at * Vector3(-1.0, 0.01, 0.6), indoors)
+	pilot.tool.interact()
+	await physics_frame
+	await view.call("table_indoors", at * Vector3(-2.3, 1.7, 0.7), indoors + Vector3.UP * 0.2)
+	table.go_home()
+	table.take()
+	town.ladder.go_home()
+	game.free()
+	await process_frame
+	var path := "user://render-%d.json" % Time.get_ticks_usec()
+	game = preload("res://tools/sol_base_preview.tscn").instantiate()
+	game.interactive = false
+	game.plot_path = path
+	game.save_path = path + ".sol"
+	root.add_child(game)
+	game.player.set_physics_process(false)
 	game.hud.hide()
-	camera.look_at_from_position(surface + Vector3(1.6, 1.3, -2.6), surface + Vector3.DOWN * 0.25)
-	await capture("bench_empty")
-	camera.look_at_from_position(surface + Vector3(-7.0, 4.5, 6.0), surface + Vector3(2.5, 0, 0))
-	await capture("bench_yard")
-	game.hud.show()
-	pilot.eyes.make_current()
-	town.pick_up_device(town.parts["device_1/legs"])
-	pilot.tool.turn_over()
-	pilot.global_position = Vector3(surface.x, 0.01, surface.z - 1.6)
-	await physics_frame
-	await physics_frame
-	_aim(pilot, surface)
-	await capture("bench_preview")
-	pilot.tool.interact()
-	await physics_frame
-	await physics_frame
-	var legs := town.parts["device_1/legs"]
-	pilot.global_position.z = surface.z - 1.0
-	_aim(pilot, legs.bolts[0].global_position)
-	await capture("bench_table")
-	town.pick_up_device(legs)
-	pilot.global_position = Vector3(4, 0.01, -81.4)
-	_aim(pilot, Vector3(4, 0.3, -80))
-	town.drop_at(Vector3(4, 0, -80))
-	town.pick_up_device(town.parts["device_2/top"])
-	pilot.global_position.x = surface.x
-	pilot.global_position.z = surface.z - 1.6
-	await physics_frame
-	await physics_frame
-	_aim(pilot, surface)
-	pilot.tool.interact()
-	await physics_frame
-	await physics_frame
-	_aim(pilot, surface + Vector3.UP * 0.4)
-	await capture("bench_washer")
+	camera = Camera3D.new()
+	game.add_child(camera)
+	camera.fov = 60.0
+	camera.make_current()
+	for shot: Array in [["side_yard_inside", Vector3(3.2, 1.65, -84.0), Vector3(9.5, 1.2, -87)],
+			["side_yard_outside", Vector3(13.5, 2.4, -81.0), Vector3(8.5, 0.9, -86.5)]]:
+		camera.look_at_from_position(shot[1], shot[2])
+		await _yard_shot(game, shot[0])
+	DirAccess.remove_absolute(path + ".sol")
 	game.free()
 	await process_frame
 

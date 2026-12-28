@@ -77,11 +77,11 @@ func aim(town: ScrapTown, eyes: Camera3D, reach: float, hit: Dictionary) -> Vect
 		hint = "Shelf   /   Clear more space"
 	return _finish(town, pose, bounds, whole, "shelf   /   R Rotate   /   %s grid" % ("1 U" if loose else "10 cm"))
 
-# The service bench, or the flat top of an appliance or a table.
+# The worktable, or the flat top of an appliance or a table.
 func _on_object(town: ScrapTown, eyes: Camera3D, reach: float, hit: Dictionary, bounds: AABB, facing: Basis, whole: bool) -> Vector3:
 	var base := hit.collider as CollisionObject3D
 	var part := base as ScrapComponent
-	shelf_id = part.id if part else Surface.Bench.ID
+	shelf_id = part.id if part else Worktable.ID
 	var spot := Surface.place(base, hit.position, facing, bounds, DEVICE_GRID if whole else COMPONENT_GRID)
 	var pose := Transform3D(facing, spot.point)
 	if part and part.id in town.line.bolts:
@@ -92,7 +92,7 @@ func _on_object(town: ScrapTown, eyes: Camera3D, reach: float, hit: Dictionary, 
 		hint = "Move closer"
 	elif not _clear(base, pose, bounds):
 		hint = "Clear more space on top"
-	return _finish(town, pose, bounds, whole, (part.data.object_title.to_lower() if part else Surface.Bench.TITLE) + "   /   R Rotate")
+	return _finish(town, pose, bounds, whole, (part.data.object_title.to_lower() if part else Worktable.ID) + "   /   R Rotate")
 
 func _finish(town: ScrapTown, pose: Transform3D, bounds: AABB, whole: bool, place: String) -> Vector3:
 	var point := pose.origin

@@ -35,7 +35,7 @@ var _obstruction := 0.0
 func setup(sounds: GameAudio, ears: Camera3D) -> void:
 	name = "WorkshopRadio"
 	title = "Workshop radio"
-	position = Vector3(-2.32, 1.45, 4.95)
+	position = Vector3(-2.32, 1.45, 4.05)
 	rotation.y = PI * 0.5
 	_sounds = sounds
 	_ears = ears

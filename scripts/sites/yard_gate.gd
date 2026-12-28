@@ -2,6 +2,7 @@ extends RefCounted
 
 # A double gate of a company yard, standing open for the workshop to drive through. Local +Z faces
 # into the yard: the leaves are swung out, and a short piece of fence closes each side to the body.
+# The leaf on the side with the worktable and ladder is folded back along the outside of the fence.
 # It is art only; the yard holds the collision.
 const Sol := preload("res://scripts/salvage/washer_casing.gd")
 const Finish := Sol.Finish
@@ -16,12 +17,15 @@ static func build(parent: Node3D, width: float) -> void:
 		Geo.box(gate, Vector3(0.38, 0.25, 0.38), Vector3(x, 0.5, 0), Sol.ORANGE)
 		Geo.box(gate, Vector3(0.2, 0.16, 0.2), Vector3(x, HEIGHT + 0.58, 0), "ffb458", false, Vector3.ZERO, true)
 		Steel.stretch(gate, Vector3(side * (MapPlan.BODY + 0.05), 0, 0), Vector3(x, 0, 0), false)
-		_leaf(Geo.group(gate, Vector3(x, 0, 0), "Leaf"), width * 0.5 - 0.37, side)
+		_leaf(Geo.group(gate, Vector3(x, 0, 0), "Leaf"), width * 0.5 - 0.37, side, side > 0)
 	Geo.batch_static(gate)
 
 # One leaf from its hinge, swung out along local +X of its own.
-static func _leaf(leaf: Node3D, length: float, side: int) -> void:
-	leaf.rotation.y = PI / 2
+static func _leaf(leaf: Node3D, length: float, side: int, folded: bool) -> void:
+	if folded:
+		leaf.position.z = -0.14 # Clear of the fence it lies against.
+	else:
+		leaf.rotation.y = PI / 2
 	var middle := length * 0.5 + 0.17
 	for y: float in [0.16, 0.95, HEIGHT]:
 		Geo.box(leaf, Vector3(length, 0.11, 0.09), Vector3(middle, y, 0), Finish.STEEL)

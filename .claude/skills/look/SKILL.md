@@ -27,7 +27,7 @@ The views below are for what the testing mode does not show, such as the worksho
 | Heating boiler, whole, opened and bare | `--boiler-only` |
 | Air conditioner, whole, opened and bare | `--air-conditioner-only` |
 | Chest freezer, front, back, opened and bare | `--chest-freezer-only` |
-| Service bench in the yard | `--bench-only` |
+| Worktable, hung and set up | `--worktable-only` |
 | Family house, editor, outside and inside | `--house-only` |
 | Objects on top of other objects | `--stacking-only` |
 | Library components and open appliances | `--components-only` |

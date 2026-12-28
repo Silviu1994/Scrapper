@@ -12,11 +12,11 @@ func run() -> void:
 	check(game.plot.items.is_empty() and game.plot.floor_devices.is_empty() and game.plot.storage.is_empty()
 		and line.catalog.is_empty() and parts.is_empty(), "A cleared plot has nothing to salvage")
 	check(game.plot.recipes.keys() == CATALOG, "The editor offers steel frames, the ready-made buildings, appliances, furniture, the car, roads and driveways")
-	check(game.town.recycler != null and game.town.crawler.has_node("Workbench") and game.radio != null
+	check(game.town.scrapper != null and game.town.crawler.has_node("Workbench") and game.radio != null
 		and state.purchased == ["radio"], "The workshop and tools are in place")
-	check(not game.town.crawler.has_node("Smelter") and not game.town.crawler.has_node("Shredder")
-		and not game.town.crawler.has_node("Rubble bin") and game.town.crawler.has_node("Recycler")
-		and game.town.crawler.has_node("Burner"), "One Recycler and one Burner do the four old jobs")
+	check(not game.town.crawler.has_node("Shredder") and not game.town.crawler.has_node("Rubble bin")
+		and game.town.crawler.has_node("Recycler") and game.town.crawler.has_node("Smelter")
+		and game.town.crawler.has_node("Burner"), "The Recycler with its smelter and one Burner do the four old jobs")
 	check(ProjectSettings.get_setting("application/run/max_fps") == 60,
 		"The game draws at most 60 frames a second, so the laptop keeps its power")
 	_catalog()

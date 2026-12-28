@@ -94,7 +94,7 @@ func run() -> void:
 		await sample(door.data.object_title)
 	var crawler := game.get_node("Crawler") as Node3D
 	game.player.global_position = crawler.to_global(Vector3(0, 0.01, 1.5))
-	game.player.eyes.look_at(crawler.get_node("Recycler").global_position)
+	game.player.eyes.look_at(crawler.get_node("Smelter").global_position)
 	await sample("Processing aisle")
 	game.use_station(crawler.get_node("Workbench"))
 	await sample("Workbench crafting")

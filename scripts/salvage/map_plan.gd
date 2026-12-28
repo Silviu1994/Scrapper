@@ -24,7 +24,7 @@ const ROOF := 4.5 # World height up to which its roof closes the gate.
 @export var boards_z := PackedFloat32Array()
 ## What the fence is made of.
 @export_enum("boards", "steel") var fence := "boards"
-## The Recycler, the Burner, the service bench and the ladder stand here.
+## The Burner stands here, and the Recycler, smelter, worktable and ladder on the workshop can be used.
 @export var kit := true
 ## The span of the east fence, counted from the north, that is an open gate with the workshop reversed
 ## into it: the rear wall and ramp inside, the body outside. -1: none.

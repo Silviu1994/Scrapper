@@ -1,8 +1,8 @@
 class_name Connections
 extends RefCounted
 
-# The number keys. 2 is left empty.
-const SLOTS := {KEY_0: "auto", KEY_1: "wrench", KEY_3: "powered", KEY_4: "screwdriver", KEY_5: "plasma"}
+# The number keys. 4 is left empty.
+const SLOTS := {KEY_0: "auto", KEY_1: "screwdriver", KEY_2: "wrench", KEY_3: "powered", KEY_5: "plasma"}
 const LABEL := {
 	"auto": "Auto", "wrench": "Manual wrench", "powered": "Powered cutter", "screwdriver": "Screwdriver",
 	"plasma": "Plasma cutter"

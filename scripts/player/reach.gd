@@ -1,13 +1,12 @@
 extends RefCounted
 
 # The one rule for high work: a joint of a house this far above the player's feet is out of reach.
-# Appliances and furniture are never held to it, wherever they stand, the bench included. On a
+# Appliances and furniture are never held to it, wherever they stand, the worktable included. On a
 # ladder the feet are on the rung. Furniture and loads underfoot don't count, so they are no ladder.
 const HIGH := 2.2
 # From one spot on a ladder, this far to each side. About 3 m of wall.
 const SIDE := 1.55
 const SPAN := 1.8
-const Bench := preload("res://scripts/factory/service_bench.gd")
 
 # A caller with many points to ask about passes floor_under once, as `floor`.
 static func problem(player: FirstPersonController, point: Vector3, part: ScrapComponent, floor := INF) -> String:
@@ -33,7 +32,7 @@ static func floor_under(player: FirstPersonController) -> float:
 		if hit.is_empty():
 			break
 		var part := hit.collider as ScrapComponent
-		if hit.collider is Bench or (hit.collider is Station) or (part and (part.packed
+		if hit.collider is Station or (part and (part.packed
 				or part.data.get("storage", false) or ScrapLine.device_part(part.data))):
 			ray.exclude = ray.exclude + [hit.rid]
 			continue

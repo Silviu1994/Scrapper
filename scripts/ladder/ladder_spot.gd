@@ -3,7 +3,6 @@ extends RefCounted
 # Where a carried ladder would stand. Out in the open beside an outer wall or eave it leans;
 # indoors, under a porch roof or away from any house it stands by itself as a step ladder.
 const Art := preload("res://scripts/ladder/ladder_art.gd")
-const Bench := preload("res://scripts/factory/service_bench.gd")
 const REACH := 4.0
 const ALONG := [0.65, 0.85, 1.05] # How far out from the frame a step ladder can stand beside a wall.
 const LEAN := 0.27 # Out per metre of height, about 15 degrees.
@@ -59,7 +58,7 @@ static func find(ladder: Ladder) -> Dictionary:
 
 static func _is_floor(body: Object) -> bool:
 	var part := body as ScrapComponent
-	if body is Station or body is Bench:
+	if body is Station:
 		return false
 	if not part or part.is_deck() or part.data.get("ground", false):
 		return true

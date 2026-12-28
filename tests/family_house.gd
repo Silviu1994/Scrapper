@@ -666,8 +666,9 @@ func _iron(sheets: Array) -> void:
 		total += ScrapLine.scrap_for(spec)
 		fair = (fair and spec.connections == ["screw", "screw"] and line.waste_destination(id).is_empty()
 			and ScrapLine.scrap_for(spec) == roundi(ScrapLine.SETTINGS.wall_scrap * spec.size.x * spec.size.z / 3.0))
-		fits = (fits and spec.size.z <= ProcessingStation.FEED_LENGTH - ProcessingStation.FEED_START - 0.03
-			and ceili(spec.size.x - 0.01) * 0.045 + 0.02 < ProcessingStation.FEED_HEIGHT)
+		# A long one hangs past the end of the rollers, never by more than a wall sheet and a bit.
+		fits = (fits and spec.size.z <= 3.15
+			and ceili(spec.size.x - 0.01) * 0.045 + 0.02 < Scrapper.Art.FEED_HEIGHT)
 	check(fair, "The sheets are iron for the Recycler, at the wall sheet rate")
 	check(fits, "Every stack fits the Recycler at full size")
 	print("Roof iron: %d scrap, %.1f ingots" % [total, float(total) / ScrapLine.SCRAP_PER_INGOT])

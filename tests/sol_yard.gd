@@ -176,21 +176,63 @@ func _idle() -> void:
 	check(not paused and tool.mode == "auto" and not tool.mechanic.on and game.hud.message.is_empty()
 		and game.hud.fit_mode.is_empty(), "The tool, edit, fit and view keys do nothing")
 
+# Both pairs of hooks and the folded Recycler are seen on the workshop's side, with nothing to aim at
+# and no ladder or worktable to take. The smelter indoors stands cold.
+func _no_kit() -> void:
+	check(_kit_nodes() == ["Recycler", "Smelter", "LadderStand", "WorktableStand"] and game.town.scrapper == null
+		and game.town.ladder == null and game.town.worktable == null and player.climbable == null and game.sounds.grinders == null and game.sounds.furnace == null,
+		"No Burner, ladder or worktable, and no machine sounds: %s" % [_kit_nodes()])
+	var scrapper := game.town.crawler.get_node("Recycler") as Scrapper
+	var smelter := game.town.crawler.get_node("Smelter") as Smelter
+	check(scrapper.collision_layer == 0 and scrapper.button == null and scrapper.progress == 0.0
+		and smelter.collision_layer == 0 and smelter.button == null and not smelter.tray_ingot.visible,
+		"The Recycler stays folded with no button, and the smelter has nothing to press or aim at")
+	var table := game.town.crawler.get_node("WorktableStand") as CollisionObject3D
+	var hooks := game.town.crawler.get_node("LadderStand") as CollisionObject3D
+	var space := player.get_world_3d().direct_space_state
+	var out_of_reach := true
+	for point: Vector3 in [table.to_global(Vector3(0, 0.5, 0.1)), hooks.to_global(Vector3(0, 1.2, 0.21))]:
+		var from := Vector3(YARD.boards().end.x - 1.0, 1.6, point.z)
+		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(from, point, 3, [player.get_rid()]))
+		out_of_reach = out_of_reach and hit.collider not in [table, hooks]
+	check(table.collision_layer == 0 and hooks.collision_layer == 0 and out_of_reach
+		and hooks.has_node("HungLadder") and table.has_node("HungWorktable"), "The hung worktable and ladder are only seen")
+	look(table.to_global(Vector3(0, 0.5, 0.1)))
+	press_e()
+	check(tool.target == null and not line.hands_full() and game.hud.message.is_empty(), "No prompt or use for the table")
+	check(table.global_position.x > YARD.boards().end.x + 1.0 and hooks.global_position.x > YARD.boards().end.x + 1.0,
+		"Both are outside the fence")
+	var fittings := _drawn(table) + _drawn(hooks)
+	var leaves := []
+	for leaf: Node3D in game.find_children("Leaf*", "Node3D", true, false):
+		leaves.append_array(_drawn(leaf))
+	var crossed := leaves.filter(func(leaf: AABB) -> bool:
+		return fittings.any(func(part: AABB) -> bool: return leaf.intersects(part)))
+	check(leaves.size() > 4 and crossed.is_empty(), "No gate leaf goes through the worktable or the ladder: %s" % [crossed.slice(0, 3)])
+
+# The box of every shape drawn under a node, batched ones one by one.
+func _drawn(root_node: Node) -> Array:
+	var boxes := []
+	for mesh: GeometryInstance3D in root_node.find_children("*", "GeometryInstance3D", true, false):
+		if mesh is MultiMeshInstance3D:
+			var batch: MultiMesh = mesh.multimesh
+			for i in batch.instance_count:
+				boxes.append(mesh.global_transform * batch.get_instance_transform(i) * batch.mesh.get_aabb())
+		elif mesh is MeshInstance3D:
+			boxes.append(mesh.global_transform * mesh.get_aabb())
+	return boxes
+
 func _kit_nodes() -> Array:
 	var found := []
-	for title: String in ["Recycler", "Burner", "ServiceBench", "LadderStand"]:
+	for title: String in ["Recycler", "Smelter", "Burner", "LadderStand", "WorktableStand"]:
 		if not game.find_children(title, "", true, false).is_empty():
 			found.append(title)
 	return found
 
-func _no_kit() -> void:
-	check(_kit_nodes().is_empty() and game.town.recycler == null and game.town.ladder == null and player.gear == null
-		and game.sounds.grinders == null and game.sounds.furnace == null,
-		"No Recycler, Burner, service bench or ladder, and no machine sounds: %s" % [_kit_nodes()])
-
 func _all_kit() -> void:
-	check(_kit_nodes().size() == 4 and game.town.ladder != null and player.gear == game.town.ladder
-		and game.sounds.grinders != null, "The street has the Recycler, Burner, bench and ladder: %s" % [_kit_nodes()])
+	check(_kit_nodes().size() == 5 and game.town.ladder != null and game.town.worktable.at_home()
+		and player.climbable == game.town.ladder
+		and game.sounds.grinders != null, "The street has the Recycler, smelter, Burner, worktable and ladder: %s" % [_kit_nodes()])
 
 func _fenced() -> void:
 	var bounds := YARD.boards()

@@ -160,7 +160,8 @@ func _crafting(game: Node) -> void:
 	if not town.pick_up(motor):
 		_check(false, "collect the washer motor for crafting")
 		return
-	var recycler := town.crawler.get_node("Recycler") as Station
+	var recycler := town.scrapper
+	recycler.snap(true)
 	player.global_position = PlayFixture.machine_approach(recycler)
 	await _aim(player, PlayFixture.machine_target(recycler))
 	_use(player)

@@ -109,6 +109,9 @@ is kept, move it to Done as one line.
   sale, and the booth takes extra payments. Not judged yet: whether the share and the debt feel fair.
 - **Slow hand tools and the tool shop.** The hand screwdriver and wrench take 1.5 s. The booth sells the electric screwdriver
   and wrench (0.5 s) and the cutter; bought tools stay. The ratchet is gone. About 90 ingots can be had by hand.
+- **The workshop's side.** The ladder and a folding worktable hang on hooks, are carried and set up anywhere flat. The SOL panel
+  folds down as the Recycler's rollers with a button, and the Smelter stands inside behind it. Screwdriver on 1, wrench on 2.
+  In the plot editor something built close to the rollers can block them.
 - **Sol refrigerator.** Rounded cream doors, a stepped liner with two deep shelves and a shallow crisper, and visible power and logic wiring that stays supported through teardown.
 
 - **Sol washing machine.** Cream enamel, chrome and smoked glass surround a lowered, centered drum. The motor, pump and heater have fitted mounts, with accessible fasteners and the original teardown and recovery.
@@ -131,7 +134,13 @@ is kept, move it to Done as one line.
 2. **The booth buys iron:** done.
 3. **The bill:** done.
 4. **Slow hand tools and the tool shop:** done.
-5. **Recycler upgrades at the booth** (draft). [Requirements](requirements/sol-base.md#5-recycler-upgrades-at-the-booth)
+   - **Ladder, worktable, Recycler and Smelter on the workshop:** done.
+   - **Truck with a growing workshop** (agreed, replaces step 5): a fixed cabin and a workshop trailer in three sizes.
+     [Requirements](requirements/truck-workshop.md). In order: the small truck; scrap tank and 60 s smelter; medium and
+     big at the booth (prices open). The drone bay comes with the drone.
+   - **Key bar at the bottom** (being built, worktree `bar`). With it: the rollers' card says why a stopped bed waits
+     and that E sends it back; the Smelter no longer sends a motherboard to the Recycler.
+5. **Recycler upgrades at the booth:** replaced by the [truck workshop](requirements/truck-workshop.md).
 6. **The fridge job, a tutorial** (draft): a new game takes a fridge apart in the Sol yard with the two slow tools, one
    task at a time; it can be skipped. [Requirements](requirements/sol-base.md#6-the-fridge-job-tutorial)
 7. **The workshop drives in** (draft): after the tutorial, with the ladder.
@@ -194,8 +203,8 @@ Build only what a requirements file asks for. If its status is still waiting or 
   rack filling during a contract and whether 50 m is too far to carry.
 - The drone: when it goes on sale, now that paying the debt ends the demo, and whether its tool can be swapped.
   [Choices](requirements/neighborhood.md#drones)
-- "Wreck salvage I" costs 4 iron, a motor and a motherboard, and does nothing now that there are no wrecks. Remove it or
-  give it a new job? The same goes for tool 3, the powered cutter: only its plasma mode (5) has something to cut.
+- Tool 3, the powered cutter: only its plasma mode (5) has something to cut. Remove it or give it a new job?
+- The truck workshop: see its [open choices](requirements/truck-workshop.md#open-choices).
 - Only the table top gives wood, and nothing gives ceramic.
 - Which part is the most fun: taking things apart, hauling, or building up the workshop?
 - Should ceramic and glass ever give something back? (Wood and fabric: see the parked idea.)

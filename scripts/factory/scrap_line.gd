@@ -23,8 +23,8 @@ var racked_parts: Dictionary = {}
 var held := ""
 # Moving an assembly changes its origin, never the ownership or yield of its parts.
 var held_device := ""
-# The workshop's ladder is in the hands. It is a tool, so it is nobody's load.
-var held_ladder := false
+# The name of the workshop's Gear in the hands, or nothing. A tool, so it is nobody's load.
+var held_gear := ""
 var device_positions: Dictionary = {}
 # Quarter turns relative to the original recipe pose, even before the first drop.
 var device_turns: Dictionary = {}
@@ -96,7 +96,7 @@ static func scrap_for(spec: Dictionary) -> int:
 	return int(spec.metal) * SETTINGS.scrap_per_metal
 
 func hands_full() -> bool:
-	return held != "" or held_device != "" or held_iron > 0 or held_ladder
+	return held != "" or held_device != "" or held_iron > 0 or held_gear != ""
 
 func take_iron(from_rack: bool) -> bool:
 	if hands_full():
@@ -211,8 +211,8 @@ func will_release(id: String, index: int, delta: float, mode: String) -> bool:
 func blocker(id: String, index := -1, mode := "auto") -> String:
 	if not catalog.has(id) or detached(id):
 		return "Already removed"
-	if held_ladder:
-		return "Set the ladder down first"
+	if held_gear:
+		return "Set the %s down first" % held_gear
 	if held_iron > 0:
 		return "Store the ingot first"
 	if held_device != "":

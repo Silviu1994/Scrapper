@@ -35,23 +35,38 @@ func yard(x: float, z: float) -> Vector3:
 	point.y = game.plot.Platform.height_at(game.plot, point) + 0.01
 	return point
 
+# On the ground before the hooks, out from the workshop's side.
+func before_hooks() -> Vector3:
+	return Vector3(ladder.home.origin.x, 0.01, ladder.home.origin.z + 1.3)
+
 func _take_and_place() -> void:
 	check(ladder.at_home(), "The ladder starts on its hooks")
 	var hooks := ladder.home.origin
 	check(not PlotLayout.new().floor_problem({"key": "microwave", "x": roundi(hooks.x * 10), "z": roundi(hooks.z * 10), "turn": 0}).is_empty(),
 		"Nothing can be placed over them")
-	player.global_position = ladder.home.origin + Vector3(1.6, 0.01, 0)
+	var stand: Node3D = game.town.crawler.get_node("LadderStand")
+	var table: Node3D = game.town.worktable
+	check(ladder.get_parent() == stand and hooks.y > 1.0, "It hangs on the workshop, clear of the ground")
+	var was := [ladder.global_position, table.global_position]
+	game.town.crawler.position.x += 1.0
+	check(ladder.global_position.is_equal_approx(was[0] + Vector3.RIGHT)
+		and table.global_position.is_equal_approx(was[1] + Vector3.RIGHT)
+		and ladder.home.origin.is_equal_approx(ladder.global_position), "The ladder and the worktable go where the workshop goes")
+	game.town.crawler.position.x -= 1.0
+	player.global_position = before_hooks()
 	look(ladder.home.origin + Vector3.UP * 1.2)
 	check(tool.target == ladder, "Aim at the ladder: %s" % [tool.target])
 	press_e()
-	check(ladder.carried and line.held_ladder and line.hands_full(), "E takes it")
+	check(ladder.carried and line.held_gear == "ladder" and line.hands_full(), "E takes it")
 	check(not game.town.use_machine("Recycler") and not game.town.use_machine("Burner"), "No machine takes it")
 	# The back wall, open ground behind the house.
 	player.global_position = yard(-5.0, -9.0)
 	look(at * Vector3(-5.0, 0.6, -6.0))
 	check(ladder.spot.form == Ladder.Form.LEAN and ladder.spot.problem.is_empty(), "Beside an outer wall it would lean")
 	press_e()
-	check(ladder.form == Ladder.Form.LEAN and not line.held_ladder, "E leans it: %s" % [said])
+	check(ladder.form == Ladder.Form.LEAN and line.held_gear.is_empty(), "E leans it: %s" % [said])
+	check(ladder.get_parent() == game.town and game.find_children("Ladder", "", true, false).size() == 1,
+		"Away from its hooks it no longer belongs to the workshop, and there is one of it")
 	await physics_frame
 	await physics_frame
 	check(ladder.form == Ladder.Form.LEAN, "It stays against the wall")
@@ -127,11 +142,14 @@ func _bad_spots() -> void:
 	ladder.rotate_quarter()
 	tool.turn_over()
 	check(said.has("It leans square to the wall") and said.has("This one stays upright"), "R and T answer: %s" % [said])
-	player.global_position = Vector3(-4.4, 0.01, -88.8)
-	look(Vector3(-4.4, 0.6, -87.5))
+	var table: Worktable = game.town.worktable
+	table.stand(false, Transform3D(Basis.IDENTITY, Vector3(-12, 0, -70)))
+	await physics_frame
+	player.global_position = table.to_global(Vector3(0, 0.01, 1.3))
+	look(table.to_global(Vector3(0, 0.6, 0)))
 	said.clear()
-	check(not tool.drop() and line.held_ladder and ladder.spot.problem == "Set it on the ground or on a floor",
-		"Not on the service bench: %s" % [said])
+	check(not tool.drop() and line.held_gear == "ladder" and ladder.spot.problem == "Set it on the ground or on a floor",
+		"Not on the worktable: %s" % [said])
 	check(said.size() == 1, "A bad spot says why: %s" % [said])
 	# Indoors, in the living room.
 	player.global_position = at * Vector3(-1.0, 0.01, 1.0)
@@ -269,9 +287,10 @@ func _wall_gone() -> void:
 func _fetch() -> void:
 	check(place_ladder(Vector3(-12, 0.01, -70), Vector3(-12, 0, -68)) and ladder.form == Ladder.Form.STEP,
 		"Left out in the yard it stands by itself")
-	var hooks: Node3D = game.town.get_node("LadderStand")
-	player.global_position = hooks.global_position + Vector3(1.5, 0.01, 0)
-	look(hooks.global_position + Vector3(-0.2, 1.66, 0))
+	var hooks: Node3D = game.town.crawler.get_node("LadderStand")
+	var sign := hooks.to_global(Vector3(0.2, Ladder.Art.FOLDED + 0.22, 0.03))
+	player.global_position = before_hooks()
+	look(sign)
 	check(tool.target == hooks, "Aim at the hooks: %s" % [tool.target])
 	press_e()
 	check(ladder.at_home(), "E at the hooks brings it back")
@@ -279,9 +298,9 @@ func _fetch() -> void:
 	look(ladder.home.origin + Vector3.UP * 1.0)
 	press_e()
 	check(ladder.carried, "Take it")
-	look(hooks.global_position + Vector3(-0.2, 1.66, 0))
+	look(sign)
 	press_e()
-	check(ladder.at_home() and not line.held_ladder, "And hang it back")
+	check(ladder.at_home() and line.held_gear.is_empty() and ladder.get_parent() == hooks, "And hang it back")
 
 # Everything of one rear bay and one inner room wall, each screw by hand and aim.
 func _whole_bay() -> void:

@@ -84,8 +84,8 @@ func _new_game() -> void:
 	game.hud.notify("")
 	select_key(KEY_5)
 	check(tool.mode == "auto" and "sold at the Sol booth" in game.hud.message, "Key 5 says the same: " + game.hud.message)
-	select_key(KEY_2)
-	check(tool.mode == "auto", "Key 2 is empty")
+	select_key(KEY_4)
+	check(tool.mode == "auto", "Key 4 is empty")
 	game.show_station("Upgrades")
 	check(game.hud.upgrades.buttons.keys() == ["shredder", "smelter", "speed", "radio"]
 		and not state.purchase("powered") and not state.purchase("electric_wrench"), "The Workbench sells no tool")
@@ -171,7 +171,7 @@ func _next_contract() -> void:
 	check(_takes("bolt", 0.5), "A bolt now takes 0.5 s")
 	check(_takes("screw", 1.5), "A screw still takes 1.5 s")
 	check(_takes("steel", 1.0), "The steel joint is cut in 1 s")
-	select_key(KEY_1)
+	select_key(KEY_2)
 	check(Connections.label(tool.active_tool, state.purchased) == "Electric wrench"
 		and Connections.label("screwdriver", state.purchased) == "Screwdriver", "Each tool is named for what is owned")
 

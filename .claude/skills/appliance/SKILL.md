@@ -36,12 +36,12 @@ to aim at. The player already has these ways:
 
 - Walk around the object, or carry it out with E and turn it with R.
 - Turn furniture over with T while carrying it.
-- Set it on the service bench in the yard (0.6 m high, open on all sides), or on any flat top.
+- Set it on the worktable (0.6 m high, open on all sides), or on any flat top.
 
 If none of them is enough, propose a new way to the developer. Then check:
 
-- Eyes are about 1.6 m up and reach is 3 m. Rails and overhangs must not hide a head, on the ground or on the service bench.
-- Add a new object to `tests/bench.gd`, which takes everything apart on the bench while standing.
+- Eyes are about 1.6 m up and reach is 3 m. Rails and overhangs must not hide a head, on the ground or on the worktable.
+- Add a new object to `tests/bench.gd`, which takes everything apart on the worktable while standing.
 - When something can't be undone yet, the card says what to do: "Turn it over first".
 
 ## 4. Decide the parts

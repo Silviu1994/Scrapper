@@ -41,7 +41,7 @@ func run() -> void:
 		check(level > 0.001 and level < 1.0, "%s mixed at peak %.3f" % [id, level])
 		sound.silence()
 		await create_timer(0.07).timeout
-	select_key(KEY_1)
+	select_key(KEY_2)
 	var wall := "plot_000_wall_front_2"
 	var low := 0
 	for i in parts[wall].bolts.size():
@@ -53,7 +53,7 @@ func run() -> void:
 	check(await peak() > 0.001 and sound.cutter.playing and sound.cutter.stream == GameAudio.clips.wrench, "The hand wrench creaks while working")
 	tool.stop()
 	check(await peak(0.1) == 0.0 and not sound.cutter.playing, "Wrench stops on release")
-	select_key(KEY_4)
+	select_key(KEY_1)
 	check(sight(device_id("washer") + "/rear", 0), "Aim at a washer screw")
 	tool.trigger = true
 	tool.scan(0.1)
@@ -68,7 +68,7 @@ func run() -> void:
 	check(await peak() > 0.001 and sound.cutter.stream == GameAudio.clips.drill, "The electric screwdriver whines")
 	tool.stop()
 	check(await peak(0.1) == 0.0 and not sound.cutter.playing, "and stops on release")
-	select_key(KEY_1)
+	select_key(KEY_2)
 	check(sight(wall, low), "Aim at the wall bolt again")
 	tool.trigger = true
 	tool.scan(0.1)
@@ -94,7 +94,7 @@ func run() -> void:
 		and sound.cutter.pitch_scale > 1.4, "Plasma cuts steel with a higher pitched arc")
 	tool.stop()
 	check(await peak(0.1) == 0.0 and not sound.cutter.playing, "Plasma stops on release")
-	select_key(KEY_1)
+	select_key(KEY_2)
 	check(strip(wall) and use_machine("Recycler"), "Deliver a wall sheet for the processing sounds")
 	await create_timer(0.48).timeout
 	check(await peak() > 0.001 and sound.grinders.playing and not sound.furnace.playing, "Recycler rollers mix during processing")

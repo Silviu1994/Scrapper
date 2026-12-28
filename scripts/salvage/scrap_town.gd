@@ -7,9 +7,10 @@ signal notice(message: String)
 const Storage := preload("res://scripts/salvage/storage_layout.gd")
 var shelf_loads: Dictionary[String, String] = {}
 const COMPONENT := preload("res://scenes/salvage/scrap_component.tscn")
-const Bench := preload("res://scripts/factory/service_bench.gd")
 const LadderStand := preload("res://scripts/ladder/ladder_stand.gd")
-var ladder: Ladder # Null on a map without the kit.
+const WorktableStand := preload("res://scripts/worktable/worktable_stand.gd")
+var ladder: Ladder # Null on a map without the kit, as is the worktable.
+var worktable: Worktable
 const WasteStation := preload("res://scripts/factory/waste_station.gd")
 var parts: Dictionary[String, ScrapComponent] = {}
 var line: ScrapLine
@@ -19,12 +20,13 @@ var hand: Node3D
 var device := preload("res://scripts/salvage/device_carry.gd").new()
 var component_rack := WorkshopRack.new()
 var iron_rack := WorkshopRack.new()
-var recycler: ProcessingStation
+var scrapper: Scrapper
 var inlet: Node3D
 var feed_load: Node3D
 
-# "kit" is the Burner, the service bench and the ladder. "station" is the Recycler, or null.
-func setup(model: ScrapLine, base: Node3D, tool: Node3D, station: ProcessingStation, kit: bool) -> void:
+# "kit" is the Burner and the use of what hangs on the workshop. "station" is the Recycler
+# that folds out of its side, or null.
+func setup(model: ScrapLine, base: Node3D, tool: Node3D, station: Scrapper, kit: bool) -> void:
 	line = model
 	crawler = base
 	player = tool.get_parent().get_parent() as FirstPersonController
@@ -33,10 +35,9 @@ func setup(model: ScrapLine, base: Node3D, tool: Node3D, station: ProcessingStat
 	component_rack.setup(model, false, tool)
 	crawler.add_child(iron_rack)
 	iron_rack.setup(model, true, tool)
-	recycler = station
+	scrapper = station
 	inlet = station.inlet if station else null
-	if kit:
-		_add_kit()
+	_add_fittings(kit)
 	for id: String in line.catalog:
 		_spawn(id)
 	# Loose things still where they were put lock what they stand on.
@@ -49,22 +50,40 @@ func setup(model: ScrapLine, base: Node3D, tool: Node3D, station: ProcessingStat
 	line.state.component_installed.connect(_install_part)
 	line.shredded.connect(_finish)
 
-func _add_kit() -> void:
+# The hooks of the ladder and the worktable are part of the workshop. Without the kit they are only seen.
+func _add_fittings(kit: bool) -> void:
+	var ladder_hooks := LadderStand.new()
+	crawler.add_child(ladder_hooks)
+	var table_hooks := WorktableStand.new()
+	crawler.add_child(table_hooks)
+	if not kit:
+		ladder_hooks.decorate()
+		table_hooks.decorate()
+		return
 	_add_waste_station("Burner", -4.4, 0.54)
-	add_child(Bench.new())
-	var hooks := LadderStand.new()
-	add_child(hooks)
 	ladder = Ladder.new()
-	add_child(ladder)
-	ladder.setup(self, hooks.global_transform)
-	ladder.notice.connect(notice.emit)
-	ladder.cue.connect(cue.emit)
-	player.gear = ladder
+	_add_gear(ladder, ladder_hooks)
+	worktable = Worktable.new()
+	_add_gear(worktable, table_hooks)
+	player.climbable = ladder
+
+func _add_gear(gear: Gear, hooks: GearStand) -> void:
+	add_child(gear)
+	gear.setup(self, hooks)
+	gear.notice.connect(notice.emit)
+	gear.cue.connect(cue.emit)
+
+# The workshop's tool in the hands, or null.
+func held_gear() -> Gear:
+	for gear: Gear in [ladder, worktable]:
+		if gear and gear.title == line.held_gear:
+			return gear
+	return null
 
 func _add_waste_station(title: String, ramp_offset: float, half_height: float) -> void:
 	var waste := WasteStation.new()
 	crawler.add_child(waste)
-	# Across the ramp from the Recycler, inside the editor's reserved strip.
+	# Beside the ramp, inside the editor's reserved strip.
 	waste.position = Vector3(-3.28, half_height - crawler.global_position.y, ramp_offset)
 	waste.rotation.y = PI / 2
 	waste.setup(title)
@@ -342,26 +361,27 @@ func _lift_from_shelf(id: String) -> void:
 		return
 	var shelf := shelf_loads[id]
 	shelf_loads.erase(id)
-	if not shelf in shelf_loads.values():
+	# The worktable is no part and never comes apart, so it locks nothing.
+	if parts.has(shelf) and not shelf in shelf_loads.values():
 		parts[shelf].data.occupied = false
 
 func _rest_on_shelf(id: String, shelf: String) -> void:
 	shelf_loads[id] = shelf
-	parts[shelf].data.occupied = true
+	if parts.has(shelf):
+		parts[shelf].data.occupied = true
 
 func drop_at(point: Vector3, shelf_id := "", turn := Basis.IDENTITY) -> bool:
 	var on_shelf := not shelf_id.is_empty()
-	# The bench never comes apart, so a load does not have to lock anything.
-	var on_bench := shelf_id == Bench.ID
-	if on_bench and not ScrapLine.valid_drop(point):
+	var on_table := shelf_id == Worktable.ID
+	if on_table and not ScrapLine.valid_drop(point):
 		return false
-	if on_shelf and not on_bench and (not parts.has(shelf_id) or shelf_id in line.bolts or not ScrapLine.valid_drop(point) or parts[shelf_id].packed
+	if on_shelf and not on_table and (not parts.has(shelf_id) or shelf_id in line.bolts or not ScrapLine.valid_drop(point) or parts[shelf_id].packed
 			or not (parts[shelf_id].data.kind == "shelf" or ScrapLine.device_part(parts[shelf_id].data))):
 		return false
 	if line.held_device:
 		if not on_shelf and not device.clear_position(get_world_3d().direct_space_state, point, player.eyes.global_position, player.tool.reach):
 			return false
-		if on_shelf and not on_bench:
+		if on_shelf:
 			for member in device.members:
 				_rest_on_shelf(member.id, shelf_id)
 		device.set_down(self, point if on_shelf else device.rest(point))
@@ -371,7 +391,7 @@ func drop_at(point: Vector3, shelf_id := "", turn := Basis.IDENTITY) -> bool:
 	var id := line.held
 	if not line.drop_at(point):
 		return false
-	if on_shelf and not on_bench:
+	if on_shelf:
 		_rest_on_shelf(id, shelf_id)
 	_release(parts[id], point, turn, on_shelf)
 	cue.emit("detach")
@@ -398,7 +418,7 @@ func _load_hopper(part: ScrapComponent) -> void:
 	feed_load.show()
 	part.bundle.reparent(inlet, false)
 	part.bundle.hide()
-	recycler.stage_load(feed_load, fallback_bounds)
+	scrapper.stage_load(feed_load, fallback_bounds)
 
 func _install_part(id: String) -> void:
 	var part := parts[id]
@@ -414,7 +434,7 @@ func _finish(id: String) -> void:
 	part.bundle.reparent(part, false)
 	part.bundle.show()
 	cue.emit("pickup")
-	notice.emit("Recycler   /   %d / %d scrap" % [line.scrap, ScrapLine.SCRAP_PER_INGOT])
+	notice.emit("Smelter   /   %d / %d scrap" % [line.scrap, ScrapLine.SCRAP_PER_INGOT])
 
 func press_furnace() -> bool:
 	if not line.press_furnace():
@@ -425,7 +445,7 @@ func press_furnace() -> bool:
 	return true
 
 func use_machine(title: String) -> bool:
-	if line.held_device or line.held_ladder:
+	if line.held_device or line.held_gear:
 		return false
 	var waste := line.waste_destination(line.held)
 	if ScrapLine.WASTE_STATIONS.has(title):
@@ -446,6 +466,9 @@ func use_machine(title: String) -> bool:
 		if line.is_valuable(line.held):
 			notice.emit("Keep intact   /   Workbench or rack")
 			return false
+		if not scrapper.is_down():
+			notice.emit("Fold the rollers down first")
+			return false
 		if not line.deposit():
 			notice.emit("Recycler busy   /   Keep holding the part")
 			return false
@@ -453,7 +476,12 @@ func use_machine(title: String) -> bool:
 		notice.emit("Shredding   /   " + line.catalog[line.shredding].title)
 		cue.emit("deposit")
 		return true
-	if title != iron_rack.title and title != "Recycler":
+	if title != iron_rack.title and title != "Smelter":
+		if title == "Recycler" and line.held_iron:
+			notice.emit("Return the ingot to the Smelter")
+		return false
+	if title == "Smelter" and line.held:
+		notice.emit("Take scrap to the Recycler outside")
 		return false
 	var rack := title == iron_rack.title
 	var storing := line.held_iron > 0

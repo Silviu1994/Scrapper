@@ -111,7 +111,7 @@ func _all_take(name: String) -> bool:
 func _toggle() -> void:
 	await _indoors()
 	check(not view.on and view.marked.is_empty() and not view.visible, "Off at the start, nothing is lit")
-	select_key(KEY_4)
+	select_key(KEY_1)
 	tool.scan(0)
 	select_key(KEY_V)
 	check(view.on and view.visible and not view.marked.is_empty(), "V lights the screws: %d" % view.marked.size())

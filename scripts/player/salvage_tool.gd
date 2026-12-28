@@ -6,7 +6,6 @@ signal notice(message: String)
 signal station_used(station: Station)
 
 const Reach := preload("res://scripts/player/reach.gd")
-const Stand := preload("res://scripts/ladder/ladder_stand.gd")
 const HandWrench := preload("res://scripts/player/wrench.gd")
 const HandScrewdriver := preload("res://scripts/player/screwdriver.gd")
 const ElectricWrench := preload("res://scripts/player/electric_wrench.gd")
@@ -168,8 +167,9 @@ func scan(delta: float) -> void:
 	var hit := _camera_hit(reach)
 	if town:
 		town.component_rack.aim(hit)
-	if town and town.line.held_ladder:
-		town.ladder.aim()
+	var gear := town.held_gear() if town else null
+	if gear:
+		gear.aim()
 		_shelf.sync("")
 	elif _carrying() and not town.line.held_iron:
 		if town.line.held_device:
@@ -235,27 +235,25 @@ func scan(delta: float) -> void:
 	mechanic.update(delta)
 
 func interact() -> void:
-	if town.line.held_ladder:
-		if target is Stand:
-			town.ladder.go_home()
+	var gear := town.held_gear()
+	if gear:
+		if target is GearStand and target.gear == gear:
+			gear.go_home()
 			town.cue.emit("deposit")
 		else:
-			town.ladder.put()
+			gear.put()
 		_equip()
-	elif target is Ladder and not _carrying():
-		if town.ladder.take():
+	elif target is Gear and not _carrying():
+		if target.take():
 			clear_focus()
 			_equip()
-	elif target is Stand and not _carrying():
-		if not town.ladder.at_home() and not town.ladder.in_use():
-			town.ladder.go_home()
-			town.cue.emit("pickup")
-			notice.emit("The ladder is back on its hooks")
+	elif target is GearStand and not _carrying():
+		target.gear.fetch()
 	elif town.line.held_iron and not target is Station:
-		notice.emit("Store at the iron rack or return to Recycler")
+		notice.emit("Store at the iron rack or return to Smelter")
 	elif town.line.held_device:
 		drop()
-	elif target is Station and not (target is Ladder or target is Stand):
+	elif target is Station and not (target is Gear or target is GearStand):
 		station_used.emit(target)
 		_equip()
 	elif _carrying() and target is ScrapComponent and target.id in town.line.racked_parts:
@@ -283,8 +281,8 @@ func interact() -> void:
 func rotate_device() -> void:
 	if not can_process() or not _carrying() or town.line.held_iron:
 		return
-	if town.line.held_ladder:
-		town.ladder.rotate_quarter()
+	if town.line.held_gear:
+		town.held_gear().rotate_quarter()
 		return
 	_shelf.sync(town.line.held)
 	if town.line.held_device:
@@ -296,7 +294,7 @@ func rotate_device() -> void:
 	_find_drop_point(_camera_hit(reach), true)
 
 func turn_over() -> void:
-	if can_process() and town.line.held_ladder:
+	if can_process() and town.line.held_gear:
 		notice.emit("This one stays upright")
 	if not can_process() or not town.line.held_device:
 		return
@@ -309,10 +307,10 @@ func drop() -> bool:
 	if not can_process() or not _carrying():
 		return false
 	if town.line.held_iron:
-		notice.emit("Store at the iron rack or return to Recycler")
+		notice.emit("Store at the iron rack or return to Smelter")
 		return false
-	if town.line.held_ladder:
-		var done := town.ladder.put()
+	if town.line.held_gear:
+		var done := town.held_gear().put()
 		_equip()
 		return done
 	var point := _find_drop_point(_camera_hit(reach))

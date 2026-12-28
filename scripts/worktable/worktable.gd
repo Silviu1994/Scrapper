@@ -1,0 +1,165 @@
+class_name Worktable
+extends Gear
+
+# The workshop's folding worktable, carried as every Gear is. Set down on its legs it holds objects and
+# parts, and it can't be taken or fetched until it is cleared. Local +Z is its front.
+const Art := preload("res://scripts/worktable/worktable_art.gd")
+const Spot := preload("res://scripts/worktable/worktable_spot.gd")
+const ID := "worktable"
+
+var folded := true
+var _check := 0.0
+
+func _init() -> void:
+	title = ID
+	name = "Worktable"
+
+func at_home() -> bool:
+	return folded and not carried
+
+func go_home() -> void:
+	stand(true, home)
+
+# Hang it folded, or stand it on its legs.
+func stand(hung: bool, pose: Transform3D) -> void:
+	folded = hung
+	var art := _place(pose, hung)
+	if hung:
+		Art.folded(art, self)
+	else:
+		Art.open(art, self)
+	_placed()
+
+func take_blocker() -> String:
+	if player.ladder:
+		return ScrapTown.TOO_BIG
+	return fetch_blocker()
+
+func fetch_blocker() -> String:
+	if folded or carried:
+		return ""
+	if _touching(global_transform, _above(), []).has(player):
+		return "Step off the worktable first"
+	return "Clear the worktable first" if not load_on_top().is_empty() else ""
+
+func top() -> AABB:
+	return global_transform * AABB(Vector3(-Art.SIZE.x * 0.5, Art.UNDER, -Art.SIZE.z * 0.5),
+			Vector3(Art.SIZE.x, Art.SLAB, Art.SIZE.z))
+
+# Everything that rests on the top, even partly, and whatever rests on that.
+func load_on_top() -> Array[ScrapComponent]:
+	var found: Array[ScrapComponent] = []
+	var seen := [self]
+	# What touches the top, and what was set on it: a wide load can stand clear of it on its own legs.
+	# A record left by something since fallen off it no longer counts.
+	var column := global_transform * AABB(Vector3(-Art.SIZE.x * 0.5, Art.UNDER, -Art.SIZE.z * 0.5),
+			Vector3(Art.SIZE.x, 3.0, Art.SIZE.z))
+	var waiting := _touching(global_transform, _above(), seen) + _set_on([ID]).filter(func(part: ScrapComponent) -> bool:
+		return column.intersects(part.global_transform * AABB(-part.data.size * 0.5, part.data.size)))
+	while not waiting.is_empty():
+		var part := waiting.pop_back() as ScrapComponent
+		if not part or part in found or not _movable(part):
+			continue
+		# The whole object it belongs to, apart from what was taken off it.
+		var members: Array[ScrapComponent] = [part]
+		if not town.line.dropped.has(part.id):
+			for other: ScrapComponent in town.parts.values():
+				if (other != part and not other.packed and not town.line.dropped.has(other.id)
+						and other.data.get("object_id", "") == part.data.object_id):
+					members.append(other)
+		for member in members:
+			found.append(member)
+			seen.append(member)
+		for member in members:
+			var box := member.global_transform * AABB(-member.data.size * 0.5, member.data.size)
+			box = AABB(Vector3(box.position.x, box.end.y - 0.01, box.position.z), Vector3(box.size.x, 0.05, box.size.z))
+			waiting.append_array(_touching(Transform3D.IDENTITY, box.grow(-0.003), seen))
+		waiting.append_array(_set_on(members.map(func(member: ScrapComponent) -> String: return member.id)))
+	return found
+
+func _set_on(surfaces: Array) -> Array:
+	return town.shelf_loads.keys().filter(func(id: String) -> bool: return town.shelf_loads[id] in surfaces).map(
+			func(id: String) -> ScrapComponent: return town.parts[id])
+
+func _movable(part: ScrapComponent) -> bool:
+	return town.line.dropped.has(part.id) or part.data.has("object_id") and ScrapLine.device_part(part.data)
+
+# The thin space just over the top, in its own coordinates.
+func _above() -> AABB:
+	return AABB(Vector3(-Art.SIZE.x * 0.5 + 0.005, Art.SIZE.y - 0.008, -Art.SIZE.z * 0.5 + 0.005),
+			Vector3(Art.SIZE.x - 0.01, 0.06, Art.SIZE.z - 0.01))
+
+func _touching(frame: Transform3D, box: AABB, ignored: Array) -> Array:
+	var shape := BoxShape3D.new()
+	shape.size = box.size.max(Vector3.ONE * 0.001)
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = shape
+	query.transform = frame.translated_local(box.get_center())
+	query.collision_mask = 7
+	var rids: Array[RID] = [get_rid()]
+	for body: CollisionObject3D in ignored:
+		rids.append(body.get_rid())
+	query.exclude = rids
+	return get_world_3d().direct_space_state.intersect_shape(query, 64).map(
+			func(contact: Dictionary) -> Object: return contact.collider)
+
+func _draw_held(parent: Node3D) -> void:
+	parent.position = Vector3(0.4, -0.44, -0.75)
+	parent.rotation_degrees = Vector3(-18, -22, -8)
+	parent.scale = Vector3.ONE * 0.24
+	Art.folded(parent, null)
+
+func _find_spot() -> Dictionary:
+	return Spot.find(self)
+
+func _draw_preview(parent: Node3D) -> void:
+	Art.open(parent, null)
+
+func _spot_shape() -> String:
+	return ID
+
+func _set_down() -> void:
+	stand(false, spot.pose)
+
+# What it stood on is gone: it comes down to the ground below, with everything on it.
+func come_to_rest() -> void:
+	var cargo := load_on_top()
+	var lowest := global_position.y
+	for from: Vector3 in Spot.feet(global_transform) + [global_position]:
+		var rids: Array[RID] = [get_rid(), player.get_rid()]
+		for part in cargo:
+			rids.append(part.get_rid())
+		var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(
+				from + Vector3.UP * 0.05, from + Vector3.DOWN * 8.0, 3, rids))
+		if hit:
+			lowest = minf(lowest, hit.position.y)
+	var fall := global_position.y - lowest
+	if fall < 0.02:
+		return
+	global_position.y = lowest
+	_lower(cargo, Vector3.DOWN * fall)
+	cue.emit("detach")
+	notice.emit("The worktable came down")
+
+# The load keeps its place on the top. Every part stays the one part it was.
+func _lower(cargo: Array[ScrapComponent], by: Vector3) -> void:
+	var moved := {}
+	for part in cargo:
+		part.global_position += by
+		if town.line.dropped.has(part.id):
+			var at := part.global_position
+			town.line.dropped[part.id] = [at.x, at.y, at.z]
+		else:
+			var origin: Vector3 = part.data.origin + by
+			town.device.relocate(part.data, origin, Basis.IDENTITY)
+			moved[part.data.object_id] = [origin.x, origin.y, origin.z]
+	for id: String in moved:
+		town.line.device_positions[id] = moved[id]
+
+func _physics_process(delta: float) -> void:
+	_check -= delta
+	if _check > 0 or carried or folded:
+		return
+	_check = 0.2
+	if not Spot.supported(self, global_transform):
+		come_to_rest()

@@ -1,11 +1,8 @@
 class_name Ladder
-extends Station
+extends Gear
 
-# The workshop's folding ladder. A tool, not salvage: it has no parts and nothing takes it.
-# It starts on its hooks every session and is never saved. Local +Z is the side you climb.
-signal notice(message: String)
-signal cue(sound: String)
-
+# The workshop's folding ladder, carried as every Gear is. It starts on its hooks every session.
+# Local +Z is the side you climb.
 enum Form { FOLDED, STEP, LEAN, LYING }
 const Art := preload("res://scripts/ladder/ladder_art.gd")
 const Spot := preload("res://scripts/ladder/ladder_spot.gd")
@@ -13,44 +10,16 @@ const STEP_CLIMB := 1.4 # High enough for a gable screw from level ground.
 const SPEED := 1.4
 const BIG := 1.0 # A load longer than this needs both hands.
 
-var player: FirstPersonController
-var town: ScrapTown
 var plot: RefCounted
-var home: Transform3D
 var form := Form.FOLDED
 var run := 0.0
 var rise := 0.0
 var climb := 0.0
-var turn := 0 # Quarter turns of a step ladder, chosen with R.
-var carried := false
-var spot := {} # Where the carried ladder would go.
-var _art: Node3D
-var _ghost: Node3D
-var _ghost_shape := ""
-var _fill := StandardMaterial3D.new()
-var _held: Node3D
 var _check := 0.0
 
-func setup(world: ScrapTown, hooks: Transform3D) -> void:
+func _init() -> void:
 	title = "ladder"
 	name = "Ladder"
-	town = world
-	player = world.player
-	home = hooks
-	collision_mask = 0
-	_fill.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_fill.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_ghost = Geo.group(town, Vector3.ZERO, "LadderPreview")
-	_ghost.hide()
-	_held = Geo.group(world.hand.get_parent(), Vector3(0.34, -0.42, -0.62), "HeldLadder")
-	_held.rotation_degrees = Vector3(-22, 0, -14)
-	_held.scale = Vector3.ONE * 0.36
-	Art.folded(_held, null)
-	Geo.batch_static(_held)
-	for mesh: GeometryInstance3D in _held.find_children("*", "GeometryInstance3D", true, false):
-		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_held.hide()
-	go_home()
 
 func at_home() -> bool:
 	return not carried and form == Form.FOLDED
@@ -67,23 +36,9 @@ func stand(shape: Form, pose: Transform3D, out := 0.0, height := 0.0) -> void:
 	run = out
 	rise = height
 	climb = 0.0
-	carried = false
-	global_transform = pose
-	collision_layer = 2
-	if _art:
-		remove_child(_art)
-		_art.queue_free()
-	for child in get_children():
-		if child is CollisionShape3D:
-			remove_child(child)
-			child.queue_free()
-	_art = Geo.group(self, Vector3.ZERO, "Art")
-	_build(_art, self, form, run, rise)
+	_build(_place(pose, shape == Form.FOLDED), self, form, run, rise)
 	Geo.batch_static(_art)
-	_held.hide()
-	_ghost.hide()
-	town.line.held_ladder = false
-	show()
+	_placed()
 
 static func _build(parent: Node3D, body: CollisionObject3D, shape: Form, out: float, height: float) -> void:
 	match shape:
@@ -92,57 +47,33 @@ static func _build(parent: Node3D, body: CollisionObject3D, shape: Form, out: fl
 		Form.LEAN: Art.lean(parent, body, out, height)
 		Form.LYING: Art.lying(parent, body)
 
-func take() -> bool:
-	if in_use():
-		notice.emit("Climb down first")
-		return false
-	if town.line.hands_full():
-		return false
-	carried = true
-	town.line.held_ladder = true
-	collision_layer = 0
-	hide()
-	_held.show()
-	cue.emit("pickup")
-	notice.emit("")
-	return true
+func take_blocker() -> String:
+	return "Climb down first" if in_use() else ""
 
-func aim() -> void:
-	spot = Spot.find(self)
-	if not spot.has("pose"):
-		_ghost.hide()
-		return
-	var shape := "%d %.2f %.2f" % [spot.form, spot.run, spot.rise]
-	if shape != _ghost_shape:
-		_ghost_shape = shape
-		for child in _ghost.get_children():
-			_ghost.remove_child(child)
-			child.queue_free()
-		_build(_ghost, null, spot.form, spot.run, spot.rise)
-		for mesh: GeometryInstance3D in _ghost.find_children("*", "GeometryInstance3D", true, false):
-			mesh.material_override = _fill
-			mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_fill.albedo_color = Color(Color("ff6754") if spot.problem else Color("71f4d0"), 0.6)
-	_ghost.global_transform = spot.pose
-	_ghost.show()
+func _draw_held(parent: Node3D) -> void:
+	parent.position = Vector3(0.34, -0.42, -0.62)
+	parent.rotation_degrees = Vector3(-22, 0, -14)
+	parent.scale = Vector3.ONE * 0.36
+	Art.folded(parent, null)
+	Geo.batch_static(parent)
 
-func put() -> bool:
-	aim()
-	var issue: String = spot.get("problem", "")
-	if issue:
-		notice.emit(issue)
-		return false
+func _find_spot() -> Dictionary:
+	return Spot.find(self)
+
+func _spot_shape() -> String:
+	return "%d %.2f %.2f" % [spot.form, spot.run, spot.rise]
+
+func _draw_preview(parent: Node3D) -> void:
+	_build(parent, null, spot.form, spot.run, spot.rise)
+
+func _set_down() -> void:
 	stand(spot.form, spot.pose, spot.run, spot.rise)
-	cue.emit("detach")
-	notice.emit("")
-	return true
 
 func rotate_quarter() -> void:
 	if spot.get("form") == Form.LEAN:
 		notice.emit("It leans square to the wall")
 		return
-	turn = (turn + 1) % 4
-	aim()
+	super()
 
 # Where the climber's feet are, this high up.
 func local_stand(height: float, shape := form, out := run, top := rise) -> Vector3:
@@ -170,7 +101,7 @@ func fits(feet: Vector3) -> bool:
 
 func big_load() -> bool:
 	var line := town.line
-	if line.held_device or line.held_iron:
+	if line.held_device or line.held_iron or line.held_gear:
 		return true
 	if not line.held:
 		return false
@@ -182,7 +113,8 @@ static func is_big(part: ScrapComponent) -> bool:
 
 func _mount(height: float) -> bool:
 	if big_load():
-		notice.emit("Set the big load down before climbing")
+		var held := town.line.held_gear
+		notice.emit("Set the %s down before climbing" % (held if held else "big load"))
 		return false
 	player.ladder = self
 	climb = height

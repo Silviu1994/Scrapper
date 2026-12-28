@@ -96,6 +96,9 @@ function Get-Suites([string] $File) {
 
         # The ladder, and how far the player reaches from it.
         '^scripts/ladder/' { 'ladder'; break }
+        # What the ladder and the worktable share, then the worktable's own.
+        '^scripts/gear/' { 'ladder', 'bench'; break }
+        '^scripts/worktable/' { 'bench'; break }
         '^scripts/player/reach\.gd$' { 'ladder', 'mechanic_view'; break }
         '^scripts/player/mechanic_view\.gd$' { 'mechanic_view'; break }
 
@@ -125,7 +128,7 @@ function Get-Suites([string] $File) {
         '^data/maps/street\.tres$' { 'empty_plot', 'sol_yard'; break }
         '^data/maps/[^/]+\.tres$|^scripts/salvage/map_plan\.gd$|^scripts/factory/(contract_board|contract_list)\.gd$|^scripts/sites/(yard_gate|steel_fence)\.gd$' { 'sol_yard', 'sol_booth'; break }
         '^scripts/factory/(cabin|mobile_factory)\.gd$|^scenes/factory/mobile_factory\.tscn$' { 'empty_plot', 'shredder_feed'; break }
-        '^scripts/factory/(processing_station|furnace_button)\.gd$|^data/materials/shredder_(enamel|feed)\.gdshader$' { 'shredder_feed'; break }
+        '^scripts/factory/(scrapper|scrapper_art|feed_clip|smelter|roller_button|furnace_button)\.gd$|^data/materials/shredder_(enamel|feed)\.gdshader$' { 'shredder_feed'; break }
         '^scripts/factory/push_button\.gd$' { 'shredder_feed', 'contract'; break }
         '^scripts/factory/(contract_button|contract_terms)\.gd$|^scripts/ui/contract_screen\.gd$|^data/contracts?\.tres$' { 'contract', 'sol_yard', 'sol_booth'; break }
         '^scripts/factory/line_settings\.gd$|^data/line\.tres$' { $processing; break }
@@ -134,7 +137,6 @@ function Get-Suites([string] $File) {
         '^scripts/factory/workshop_(rack|rack_art|slots)\.gd$' { 'appliance_smoke', 'plot_smoke'; break }
         '^scripts/salvage/rack_art\.gd$' { 'plot_smoke', 'furniture'; break }
         '^scripts/salvage/storage_layout\.gd$|^scripts/player/(storage_tool|frame_tool|device_tool|ground_grid|first_person_controller)\.gd$|^scenes/player/player\.tscn$' { 'plot_smoke'; break }
-        '^scripts/factory/service_bench\.gd$' { 'bench'; break }
         '^scripts/player/(shelf_drop|support_surface)\.gd$' { 'stacking'; break }
         '^scripts/systems/game_audio\.gd$' { 'audio'; break }
 

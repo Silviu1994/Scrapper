@@ -56,7 +56,8 @@ Several Godot runs may go side by side, in different folders. Agents run imports
   `docs/COMPONENT_LIBRARY.md`. The seven appliances and the furniture are built from it and listed in `device_catalog.gd`.
 - `ScrapLine` owns parts and materials, `GameState` balances and upgrades, `ScrapTown` the physical bodies,
   `PlotLayout` the My Plot layout and what can be placed. The UI only reads state.
-- `ServiceBench` is a fixed bench in the yard, not salvage. Any flat object top can hold a load too (`support_surface.gd`). Nothing comes off an object while something rests on it.
+- The ladder and the worktable are `Gear` (`scripts/gear/`): the workshop's own tools, not salvage. They hang on hooks on its side, are
+  carried and set down anywhere flat. The Recycler (`scrapper.gd`) folds down out of the same wall, the `Smelter` is behind it. Any flat object top can hold a load too (`support_surface.gd`). Nothing comes off an object while something rests on it.
   Furniture can be turned over while carried (`undone_from_below`).
 - `BuildingBlueprint` builds steel frames with fittings.
 - Vehicles have their own library: `data/vehicles/` (parts, catalog and the car's list), art in `scripts/vehicles/`,
@@ -64,7 +65,7 @@ Several Godot runs may go side by side, in different folders. Agents run imports
 - Rooms are a library in `data/rooms/*.tres` (floor size and finish, door, windows, wall cupboards, furniture). A `HousePlan`
   such as `data/houses/family_house.tres` only lists rooms and where they go; its walls and roof follow from that.
   `data/houses/kitchen.tres` and `bathroom.tres` are single ready-made rooms for the plot editor.
-- `material` on a part is `metal`, `wood`, `fabric`, `ceramic` or `glass`. All but metal go to the Burner; metal to the Recycler, which shreds and smelts it. The furniture is a dining table, a chair, a bed, a double bed, a low table, a sofa, an armchair, a toilet, a sink, a shower, a wardrobe, a dressing, a chest of drawers, two kitchen counters, a bookshelf, a shoe rack, a toy box, a TV cabinet, a desk, a bedside table and four fitted kitchen units (base, drawers, sink, tall cupboard); wall cupboards are part of the house frame (`hung_cupboards.gd`). The toilet, basins
+- `material` on a part is `metal`, `wood`, `fabric`, `ceramic` or `glass`. All but metal go to the Burner; metal to the Recycler, which shreds it for the Smelter. The furniture is a dining table, a chair, a bed, a double bed, a low table, a sofa, an armchair, a toilet, a sink, a shower, a wardrobe, a dressing, a chest of drawers, two kitchen counters, a bookshelf, a shoe rack, a toy box, a TV cabinet, a desk, a bedside table and four fitted kitchen units (base, drawers, sink, tall cupboard); wall cupboards are part of the house frame (`hung_cupboards.gd`). The toilet, basins
   and shower tray are ceramic.
 - A first visit finds the street: a furnished Family house and a road. Only the layout is saved. Salvage resets each session.
 

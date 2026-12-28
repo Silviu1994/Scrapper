@@ -101,13 +101,13 @@ func prompt() -> String:
 	if iron:
 		if line.held_iron:
 			if line.racked_iron >= ScrapLine.SETTINGS.iron_capacity:
-				return "Rack full   /   Return it to the Recycler"
+				return "Rack full   /   Return it to the Smelter"
 			return "[ E ]   Stack the ingot"
 		if line.hands_full():
 			return "Iron only   /   Components opposite"
 		if line.racked_iron:
 			return "[ E ]   Take an ingot"
-		return "Collect iron at the Recycler"
+		return "Collect iron at the Smelter"
 	if line.held_iron:
 		return "Iron rack opposite"
 	if line.held:

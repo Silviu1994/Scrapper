@@ -220,7 +220,7 @@ func _take_apart(label: String, order: Array) -> void:
 			if not use_machine("Recycler") or line.shredding != id:
 				missed.append("recycle " + key)
 				break
-			var feed := (game.town.recycler.inlet as Node3D).get_node("FeedLoad") as Node3D
+			var feed := (game.town.scrapper.inlet as Node3D).get_node("FeedLoad") as Node3D
 			if absf(feed.basis.get_scale().x - 1.0) > 0.001:
 				missed.append("%s shrunk to fit the Recycler: %.2f" % [key, feed.basis.get_scale().x])
 			line.advance(10)

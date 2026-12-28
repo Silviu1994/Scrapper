@@ -71,6 +71,27 @@ in [ROUNDS](ROUNDS.md).
   "only the back of the workshop should be in the yard, also the rest of the devices should not be there, we dont need the
   scrapper or the bin". (27 Dec)
   Picked: the workshop is backed into the open gate and can be walked into; the bench and the ladder are not there. (27 Dec)
+- **Ladder and worktable on the workshop.** "i want to have the ladder and table on the side of the workshop", facing the house,
+  the ladder upright on hooks. A bench fixed to the wall was tried and dropped: "the worktable should work the same as the ladder,
+  put on hook an be able to move as needed, not connected to the workshop". In the Sol yard both are seen behind the fence,
+  out of reach. (28 Dec)
+- **Tool keys.** "move the screwdriver to key 1 and wrench to key 2". (28 Dec)
+- **Upgradable workshop.** "i want to implement upgradable workshop, scrapper storage 500, smelter 1min smelt time", "bigger
+  workshop more smelters 1-2-4", "we need a small one for the start",
+  "lets make it from two parts like a truck, we have the cabin with the bed and the second part is the workshop", "we upgrade the workshop
+  only". Picked: a longer trailer, big wheels, the cabin reached through the workshop, "remove Workbench". What fills it is open: "the
+  smelter is only one part, we have the drone bay also, we can have other things".
+  The smelter is one machine: "we will have a bigger smelter, 1-2-4 slots", "stacked for the 4".
+  "the bigger workshop has a bigger scrap storage": storage comes with the size, it is not bought apart. Picked: one button press for each ingot; a full scrapper refuses more metal. Prices: "dont know
+  yet, i care more about how the workshop will look". (28 Dec)
+- **Key bar.** "we can have a small UI in the bottom of the screen with the key binding". Picked: a drawing of each owned tool with
+  its key, the one in hand lit; while carrying it shows the keys that work then. Always shown, and it replaces the tool
+  panel and the carrying keys at the top. (28 Dec)
+- **Scrapper in the workshop's wall.** "i want also to have the scrapper on the side of the workshop", "the scrapper roller will
+  fold up and down with a button, the smelter will be inside of the workshop". The fold is "something like a bed that hides
+  inside a wall" (picture of a wall bed: one piece, its underside is the wall when closed, legs fold along):
+  "the side of the workshop is the roller". Picked: the side
+  facing the house. (28 Dec)
 - **The bill.** Picked: a price for each thing on it, paying extra with minus and plus to "pick the amount", and the full
   minimum payment on the board with Sol's share beside it. (28 Dec)
 - **One contract at a time.** "you cannot take another contract untill you finish the current one", asked about unsold
@@ -106,7 +127,7 @@ in [ROUNDS](ROUNDS.md).
 
 - Codex and Claude should "use the same project files and testing rules". (26 Dec)
 - Building is done by agents on Sonnet. (26 Dec)
-- One instance of the game at a time for tests. Three was tried, and the computer shut down again. (26 Dec)
+- Several test runs side by side: "remove the 1 at a time testing limit, the pc is fixed". (28 Dec)
 - Test "only if there is a change in the code", and "only in the particular library that they are changing". While working,
   agents use only the testing mode; the library's tests run once, before a commit. Shared code, such as the screwdriver,
   runs only its own tests, never everything. (26 Dec)

@@ -274,18 +274,32 @@ func walk_to(goal: Vector2) -> bool:
 		player.step(Vector3.FORWARD, player.walk_speed, STEP)
 	return false
 
+# The Recycler is used from the far end of its lowered rollers, the Smelter from the aisle.
 static func machine_approach(machine: Station) -> Vector3:
-	if machine.title == "Recycler":
-		var approach := machine.to_global(Vector3(1.7, 0, -1.7))
+	if machine is Scrapper:
+		var approach := machine.to_global(Vector3(3.5, 0, 0))
 		approach.y = 0.02
 		return approach
+	if machine is Smelter:
+		return machine.get_parent_node_3d().to_global(Vector3(-1.2, 0.01, machine.position.z + 0.1))
 	return machine.get_parent_node_3d().to_global(Vector3(0, 0.01, machine.position.z))
 
 static func machine_target(machine: Station) -> Vector3:
-	return machine.to_global(Vector3(1.7, -0.24, -0.7)) if machine.title == "Recycler" else machine.global_position
+	if machine is Scrapper:
+		return machine.to_global(Vector3(1.8, 0, 0))
+	# The ingot's place in the tray, or the front of the cabinet under it.
+	if machine is Smelter:
+		return machine.to_global(Vector3(-0.1, 0.74, 0.72))
+	return machine.global_position
 
 func use_machine(title: String) -> bool:
 	var machine := game.get_node("Crawler/" + title) as Station
+	if machine is Scrapper:
+		# Folding it is tried in shredder_feed. Here the rollers are simply down.
+		machine.snap(true)
+		# Aimed at in this same step, so tell the physics server now.
+		machine.global_transform = machine.global_transform
+		machine.force_update_transform()
 	player.global_position = machine_approach(machine)
 	look(machine_target(machine))
 	if tool.target != machine:

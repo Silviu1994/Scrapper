@@ -12,6 +12,7 @@ const PlotEditor := preload("res://scripts/ui/plot_editor.gd")
 const FrameTool := preload("res://scripts/player/frame_tool.gd")
 const CONTRACTS := preload("res://data/contracts.tres")
 const SOL_YARD := preload("res://data/maps/sol_yard.tres")
+const MobileFactory := preload("res://scripts/factory/mobile_factory.gd")
 ## The game itself. The previews in tools/ are scenes built on it.
 const GAME := "res://scenes/plot.tscn"
 ## A preview opens this map, with no contract running. Empty opens the game's first contract.
@@ -117,9 +118,19 @@ func _ready() -> void:
 		booth.position = map.booth
 		booth.rotation.y = deg_to_rad(map.booth_yaw)
 		booth.setup(save)
-	var recycler: ProcessingStation
-	if map.kit:
-		recycler = _processing_station("Recycler", Vector3(3.2, -0.03, -4.4), PI / 2)
+	# The Recycler folds out of the side that faces the house, the smelter it feeds stands
+	# inside against the same wall. Without the kit both are only seen.
+	var scrapper := Scrapper.new()
+	$Crawler.add_child(scrapper)
+	scrapper.position = Vector3(-MobileFactory.WALL, 0.22, MobileFactory.MIDDLE_BAY)
+	scrapper.rotation.y = PI
+	scrapper.setup(state.line, map.kit)
+	scrapper.held_up.connect(hud.notify)
+	var smelter := Smelter.new()
+	$Crawler.add_child(smelter)
+	smelter.position = Vector3(-2.65, 0, MobileFactory.MIDDLE_BAY)
+	smelter.rotation.y = PI / 2
+	smelter.setup(state.line, map.kit)
 	var bench := preload("res://scripts/factory/workbench.gd").new()
 	$Crawler.add_child(bench)
 	bench.position = Vector3(-2.15, 1.05, 1.43)
@@ -131,7 +142,7 @@ func _ready() -> void:
 	finish.setup(state.line)
 	state.line.smelted.connect(_announce_contract)
 	player.tool.town = town
-	town.setup(state.line, $Crawler, player.tool, recycler, map.kit)
+	town.setup(state.line, $Crawler, player.tool, scrapper if map.kit else null, map.kit)
 	if town.ladder:
 		town.ladder.plot = plot
 	add_child(pipes)
@@ -176,8 +187,8 @@ func _ready() -> void:
 	town.notice.connect(hud.notify)
 	town.cue.connect(sounds.cue)
 	state.upgrade_purchased.connect(_apply_upgrades)
-	if recycler:
-		sounds.attach_line(recycler)
+	if map.kit:
+		sounds.attach_line(scrapper, smelter)
 	state.upgrade_purchased.connect(func(_id: String): sounds.cue("upgrade"))
 	set_paused(false)
 	if booth and save.unsold():
@@ -321,14 +332,6 @@ func _reload() -> void:
 		set_paused(false)
 		hud.notify("Could not load the map. Reopen the game.", 8.0)
 
-func _processing_station(title: String, location: Vector3, yaw: float) -> ProcessingStation:
-	var station := ProcessingStation.new()
-	$Crawler.add_child(station)
-	station.position = location
-	station.rotation.y = yaw
-	station.setup_line(title, state.line)
-	return station
-
 func _apply_upgrades(_id := "") -> void:
 	player.tool.apply_upgrades(state)
 	if "radio" in state.purchased and not radio:
@@ -360,6 +363,13 @@ func use_station(station: Station) -> void:
 	if station is FurnaceButton:
 		town.press_furnace()
 		return
+	if station is RollerButton:
+		var refused: String = station.scrapper.press()
+		if refused:
+			hud.notify(refused)
+		else:
+			sounds.cue("open")
+		return
 	if station is ContractButton:
 		_press_contract()
 		return
@@ -373,11 +383,11 @@ func use_station(station: Station) -> void:
 	if station.title == "Workbench":
 		if state.line.held and not state.line.is_valuable(state.line.held):
 			var destination := state.line.waste_destination(state.line.held)
-			hud.notify("Take this load to the " + destination if destination else "Take scrap to the Recycler")
+			hud.notify("Take this load to the " + destination if destination else "Take scrap to the Recycler outside")
 			return
 		sounds.cue("open")
 		show_station("Upgrades")
-	elif station.title == "Recycler":
+	elif station.title in ["Recycler", "Smelter"]:
 		town.use_machine(station.title)
 
 func show_station(title: String) -> void:

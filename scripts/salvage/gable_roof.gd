@@ -14,7 +14,7 @@ const RAKE := 0.7
 # Top of the boards at the eave. The outer doors reach 3 m and swing out under it.
 const EAVE_TOP := 3.21
 const DECK := 0.025 # From the roof line down to the timber under the sheets.
-# Along the slope. The longest sheet the Recycler takes at full size is a little over 3 m.
+# Along the slope. A little over 3 m at most, so little of a sheet hangs past the Recycler's rollers.
 const LOWER := 2.9
 const UPPER := 1.0 # The least that is left for the sheets above the lower ones.
 const LAP := 0.08 # How far a sheet lies over the one below it.

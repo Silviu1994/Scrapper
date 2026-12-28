@@ -29,14 +29,14 @@ func _iron_rack(game: Node) -> void:
 	var eyes := player.eyes.transform
 	line.scrap = 200
 	game.state.inventory_changed.emit()
-	var recycler := crawler.get_node("Recycler") as ProcessingStation
-	var approach := PlayFixture.machine_approach(recycler)
+	var smelter := crawler.get_node("Smelter") as Smelter
+	var approach := PlayFixture.machine_approach(smelter)
 	player.global_position = approach
-	await _aim(player, recycler.button.global_position)
+	await _aim(player, smelter.button.global_position)
 	_use(player)
 	_check(line.melting and line.scrap == 100, "press the furnace button from where the ingots are taken")
 	line.advance(10.0)
-	await _aim(player, PlayFixture.machine_target(recycler))
+	await _aim(player, PlayFixture.machine_target(smelter))
 	_use(player)
 	_check(line.held_iron == 1 and line.ready_iron == 0 and line.hands_full(), "take the ingot with E")
 	player.global_position = crawler.to_global(Vector3(0, 0.02, 9.25))
@@ -49,10 +49,10 @@ func _iron_rack(game: Node) -> void:
 	_use(player)
 	_check(line.racked_iron == 0 and line.held_iron == 1, "retrieve the same ingot from the rack")
 	player.global_position = approach
-	await _aim(player, PlayFixture.machine_target(recycler))
+	await _aim(player, PlayFixture.machine_target(smelter))
 	_use(player)
 	_check(line.ready_iron == 1 and not line.hands_full() and game.state.refined.metal == 1,
-		"return the ingot to the Recycler without duplicating Metal")
+		"return the ingot to the Smelter without duplicating Metal")
 	player.global_transform = start
 	player.eyes.transform = eyes
 	player.velocity = Vector3.ZERO
@@ -419,8 +419,8 @@ func _radio(game: Node) -> void:
 	var radio: Station = game.radio
 	var start := player.global_transform
 	var eyes := player.eyes.transform
-	player.global_position = crawler.to_global(Vector3(0, 0.02, 4.95))
-	var face := crawler.to_global(Vector3(-2.32, 1.45, 4.95))
+	player.global_position = crawler.to_global(Vector3(0, 0.02, 4.05))
+	var face := crawler.to_global(Vector3(-2.32, 1.45, 4.05))
 	await _aim(player, face)
 	_check(radio != null and radio.global_position.is_equal_approx(face) and player.tool.target == radio
 		and not radio.powered and radio.level == 3, "focus the installed radio, off at volume 3")
@@ -432,7 +432,7 @@ func _radio(game: Node) -> void:
 		_check(radio.powered and radio.station_index == 1 - station and radio.level == 4,
 			"power on, tune the other station and raise the volume")
 		_key(KEY_MINUS)
-		var close_up := crawler.to_global(Vector3(-0.97, 0.02, 4.95))
+		var close_up := crawler.to_global(Vector3(-0.97, 0.02, 4.05))
 		player.global_position = close_up
 		await _aim(player, face)
 		await _capture("radio")

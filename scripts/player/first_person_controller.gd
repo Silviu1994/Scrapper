@@ -10,7 +10,7 @@ extends CharacterBody3D
 @export var sensitivity := 0.0023
 
 var is_crouching := false
-var gear: Ladder # The workshop's ladder.
+var climbable: Ladder # The workshop's ladder.
 var ladder: Ladder # The one being climbed, or null.
 var _ctrl_held := false
 var _standing_height: float
@@ -104,7 +104,7 @@ func step(direction: Vector3, speed: float, delta: float) -> void:
 	if ladder:
 		ladder.climb_move(direction, delta)
 		return
-	if gear and direction and gear.try_mount(basis * direction.normalized()):
+	if climbable and direction and climbable.try_mount(basis * direction.normalized()):
 		return
 	if is_crouching:
 		speed = minf(speed, crouch_speed)

@@ -23,7 +23,7 @@ Today the bolts and glowing marks can be seen from across the street, so the hou
 | E | Key for mechanic view | V, which is free. No cost, no timer. Starts off each session |
 | F | Wrench and ratchet, once Auto is gone | One wrench slot. The ratchet upgrade replaces the manual wrench, as Auto does now |
 | G | Powered cutter, once Auto is gone | One cutter slot, the plasma cutter. No object has a weld, so the powered cutter has nothing to cut |
-| H | Changing tools, once Auto is gone | 1 wrench, 2 screwdriver, 3 plasma cutter. The wheel steps through owned tools, Q returns to the last one |
+| H | Changing tools, once Auto is gone | 1 screwdriver, 2 wrench, 3 plasma cutter. The wheel steps through owned tools, Q returns to the last one |
 
 F and G change only the tool slots. Upgrades, their prices and what they unlock stay the same.
 

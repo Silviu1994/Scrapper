@@ -2,6 +2,15 @@ extends Node3D
 
 const Sol := preload("res://scripts/salvage/washer_casing.gd")
 const Finish := Sol.Finish
+# The side that faces the house is local -X. These are metres out from the middle: the bare wall below
+# the panels, the front of the grilles on them, and how far the tracks and wheel hubs stick out.
+const WALL := 3.0
+const GRILLES := 3.2
+const TRACKS := 3.64
+# The middle of the third bay between stanchions, where the scrapper folds out of the side that
+# faces the house: that bay has no service cover, and the wall behind it has a mouth.
+const MIDDLE_BAY := 6.01
+const MOUTH := Rect2(5.15, 0.2, 1.72, 1.36) # Along the wall and up.
 
 func _ready() -> void:
 	# Local origin is the top edge of the rear ramp.
@@ -14,7 +23,10 @@ func _ready() -> void:
 		Geo.box(self, Vector3(3.43, 0.012, 0.97), Vector3(0, 0, i + 0.5), "69665f")
 	for side in [-1, 1]:
 		var x: float = side * 2.87
-		Geo.box(self, Vector3(0.26, 3.2, 12), Vector3(x, 1.6, 6), Finish.IRON, true)
+		if side < 0:
+			_wall_with_mouth(x)
+		else:
+			Geo.box(self, Vector3(0.26, 3.2, 12), Vector3(x, 1.6, 6), Finish.IRON, true)
 		Geo.box(self, Vector3(0.07, 0.018, 11.94), Vector3(1.55 * side, 0.01, 6), Sol.ORANGE)
 		Geo.box(self, Vector3(1.2, 0.97, 11.6), Vector3(x, -0.55, 6), Geo.DARK, true)
 		for i in 28:
@@ -28,6 +40,9 @@ func _ready() -> void:
 		_lining(side)
 		for i in 5:
 			var z := 0.15 + i * 2.85
+			# The smelter stands where this rib would be.
+			if side < 0 and i == 2:
+				continue
 			Geo.box(self, Vector3(0.46, 3.2, 0.36), Vector3(x * 0.92, 1.6, z), Finish.IRON, true)
 			Geo.box(self, Vector3(0.78, 0.27, 0.36), Vector3(x * 0.77, 2.79, z), Geo.EDGE, false, Vector3(0, 0, side * -43))
 			Geo.box(self, Vector3(0.54, 0.7, 0.42), Vector3(x * 0.92, 0.35, z), Sol.ORANGE, true)
@@ -120,10 +135,22 @@ func _lining(side: int) -> void:
 			for y in [0.53, 2.27]:
 				Geo.drum(self, 0.032, 0.02, Vector3(side * 2.67, y, z + end * 1.1), Geo.DARK, Vector3(0, 0, 90), 6)
 
+# Drawn around the scrapper's mouth. To walk into, it stays one whole wall.
+func _wall_with_mouth(x: float) -> void:
+	Geo.solid(self, Vector3(0.26, 3.2, 12), Vector3(x, 1.6, 6))
+	for piece: Rect2 in [Rect2(0, 0, MOUTH.position.x, 3.2), Rect2(MOUTH.end.x, 0, 12 - MOUTH.end.x, 3.2),
+			Rect2(MOUTH.position.x, 0, MOUTH.size.x, MOUTH.position.y),
+			Rect2(MOUTH.position.x, MOUTH.end.y, MOUTH.size.x, 3.2 - MOUTH.end.y)]:
+		var middle := piece.get_center()
+		Geo.box(self, Vector3(0.26, piece.size.y, piece.size.x), Vector3(x, middle.y, middle.x), Finish.IRON)
+
 func _outer_panels(side: int) -> void:
 	# Five service covers between the six exterior stanchions.
 	for bay in 5:
 		var z := 1.41 + 2.3 * bay
+		# The scrapper's folded bed is this cover.
+		if side < 0 and bay == 2:
+			continue
 		Finish.plate(self, Vector3(0.16, 2.18, 2.07), Vector3(side * 3.046, 1.43, z), Finish.CREAM, 0.068)
 		for end in [-1, 1]:
 			for y in [0.52, 2.34]:

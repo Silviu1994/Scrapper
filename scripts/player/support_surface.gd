@@ -1,22 +1,22 @@
 extends RefCounted
 
-# The flat top of the service bench, or of any object standing on the plot.
-const Bench := preload("res://scripts/factory/service_bench.gd")
+# The flat top of the worktable, or of any object standing on the plot.
 const FACE_TOLERANCE := 0.03
 const SMALLEST := 0.4
 const GAP := 0.001
 const EPSILON := 0.0001
 
 static func top_of(body: CollisionObject3D) -> AABB:
-	if body is Bench:
+	if body is Worktable:
 		return body.top()
 	var part := body as ScrapComponent
 	return part.global_transform * AABB(-part.data.size * 0.5, part.data.size)
 
 static func under(hit: Dictionary) -> bool:
-	if hit.get("collider") is Bench:
-		# Aiming at the edge of the bench also means its top.
-		return hit.normal.y > -0.5
+	var table := hit.get("collider") as Worktable
+	if table:
+		# Aiming at its edge or a leg also means its top. Folded on its hooks it has none.
+		return not table.folded and hit.normal.y > -0.5
 	var part := hit.get("collider") as ScrapComponent
 	if (not part or part.packed or not ScrapLine.device_part(part.data) or part.data.get("fixed", false)
 			or hit.normal.y < 0.99):

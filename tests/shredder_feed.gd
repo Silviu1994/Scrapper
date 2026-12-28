@@ -1,6 +1,15 @@
 extends "res://tests/play_fixture.gd"
 
+# The Recycler folded out of the workshop's side and the smelter behind it: folding both ways and
+# every refusal, a 3 m sheet through the rollers at its real size, and one ingot to the rack.
 const WALL := "plot_000_wall_front_2"
+const GROUND := -1.07 # Of the yard, under the workshop's own origin.
+
+var town: ScrapTown
+var crawler: Node3D
+var scrapper: Scrapper
+var smelter: Smelter
+var said: Array[String] = []
 
 func run() -> void:
 	var layout := PlotLayout.new()
@@ -16,144 +25,271 @@ func run() -> void:
 		finish()
 		return
 	await restore()
-	await feed_wall(model[WALL], "My Plot")
+	state.set_physics_process(false)
+	town = game.town
+	crawler = town.crawler
+	scrapper = crawler.get_node("Recycler")
+	smelter = crawler.get_node("Smelter")
+	scrapper.held_up.connect(func(reason: String) -> void: said.append(reason))
+	town.notice.connect(func(message: String) -> void: said.append(message))
+	_release_sheet(model[WALL])
+	await _closed()
+	await _fold()
+	await _refusals()
+	await _feed()
+	await _furnace()
 	finish()
 
-func feed_wall(spec: Dictionary, mode: String) -> void:
-	state.set_physics_process(false)
-	var town: ScrapTown = game.town
-	var crawler: Node3D = town.crawler
-	var grinder := crawler.get_node("Recycler") as ProcessingStation
-	var approach := machine_approach(grinder)
-	var ramp := crawler.to_global(Vector3(0, -1.06, -5.2))
-	var loose_point := crawler.to_global(Vector3(0, -0.65, -7.3))
+# Out from the middle of the workshop on the side of the house, and along it from the ramp.
+func _spot(out: float, along: float, height := GROUND) -> Vector3:
+	return crawler.to_global(Vector3(-out, height, along))
+
+func _release_sheet(spec: Dictionary) -> void:
 	line.catalog[WALL] = spec.duplicate(true)
 	for index in spec.bolts:
-		line.turn(WALL, index, 10.0, loose_point)
-	check(line.detached(WALL) and ScrapLine.scrap_for(spec) == 40, mode + " releases a 40-scrap wall sheet")
-	if not line.detached(WALL):
-		return
-	check(line.pick_up(WALL) and line.drop_at(loose_point), mode + " stages the sheet as a dropped load")
+		line.turn(WALL, index, 10.0, _spot(0, -7.3))
+	check(line.detached(WALL) and ScrapLine.scrap_for(spec) == 40, "Release a 40-scrap wall sheet")
+	line.pick_up(WALL)
+	line.drop_at(_spot(0, -7.3))
 	if not parts.has(WALL):
 		town._spawn(WALL)
-	# Stage the same loose sheet near the shredder in both scenes. A newly
-	# spawned ready part otherwise remains mounted at its catalog position.
-	town._release(parts[WALL], loose_point)
-	player.global_position = ramp
+	town._release(parts[WALL], _spot(0, -7.3))
+
+# Set the sheet somewhere and hold it still there.
+func _lay(point: Vector3) -> void:
+	town._release(parts[WALL], point, Basis.IDENTITY, true)
 	await physics_frame
 	await physics_frame
+
+func _stand(point: Vector3) -> void:
+	player.global_position = point
+	await physics_frame
+	await physics_frame
+
+# Aim at the roller button from the yard beside it and press E.
+func _press_button() -> bool:
+	await _stand(_spot(4.3, 4.56))
+	look(scrapper.button.global_position)
+	if tool.target != scrapper.button:
+		return false
+	press_e()
+	return true
+
+# Let the bed run to where it was sent, and count the frames.
+func _settle() -> int:
+	var frames := 0
+	while scrapper.moving() and frames < 300:
+		await physics_frame
+		frames += 1
+	return frames
+
+func _closed() -> void:
+	check(scrapper.progress == 0.0 and not scrapper.is_down() and not scrapper.button.lit,
+		"The rollers are folded up when a contract starts")
+	var panel := _drawn_bounds(scrapper.get_node("Bed"))
+	check(panel.position.x > -0.2 and panel.end.x < 0.2,
+		"Folded up, the bed is a panel of the wall: %s" % panel)
+	check(await walk_from(_spot(4.02, 4.6), _spot(4.02, 8.2)), "Walk past the folded rollers outside")
+	await _lay(_spot(0, -7.3))
+	await _stand(_spot(0, -5.2))
+	look(parts[WALL].global_position)
+	press_e()
+	check(line.held == WALL, "Pick up the sheet")
+	await _stand(_spot(4.6, 6.0))
+	look(_spot(3.1, 6.0, 0.6))
+	said.clear()
+	press_e()
+	check(tool.target == scrapper and line.held == WALL and line.shredding.is_empty()
+		and "Fold the rollers down first" in said, "E with metal on the folded panel says why: %s" % [said])
+	line.drop_at(_spot(0, -7.3))
+	town._release(parts[WALL], _spot(0, -7.3))
+
+func _fold() -> void:
+	check(await _press_button() and scrapper.goal == 1.0, "E on the button beside it starts the fold")
+	await physics_frame
+	var halfway := false
+	for i in 50:
+		await physics_frame
+		halfway = halfway or (scrapper.progress > 0.3 and scrapper.progress < 0.7
+			and scrapper._solid.all(func(shape: CollisionShape3D) -> bool: return shape.disabled))
+	check(halfway, "Half way it pushes nothing")
+	var frames := await _settle() + 51
+	check(scrapper.is_down() and frames >= 90 and frames <= 120 and scrapper.button.lit,
+		"It is down in about 1.7 seconds: %d frames" % frames)
+	var bed: Node3D = scrapper.get_node("Bed")
+	var feet := bed.get_children().filter(func(node: Node) -> bool: return String(node.name).begins_with("Leg"))
+	check(feet.size() == 2 and feet.all(func(leg: Node3D) -> bool:
+		return absf(leg.to_global(Vector3.DOWN * 1.245).y) < 0.02), "Both legs stand on the ground")
+	var panel := scrapper._solid[0]
+	var under: float = (panel.global_transform * AABB(-panel.shape.size * 0.5, panel.shape.size)).position.y
+	check(under > crawler.to_global(Vector3.ZERO).y - 0.005, "The lowered bed clears the tracks: %.2f" % under)
+	check(await walk_from(_spot(6.4, 4.56), _spot(4.1, 4.56)) and await walk_from(_spot(6.4, 4.56), _spot(6.4, 8.2)),
+		"Walk between the bench and the bed, and round its end")
+	check(await _press_button() and scrapper.goal == 0.0, "The button folds it back up")
+	await _settle()
+	check(scrapper.progress == 0.0, "Folded up again")
+
+func _refusals() -> void:
+	# Something where a leg comes down.
+	await _lay(_spot(5.3, 7.0, GROUND + 0.3))
+	said.clear()
+	await _press_button()
+	check(scrapper.goal == 0.0 and scrapper.blocker() == "Something is in the way",
+		"A load where a leg comes down keeps it up: " + scrapper.blocker())
+	check(game.hud.message == "Something is in the way", "And it says so: " + game.hud.message)
+	await _lay(_spot(0, -7.3))
+	# The player where the bed comes down.
+	await _stand(_spot(4.4, 6.0))
+	check(scrapper.press() == "Step out of the way first" and scrapper.goal == 0.0,
+		"It will not come down on the player")
+	# Walking in while it moves: it waits, and goes on once they have left.
+	check(await _press_button(), "Send it down")
+	for i in 20:
+		await physics_frame
+	said.clear()
+	await _stand(_spot(4.4, 6.0))
+	var reached := scrapper.progress
+	var here := player.global_position
+	for i in 30:
+		await physics_frame
+	check(scrapper.progress == reached and player.global_position == here
+		and said == ["Step out of the way first"], "It waits for the player and moves nobody: %s" % [said])
+	await _stand(_spot(4.3, 4.56))
+	await _settle()
+	check(scrapper.is_down(), "Once they are clear it comes down")
+	# Metal resting on the rollers.
+	await _lay(_spot(4.5, 6.0, 0.45))
+	var on_rollers := scrapper.blocker()
+	check(await _press_button() and scrapper.goal == 1.0 and on_rollers == "Clear the rollers first"
+		and game.hud.message == on_rollers, "It will not fold up with metal on it: " + on_rollers)
+	await _lay(_spot(0, -7.3))
+	await _stand(_spot(4.4, 6.0, 0.23))
+	check(scrapper.press() == "Step off the rollers first", "Nor with the player on it")
+	await _stand(_spot(4.3, 4.56))
+	check(scrapper.blocker().is_empty(), "Cleared, it can fold up: " + scrapper.blocker())
+
+# The sheet from the far end of the bed, at its real size, and out as scrap.
+func _feed() -> void:
+	await _lay(_spot(0, -7.3))
 	var part: ScrapComponent = parts[WALL]
-	check(part.shell.basis.get_scale().is_equal_approx(Vector3.ONE)
-		and part.loose_size().length() >= 3.0,
-		mode + " keeps the released wall sheet full size with matching pickup bounds")
+	part.freeze = false
+	await _stand(_spot(0, -5.2))
 	look(part.global_position)
 	press_e()
-	check(line.held == WALL, mode + " picks up the sheet with E")
-	if line.held != WALL:
-		return
-	check(part.shell.basis.get_scale().is_equal_approx(Vector3.ONE),
-		mode + " keeps the wall sheet full size while carried")
-	check(await walk_to(Vector2(approach.x, approach.z)) and player.is_on_floor()
-		and player.position.y < 0.1, mode + " reaches the shredder from the yard")
-	look(machine_target(grinder))
+	check(line.held == WALL and part.shell.basis.get_scale().is_equal_approx(Vector3.ONE)
+		and part.loose_size().length() >= 3.0, "Carry the sheet, full size")
+	var approach := machine_approach(scrapper)
+	check(await walk_from(approach, approach), "Stand at the end of the rollers")
+	look(machine_target(scrapper))
 	press_e()
-	var visual := grinder.inlet.get_node_or_null("FeedLoad") as Node3D
-	check(tool.target == grinder and line.shredding == WALL and line.held.is_empty() and visual != null,
-		mode + " loads the exterior bed with E")
+	var visual := scrapper.inlet.get_node_or_null("FeedLoad") as Node3D
+	check(tool.target == scrapper and line.shredding == WALL and line.held.is_empty() and visual != null,
+		"E at the end of the bed loads it")
 	if visual == null:
 		return
-	var loaded := visual_bounds(grinder, visual)
+	var loaded := visual_bounds(visual)
 	var sheet := visual.get_child(0) as Node3D
-	var long_axis := sheet.global_basis.y.normalized()
 	check(loaded.size.x >= 2.95 and loaded.size.z >= 0.95 and loaded.size.z <= 1.05
-		and loaded.size.y < 0.2 and loaded.position.x >= 0.0
+		and loaded.size.y < 0.2 and loaded.position.x >= 0.0 and loaded.end.x > 2.9
 		and visual.basis.get_scale().is_equal_approx(Vector3.ONE)
-		and absf(long_axis.dot(grinder.global_basis.x.normalized())) > 0.999,
-		mode + " aligns the full-size 3 m sheet lengthwise on startup: " + str(loaded))
-	check(uses_roller_cut(grinder, visual), mode + " clips every visible feed surface at the roller plane")
-	var aisle := crawler.to_global(Vector3(0, 0.01, 2.14))
-	check(await walk_ramp(ramp, aisle) and line.shredding == WALL,
-		mode + " walks up the ramp while the full sheet occupies the feed bed")
-	check(await walk_to(Vector2(ramp.x, ramp.z)) and await walk_to(Vector2(approach.x, approach.z))
-		and player.position.y < 0.1, mode + " walks back down to the loaded feed")
-	var previous_x := loaded.position.x
+		and absf(sheet.global_basis.y.normalized().dot(scrapper.global_basis.x.normalized())) > 0.999,
+		"The 3 m sheet lies lengthwise, full size, out over the end: %s" % loaded)
+	check(uses_roller_cut(visual), "Every visible surface of the load is clipped at the cutting rolls")
+	await _stand(_spot(4.3, 4.56))
+	check(scrapper.press() == "Still shredding   /   Wait for the load", "It will not fold up while shredding")
+	var ramp := crawler.to_global(Vector3(0, GROUND, -5.2))
+	var aisle := crawler.to_global(Vector3(-1.2, 0.01, 3.0))
+	check(await walk_from(ramp, crawler.to_global(Vector3(0, 0.01, 2.14))) and await walk_from(player.global_position, aisle)
+		and await walk_from(aisle, crawler.to_global(Vector3(-1.2, 0.01, 7.6))),
+		"Walk up the ramp and past the smelter indoors")
+	var previous := loaded.position.x
 	var contained := true
 	for fraction: float in [0.0, 0.15, 0.35, 0.55, 0.75, 0.9]:
 		if fraction > 0.0:
 			line.advance((fraction - line.shred_fraction) / line.shred_rate)
 		await process_frame
 		await process_frame
-		if not is_instance_valid(visual):
-			check(false, mode + " keeps the sheet visible during the sampled feed cycle")
-			return
-		var bounds := visual_bounds(grinder, visual)
+		var bounds := visual_bounds(visual)
 		contained = (contained and bounds.position.z >= -0.81 and bounds.end.z <= 0.81
-			and bounds.position.y >= -0.23 and bounds.end.y <= 0.89 and bounds.end.x <= 3.32
-			and bounds.position.x <= previous_x + 0.01)
-		previous_x = bounds.position.x
-	check(contained and previous_x < 0.0, mode + " feeds through the roller opening without crossing the bed guides")
+			and bounds.position.y >= -0.01 and bounds.end.y <= 1.11 and bounds.position.x <= previous + 0.01)
+		previous = bounds.position.x
+	check(contained and previous < 0.0, "It feeds into the mouth without leaving it")
 	var before := int(state.refined.metal)
 	line.advance(10.0)
 	await process_frame
-	check(line.shredding.is_empty() and line.scrap == 40 and not is_instance_valid(visual),
-		mode + " clears the physical feed and collects 40 scrap in the furnace")
+	check(line.shredding.is_empty() and line.scrap == 40 and not is_instance_valid(visual)
+		and smelter.readout.text == "SCRAP  40 / 100", "40 scrap arrives at the smelter indoors")
 	line.advance(30.0)
 	check(state.refined.metal == before and line.scrap == 40 and not line.melting
-		and not grinder.button.lit and not line.pick_up(WALL), mode + " pays the sheet once and melts nothing")
-	await _furnace(grinder)
+		and not smelter.button.lit and not line.pick_up(WALL), "The sheet pays once and nothing melts by itself")
 
-# Press the real button, then take the ingot from the tray.
-func _furnace(grinder: ProcessingStation) -> void:
-	var stand := grinder.to_global(Vector3(-0.49, 0, -2.6))
-	stand.y = 0.02
-	player.global_position = stand
-	await physics_frame
-	look(grinder.button.global_position)
+# Press the real button, take the ingot from the tray and stack it on the rack.
+func _furnace() -> void:
+	var stand := machine_approach(smelter)
+	await _stand(stand)
+	look(smelter.button.global_position)
 	press_e()
-	check(tool.target == grinder.button and line.scrap == 40 and not line.melting,
+	check(tool.target == smelter.button and line.scrap == 40 and not line.melting,
 		"Aim at the dark button: E starts nothing")
 	line.scrap = 240
 	state.inventory_changed.emit()
-	check(grinder.button.lit, "The button lights at 100 scrap")
+	check(smelter.button.lit, "The button lights at 100 scrap")
 	press_e()
-	check(line.melting and line.scrap == 140 and not grinder.button.lit,
+	check(line.melting and line.scrap == 140 and not smelter.button.lit,
 		"E on the button takes 100 scrap and darkens it")
 	line.advance(5.0)
-	check(line.ready_iron == 1 and grinder.tray_ingot.visible and not grinder.button.lit,
+	check(line.ready_iron == 1 and smelter.tray_ingot.visible and not smelter.button.lit,
 		"One ingot drops into the tray and the button stays dark")
-	look(grinder.tray_ingot.global_position + Vector3.UP * 0.08)
+	look(machine_target(smelter))
 	press_e()
-	check(tool.target == grinder and line.held_iron == 1 and not grinder.tray_ingot.visible
-		and grinder.button.lit, "Take the ingot with E and the button lights again")
+	check(tool.target == smelter and line.held_iron == 1 and not smelter.tray_ingot.visible
+		and smelter.button.lit, "Take the ingot with E and the button lights again")
+	press_e()
+	check(line.held_iron == 0 and line.ready_iron == 1, "It goes back into the tray")
+	press_e()
+	var rack := town.iron_rack
+	await _stand(crawler.to_global(Vector3(0, 0.02, rack.position.z)))
+	look(rack.to_global(Vector3(0, 1, 0)))
+	press_e()
+	check(line.racked_iron == 1 and not line.hands_full() and state.refined.metal == 1,
+		"The ingot is stacked on the iron rack")
 
-func walk_ramp(base: Vector3, aisle: Vector3) -> bool:
-	return (await walk_to(Vector2(base.x, base.z)) and await walk_to(Vector2(aisle.x, aisle.z))
-		and player.position.y > 1.0 and player.is_on_floor())
+# Start at one point and walk straight to another on the same level.
+func walk_from(from: Vector3, to: Vector3) -> bool:
+	await _stand(from)
+	var arrived := await walk_to(Vector2(to.x, to.z))
+	await physics_frame
+	return arrived
 
-func visual_bounds(grinder: ProcessingStation, visual: Node3D) -> AABB:
+# What is drawn under a node, in the scrapper's frame.
+func _drawn_bounds(node: Node) -> AABB:
 	var combined := AABB()
-	var to_station := grinder.global_transform.affine_inverse()
-	for geometry in visible_meshes(visual):
-		var bounds: AABB = (to_station * geometry.global_transform) * geometry.get_aabb()
+	var to_scrapper := scrapper.global_transform.affine_inverse()
+	for geometry in visible_meshes(node):
+		var bounds: AABB = (to_scrapper * geometry.global_transform) * geometry.get_aabb()
 		if bounds.has_volume():
 			combined = combined.merge(bounds) if combined.has_volume() else bounds
+	return combined
+
+func visual_bounds(visual: Node3D) -> AABB:
+	var combined := _drawn_bounds(visual)
 	# DummyRenderer returns zero-sized MultiMesh AABBs. Still measure the
 	# load's actual stage translation against the authored occupied space.
 	if not combined.has_volume():
-		combined = grinder.feed_bounds
-		combined.position += visual.position + grinder.inlet.position
+		combined = scrapper.feed_bounds
+		combined.position += visual.position + scrapper.inlet.position
 	return combined
 
-func visible_meshes(visual: Node3D) -> Array[GeometryInstance3D]:
+func visible_meshes(node: Node) -> Array[GeometryInstance3D]:
 	var result: Array[GeometryInstance3D] = []
-	for geometry: GeometryInstance3D in visual.find_children("*", "GeometryInstance3D", true, false):
+	for geometry: GeometryInstance3D in node.find_children("*", "GeometryInstance3D", true, false):
 		if geometry.is_visible_in_tree() and (geometry is MeshInstance3D or geometry is MultiMeshInstance3D):
 			result.append(geometry)
 	return result
 
-func uses_roller_cut(grinder: ProcessingStation, visual: Node3D) -> bool:
-	var normal := grinder.global_basis.x.normalized()
-	var roller := grinder.to_global(Vector3(ProcessingStation.CUT_PLANE_X, 0, 0))
+func uses_roller_cut(visual: Node3D) -> bool:
+	var normal := scrapper.global_basis.x.normalized()
+	var roller := scrapper.to_global(Vector3(Scrapper.CUT_PLANE_X, 0, 0))
 	var expected := Vector4(normal.x, normal.y, normal.z, -normal.dot(roller))
 	var materials: Array[Material] = []
 	for geometry in visible_meshes(visual):

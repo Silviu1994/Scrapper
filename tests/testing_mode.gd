@@ -306,6 +306,7 @@ func _dispose(entry: Dictionary, id: String) -> int:
 		check(refused and line.held.is_empty() and _scrap_total() == before and expected == 0,
 				title + " is burned and pays nothing")
 	else:
+		game.town.scrapper.snap(true)
 		game.use_station(game.get_node("Crawler/Recycler"))
 		var loaded: bool = line.shredding == id
 		line.advance(30)
