@@ -113,6 +113,8 @@ is kept, move it to Done as one line.
 
 - **Sol electric oven.** A continuous cream surround frames the smoked-glass door, flush with the control panel. Four cast hotplates, two racks and connected heating elements fit the steel chassis. Dismantling yields 65 scrap and two intact components.
 
+- **Sol countertop oven.** Flush cream controls and a continuous glazed door surround sit above a steel frame. The shallow oven has one wire rack, a guarded fan and two connected heating loops. Independent top and rear access preserve nine loads, 24 fasteners, 50 scrap and two intact parts.
+
 ## Next
 
 **The development plan for the demo,** in order. Goal: [a neighborhood](requirements/neighborhood.md).

@@ -16,8 +16,7 @@ const WINDOW_HALF_WIDTH := 0.386
 const WINDOW_BOTTOM := -0.241
 const WINDOW_TOP := 0.214
 const WINDOW_ROLL := Vector2(0.015, 0.014)
-static var _glass: StandardMaterial3D
-static var _door_pressings: Dictionary = {}
+static var _sheet_pressings: Dictionary = {}
 static var _range_glass := Routing._glass("75848f3b")
 static var _brushed_chrome := Cavity.Finish.finish("cbc8c0", 0.76, 0.31)
 static var _cast_iron := Cavity.Finish.finish("35332e", 0.43, 0.50)
@@ -137,7 +136,8 @@ static func _range_door(root: Node3D, spec: Dictionary) -> void:
 	var face := size.z * 0.5
 	var seat := ScrapComponent.seat_plane(spec)
 	var points: PackedVector2Array = spec.points
-	Fridge._place(root, "EnamelDoor", _door_pressing(size, points, seat), Vector3.ZERO, Washer._enamel)
+	Fridge._place(root, "EnamelDoor", _sheet_pressing(size, Vector4(WINDOW_HALF_WIDTH, WINDOW_BOTTOM, WINDOW_TOP, 0.055),
+		WINDOW_ROLL, points, seat), Vector3.ZERO, Washer._enamel)
 	for side: int in [-1, 1]:
 		var suffix := "Left" if side < 0 else "Right"
 		var hinge_x := side * 0.435
@@ -168,14 +168,16 @@ static func _range_door(root: Node3D, spec: Dictionary) -> void:
 
 # Keep the stamped face, both rolled edges and the wells in one indexed mesh.
 # The shared outline vertices carry the face into the surrounding curves.
-static func _door_pressing(size: Vector3, points: PackedVector2Array, seat: float) -> ArrayMesh:
-	var key := [size, points, seat]
-	if _door_pressings.has(key):
-		return _door_pressings[key]
+static func _sheet_pressing(size: Vector3, aperture: Vector4, aperture_roll: Vector2,
+		points := PackedVector2Array(), seat := 0.0, front_roll := Vector2(0.010, 0.014),
+		split_face := false) -> ArrayMesh:
+	var key := [size, aperture, aperture_roll, points, seat, front_roll, split_face]
+	if _sheet_pressings.has(key):
+		return _sheet_pressings[key]
 	var face := size.z * 0.5
 	var half := Vector2(size.x, size.y) * 0.5 - Vector2.ONE * 0.001
 	var outer := _press_outline(half.x, -half.y, half.y, 0.040)
-	var window := _press_outline(WINDOW_HALF_WIDTH, WINDOW_BOTTOM, WINDOW_TOP, 0.055)
+	var window := _press_outline(aperture.x, aperture.y, aperture.z, aperture.w)
 	var vertices := PackedVector3Array()
 	var normals := PackedVector3Array()
 	var indices := PackedInt32Array()
@@ -184,7 +186,6 @@ static func _door_pressing(size: Vector3, points: PackedVector2Array, seat: floa
 		var angle := PI * 0.5 * (1.0 - i / 4.0)
 		var inset := Fridge._roll(Vector2.ONE * 0.007, angle)
 		outer_profile.append(Vector4(inset.x, -face + inset.y, cos(angle), -sin(angle)))
-	var front_roll := Vector2(0.010, 0.014)
 	for i in 9:
 		var angle := PI * 0.5 * i / 8.0
 		var inset := Fridge._roll(front_roll, angle)
@@ -192,7 +193,7 @@ static func _door_pressing(size: Vector3, points: PackedVector2Array, seat: floa
 		outer_profile.append(Vector4(inset.x, face - inset.y, normal.x, normal.y))
 	var face_rims := PackedInt32Array()
 	face_rims.append(_press_roll(vertices, normals, indices, outer, outer_profile) + (outer_profile.size() - 1) * outer.size())
-	face_rims.append(_press_roll(vertices, normals, indices, window, _recess_profile(face, WINDOW_ROLL)))
+	face_rims.append(_press_roll(vertices, normals, indices, window, _recess_profile(face, aperture_roll)))
 	var rim_lengths := PackedInt32Array([outer.size(), window.size()])
 	for point: Vector2 in points:
 		const SEGMENTS := 32
@@ -203,7 +204,10 @@ static func _door_pressing(size: Vector3, points: PackedVector2Array, seat: floa
 			well.append(Vector4(at.x, at.y, radial.x, radial.y))
 		face_rims.append(_press_roll(vertices, normals, indices, well, _recess_profile(face, Vector2(0.003, face - seat))))
 		rim_lengths.append(SEGMENTS)
-	_press_face(vertices, indices, face_rims, rim_lengths)
+	if split_face:
+		_split_door_face(vertices, indices, face_rims, rim_lengths)
+	else:
+		_press_face(vertices, indices, face_rims, rim_lengths)
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = vertices
@@ -211,7 +215,7 @@ static func _door_pressing(size: Vector3, points: PackedVector2Array, seat: floa
 	arrays[Mesh.ARRAY_INDEX] = indices
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	_door_pressings[key] = mesh
+	_sheet_pressings[key] = mesh
 	return mesh
 
 # Sample the long straights as well as the corners to retain the aperture edges
@@ -254,6 +258,69 @@ static func _press_roll(vertices: PackedVector3Array, normals: PackedVector3Arra
 			indices.append_array(PackedInt32Array([a - count, a, b, a - count, b, b - count]))
 	return first
 
+# Split the countertop face along a path through the left well, window and right
+# well. Each half is a simple polygon. Its bridges and every rim edge reuse
+# the original vertex indices, including the closely spaced lower corners.
+static func _split_door_face(vertices: PackedVector3Array, indices: PackedInt32Array,
+		rims: PackedInt32Array, lengths: PackedInt32Array) -> void:
+	var outer := rims[0]
+	var window := rims[1]
+	var left_well := rims[2]
+	var right_well := rims[3]
+	var outer_left_xy := Vector2(vertices[outer + int(lengths[0] * 0.5)].x, vertices[left_well].y)
+	var outer_right_xy := Vector2(vertices[outer].x, vertices[right_well].y)
+	var outer_left := _nearest_face_vertex(vertices, outer, lengths[0], outer_left_xy)
+	var outer_right := _nearest_face_vertex(vertices, outer, lengths[0], outer_right_xy)
+	var left_well_left := left_well + int(lengths[2] * 0.5)
+	var right_well_left := right_well + int(lengths[3] * 0.5)
+	var window_center_y := (vertices[window].y + vertices[window + int(lengths[1] * 0.5)].y) * 0.5
+	var window_left := _nearest_face_vertex(vertices, window, lengths[1],
+		Vector2(-vertices[window].x, window_center_y))
+	var window_right := _nearest_face_vertex(vertices, window, lengths[1],
+		Vector2(vertices[window].x, window_center_y))
+
+	var lower := PackedInt32Array()
+	_append_face_arc(lower, outer, lengths[0], outer_left, outer_right, 1)
+	_append_face_arc(lower, right_well, lengths[3], right_well, right_well_left, -1)
+	_append_face_arc(lower, window, lengths[1], window_right, window_left, -1)
+	_append_face_arc(lower, left_well, lengths[2], left_well, left_well_left, -1)
+
+	var upper := PackedInt32Array()
+	_append_face_arc(upper, outer, lengths[0], outer_right, outer_left, 1)
+	_append_face_arc(upper, left_well, lengths[2], left_well_left, left_well, -1)
+	_append_face_arc(upper, window, lengths[1], window_left, window_right, -1)
+	_append_face_arc(upper, right_well, lengths[3], right_well_left, right_well, -1)
+	_triangulate_face_polygon(vertices, indices, lower)
+	_triangulate_face_polygon(vertices, indices, upper)
+
+static func _nearest_face_vertex(vertices: PackedVector3Array, rim: int, count: int, target: Vector2) -> int:
+	var nearest := rim
+	var distance := INF
+	for i in range(rim, rim + count):
+		var candidate := Vector2(vertices[i].x, vertices[i].y).distance_squared_to(target)
+		if candidate < distance:
+			nearest = i
+			distance = candidate
+	return nearest
+
+static func _append_face_arc(outline: PackedInt32Array, rim: int, count: int, first: int, last: int, step: int) -> void:
+	var at := first
+	while at != last:
+		outline.append(at)
+		at = rim + posmod(at - rim + step, count)
+	outline.append(last)
+
+static func _triangulate_face_polygon(vertices: PackedVector3Array, indices: PackedInt32Array,
+		outline: PackedInt32Array) -> void:
+	var contour := PackedVector2Array()
+	for id: int in outline:
+		# Triangulate in millimeters so the engine's absolute area tolerance
+		# does not treat the closely spaced lip triangles as flat.
+		contour.append(Vector2(vertices[id].x, vertices[id].y) * 1000.0)
+	var triangles := Geometry2D.triangulate_polygon(contour)
+	for i in range(0, triangles.size(), 3):
+		indices.append_array(PackedInt32Array([outline[triangles[i]], outline[triangles[i + 2]], outline[triangles[i + 1]]]))
+
 static func _press_face(vertices: PackedVector3Array, indices: PackedInt32Array, rims: PackedInt32Array,
 		lengths: PackedInt32Array) -> void:
 	var outline := PackedVector2Array()
@@ -278,77 +345,3 @@ static func _press_face(vertices: PackedVector3Array, indices: PackedInt32Array,
 			continue
 		var clockwise := (outline[b] - outline[a]).cross(outline[c] - outline[a]) < 0
 		indices.append_array(PackedInt32Array([vertex_ids[a], vertex_ids[b if clockwise else c], vertex_ids[c if clockwise else b]]))
-
-# The countertop oven keeps its original fascia, rear and door.
-static func console(root: Node3D, size: Vector3, compact: bool) -> void:
-	var face := size.z * 0.5
-	Geo.rounded_box(root, size - Vector3.BACK * 0.006, Vector3.FORWARD * 0.003, INK, 0.011)
-	for side: int in [-1, 1]:
-		Finish.plate(root, Vector3(0.081, size.y, 0.04), Vector3(side * 0.437, 0, -0.005), Finish.IRON, 0.012)
-	Finish.plate(root, Vector3(0.16, 0.206, 0.022), Vector3(-0.315, 0, 0.004), Finish.CREAM, 0.01)
-	Finish.plate(root, Vector3(0.627, 0.206, 0.022), Vector3(0.081, 0, 0.004), Finish.CREAM, 0.01)
-	Sol.badge(root, Vector3(-0.315, 0, face + 0.001), 0.123)
-	var clock := Vector3(-0.146, 0, face)
-	Finish.plate(root, Vector3(0.143, 0.085, 0.021), clock, Finish.STEEL, 0.01)
-	Geo.rounded_box(root, Vector3(0.129, 0.068, 0.012), clock + Vector3.BACK * 0.007, "172526", 0.006)
-	Geo.label(root, "12:00", clock + Vector3.BACK * 0.015, 0.037, "ede1b5")
-	if compact:
-		Sol.dial(root, Vector3(0.014, -0.01, face), 0.73)
-		Sol.dial(root, Vector3(0.167, -0.01, face), 0.73)
-		Sol.buttons(root, Vector3(0.309, -0.004, face), 0.58)
-	else:
-		for i in 4:
-			Sol.dial(root, Vector3(-0.009 + i * 0.114, -0.006, face), 0.55)
-
-static func rear(root: Node3D, size: Vector3, compact: bool) -> void:
-	var face := size.z * 0.5
-	Finish.plate(root, size, Vector3.ZERO, Finish.STEEL, 0.009)
-	var h := 0.29 if compact else 0.60
-	Finish.plate(root, Vector3(0.76, h, 0.014), Vector3(0, 0.046, face), Finish.IRON, 0.007)
-	var count := 6 if compact else 9
-	for i in count:
-		var y := 0.046 + h * 0.78 * (float(i) / (count - 1) - 0.5)
-		Geo.box(root, Vector3(0.55, 0.016, 0.004), Vector3(0, y, face + 0.006), "211e1a")
-		Geo.box(root, Vector3(0.558, 0.009, 0.012), Vector3(0, y + 0.008, face + 0.01), Geo.STEEL,
-			false, Vector3(24, 0, 0))
-	var label := Vector3(0, -0.16 if compact else -0.34, face)
-	Finish.plate(root, Vector3(0.284, 0.076, 0.009), label, Finish.CREAM, 0.004)
-	Geo.label(root, "240 V    /    C2" if compact else "240 V    /    E4", label + Vector3.BACK * 0.006, 0.032, INK)
-
-# Build the door around an actual opening so racks and fan remain visible.
-# The continuous sheet of glass still shares the door's solid collider.
-static func door(root: Node3D, spec: Dictionary, compact: bool) -> void:
-	var size: Vector3 = spec.size
-	var face := size.z * 0.5
-	var aperture := Vector2(0.668, 0.132) if compact else Vector2(0.74, 0.368)
-	var y := -0.022 if compact else -0.015
-	var w := (size.x - aperture.x) * 0.5
-	for side: int in [-1, 1]:
-		var h := (size.y - aperture.y) * 0.5 - side * y
-		Finish.plate(root, Vector3(size.x, h, size.z),
-			Vector3(0, side * (size.y - h) * 0.5, 0), Finish.CREAM, 0.009)
-		Finish.plate(root, Vector3(w, aperture.y, size.z),
-			Vector3(side * (size.x - w) * 0.5, y, 0), Finish.CREAM, 0.009)
-		Finish.plate(root, Vector3(aperture.x + 0.05, 0.032, 0.018),
-			Vector3(0, y + side * (aperture.y * 0.5 + 0.006), face), Finish.STEEL, 0.008)
-		Finish.plate(root, Vector3(0.032, aperture.y - 0.012, 0.015),
-			Vector3(side * (aperture.x * 0.5 + 0.006), y, face), Finish.STEEL, 0.008)
-		Geo.box(root, Vector3(aperture.x, 0.018, size.z - 0.002), Vector3(0, y + side * (aperture.y * 0.5 - 0.008), 0), Geo.RUBBER)
-		Geo.box(root, Vector3(0.018, aperture.y, size.z - 0.004), Vector3(side * (aperture.x * 0.5 - 0.008), y, 0), Geo.RUBBER)
-	for bolt: Vector2 in spec.points:
-		Finish.plate(root, Vector3(0.08, 0.07, 0.014), Vector3(bolt.x, bolt.y, face - 0.006), Finish.IRON, 0.007)
-	var glass := QuadMesh.new()
-	glass.size = aperture - Vector2.ONE * 0.021
-	if not _glass:
-		_glass = StandardMaterial3D.new()
-		_glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		_glass.cull_mode = BaseMaterial3D.CULL_DISABLED
-		_glass.albedo_color = Color("23383f8d")
-		_glass.roughness = 0.16
-	var pane := Geo.mesh_node(root, glass, Vector3(0, y, face - 0.008), INK, Vector3.ZERO, false)
-	pane.material_override = _glass
-	pane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var grip := Vector3(0, 0.105 if compact else 0.269, face + 0.042)
-	for side: int in [-1, 1]:
-		Finish.plate(root, Vector3(0.062, 0.052, 0.057), grip + Vector3(side * 0.33, 0, -0.016), Finish.IRON, 0.01)
-	Finish.plate(root, Vector3(0.746, 0.036 if compact else 0.048, 0.046), grip, Finish.STEEL, 0.014)

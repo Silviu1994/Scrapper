@@ -18,7 +18,7 @@ const APPLIANCE_FRONTS := {
 	"fridge": [["door", "freezer", 0.0, "EnamelDoor", "EnamelDoor"],
 		["door", "console", 0.040, "EnamelDoor", "ControlStrip"]],
 	"oven": [["door", "console", 0.0, "EnamelDoor", "EnamelFascia"]],
-	"countertop_oven": [["door", "console", 0.0]],
+	"countertop_oven": [["door", "console", 0.0, "EnamelDoor", "EnamelFascia"]],
 	"microwave": [["door", "front", 0.040]], # The door overlays the cabinet's front sheet.
 }
 
@@ -115,6 +115,8 @@ func _take_apart(entry: Dictionary) -> void:
 		_dishwasher_details(entry)
 	if name == "oven":
 		_oven_details(entry)
+	if name == "countertop_oven":
+		_countertop_oven_details(entry)
 	var tool_shot := false
 	while left:
 		_check_order(name, left)
@@ -707,25 +709,100 @@ func _oven_details(entry: Dictionary) -> void:
 			and service.has_node("ElementDock%d0" % (side + 1)) and service.has_node("ElementDock%d2" % (side + 1)),
 			"Oven " + suffix.to_lower() + " element connects through ceramic docks to the rear heater")
 
+func _countertop_oven_details(entry: Dictionary) -> void:
+	var prefix: String = entry.id + "/"
+	var fasteners := 0
+	var scrap := 0
+	var intact: Array[String] = []
+	for id: String in entry.ids:
+		var spec: Dictionary = line.catalog[id]
+		fasteners += spec.bolts
+		if line.is_valuable(id):
+			intact.append(spec.key)
+		else:
+			scrap += ScrapLine.scrap_for(spec)
+	intact.sort()
+	check(entry.ids.size() == 9 and fasteners == 24 and scrap == 50 and intact == ["board", "heating_element"],
+		"Countertop oven retains nine loads, 24 fasteners, two intact components and 50 scrap")
+	check(line.catalog[prefix + "board"].requires == [prefix + "top"]
+		and line.catalog[prefix + "heating_element"].requires == [prefix + "rear"]
+		and line.catalog[prefix + "base"].requires.size() == 8,
+		"Countertop oven has independent top and rear access and a frame that comes off last")
+	check(_bounds(entry.ids).size.is_equal_approx(Vector3(1, 0.66, 0.50)),
+		"Countertop cabinet keeps its 1 m by 0.5 m footprint and 0.66 m height")
+
+	var door := parts[prefix + "door"] as ScrapComponent
+	var console := parts[prefix + "console"] as ScrapComponent
+	var lid := parts[prefix + "top"] as ScrapComponent
+	var rear := parts[prefix + "rear"] as ScrapComponent
+	var frame := parts[prefix + "base"] as ScrapComponent
+	var chassis := frame.shell.get_node("Chassis") as Node3D
+	var panel := door.shell.get_node("EnamelDoor") as MeshInstance3D
+	var glass := door.shell.get_node("SmokedGlass") as MeshInstance3D
+	var gasket := door.shell.get_node("WindowGasket") as MeshInstance3D
+	var front := panel.get_aabb().end.z
+	var arrays := panel.mesh.surface_get_arrays(0)
+	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	check(_oven_press_is_continuous(door, panel, vertices, indices),
+		"Countertop door has one stamped enamel skin with no unwelded front seams")
+	check(_oven_door_depth(vertices, indices, Vector2.ZERO) == -INF
+		and _oven_door_depth(vertices, indices, Vector2(0.340, 0.052)) == -INF
+		and absf(_oven_door_depth(vertices, indices, Vector2(0.383, 0.093)) - front) <= FRONT_TOLERANCE
+		and (gasket.transform * gasket.get_aabb()).end.z < front - 0.003
+		and (glass.material_override as StandardMaterial3D).albedo_color.a < 0.40,
+		"Countertop window has a rounded open cutout, recessed gasket and smoked glass")
+	for point: Vector2 in door.data.points:
+		var inward := Vector2(-signf(point.x), 0).rotated(0.36)
+		var lip := front - _oven_door_depth(vertices, indices, point + inward * 0.023)
+		check(_oven_door_depth(vertices, indices, point + inward * 0.020) == -INF and lip > 0.005 and lip < 0.013,
+			"Countertop hinge well leaves the bolt bore clear through a rolled lip")
+	for side: String in ["Left", "Right"]:
+		check(_oven_mesh_contact(chassis.get_node("DoorHingeSeat" + side), door.shell.get_node("HingeLeaf" + side))
+			and _oven_mesh_contact(chassis.get_node("FasciaBracket" + side), console.shell.get_node("FasciaSleeve" + side))
+			and _oven_mesh_contact(door.shell.get_node("ChromePull"), door.shell.get_node("PullMount" + side)),
+			"Countertop door, controls and chrome pull engage their " + side.to_lower() + " mounts")
+	var recessed := door.bolts.size() == 2
+	for bolt: Node3D in door.bolts:
+		recessed = recessed and bolt.position.z + door.data.hardware.height * 0.5 < front - 0.002
+	check(recessed, "Countertop door has two recessed bottom hinge bolts")
+	check(console.shell.find_children("OrangePointer", "MeshInstance3D", true, false).size() == 2
+		and console.shell.find_children("ModeButton*", "Node3D", true, false).size() == 3
+		and console.shell.has_node("ClockGlass") and lid.shell.find_children("LidLouvre*", "MeshInstance3D", false, false).size() == 4,
+		"Countertop oven has two rotary controls, three cooking buttons, a timer and four lid louvres")
+
+	var cavity := chassis.get_node("OvenCavity") as Node3D
+	var rack := cavity.get_node("WireRack") as Node3D
+	var levels := cavity.find_children("RackLevel*", "Node3D", false, false)
+	check(levels.size() == 3 and levels.all(func(level: Node3D) -> bool:
+		return level.has_node("RunnerLeft") and level.has_node("RunnerRight"))
+		and cavity.find_children("WireRack", "Node3D", false, false).size() == 1
+		and levels[0].position.y == rack.position.y
+		and cavity.has_node("ConvectionFan/ProtectiveGrille")
+		and cavity.has_node("LowerElement/SheathedLoop") and cavity.has_node("UpperElement/SheathedLoop")
+		and chassis.find_children("RubberFoot*", "MeshInstance3D", false, false).size() == 4,
+		"Countertop oven has one rack on supported runners, a guarded fan, two heater loops and four feet")
+	var back := cavity.get_node("EnamelRearLiner") as MeshInstance3D
+	var back_box := back.transform * back.get_aabb()
+	var back_finish := back.material_override as StandardMaterial3D
+	check(back_box.position.x < -0.400 and back_box.end.x > 0.400
+		and back_box.position.y < 0.077 and back_box.end.y > 0.361
+		and back_finish.cull_mode == BaseMaterial3D.CULL_DISABLED,
+		"Countertop fixed rear wall reaches the liner seats and remains visible with the rear cover off")
+	var rear_bay := chassis.get_node("RearServiceBay") as Node3D
+	var board_bay := chassis.get_node("BoardBay") as Node3D
+	check(_oven_mesh_contact(rear_bay.get_node("RearSocketDock"), rear.shell.get_node("PowerInletMatingPlug"))
+		and _oven_mesh_contact(board_bay.get_node("ConsoleLogicPlug"), console.shell.get_node("FasciaSocket"))
+		and rear_bay.has_node("HeaterTerminalUpper") and rear_bay.has_node("HeaterTerminalLower")
+		and rear_bay.has_node("MainsLead0") and board_bay.has_node("LogicRibbon"),
+		"Countertop service wiring meets the removable fascia and power inlet and reaches both heater terminals")
+
 func _oven_door_press(door: ScrapComponent, panel: MeshInstance3D) -> void:
 	var arrays := panel.mesh.surface_get_arrays(0)
 	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 	var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
 	var face := panel.get_aabb().end.z
-	var edges := {}
-	for i in range(0, indices.size(), 3):
-		for corner in 3:
-			var a := indices[i + corner]
-			var b := indices[i + (corner + 1) % 3]
-			if is_equal_approx(vertices[a].z, face) and is_equal_approx(vertices[b].z, face):
-				var edge := Vector2i(mini(a, b), maxi(a, b))
-				edges[edge] = edges.get(edge, 0) + 1
-	var enamel_count := 0
-	for child: Node in door.shell.get_children():
-		var mesh := child as MeshInstance3D
-		if mesh and mesh.material_override == panel.material_override:
-			enamel_count += 1
-	check(enamel_count == 1 and not edges.is_empty() and edges.values().all(func(count: int) -> bool: return count == 2),
+	check(_oven_press_is_continuous(door, panel, vertices, indices),
 		"Oven door has one stamped enamel skin with no unwelded front seams")
 	var clear := true
 	for sample: Vector2 in [Vector2.ZERO, Vector2(0.340, 0.166), Vector2(-0.340, -0.194)]:
@@ -751,6 +828,35 @@ func _oven_door_press(door: ScrapComponent, panel: MeshInstance3D) -> void:
 				and return_depth < face - ScrapComponent.seat_plane(door.data))
 		var side := "left" if point.x < 0.0 else "right"
 		check(bore and shaped, "Oven " + side + " hinge well has a drawn lip and a clear fastener bore")
+
+func _oven_press_is_continuous(door: ScrapComponent, panel: MeshInstance3D,
+		vertices: PackedVector3Array, indices: PackedInt32Array) -> bool:
+	var face := panel.get_aabb().end.z
+	var edges := {}
+	for i in range(0, indices.size(), 3):
+		for corner in 3:
+			var a := indices[i + corner]
+			var b := indices[i + (corner + 1) % 3]
+			if is_equal_approx(vertices[a].z, face) and is_equal_approx(vertices[b].z, face):
+				var edge := Vector2i(mini(a, b), maxi(a, b))
+				edges[edge] = edges.get(edge, 0) + 1
+	var enamel_meshes := PackedStringArray()
+	for child: Node in door.shell.get_children():
+		var mesh := child as MeshInstance3D
+		if mesh and mesh.material_override == panel.material_override:
+			enamel_meshes.append(mesh.name)
+	var unmatched := 0
+	var examples := PackedStringArray()
+	for edge: Vector2i in edges:
+		if edges[edge] != 2:
+			unmatched += 1
+			if examples.size() < 5:
+				examples.append("%s to %s (%d uses)" % [vertices[edge.x], vertices[edge.y], edges[edge]])
+	var continuous := enamel_meshes.size() == 1 and not edges.is_empty() and unmatched == 0
+	if not continuous:
+		printerr("%s enamel meshes %s, %d of %d front edges unmatched. %s" %
+			[door.data.map_symbol, enamel_meshes, unmatched, edges.size(), ", ".join(examples)])
+	return continuous
 
 # Find the nearest enamel along its local Z axis. Work in the XY projection
 # because the general-purpose segment test treats the small rolled strips as parallel.

@@ -44,7 +44,7 @@ function Get-Suites([string] $File) {
         '\.(uid|import)$' { , @(); break }
         '^(docs|\.claude|\.codex|\.agents|output|tools)/|\.md$|^\.git|^Play\.cmd$' { , @(); break }
         '^tests/(verify|affected|affected_check)\.ps1$|^tests/(render|render_car|profile|grid_render)\.gd$' { , @(); break }
-        '^tests/testing_(mode|stage|pieces)\.gd$' { 'testing:toy_box', 'testing:mirror', 'testing:kettle', 'testing:washer', 'testing:dryer', 'testing:dishwasher', 'testing:oven'; break }
+        '^tests/testing_(mode|stage|pieces)\.gd$' { 'testing:toy_box', 'testing:mirror', 'testing:kettle', 'testing:washer', 'testing:dryer', 'testing:dishwasher', 'testing:oven', 'testing:countertop_oven'; break }
         '^tests/play_fixture\.gd$' { $shared; break }
         '^tests/smoke_base\.gd$' { 'plot_smoke', 'appliance_smoke'; break }
         '^tests/(audio|empty_plot|furniture|stacking|lids|bench|family_house|pipes|street|plot_smoke|appliance_smoke|crafting_smoke|panel_library|countertop_clearance|shredder_feed|car|ladder|contract|mechanic_view|sol_yard)\.gd$' { $Matches[1]; break }
@@ -63,7 +63,9 @@ function Get-Suites([string] $File) {
             if ($users) { $users } else { $shared }
             break
         }
-        '^(scripts/salvage/oven(_cavity)?_art\.gd|data/objects/electric_oven\.tres)$' { $appliance; 'testing:oven'; break }
+        '^scripts/salvage/oven_art\.gd$' { $appliance; 'testing:oven', 'testing:countertop_oven'; break }
+        '^(scripts/salvage/countertop_oven(_cavity)?_art\.gd|data/objects/countertop_oven\.tres)$' { $appliance; 'testing:countertop_oven'; break }
+        '^(scripts/salvage/oven_cavity_art\.gd|data/objects/electric_oven\.tres)$' { $appliance; 'testing:oven'; break }
         '^data/objects/[^/]+\.tres$' {
             $recipe = Join-Path $Root $path
             # A removed recipe leaves the menu.
@@ -79,7 +81,7 @@ function Get-Suites([string] $File) {
         '^scripts/salvage/(home_furniture|cabinet|bedside|wardrobe|dressing|garden_chair|garden_table|grill|porch_bench|shoe_rack|toy_box|washing_line|television|water_heater|chest_freezer|air_conditioner)_art\.gd$|^data/materials/furniture_wood\.gdshader$' { $furniture; break }
         '^scripts/salvage/boiler_art\.gd$' { 'furniture', 'lids'; break }
         '^scripts/salvage/kitchen_unit_art\.gd$' { 'furniture', 'street'; break }
-        '^scripts/salvage/(appliance_art|kitchen_art|countertop_oven_art|service_art|fridge(_interior|_chassis)?_art|device_module_art|dishwasher_wash_art|dryer_air_art|sol_drive_art|sol_electronics|porthole_panel|washer_(art|chassis_art|drive_art|casing|finish|window))\.gd$|^scripts/salvage/washer_(glass|liner)\.gdshader$|^data/materials/(washer\.gdshader|sol_washer\.svg)$' { $appliance; break }
+        '^scripts/salvage/(appliance_art|kitchen_art|service_art|fridge(_interior|_chassis)?_art|device_module_art|dishwasher_wash_art|dryer_air_art|sol_drive_art|sol_electronics|porthole_panel|washer_(art|chassis_art|drive_art|casing|finish|window))\.gd$|^scripts/salvage/washer_(glass|liner)\.gdshader$|^data/materials/(washer\.gdshader|sol_washer\.svg)$' { $appliance; break }
         '^scripts/salvage/sol_component\.gd$' { 'testing:microwave'; break }
 
         # Loose things, and what hangs in a house.
