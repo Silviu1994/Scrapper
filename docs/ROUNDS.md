@@ -128,6 +128,8 @@ is kept, move it to Done as one line.
 
 - **Sol microwave.** A continuous cream enamel door with perforated smoked glass sits flush with the controls. The rounded cavity has a driven glass turntable, and a waveguide connects the magnetron to the cavity. Independent service routes preserve ten loads, 28 fasteners, 40 scrap and three intact components.
 
+- **Sol chest freezer.** Rounded cream enamel, a chrome grip and a seamless stepped liner with a removable wire basket. The front thermostat and rear compressor have independent service access. Dismantling yields 40 scrap and two intact parts across seven loads and 14 fasteners.
+
 ## Next
 
 **The development plan for the demo,** in order. Goal: [a neighborhood](requirements/neighborhood.md).

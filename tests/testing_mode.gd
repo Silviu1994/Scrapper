@@ -121,6 +121,8 @@ func _take_apart(entry: Dictionary) -> void:
 		_countertop_oven_details(entry)
 	if name == "microwave":
 		_microwave_details(entry)
+	if name == "chest_freezer":
+		_freezer_details(entry)
 	var tool_shot := false
 	while left:
 		_check_order(name, left)
@@ -144,6 +146,13 @@ func _take_apart(entry: Dictionary) -> void:
 						parts[id].data.key, floating])
 		var id: String = open[0]
 		var part: ScrapComponent = parts[id]
+		if pictures and name == "chest_freezer" and part.data.key == "compressor":
+			var low := 0
+			for i in part.bolts.size():
+				if part.bolts[i].global_position.y < part.bolts[low].global_position.y:
+					low = i
+			if _reach(id, low):
+				await _tool_shot(entry, id, low, "chest_freezer_low_bolt")
 		for i in part.bolts.size():
 			if _reach(id, i):
 				if pictures and not tool_shot:
@@ -164,7 +173,10 @@ func _take_apart(entry: Dictionary) -> void:
 			check(not (drum.shell.get_node("DriveBelt") as Node3D).visible
 				and (drum.shell.get_node("SlackBelt") as Node3D).visible,
 				"Dryer belt falls slack when the motor comes away")
-		await _step(entry, String(part.data.title).to_snake_case())
+		if name == "chest_freezer":
+			await _freezer_step(entry, part.data.key, left)
+		else:
+			await _step(entry, String(part.data.title).to_snake_case())
 	check(_scrap_total() - total_before == expected_total,
 			"%s pays %d scrap in all" % [name, expected_total])
 	_check_holder_free(entry)
@@ -802,6 +814,86 @@ func _countertop_oven_details(entry: Dictionary) -> void:
 		and rear_bay.has_node("MainsLead0") and board_bay.has_node("LogicRibbon"),
 		"Countertop service wiring meets the removable fascia and power inlet and reaches both heater terminals")
 
+func _freezer_details(entry: Dictionary) -> void:
+	var prefix: String = entry.id + "/"
+	var fasteners := 0
+	var scrap := 0
+	var intact: Array[String] = []
+	for id: String in entry.ids:
+		var spec: Dictionary = line.catalog[id]
+		fasteners += spec.bolts
+		if line.is_valuable(id):
+			intact.append(spec.key)
+		else:
+			scrap += ScrapLine.scrap_for(spec)
+	intact.sort()
+	check(entry.ids.size() == 7 and fasteners == 14 and scrap == 40
+		and intact == ["board", "compressor"],
+		"Chest freezer retains seven loads, 14 fasteners, two intact components and 40 scrap")
+	for route: Array in [["basket", "lid"], ["board", "control"], ["compressor", "cover"]]:
+		check(line.catalog[prefix + route[1]].requires.is_empty()
+			and line.catalog[prefix + route[0]].requires == [prefix + route[1]],
+			"Chest freezer %s independently opens the way to %s" % [route[1], route[0]])
+	check(line.catalog[prefix + "cabinet"].requires.size() == 6
+		and _bounds(entry.ids).size.is_equal_approx(Vector3(1.4, 0.85, 0.7)),
+		"Chest freezer retains the envelope and lifts the cabinet last")
+
+	var cabinet := parts[prefix + "cabinet"] as ScrapComponent
+	var lid := parts[prefix + "lid"] as ScrapComponent
+	var basket := parts[prefix + "basket"] as ScrapComponent
+	var body := cabinet.shell.get_node("FreezerBody")
+	var liner := body.get_node("MoldedLiner") as MeshInstance3D
+	var vertices: PackedVector3Array = liner.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var left_floor := false
+	var right_floor := false
+	var right_step := false
+	for p: Vector3 in vertices:
+		left_floor = left_floor or (p.y < 0.103 and p.x < 0.0)
+		right_floor = right_floor or (p.y < 0.103 and p.x > 0.16)
+		right_step = right_step or (absf(p.y - 0.492) < 0.001 and p.x > 0.5)
+	check(left_floor and not right_floor and right_step,
+		"One liner mesh has a deep left floor and a raised right compressor step")
+	check(_oven_mesh_contact(body.get_node("BasketSeat"), basket.shell.get_node("RolledRim"))
+		and lid.shell.has_node("MagneticGasket") and lid.shell.has_node("ChromeGrip/BowHandle"),
+		"The basket rides on the liner rim, and the lid owns its gasket and centered handle")
+	var bay := body.get_node("ServiceBay")
+	check(_oven_mesh_contact(bay.get_node("EvaporatorLine-1"), bay.get_node("EvaporatorGland"))
+		and bay.has_node("EvaporatorLine1") and bay.has_node("PowerSocket")
+		and bay.has_node("SocketHarness") and bay.has_node("ClippedControlRibbon")
+		and bay.has_node("ThermostatTray") and bay.has_node("CompressorCradle"),
+		"The fixed service bay holds both cooling pipes, clipped wiring, socket and component mounts")
+
+
+func _freezer_step(entry: Dictionary, key: String, left: Array) -> void:
+	if not pictures:
+		return
+	var spec: Dictionary = line.catalog[entry.id + "/cabinet"]
+	var pose := Transform3D(spec.object_basis, spec.origin)
+	var target: Vector3
+	var eye: Vector3
+	var view: String
+	match key:
+		"lid", "basket":
+			view = "basket" if key == "lid" else "empty_liner"
+			target = Vector3(0, 0.52, 0)
+			eye = Vector3(0.52, 2.34, 1.16)
+		"control":
+			view = "front_board"
+			target = Vector3(0.43, 0.245, 0.29)
+			eye = target + Vector3(0.19, 0.21, 0.86)
+		"cover":
+			view = "rear_bay"
+			target = Vector3(0.43, 0.237, -0.29)
+			eye = target + Vector3(0.20, 0.23, -0.88)
+		_:
+			if left != [entry.id + "/cabinet"]:
+				return
+			view = "stripped"
+			target = Vector3(0.29, 0.34, -0.16)
+			eye = target + Vector3(0.78, 0.79, -1.30)
+	await _view(entry.name + "_" + view, pose * eye, pose * target)
+
+
 func _microwave_details(entry: Dictionary) -> void:
 	var prefix: String = entry.id + "/"
 	var fasteners := 0
@@ -1032,13 +1124,13 @@ func _step(entry: Dictionary, label: String) -> void:
 			box.get_center() + Vector3(-0.45, 0.9, -1.0).normalized() * distance, box.get_center())
 
 # What the player sees while working the first fastener, up close with the tool in hand.
-func _tool_shot(entry: Dictionary, id: String, bolt: int) -> void:
+func _tool_shot(entry: Dictionary, id: String, bolt: int, label := "") -> void:
 	if not _search(id, bolt, [0.8, 1.1]):
 		_reach(id, bolt)
 	game.hud.show()
 	tool.trigger = true
 	tool.scan(0.15)
-	await _capture(entry.name + "_00_tool")
+	await _capture(entry.name + "_00_tool" if label.is_empty() else label)
 	tool.trigger = false
 	tool.scan(0)
 	_reach(id, bolt)

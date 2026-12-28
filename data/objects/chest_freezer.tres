@@ -11,9 +11,9 @@ art = ExtResource("2")
 assembly = Array[Dictionary]([
 {"key":"lid", "kind":"part", "title":"Freezer lid", "center":Vector3(0,0.815,0), "size":Vector3(1.4,0.07,0.7), "rotation":Vector3(0,180,0), "connection":"bolt", "points":PackedVector2Array(0.5,0,-0.5,0), "scrap":2, "scrap_yield":10},
 {"key":"basket", "kind":"part", "title":"Wire basket", "center":Vector3(0.36,0.67,0), "size":Vector3(0.5,0.2,0.52), "freestanding":true, "requires":["lid"], "scrap":1, "scrap_yield":5},
-{"key":"control", "kind":"part", "title":"Control panel", "center":Vector3(0.44,0.24,0.34), "size":Vector3(0.48,0.38,0.02), "connection":"screw", "points":PackedVector2Array(-0.215,0,0.215,0), "scrap":1, "scrap_yield":5},
+{"key":"control", "panel":"control_strip", "title":"Control panel", "center":Vector3(0.44,0.24,0.34), "size":Vector3(0.48,0.38,0.02), "connection":"screw", "points":PackedVector2Array(-0.215,0,0.215,0), "scrap":1, "scrap_yield":5},
 {"key":"board", "module":"motherboard", "title":"Thermostat board", "center":Vector3(0.44,0.24,0.28), "requires":["control"]},
-{"key":"cover", "kind":"part", "title":"Service cover", "center":Vector3(0.44,0.24,-0.34), "size":Vector3(0.48,0.38,0.02), "rotation":Vector3(0,180,0), "connection":"screw", "points":PackedVector2Array(-0.215,0.16,0.215,0.16,0.215,-0.16,-0.215,-0.16), "scrap":1, "scrap_yield":5},
+{"key":"cover", "panel":"small_sheet", "title":"Service cover", "center":Vector3(0.44,0.24,-0.34), "size":Vector3(0.48,0.38,0.02), "rotation":Vector3(0,180,0), "connection":"screw", "points":PackedVector2Array(-0.215,0.16,0.215,0.16,0.215,-0.16,-0.215,-0.16), "scrap":1, "scrap_yield":5},
 {"key":"compressor", "module":"compressor", "center":Vector3(0.44,0.22,-0.1), "rotation":Vector3(0,180,0), "requires":["cover"]},
 {"key":"cabinet", "kind":"part", "title":"Freezer cabinet", "center":Vector3(0,0.39,0), "size":Vector3(1.4,0.78,0.7), "freestanding":true, "scrap":4, "scrap_yield":15}
 ])

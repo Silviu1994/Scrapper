@@ -258,10 +258,14 @@ static func _cover(root: Node3D, spec: Dictionary) -> void:
 		# A vented service panel behind the compressor. Group the louvres
 		# by finish when ScrapComponent batches the shell.
 		var face := size.z * 0.5
-		for i in 17:
-			var p := Vector3(0, (i - 8) * 0.075, face)
-			Geo.box(root, Vector3(0.66, 0.019, 0.004), p, Geo.RUBBER).material_override = _seal
-			var lip := Geo.box(root, Vector3(0.68, 0.011, 0.014), p + Vector3.UP * 0.01,
-					Geo.EDGE, false, Vector3(30, 0, 0))
-			lip.material_override = _steel
+		service_louvres(root, face, 17, 0.075, 0.66, _seal, _steel)
 		Geo.label(root, "SERVICE", Vector3(0, -size.y * 0.42, face + 0.003), 0.034, "e4caa7")
+
+static func service_louvres(root: Node3D, face: float, rows: int, pitch: float, width: float,
+		recess: Material, trim: Material) -> void:
+	for i in rows:
+		var p := Vector3(0, (i - (rows - 1) * 0.5) * pitch, face)
+		Geo.box(root, Vector3(width, 0.019, 0.004), p, Geo.RUBBER).material_override = recess
+		var lip := Geo.box(root, Vector3(width + 0.02, 0.011, 0.014), p + Vector3.UP * 0.01,
+				Geo.EDGE, false, Vector3(30, 0, 0))
+		lip.material_override = trim
