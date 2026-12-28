@@ -1,45 +1,10 @@
 extends RefCounted
 
 const Finish := preload("res://scripts/salvage/washer_finish.gd")
-const Porthole := preload("res://scripts/salvage/washer_window.gd")
 const INK := "302a24"
 const ORANGE := "ce500e"
 const AXIS := Vector3(90, 0, 0)
 static var _badge: StandardMaterial3D
-
-# The laundry pair share the 1 m cabinet. Kitchen appliances also use
-# these controls and individual panels on their own detachable parts.
-static func build(root: Node3D, spec: Dictionary) -> void:
-	var size: Vector3 = spec.size
-	var dryer: bool = spec.map_symbol == "dryer"
-	match spec.key:
-		"top": top(root, size)
-		"left", "right": side(root, size)
-		"console":
-			fascia(root, size)
-			var face := size.z * 0.5
-			dial(root, Vector3(0.022, -0.014, face))
-			buttons(root, Vector3(0.259, -0.009, face))
-		"front":
-			var panel := preload("res://scripts/salvage/porthole_panel.gd").build(root, spec, Finish.CREAM)
-			Finish.metal(panel, Finish.CREAM)
-			Porthole.liner(root, spec)
-			if dryer:
-				_lint_vent(root, size.z * 0.5)
-		"door":
-			Porthole.door(root, spec)
-			return
-	hardware(root, spec)
-
-static func _lint_vent(root: Node3D, face: float) -> void:
-	var p := Vector3(0.342, -0.205, face)
-	Finish.plate(root, Vector3(0.191, 0.115, 0.014), p, Finish.IRON, 0.007)
-	for i in 4:
-		Geo.box(root, Vector3(0.155, 0.011, 0.006), p + Vector3(0, i * 0.023 - 0.035, 0.007), Geo.RUBBER)
-		Geo.box(root, Vector3(0.158, 0.007, 0.009), p + Vector3(0, i * 0.023 - 0.029, 0.009), Finish.STEEL, false, Vector3(24, 0, 0))
-	var tag := Vector3(-0.339, -0.219, face)
-	Finish.plate(root, Vector3(0.16, 0.067, 0.009), tag, Finish.IRON, 0.004)
-	Geo.label(root, "DRY", tag + Vector3(0, 0, 0.006), 0.042, "ffc16a")
 
 static func hardware(root: Node3D, spec: Dictionary) -> void:
 	if spec.get("edge_screws", false):

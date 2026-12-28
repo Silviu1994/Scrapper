@@ -91,8 +91,10 @@ func _take_apart(entry: Dictionary) -> void:
 	_check_holder_locked(entry)
 	await _whole(entry, "front", false)
 	await _whole(entry, "back", true)
-	if name == "washer":
-		_washer_alignment(entry)
+	if name in ["washer", "dryer"]:
+		_laundry_alignment(entry)
+	if name == "dryer":
+		_dryer_details(entry)
 	var tool_shot := false
 	while left:
 		_check_order(name, left)
@@ -131,6 +133,11 @@ func _take_apart(entry: Dictionary) -> void:
 		expected_total += _dispose(entry, id)
 		left.erase(id)
 		await physics_frame
+		if name == "dryer" and part.data.key == "motor" and entry.id + "/drum" in left:
+			var drum := parts[entry.id + "/drum"] as ScrapComponent
+			check(not (drum.shell.get_node("DriveBelt") as Node3D).visible
+				and (drum.shell.get_node("SlackBelt") as Node3D).visible,
+				"Dryer belt falls slack when the motor comes away")
 		await _step(entry, String(part.data.title).to_snake_case())
 	check(_scrap_total() - total_before == expected_total,
 			"%s pays %d scrap in all" % [name, expected_total])
@@ -335,8 +342,9 @@ func _turn_over(entry: Dictionary, left: Array) -> bool:
 			entry.name + " is turned over and set down")
 	return done
 
-func _washer_alignment(entry: Dictionary) -> void:
+func _laundry_alignment(entry: Dictionary) -> void:
 	var prefix: String = entry.id + "/"
+	var title: String = entry.name.capitalize()
 	var door := parts[prefix + "door"] as ScrapComponent
 	var front := parts[prefix + "front"] as ScrapComponent
 	var drum := parts[prefix + "drum"] as ScrapComponent
@@ -346,7 +354,7 @@ func _washer_alignment(entry: Dictionary) -> void:
 	check(absf(axis.y - door.data.origin.y - 0.415) < 0.0005
 		and Vector2(opening.x, opening.y).distance_to(axis) < 0.0005
 		and Vector2(drum.global_position.x, drum.global_position.y).distance_to(axis) < 0.0005,
-		"Washer front opening and drum mount share the door's 0.415 m axis")
+		"%s front opening and drum mount share the door's 0.415 m axis" % title)
 	var details := {
 		door: ["ChromePorthole", "SmokedGlass", "DoorSeal"],
 		front: ["DrumBellows"],
@@ -357,38 +365,90 @@ func _washer_alignment(entry: Dictionary) -> void:
 			var mesh := part.shell.find_child(label, true, false) as MeshInstance3D
 			var center := mesh.to_global(mesh.get_aabb().get_center()) if mesh else Vector3.INF
 			check(Vector2(center.x, center.y).distance_to(axis) < 0.0005,
-				"Washer %s is centered on the axis within 0.5 mm" % label)
+				"%s %s is centered on the axis within 0.5 mm" % [title, label])
 	var tub := drum.shell.get_node_or_null("TubFace") as MeshInstance3D
 	var finish: ShaderMaterial = tub.material_override as ShaderMaterial if tub else null
 	check(finish != null and is_zero_approx(finish.get_shader_parameter("opening_y")),
-		"Washer tub coating uses the centered opening")
+		"%s tub coating uses the centered opening" % title)
 	var rim := door.shell.find_child("ChromePorthole", true, false) as MeshInstance3D
 	var rim_top := (rim.global_transform * rim.get_aabb()).end.y if rim else INF
 	check(console.global_position.y - console.data.size.y * 0.5 - rim_top >= 0.010,
-		"Washer chrome ring clears the control strip by at least 10 mm")
+		"%s chrome ring clears the control strip by at least 10 mm" % title)
 	for i in door.bolts.size():
 		var receiver := front.shell.get_node_or_null("HingeSocket%d" % i) as Node3D
 		var bolt := door.bolts[i].global_position
 		check(receiver != null and Vector2(receiver.global_position.x, receiver.global_position.y)
-			.distance_to(Vector2(bolt.x, bolt.y)) < 0.0005, "Washer hinge %d meets the original front seat" % i)
-	_washer_clearances(prefix, drum)
+			.distance_to(Vector2(bolt.x, bolt.y)) < 0.0005, "%s hinge %d meets the front seat" % [title, i])
+	_laundry_clearances(prefix, drum, title)
 
-func _washer_clearances(prefix: String, drum: ScrapComponent) -> void:
+func _laundry_clearances(prefix: String, drum: ScrapComponent, title: String) -> void:
 	var pose := Transform3D(drum.data.object_basis, drum.data.origin).affine_inverse()
 	var motor := parts[prefix + "motor"] as ScrapComponent
-	var pump := parts[prefix + "pump"] as ScrapComponent
-	for part: ScrapComponent in [motor, pump]:
+	var loads: Array[ScrapComponent] = [motor]
+	if parts.has(prefix + "pump"):
+		loads.append(parts[prefix + "pump"])
+	for part: ScrapComponent in loads:
 		var size: Vector3 = part.data.size
 		var bounds := pose * part.global_transform * AABB(-size * 0.5, size)
 		check(bounds.position.x > -0.461 and bounds.end.x < 0.461,
-			"Washer %s fits between the inner side-panel faces" % part.data.key)
+			"%s %s fits between the inner side-panel faces" % [title, part.data.key])
 	var pinion := motor.shell.get_node_or_null("DrivePinion") as MeshInstance3D
 	var belt := drum.shell.get_node_or_null("DriveBelt") as MeshInstance3D
 	var travel: Vector3 = drum.data.drive_offset
 	var drop := Vector2(travel.x, travel.y).length()
 	var driven := belt.to_global(Vector3(0, -drop, -0.424)) if belt else Vector3.INF
 	check(pinion != null and pinion.global_position.distance_to(driven) < 0.001,
-		"Washer belt reaches the relocated motor pinion within 1 mm")
+		"%s belt reaches the motor pinion within 1 mm" % title)
+
+func _dryer_details(entry: Dictionary) -> void:
+	var prefix: String = entry.id + "/"
+	var keys: Array[String] = []
+	var fasteners := 0
+	var scrap := 0
+	var intact: Array[String] = []
+	for id: String in entry.ids:
+		var spec: Dictionary = line.catalog[id]
+		keys.append(spec.key)
+		fasteners += spec.bolts
+		if line.is_valuable(id):
+			intact.append(spec.key)
+		else:
+			scrap += ScrapLine.scrap_for(spec)
+	intact.sort()
+	check(keys.size() == 12 and fasteners == 36 and scrap == 80
+		and intact == ["board", "heating_element", "motor"] and "pump" not in keys,
+		"Dryer retains twelve loads, 36 fasteners, three intact components and 80 scrap")
+	var door := parts[prefix + "door"] as ScrapComponent
+	var pull := door.shell.get_node_or_null("ChromePull") as Node3D
+	check(door.bolts.size() == 2 and door.bolts[0].position.x > 0 and door.bolts[1].position.x > 0
+		and pull != null and pull.position.x < 0, "Dryer hinge seats and pull are mirrored")
+	var attachments := {
+		"console": ["DryBadge", "ConsoleSocket"],
+		"front": ["LintGrille", "RecessedLintFilter"],
+		"drum": ["HotAirDiffuser", "DrumReturnScreen"],
+		"base": ["DrumCradle", "BoardTray", "LogicRibbon", "PowerWire0", "PowerClip",
+			"ConsolePlug", "SupplyStay", "ExhaustShoeStay"],
+	}
+	for key: String in attachments:
+		var part := parts[prefix + key] as ScrapComponent
+		for detail: String in attachments[key]:
+			check(part.shell.find_child(detail, true, false) != null,
+				"Dryer %s stays attached to %s" % [detail, key])
+	var frame := parts[prefix + "base"] as ScrapComponent
+	for joint: Array in [
+		["heating_element", "HeaterOutlet", "HeaterDock"],
+		["drum", "DrumSupplyPort", "DrumSupplyDock"],
+		["drum", "DrumExhaustPort", "DrumExhaustDock"],
+		["front", "FilterInlet", "FilterDock"],
+	]:
+		var part := parts[prefix + joint[0]] as ScrapComponent
+		var port := part.shell.find_child(joint[1], true, false) as Node3D
+		var dock := frame.shell.find_child(joint[2], true, false) as Node3D
+		check(port != null and dock != null and port.global_position.distance_to(dock.global_position) < 0.001,
+			"Dryer %s meets %s within 1 mm" % [joint[1], joint[2]])
+	check(line.catalog[prefix + "heating_element"].requires == [prefix + "top"]
+		and line.catalog[prefix + "motor"].requires == [prefix + "rear"],
+		"Dryer heater comes out through the top and the motor through the rear")
 
 # ---- Pictures ----
 

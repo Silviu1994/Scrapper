@@ -107,6 +107,8 @@ is kept, move it to Done as one line.
 
 - **Sol washing machine.** Cream enamel, chrome and smoked glass surround a lowered, centered drum. The motor, pump and heater have fitted mounts, with accessible fasteners and the original teardown and recovery.
 
+- **Sol dryer.** The low smoked-glass door has a right hinge, with a lint filter and grille below. Frame-mounted ducts connect the heater, drum and filter, with the original teardown and recovery.
+
 ## Next
 
 **The development plan for the demo,** in order. Goal: [a neighborhood](requirements/neighborhood.md).

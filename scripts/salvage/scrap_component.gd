@@ -116,12 +116,12 @@ func build(key: String, spec: Dictionary, line: ScrapLine) -> void:
 			mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_sync_behind(line)
 		line.state.inventory_changed.connect(_sync_behind.bind(line))
-	if spec.get("map_symbol", "") == "washer" and spec.get("module", "") == "drum":
-		_sync_washer_drive(line)
-		line.state.inventory_changed.connect(_sync_washer_drive.bind(line))
+	if spec.get("map_symbol", "") in ["washer", "dryer"] and spec.get("module", "") == "drum":
+		_sync_laundry_drive(line)
+		line.state.inventory_changed.connect(_sync_laundry_drive.bind(line))
 
 # Toggle the drum-owned belt when it slips off the motor pinion.
-func _sync_washer_drive(line: ScrapLine) -> void:
+func _sync_laundry_drive(line: ScrapLine) -> void:
 	var motor: String = data.object_id + "/motor"
 	var mounted := (not line.detached(motor) or motor in line.ready) and (not line.detached(id) or id in line.ready)
 	(shell.get_node("DriveBelt") as Node3D).visible = mounted
@@ -176,7 +176,7 @@ func _frame_collision(symbol: String) -> void:
 			_section(rail.size, rail.get_center())
 		for x: float in [-0.444, 0.444]:
 			for z: float in [-0.427, 0.418]:
-				if symbol == "washer" and x > 0 and z < 0:
+				if symbol in ["washer", "dryer"] and x > 0 and z < 0:
 					# The rear post has an open wrench notch next to the motor.
 					_section(Vector3(0.034, 0.067, 0.034), Vector3(x, 0.066, z))
 					_section(Vector3(0.012, 0.071, 0.034), Vector3(0.456, 0.135, z))

@@ -7,6 +7,7 @@ const ALLOY := "9cb3b8"
 const Drives := preload("res://scripts/salvage/sol_drive_art.gd")
 const Electronics := preload("res://scripts/salvage/sol_electronics.gd")
 const WasherDrive := preload("res://scripts/salvage/washer_drive_art.gd")
+const DryerAir := preload("res://scripts/salvage/dryer_air_art.gd")
 const DRUM_EAR_DEPTH := 0.05
 
 # Steel angles standing on the frame posts, just inside the rim of a lid.
@@ -93,23 +94,26 @@ static func brackets(root: Node3D, spec: Dictionary) -> void:
 static func build(root: Node3D, spec: Dictionary) -> void:
 	var size: Vector3 = spec.size
 	var face := size.z * 0.5
-	var washer: bool = spec.get("map_symbol", "") == "washer"
+	var symbol: String = spec.get("map_symbol", "")
+	var laundry := symbol in ["washer", "dryer"]
 	match spec.module:
 		"motherboard", "transformer", "magnetron":
 			Electronics.build(root, spec)
 		"drum":
-			if washer:
-				WasherDrive.drum(root, size, spec.drive_offset)
+			if laundry:
+				WasherDrive.drum(root, size, spec.drive_offset, symbol == "dryer")
 			else:
-				_drum(root, size, face, spec.get("map_symbol", "") == "dryer")
+				_drum(root, size, face)
 		"motor", "pump", "generic_pump", "compressor", "heat_pump", "gas_burner":
 			Drives.build(root, spec)
-			if washer and spec.module == "motor":
+			if laundry and spec.module == "motor":
 				WasherDrive.motor(root)
 		"heating_element":
 			_heating_element(root, size, face)
-			if washer:
+			if symbol == "washer":
 				WasherDrive.heater(root)
+			elif symbol == "dryer":
+				DryerAir.heater(root, size)
 	# The end collar replaces the standard 3 mm backing washer. The bore
 	# stays visible when the head comes off and the part goes on a shelf.
 	var board: bool = spec.kind == "board"
@@ -124,33 +128,16 @@ static func build(root: Node3D, spec: Dictionary) -> void:
 			Geo.drum(root, radius, 0.012, p - Vector3.BACK * (depth - 0.006), Sol.STEEL, AXIS, 24)
 			Geo.drum(root, radius * 0.9, 0.005, p - Vector3.BACK * 0.016, Sol.ORANGE, AXIS, 24)
 
-static func _drum(root: Node3D, size: Vector3, face: float, hollow: bool) -> void:
+static func _drum(root: Node3D, size: Vector3, face: float) -> void:
 	Sol.cylinder(root, 0.30, 0.034, Vector3(0, 0, -face + 0.018), Sol.IRON, AXIS, 64)
-	if hollow:
-		preload("res://scripts/salvage/washer_window.gd").drum(root, face)
-	else:
-		Geo.drum(root, 0.28, size.z - 0.038, Vector3.ZERO, ALLOY, AXIS, 40)
-		Geo.drum(root, 0.30, 0.034, Vector3(0, 0, face - 0.018), Geo.STEEL, AXIS, 40)
+	Geo.drum(root, 0.28, size.z - 0.038, Vector3.ZERO, ALLOY, AXIS, 40)
+	Geo.drum(root, 0.30, 0.034, Vector3(0, 0, face - 0.018), Geo.STEEL, AXIS, 40)
 	# Short radial tabs join the bolt ears to the front rim.
 	for i in 4:
 		var angle := 45.0 + i * 90
 		var radial := Vector3.RIGHT.rotated(Vector3.BACK, deg_to_rad(angle))
 		Geo.box(root, Vector3(0.064, 0.044, 0.032), radial * 0.316 + Vector3.BACK * (face - 0.018),
 			ALLOY, false, Vector3(0, 0, angle))
-	# On a hollow drum the pressed disc forms the back wall.
-	if hollow:
-		Sol.tag(root, Vector3(0, 0.206, face), 0.15, "D16")
-		for side in [-1, 1]:
-			for i in 5:
-				var p := Vector3(side * (0.105 + i * 0.019), 0.182 - i * 0.012, face)
-				Geo.box(root, Vector3(0.01, 0.05, 0.003), p, Sol.INK, false, Vector3(0, 0, -side * 32))
-		# Rear drive pulley sits inside the back plate's service envelope.
-		for i in 6:
-			var spoke := Vector3(0, 0.135, -face + 0.001).rotated(Vector3.BACK, i * PI / 3)
-			Geo.box(root, Vector3(0.032, 0.18, 0.004), spoke, Sol.STEEL, false, Vector3(0, 0, i * 60))
-		Geo.drum(root, 0.066, 0.008, Vector3(0, 0, -face + 0.002), Sol.ORANGE, AXIS, 32)
-		Geo.drum(root, 0.031, 0.01, Vector3(0, 0, -face + 0.002), Sol.INK, AXIS, 16)
-		face = -face + 0.035
 	Geo.drum(root, 0.226, 0.006, Vector3(0, 0, face), INK, AXIS, 40)
 	Geo.drum(root, 0.197, 0.008, Vector3(0, 0, face), Geo.EDGE, AXIS, 40)
 	for i in 24:

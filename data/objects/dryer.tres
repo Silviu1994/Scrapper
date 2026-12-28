@@ -15,8 +15,6 @@ variant = {
 "template": ExtResource("3"),
 "parts": {
 "door": {"title": "Dryer door", "points": PackedVector2Array(0.29, 0.10, 0.29, -0.10)},
-"motor": {"center": Vector3(0, 0.185, -0.25)},
-"drum": {"center": Vector3(0, 0.615, 0)},
 "heating_element": {"center": Vector3(0, 0.805, -0.385)},
 "pump": null,
 "base": {"title": "Dryer frame"}

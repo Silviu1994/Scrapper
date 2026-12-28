@@ -3,6 +3,7 @@ extends RefCounted
 const Finish := preload("res://scripts/salvage/fridge_chassis_art.gd")
 const WasherWindow := preload("res://scripts/salvage/washer_window.gd")
 const Routing := preload("res://scripts/salvage/fridge_interior_art.gd")
+const DryerAir := preload("res://scripts/salvage/dryer_air_art.gd")
 const AXIS := Vector3(90, 0, 0)
 const ALLOY := "b6b9b1"
 const DARK := "313636"
@@ -16,7 +17,7 @@ static var _belt := Finish.finish(BELT, 0.03, 0.57)
 static var _band := Finish.finish("42434a", 0.37, 0.44)
 static var _meshes: Dictionary = {}
 
-static func drum(root: Node3D, size: Vector3, motor_offset: Vector3) -> void:
+static func drum(root: Node3D, size: Vector3, motor_offset: Vector3, dryer := false) -> void:
 	var face := size.z * 0.5
 	# Keep the library basket and paddles. Its rear disc
 	# and the surround below are the fixed pressure vessel.
@@ -40,12 +41,15 @@ static func drum(root: Node3D, size: Vector3, motor_offset: Vector3) -> void:
 		var ear := Geo.box(root, Vector3(0.103, 0.040, 0.042),
 			radial * 0.312 + Vector3.BACK * (face - 0.026), ALLOY, false, Vector3(0, 0, angle))
 		ear.material_override = _satin
-	var sump := Geo.drum(root, 0.031, 0.063, Vector3(-0.15, -0.263, 0.18), ALLOY)
-	sump.name = "TubSumpPort"
-	sump.material_override = _satin
-	Geo.drum(root, 0.025, 0.014, Vector3(-0.15, -0.278, 0.18), BELT).material_override = _belt
-	# Gasketed pocket in the vessel back accepts the heater's short probe.
-	_disc(root, "HeaterPocket", 0.035, 0.015, Vector3(0, 0.250, -0.292), _housing)
+	if dryer:
+		DryerAir.drum(root)
+	else:
+		var sump := Geo.drum(root, 0.031, 0.063, Vector3(-0.15, -0.263, 0.18), ALLOY)
+		sump.name = "TubSumpPort"
+		sump.material_override = _satin
+		Geo.drum(root, 0.025, 0.014, Vector3(-0.15, -0.278, 0.18), BELT).material_override = _belt
+		# Gasketed pocket in the vessel back accepts the heater's short probe.
+		_disc(root, "HeaterPocket", 0.035, 0.015, Vector3(0, 0.250, -0.292), _housing)
 	_pulley(root)
 	var motor := Vector2(motor_offset.x, motor_offset.y)
 	var belt := _belt_mesh(root, "DriveBelt", motor.length())

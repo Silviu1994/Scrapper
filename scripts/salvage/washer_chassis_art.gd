@@ -2,6 +2,7 @@ extends RefCounted
 
 const Finish := preload("res://scripts/salvage/fridge_chassis_art.gd")
 const Routing := preload("res://scripts/salvage/fridge_interior_art.gd")
+const DryerAir := preload("res://scripts/salvage/dryer_air_art.gd")
 const AXIS := Vector3(90, 0, 0)
 const ACROSS := Vector3(0, 0, 90)
 const STEEL := "575a59"
@@ -30,11 +31,13 @@ static func build(root: Node3D, spec: Dictionary) -> void:
 		match mount.module:
 			"motherboard": _board_bay(chassis, pose, points)
 			"drum": _suspension(chassis, pose, points)
-			"heating_element": _heater_seats(chassis, pose, points)
+			"heating_element": _heater_seats(chassis, pose, points, spec.map_symbol == "dryer")
 			"motor": _base_seats(chassis, pose, points)
 			"generic_pump":
 				_base_seats(chassis, pose, points)
 				_plumbing(chassis, pose.origin + pose.basis.z * 0.1)
+	if spec.map_symbol == "dryer":
+		DryerAir.chassis(chassis)
 
 static func _plate(root: Node3D, size: Vector3, at: Vector3, title := "", material: Material = null) -> MeshInstance3D:
 	var radius := minf(0.008, size[size.min_axis_index()] * 0.37)
@@ -148,12 +151,17 @@ static func _base_seats(root: Node3D, pose: Transform3D, points: PackedVector2Ar
 		_plate(root, Vector3(0.176, pad_height, 0.149),
 			Vector3(pose.origin.x, 0.058 + pad_height * 0.5, pose.origin.z + 0.089), "PumpCradle")
 
-static func _heater_seats(root: Node3D, pose: Transform3D, points: PackedVector2Array) -> void:
+static func _heater_seats(root: Node3D, pose: Transform3D, points: PackedVector2Array, dryer: bool) -> void:
 	for pt: Vector2 in points:
 		var p := pose * Vector3(pt.x, pt.y, 0)
 		_seat(root, p + Vector3.DOWN * 0.004, Vector3.ZERO, 0.010)
 	var at := pose.origin
-	_plate(root, Vector3(0.9, 0.014, 0.039), at + Vector3.DOWN * 0.014, "HeaterChannel")
+	if dryer:
+		# Separate outriggers leave an opening for the hot-air plenum.
+		for side: int in [-1, 1]:
+			_plate(root, Vector3(0.29, 0.014, 0.039), at + Vector3(side * 0.305, -0.014, 0), "HeaterChannel")
+	else:
+		_plate(root, Vector3(0.9, 0.014, 0.039), at + Vector3.DOWN * 0.014, "HeaterChannel")
 	for side: int in [-1, 1]:
 		_span(root, at + Vector3(side * 0.44, -0.014, 0),
 			Vector3(side * 0.44, at.y - 0.014, -0.452), 0.035, 0.025)

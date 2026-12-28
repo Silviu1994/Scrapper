@@ -86,7 +86,7 @@ func mount(catalog: Dictionary, instance_id: String, origin: Vector3, yaw: float
 		if entry.has("units"):
 			spec.module = entry.module
 			spec.art = ModuleArt
-			if map_symbol == "washer" and spec.module == "motor":
+			if map_symbol in ["washer", "dryer"] and spec.module == "motor":
 				# Clock and flatten the mounting pattern to clear the tub and base sill.
 				var points: PackedVector2Array = spec.points.duplicate()
 				for i in points.size():
@@ -102,7 +102,7 @@ func mount(catalog: Dictionary, instance_id: String, origin: Vector3, yaw: float
 			var pose := frame_pose.affine_inverse() * Transform3D(spec.basis, spec.center)
 			var seat: float = -spec.size.z * 0.5
 			if spec.module == "drum":
-				if map_symbol == "washer":
+				if map_symbol in ["washer", "dryer"]:
 					frame.cradle = art.washer_drum_cradle(pose.origin, spec.size, frame.size.y * 0.5)
 					var motor: Dictionary = catalog[prefix + "motor"]
 					spec.drive_offset = spec.basis.inverse() * (motor.center - spec.center)

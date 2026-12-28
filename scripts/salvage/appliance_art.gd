@@ -3,8 +3,6 @@ extends RefCounted
 const IVORY := "e8dfc7"
 const Washer := preload("res://scripts/salvage/washer_art.gd")
 const WasherChassis := preload("res://scripts/salvage/washer_chassis_art.gd")
-const OCHRE := "b95621"
-const Sol := preload("res://scripts/salvage/washer_casing.gd")
 const ALLOY := "b6b9ae"
 const RED := "b0472c"
 const INK := "172732"
@@ -15,22 +13,16 @@ const AXIS := Vector3(90, 0, 0)
 # should stay when all the covers are off belongs on the bottom frame.
 static func build(root: Node3D, spec: Dictionary) -> void:
 	var size: Vector3 = spec.size
-	if spec.map_symbol == "washer":
+	if spec.map_symbol in ["washer", "dryer"]:
 		if spec.key == "base":
 			WasherChassis.build(root, spec)
 		else:
 			Washer.build(root, spec)
 		return
-	if spec.map_symbol == "dryer":
-		match spec.key:
-			"base": _washer_frame(root, size, spec.cradle)
-			"rear": _dryer_back(root, size)
-			_: Sol.build(root, spec)
-	else:
-		match spec.key:
-			"shell": _oven_frame(root, size)
-			"door": _oven_door(root, size)
-			"top": _oven_top(root, size)
+	match spec.key:
+		"shell": _oven_frame(root, size)
+		"door": _oven_door(root, size)
+		"top": _oven_top(root, size)
 	if spec.has("brackets"):
 		preload("res://scripts/salvage/device_module_art.gd").brackets(root, spec)
 
@@ -57,7 +49,7 @@ static func drum_cradle(center: Vector3, size: Vector3, floor_y: float) -> Array
 			sections.append(AABB(Vector3(x, y, back + gauge), Vector3(gauge, gauge, front - back - gauge)))
 	return sections
 
-# Place the cradle uprights between the front pump and the rear motor.
+# Place the laundry cradle uprights clear of the front and rear service bays.
 static func washer_drum_cradle(center: Vector3, size: Vector3, floor_y: float) -> Array[AABB]:
 	var sections: Array[AABB] = []
 	var gauge := 0.036
@@ -76,46 +68,6 @@ static func washer_drum_cradle(center: Vector3, size: Vector3, floor_y: float) -
 		for y: float in [low, high]:
 			sections.append(AABB(Vector3(x, y, back + gauge), Vector3(gauge, gauge, front - back - gauge)))
 	return sections
-
-static func _washer_frame(root: Node3D, size: Vector3, cradle: Array[AABB]) -> void:
-	Sol.base(root, size)
-	var half := size.y * 0.5
-	var steel := Geo.group(root, Vector3.ZERO, "DrumCradle")
-	for rail in cradle:
-		var post := rail.size.y > rail.size.x and rail.size.y > rail.size.z
-		Geo.box(steel, rail.size, rail.get_center(), Sol.Finish.STEEL if post else Sol.Finish.IRON)
-		if post:
-			var foot := rail.get_center()
-			foot.y = half + 0.033
-			Geo.box(steel, Vector3(0.052, 0.066, 0.052), foot, Sol.ORANGE)
-			Geo.box(steel, Vector3(0.078, 0.012, 0.078), foot - Vector3.UP * 0.027, ALLOY)
-	Geo.batch_static(steel)
-	for side: int in [-1, 1]:
-		# Folded steel uprights leave the service faces open. The frame
-		# origin is 25 mm behind the centre of the appliance.
-		var x := side * 0.444
-		for z: float in [-0.427, 0.418]:
-			Geo.box(root, Vector3(0.034, 0.905, 0.012), Vector3(x, half + 0.4525, z), Geo.STEEL)
-			Geo.box(root, Vector3(0.012, 0.905, 0.034), Vector3(x + side * 0.011, half + 0.4525, z), ALLOY)
-			Geo.box(root, Vector3(0.046, 0.086, 0.052), Vector3(x - side * 0.006, half + 0.043, z - signf(z) * 0.008), Sol.Finish.IRON)
-		Geo.box(root, Vector3(0.034, 0.035, 0.812), Vector3(x, 0.915, -0.0045), Geo.STEEL)
-	for z: float in [-0.427, 0.418]:
-		Geo.box(root, Vector3(0.922, 0.035, 0.032), Vector3(0, 0.915 if z > 0 else 0.61, z), Sol.Finish.IRON)
-
-static func _dryer_back(root: Node3D, size: Vector3) -> void:
-	var face := size.z * 0.5
-	Sol.Finish.plate(root, size, Vector3.ZERO, Sol.Finish.STEEL, 0.01)
-	Geo.box(root, Vector3(0.715, 0.565, 0.009), Vector3(0, -0.068, face), Geo.STEEL)
-	for j in 8:
-		Geo.box(root, Vector3(0.5, 0.017, 0.007), Vector3(0, 0.108 - j * 0.05, face + 0.005), Geo.RUBBER)
-	Geo.box(root, Vector3(0.32, 0.12, 0.01), Vector3(-0.19, 0.318, face), OCHRE)
-	for i in 10:
-		Geo.box(root, Vector3(0.015, 0.082, 0.006), Vector3(-0.325 + i * 0.03, 0.318, face + 0.005), INK)
-	Geo.box(root, Vector3(0.329, 0.12, 0.006), Vector3(0.19, 0.318, face), IVORY)
-	Geo.label(root, "SURF   /   D16", Vector3(0.19, 0.34, face + 0.005), 0.035, INK)
-	for i in 16:
-		var width := 0.005 if i % 3 else 0.011
-		Geo.box(root, Vector3(width, 0.022, 0.004), Vector3(0.077 + i * 0.015, 0.294, face + 0.003), INK)
 
 static func _sol_badge(root: Node3D, p: Vector3) -> void:
 	Geo.label(root, "SOL", p + Vector3(0, -0.024, 0), 0.038, "34332f")
