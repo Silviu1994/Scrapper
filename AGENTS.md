@@ -26,7 +26,7 @@ Keep Godot UID sidecars with their scripts.
 ## Shared test rules for every role
 
 Use the [queue](.claude/scripts/godot_queue.ps1) for every Godot run, including
-imports and screenshots. Across all sessions allow only one instance
-at a time. Follow the [testing workflow](.agents/skills/salvager-dev/SKILL.md#testing).
+imports and screenshots. Runs in different folders may go side by side.
+Follow the [testing workflow](.agents/skills/salvager-dev/SKILL.md#testing).
 Skip game tests for status, discussion, docs, skills and agent changes.
 Never launch Godot or `tests/verify.ps1` directly as an agent.

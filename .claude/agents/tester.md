@@ -30,7 +30,7 @@ nothing in the project; you report to the manager.
 
 ## Run the game only through the queue
 
-Only one Godot may run at a time on this computer, and the queue sees to that. Never start it, or `verify.ps1`, directly. From the project folder:
+Runs in different folders may go side by side; the queue makes runs in one folder wait. Never start Godot, or `verify.ps1`, directly. From the project folder:
 
     powershell -NoProfile -ExecutionPolicy Bypass -File D:\GitHub\Alone\.claude\scripts\godot_queue.ps1 -Project . -Changed
 

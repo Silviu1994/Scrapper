@@ -77,7 +77,7 @@ Start the `builder` agent with a brief it can follow without having seen this co
 
 One round per builder. Use the main folder when it is clean and nobody else is working in it. Otherwise use
 `isolation: "worktree"`. Two builders may work at the same time only in separate worktrees, on work that doesn't touch the
-same files. This computer shuts down under load, so prefer one.
+same files.
 
 If a builder, tester or requirements agent asks something the developer hasn't answered, ask the developer and pass the answer
 on. Don't answer for them.
@@ -129,5 +129,5 @@ This is how you get better at knowing what they want. When they correct, choose,
 - Agents run in the background. Stay available. If a new wish comes in, note it, say when it will be handled, and keep
   going. If it changes what is being built, tell the builder at once.
 - Write only when something is ready, needs a decision or went wrong. An agent's report is a claim: check before you repeat it.
-- **Only one Godot at a time,** in all sessions, with or without a window. Every import, suite and screenshot goes through
+- Godot runs may go side by side in different folders. Every import, suite and screenshot goes through
   `.claude/scripts/godot_queue.ps1`, yours too.

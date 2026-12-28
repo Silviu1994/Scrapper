@@ -74,7 +74,7 @@ and checks. Run only the changed pieces together once and reuse the results
 and screenshots. Do not create a separate test sandbox, scene or runner.
 
 Use `.claude/scripts/godot_queue.ps1` for every run,
-including imports and screenshots. One instance across sessions, isolated
+including imports and screenshots. Runs in different folders may go side by side, with isolated
 saves. Respect a testing stop until explicitly lifted. After keep, run -Changed
 once on the isolated accepted game changes before committing. Reserve -All
 for explicit requests. Skip game tests for docs, skills and agent edits.
