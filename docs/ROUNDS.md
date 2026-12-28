@@ -109,6 +109,8 @@ is kept, move it to Done as one line.
 
 - **Sol dryer.** The low smoked-glass door has a right hinge, with a lint filter and grille below. Frame-mounted ducts connect the heater, drum and filter, with the original teardown and recovery.
 
+- **Sol dishwasher.** A flush cream console and door, a brushed chrome pull, and two wire baskets in a stainless tub. The rear service bay connects the spray loop, heater and drain. Dismantling yields 65 scrap and four intact components.
+
 ## Next
 
 **The development plan for the demo,** in order. Goal: [a neighborhood](requirements/neighborhood.md).

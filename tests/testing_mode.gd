@@ -7,6 +7,20 @@ const Pieces := preload("res://tests/testing_pieces.gd")
 const Stage := preload("res://tests/testing_stage.gd")
 const PICTURES := "user://testing_mode"
 const FOV := 35.0
+const FRONT_TOLERANCE := 0.001
+# Each pair gives the distance from the second main plane to the first.
+# Named skins use the rendered geometry. The other pairs use the cabinet
+# planes from their catalog entries, without glass, handles, buttons or trim.
+const APPLIANCE_FRONTS := {
+	"washer": [["front", "console", 0.0, "EnamelFront", "EnamelConsole"]],
+	"dryer": [["front", "console", 0.0, "EnamelFront", "EnamelConsole"]],
+	"dishwasher": [["door", "console", 0.0, "EnamelDoor", "EnamelFascia"]],
+	"fridge": [["door", "freezer", 0.0, "EnamelDoor", "EnamelDoor"],
+		["door", "console", 0.040, "EnamelDoor", "ControlStrip"]],
+	"oven": [["door", "console", 0.059]], # The freestanding oven keeps its legacy inset.
+	"countertop_oven": [["door", "console", 0.0]],
+	"microwave": [["door", "front", 0.040]], # The door overlays the cabinet's front sheet.
+}
 
 var stage := Stage.new()
 var camera: Camera3D
@@ -23,6 +37,8 @@ func run() -> void:
 	await physics_frame
 	await physics_frame
 	_check_alone()
+	if names.any(func(key: String) -> bool: return APPLIANCE_FRONTS.has(key)):
+		_check_appliance_fronts()
 	var arguments := OS.get_cmdline_user_args()
 	pictures = DisplayServer.get_name() != "headless" and "--check-only" not in arguments
 	if pictures:
@@ -95,6 +111,8 @@ func _take_apart(entry: Dictionary) -> void:
 		_laundry_alignment(entry)
 	if name == "dryer":
 		_dryer_details(entry)
+	if name == "dishwasher":
+		_dishwasher_details(entry)
 	var tool_shot := false
 	while left:
 		_check_order(name, left)
@@ -342,6 +360,40 @@ func _turn_over(entry: Dictionary, left: Array) -> bool:
 			entry.name + " is turned over and set down")
 	return done
 
+func _check_appliance_fronts() -> void:
+	for key: String in APPLIANCE_FRONTS:
+		var catalog := {}
+		var recipe := Pieces.Devices.recipe(key)
+		recipe.mount(catalog, "sample", Vector3(8, 0, -3), PI / 2)
+		for pair: Array in APPLIANCE_FRONTS[key]:
+			var first: Dictionary = catalog["sample/" + pair[0]]
+			var second: Dictionary = catalog["sample/" + pair[1]]
+			var offset: float = pair[2]
+			var label := "%s %s and %s front planes" % [key.capitalize(), pair[0], pair[1]]
+			var depth := _catalog_front(first) - _catalog_front(second)
+			check(absf(depth - offset) <= FRONT_TOLERANCE, "%s keep the intended %.0f mm offset" % [label, offset * 1000.0])
+			if pair.size() == 5:
+				var rendered := _art_front(first, pair[3]) - _art_front(second, pair[4])
+				check(absf(rendered - offset) <= FRONT_TOLERANCE,
+					"%s rendered skins keep the intended %.0f mm offset" % [label, offset * 1000.0])
+
+func _catalog_front(spec: Dictionary) -> float:
+	var normal: Vector3 = spec.object_basis.z
+	var front: Vector3 = spec.center - spec.origin + spec.basis.z * (spec.size.z * 0.5)
+	return front.dot(normal)
+
+func _art_front(spec: Dictionary, skin: String) -> float:
+	var model := Node3D.new()
+	var body := ModularObject.build_art(model, spec)
+	var mesh := body.get_node_or_null(skin) as MeshInstance3D
+	var depth := INF
+	if mesh:
+		var cabinet := Transform3D(spec.object_basis, spec.origin).affine_inverse()
+		var mount := Transform3D(spec.basis, spec.center)
+		depth = (cabinet * mount * body.transform * mesh.transform * mesh.get_aabb()).end.z
+	model.free()
+	return depth
+
 func _laundry_alignment(entry: Dictionary) -> void:
 	var prefix: String = entry.id + "/"
 	var title: String = entry.name.capitalize()
@@ -449,6 +501,93 @@ func _dryer_details(entry: Dictionary) -> void:
 	check(line.catalog[prefix + "heating_element"].requires == [prefix + "top"]
 		and line.catalog[prefix + "motor"].requires == [prefix + "rear"],
 		"Dryer heater comes out through the top and the motor through the rear")
+
+func _dishwasher_details(entry: Dictionary) -> void:
+	var prefix: String = entry.id + "/"
+	var fasteners := 0
+	var scrap := 0
+	var intact: Array[String] = []
+	for id: String in entry.ids:
+		var spec: Dictionary = line.catalog[id]
+		fasteners += spec.bolts
+		if line.is_valuable(id):
+			intact.append(spec.key)
+		else:
+			scrap += ScrapLine.scrap_for(spec)
+	intact.sort()
+	check(entry.ids.size() == 11 and fasteners == 30 and scrap == 65
+		and intact == ["board", "heating_element", "motor", "pump"],
+		"Dishwasher retains eleven loads, 30 fasteners, four intact components and 65 scrap")
+	for key: String in ["motor", "pump", "heating_element"]:
+		check(line.catalog[prefix + key].requires == [prefix + "rear"], "Dishwasher " + key + " uses rear service access")
+	check(line.catalog[prefix + "board"].requires == [prefix + "top"], "Dishwasher board lifts through the lid")
+
+	var door := parts[prefix + "door"] as ScrapComponent
+	var pull := door.shell.get_node_or_null("ChromePull") as MeshInstance3D
+	var panel := door.shell.get_node_or_null("EnamelDoor") as MeshInstance3D
+	check(panel != null and panel.get_aabb().size.y > 0.66 and door.shell.get_node_or_null("EnamelHeader") == null,
+		"Dishwasher has a continuous cream door face")
+	check(pull != null and door.shell.has_node("PullMountLeft") and door.shell.has_node("PullMountRight"),
+		"Dishwasher pull is attached by both mounts")
+	if pull:
+		var bounds := pull.transform * pull.get_aabb()
+		var width: float = bounds.size.x / door.data.size.x
+		var face: float = door.data.size.z * 0.5
+		var clearance := INF
+		var mesh_vertices: PackedVector3Array = pull.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+		for vertex in mesh_vertices:
+			var at := pull.transform * vertex
+			if absf(at.x) < 0.12:
+				clearance = minf(clearance, at.z - face)
+		check(width > 0.56 and width < 0.65 and absf(bounds.get_center().x) < 0.001 and clearance > 0.03 and clearance < 0.06,
+			"Dishwasher pull is centered, spans about 60 percent of the door, and has finger clearance")
+	var seated: bool = door.bolts.size() == 2 and door.data.points == PackedVector2Array([Vector2(-0.435, -0.28), Vector2(0.435, -0.28)])
+	for bolt: Node3D in door.bolts:
+		seated = seated and bolt.position.z + door.data.hardware.height * 0.5 + 0.002 < door.data.size.z * 0.5
+	check(seated, "Dishwasher lower hinge bolts sit below the enamel face")
+
+	var frame := parts[prefix + "base"] as ScrapComponent
+	var tub := frame.shell.get_node("Chassis/StainlessTub") as Node3D
+	var lower := tub.get_node("LowerBasket") as Node3D
+	var upper := tub.get_node("UpperBasket") as Node3D
+	for basket: Node3D in [lower, upper]:
+		var slide := basket.get_node("BasketSlide") as MeshInstance3D
+		var roller := basket.get_node("BasketRoller") as MeshInstance3D
+		check(absf(slide.get_aabb().end.y + slide.position.y - (roller.position.y - roller.get_aabb().end.z)) < 0.007,
+			"Dishwasher %s rollers sit on their slides" % basket.name)
+	var arm := tub.get_node("SprayAndFilter/LowerSprayArm") as Node3D
+	check(lower.position.y > arm.position.y + arm.get_parent().position.y + 0.05 and upper.position.y - lower.position.y > 0.25,
+		"Dishwasher spray arm clears the lower basket and both racks have vertical room")
+	var bay := frame.shell.get_node("Chassis/RearServiceBay") as Node3D
+	for port: Array in [
+		["SumpToVolute", "SumpHousing", "CirculationInlet"],
+		["VoluteToHeater", "CirculationOutlet", "JacketUnion"],
+		["HeaterToSprayFeed", "JacketUnion", "TubFeedUnion"],
+		["SumpToDrainPump", "SumpHousing", "DrainPumpPickup"],
+		["PumpToDrainFitting", "DrainPumpDischarge", "BulkheadUnion"],
+		["FreshWaterFeed", "BulkheadUnion", "InletValve"],
+	]:
+		check(bay.get_node_or_null(port[0]) != null and bay.get_node_or_null(port[1]) != null and bay.get_node_or_null(port[2]) != null,
+			"Dishwasher %s has a fitting at each end" % port[0])
+	var console := parts[prefix + "console"] as ScrapComponent
+	var cabinet_pose := Transform3D(console.data.object_basis, console.data.origin).affine_inverse()
+	var fascia := console.shell.get_node("EnamelFascia") as MeshInstance3D
+	var panel_bounds := cabinet_pose * panel.global_transform * panel.get_aabb()
+	var fascia_bounds := cabinet_pose * fascia.global_transform * fascia.get_aabb()
+	check(absf(fascia_bounds.end.z - panel_bounds.end.z) <= FRONT_TOLERANCE
+		and absf(fascia_bounds.end.z - 0.500) <= FRONT_TOLERANCE,
+		"Mounted dishwasher enamel faces are flush at 0.500 m")
+	for side: String in ["Left", "Right"]:
+		var bracket := frame.shell.get_node("Chassis/ConsoleBracket" + side) as MeshInstance3D
+		var sleeve := console.shell.get_node("ConsoleBoltSleeve" + side) as MeshInstance3D
+		var bracket_bounds := cabinet_pose * bracket.global_transform * bracket.get_aabb()
+		var sleeve_bounds := cabinet_pose * sleeve.global_transform * sleeve.get_aabb()
+		check(bracket_bounds.intersects(sleeve_bounds),
+			"Dishwasher fascia's %s bolt sleeve meets its cabinet bracket" % side.to_lower())
+	var socket := console.shell.get_node("FasciaSocket") as Node3D
+	var plug := frame.shell.get_node("Chassis/BoardBay/ConsoleLogicPlug") as Node3D
+	check(socket.global_position.distance_to(plug.global_position) < 0.014,
+		"Dishwasher ribbon plugs into the detachable console")
 
 # ---- Pictures ----
 

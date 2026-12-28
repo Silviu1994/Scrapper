@@ -58,14 +58,7 @@ static func brackets(root: Node3D, spec: Dictionary) -> void:
 			if spec.map_symbol in ["oven", "countertop_oven"]:
 				# Both service rails span the oven's side frames.
 				Geo.box(root, Vector3(0.9, 0.036, 0.02), mid, Geo.STEEL)
-			elif spec.map_symbol == "dishwasher" and mount.module != "motherboard" and spec.brackets.any(func(b: Dictionary) -> bool: return b.module == "heating_element"):
-				# Individual rear mounts share the tub wall, clear of adjacent modules.
-				var span := 0.04 + absf(mount.points[0].x) * 2.0
-				Geo.box(root, Vector3(span, 0.036, 0.02), mid, Geo.STEEL)
-				for side: int in [-1, 1]:
-					Geo.box(root, Vector3(0.024, 0.036, -0.075 - mid.z),
-						Vector3(mid.x + side * (span / 2 - 0.012), mid.y, (mid.z - 0.075) / 2), ALLOY)
-			elif spec.map_symbol in ["washer", "dryer", "dishwasher"]:
+			elif spec.map_symbol in ["washer", "dryer"]:
 				if mount.module == "heating_element" and pose.basis.z.y > 0.9:
 					# Support the upright cartridge from below on the rear posts.
 					Geo.box(root, Vector3(0.89, 0.026, 0.048), mid, Geo.STEEL)
