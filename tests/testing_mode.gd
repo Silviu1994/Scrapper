@@ -17,7 +17,7 @@ const APPLIANCE_FRONTS := {
 	"dishwasher": [["door", "console", 0.0, "EnamelDoor", "EnamelFascia"]],
 	"fridge": [["door", "freezer", 0.0, "EnamelDoor", "EnamelDoor"],
 		["door", "console", 0.040, "EnamelDoor", "ControlStrip"]],
-	"oven": [["door", "console", 0.059]], # The freestanding oven keeps its legacy inset.
+	"oven": [["door", "console", 0.0, "EnamelDoor", "EnamelFascia"]],
 	"countertop_oven": [["door", "console", 0.0]],
 	"microwave": [["door", "front", 0.040]], # The door overlays the cabinet's front sheet.
 }
@@ -113,6 +113,8 @@ func _take_apart(entry: Dictionary) -> void:
 		_dryer_details(entry)
 	if name == "dishwasher":
 		_dishwasher_details(entry)
+	if name == "oven":
+		_oven_details(entry)
 	var tool_shot := false
 	while left:
 		_check_order(name, left)
@@ -588,6 +590,193 @@ func _dishwasher_details(entry: Dictionary) -> void:
 	var plug := frame.shell.get_node("Chassis/BoardBay/ConsoleLogicPlug") as Node3D
 	check(socket.global_position.distance_to(plug.global_position) < 0.014,
 		"Dishwasher ribbon plugs into the detachable console")
+
+func _oven_details(entry: Dictionary) -> void:
+	var prefix: String = entry.id + "/"
+	var fasteners := 0
+	var scrap := 0
+	var intact: Array[String] = []
+	for id: String in entry.ids:
+		var spec: Dictionary = line.catalog[id]
+		fasteners += spec.bolts
+		if line.is_valuable(id):
+			intact.append(spec.key)
+		else:
+			scrap += ScrapLine.scrap_for(spec)
+	intact.sort()
+	check(entry.ids.size() == 9 and fasteners == 24 and scrap == 65 and intact == ["board", "heating_element"],
+		"Oven retains nine loads, 24 fasteners, two intact components and 65 scrap")
+	check(line.catalog[prefix + "board"].requires == [prefix + "top"]
+		and line.catalog[prefix + "heating_element"].requires == [prefix + "rear"]
+		and line.catalog[prefix + "base"].requires.size() == 8,
+		"Oven board lifts through the cooktop, heater has rear access, and frame comes off last")
+
+	var door := parts[prefix + "door"] as ScrapComponent
+	var console := parts[prefix + "console"] as ScrapComponent
+	var cooktop := parts[prefix + "top"] as ScrapComponent
+	var rear := parts[prefix + "rear"] as ScrapComponent
+	var frame := parts[prefix + "base"] as ScrapComponent
+	var chassis := frame.shell.get_node("Chassis") as Node3D
+	var cabinet := chassis.global_transform.affine_inverse()
+	var fascia := console.shell.get_node("EnamelFascia") as MeshInstance3D
+	var fascia_bounds := cabinet * fascia.global_transform * fascia.get_aabb()
+	var panel := door.shell.get_node("EnamelDoor") as MeshInstance3D
+	var panel_bounds := cabinet * panel.global_transform * panel.get_aabb()
+	check(absf(panel_bounds.end.z - fascia_bounds.end.z) <= FRONT_TOLERANCE
+		and absf(panel_bounds.end.z - 0.500) <= FRONT_TOLERANCE,
+		"Oven's continuous enamel door sits flush with its control panel")
+	_oven_door_press(door, panel)
+	for side: String in ["Left", "Right"]:
+		check(_oven_mesh_contact(chassis.get_node("FasciaBracket" + side), console.shell.get_node("FasciaSleeve" + side)),
+			"Oven " + side.to_lower() + " fascia sleeve meets its support bracket")
+		check(_oven_mesh_contact(chassis.get_node("DoorHingeSeat" + side), door.shell.get_node("HingeLeaf" + side)),
+			"Oven " + side.to_lower() + " hinge leaf meets its frame seat")
+	var recessed: bool = door.bolts.size() == 2 and door.data.points == PackedVector2Array([Vector2(-0.435, -0.28), Vector2(0.435, -0.28)])
+	for bolt: Node3D in door.bolts:
+		recessed = recessed and bolt.position.z + door.data.hardware.height * 0.5 < door.data.size.z * 0.5 - 0.002
+	check(recessed, "Oven has two recessed lower hinge bolts")
+	var glass := door.shell.get_node("SmokedGlass") as MeshInstance3D
+	var tint := glass.material_override as StandardMaterial3D
+	check(glass.get_aabb().size.x > 0.68 and tint.albedo_color.a > 0.10 and tint.albedo_color.a < 0.40,
+		"Oven has a large smoked window with a view into the cavity")
+	var pull := door.shell.get_node("ChromePull") as MeshInstance3D
+	var clearance := INF
+	var vertices: PackedVector3Array = pull.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	for vertex: Vector3 in vertices:
+		var point := pull.transform * vertex
+		if absf(point.x) < 0.15:
+			clearance = minf(clearance, point.z - door.data.size.z * 0.5)
+	check(clearance > 0.038 and clearance < 0.057
+		and _oven_mesh_contact(pull, door.shell.get_node("PullMountLeft"))
+		and _oven_mesh_contact(pull, door.shell.get_node("PullMountRight")),
+		"Oven chrome pull meets both mounts and leaves finger clearance")
+
+	var plates := cooktop.shell.find_children("CastPlate", "MeshInstance3D", true, false)
+	var small := 0
+	var large := 0
+	for plate: MeshInstance3D in plates:
+		var diameter := plate.get_aabb().size.x
+		small += int(absf(diameter - 0.260) < 0.001)
+		large += int(absf(diameter - 0.338) < 0.001)
+	check(plates.size() == 4 and small == 2 and large == 2,
+		"Oven cooktop has four cast rings in two sizes")
+	check(console.shell.find_children("OrangePointer", "MeshInstance3D", true, false).size() == 4
+		and console.shell.has_node("ClockGlass"), "Oven fascia has a clock and four orange selector pointers")
+
+	var cavity := chassis.get_node("OvenCavity") as Node3D
+	var gasket := cavity.get_node("DoorGasket") as MeshInstance3D
+	var gasket_bounds := cabinet * gasket.global_transform * gasket.get_aabb()
+	check(absf(gasket_bounds.end.z - (0.500 - door.data.size.z)) < 0.011,
+		"Oven door closes onto the cavity gasket")
+	for rack: String in ["LowerRack", "UpperRack"]:
+		var runners := cavity.get_node(rack + "Runners") as Node3D
+		var rack_body := cavity.get_node(rack) as Node3D
+		var runner := runners.get_node("Runner") as MeshInstance3D
+		var runner_top := runner.position.y + runner.get_aabb().end.y
+		var supports := rack_body.find_children("*", "MeshInstance3D", false, false)
+		check(supports.any(func(mesh: MeshInstance3D) -> bool:
+			var bounds := mesh.transform * mesh.get_aabb()
+			return absf(bounds.position.y - runner_top) <= FRONT_TOLERANCE and bounds.end.x < -0.36),
+			"Oven " + rack.to_snake_case().replace("_", " ") + " rests on its runners")
+	var fan := cavity.get_node("ConvectionFan") as Node3D
+	var hub := fan.get_node("FanHub") as MeshInstance3D
+	var rim := fan.get_node("GrilleRim") as MeshInstance3D
+	check(hub.position.z + hub.get_aabb().end.y < rim.position.z + 0.012
+		and fan.get_node("ProtectiveGrille").get_child_count() == 11, "Oven convection fan sits behind its protective grille")
+
+	var bay := chassis.get_node("BoardBay") as Node3D
+	var board := parts[prefix + "board"] as ScrapComponent
+	var tray := bay.get_node("BoardTray") as MeshInstance3D
+	var tray_bounds := cabinet * tray.global_transform * tray.get_aabb()
+	var board_underside := cabinet * board.to_global(Vector3.FORWARD * (board.data.size.z * 0.5))
+	check(absf(tray_bounds.end.y - board_underside.y) <= FRONT_TOLERANCE,
+		"Oven motherboard rests on the raised tray")
+	for pair: Array in [
+		[bay.get_node("ConsoleLogicPlug"), console.shell.get_node("FasciaSocket")],
+		[bay.get_node("CooktopPowerDock"), cooktop.shell.get_node("CooktopSocket")],
+		[bay.get_node("RearSocketDock"), rear.shell.get_node("PowerInletMatingPlug")],
+	]:
+		check(_oven_mesh_contact(pair[0], pair[1]), "Oven " + str(pair[0].name) + " reaches its removable socket")
+	var heater := parts[prefix + "heating_element"] as ScrapComponent
+	for side: int in [-1, 1]:
+		var suffix := "Upper" if side > 0 else "Lower"
+		var service := chassis.get_node("RearServiceBay") as Node3D
+		var plug := service.get_node("HeaterTerminal" + suffix) as Node3D
+		var pin := heater.to_global(Vector3(-side * 0.150, side * 0.046, heater.data.size.z * 0.5 - 0.009))
+		check(plug.global_position.distance_to(pin) < 0.010 and cavity.has_node(suffix + "Element/SheathedLoop")
+			and service.has_node("ElementDock%d0" % (side + 1)) and service.has_node("ElementDock%d2" % (side + 1)),
+			"Oven " + suffix.to_lower() + " element connects through ceramic docks to the rear heater")
+
+func _oven_door_press(door: ScrapComponent, panel: MeshInstance3D) -> void:
+	var arrays := panel.mesh.surface_get_arrays(0)
+	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	var face := panel.get_aabb().end.z
+	var edges := {}
+	for i in range(0, indices.size(), 3):
+		for corner in 3:
+			var a := indices[i + corner]
+			var b := indices[i + (corner + 1) % 3]
+			if is_equal_approx(vertices[a].z, face) and is_equal_approx(vertices[b].z, face):
+				var edge := Vector2i(mini(a, b), maxi(a, b))
+				edges[edge] = edges.get(edge, 0) + 1
+	var enamel_count := 0
+	for child: Node in door.shell.get_children():
+		var mesh := child as MeshInstance3D
+		if mesh and mesh.material_override == panel.material_override:
+			enamel_count += 1
+	check(enamel_count == 1 and not edges.is_empty() and edges.values().all(func(count: int) -> bool: return count == 2),
+		"Oven door has one stamped enamel skin with no unwelded front seams")
+	var clear := true
+	for sample: Vector2 in [Vector2.ZERO, Vector2(0.340, 0.166), Vector2(-0.340, -0.194)]:
+		clear = clear and _oven_door_depth(vertices, indices, sample) == -INF
+	var rounded := true
+	for sample: Vector2 in [Vector2(0.381, 0.208), Vector2(-0.381, -0.235), Vector2(0.421, 0)]:
+		rounded = rounded and absf(_oven_door_depth(vertices, indices, sample) - face) <= FRONT_TOLERANCE
+	var gasket := door.shell.get_node("WindowGasket") as MeshInstance3D
+	check(clear and rounded and (gasket.transform * gasket.get_aabb()).end.z < face - 0.003,
+		"Oven's rounded glass aperture is open through the enamel and the gasket is recessed")
+	for point: Vector2 in door.data.points:
+		var bore := _oven_door_depth(vertices, indices, point) == -INF
+		var shaped := true
+		var inward := Vector2(-signf(point.x), 0)
+		# Probe the 20 mm fastener radius and two depths of the drawn lip on both
+		# sides of the well, away from the circular mesh's radial triangle edges.
+		for angle: float in [-0.31, 0.47]:
+			var radial := inward.rotated(angle)
+			bore = bore and _oven_door_depth(vertices, indices, point + radial * 0.020) == -INF
+			var lip := face - _oven_door_depth(vertices, indices, point + radial * 0.023)
+			var return_depth := face - _oven_door_depth(vertices, indices, point + radial * 0.0225)
+			shaped = shaped and (lip > 0.005 and lip < 0.013 and return_depth - lip > 0.004
+				and return_depth < face - ScrapComponent.seat_plane(door.data))
+		var side := "left" if point.x < 0.0 else "right"
+		check(bore and shaped, "Oven " + side + " hinge well has a drawn lip and a clear fastener bore")
+
+# Find the nearest enamel along its local Z axis. Work in the XY projection
+# because the general-purpose segment test treats the small rolled strips as parallel.
+func _oven_door_depth(vertices: PackedVector3Array, indices: PackedInt32Array, sample: Vector2) -> float:
+	var nearest := -INF
+	for i in range(0, indices.size(), 3):
+		var a := vertices[indices[i]]
+		var b := vertices[indices[i + 1]] - a
+		var c := vertices[indices[i + 2]] - a
+		var base := Vector2(b.x, b.y)
+		var edge := Vector2(c.x, c.y)
+		var area := base.cross(edge)
+		if absf(area) < 1e-12:
+			continue
+		var offset := sample - Vector2(a.x, a.y)
+		var u := offset.cross(edge) / area
+		var v := base.cross(offset) / area
+		if u >= -1e-5 and v >= -1e-5 and u + v <= 1.00001:
+			nearest = maxf(nearest, a.z + u * b.z + v * c.z)
+	return nearest
+
+func _oven_mesh_contact(first: Node, second: Node) -> bool:
+	var a := first as MeshInstance3D
+	var b := second as MeshInstance3D
+	return a != null and b != null and (
+		a.global_transform * a.get_aabb()).grow(FRONT_TOLERANCE).intersects(b.global_transform * b.get_aabb())
 
 # ---- Pictures ----
 

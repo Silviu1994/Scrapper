@@ -111,6 +111,8 @@ is kept, move it to Done as one line.
 
 - **Sol dishwasher.** A flush cream console and door, a brushed chrome pull, and two wire baskets in a stainless tub. The rear service bay connects the spray loop, heater and drain. Dismantling yields 65 scrap and four intact components.
 
+- **Sol electric oven.** A continuous cream surround frames the smoked-glass door, flush with the control panel. Four cast hotplates, two racks and connected heating elements fit the steel chassis. Dismantling yields 65 scrap and two intact components.
+
 ## Next
 
 **The development plan for the demo,** in order. Goal: [a neighborhood](requirements/neighborhood.md).

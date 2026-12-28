@@ -34,6 +34,11 @@ connects.
   cradle or bracket that follows their shape. Leave room for tools and removal.
 - **Panels.** Seat edges against a lip, gasket, rail or flange. Align seams,
   hinges and fasteners with the surfaces they join.
+- **Openings in a continuous panel.** Model the face as one pressed skin
+  with a real cutout. Follow the opening with a continuous rounded edge.
+  Recess the gasket and form any hinge wells in the same skin. Keep seams
+  at actual part boundaries. Separate rounded strips leave false joints
+  where they meet at the corners.
 - **Components.** Shape the surrounding space around the working parts.
   Run visible pipes, wires and ducts between real fittings. Keep long runs
   against a support and clear of moving parts.
@@ -50,6 +55,8 @@ compressor comes out.
 
 Use the same testing session to inspect the assembled appliance, the open
 compartment and the stripped frame. Trace each visible connection at both ends.
+Inspect openings head-on and at an angle. Check that the surround stays
+smooth around the opening and the cutout is clear behind any glass.
 
 ## Sol appliances
 
