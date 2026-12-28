@@ -19,7 +19,7 @@ const APPLIANCE_FRONTS := {
 		["door", "console", 0.040, "EnamelDoor", "ControlStrip"]],
 	"oven": [["door", "console", 0.0, "EnamelDoor", "EnamelFascia"]],
 	"countertop_oven": [["door", "console", 0.0, "EnamelDoor", "EnamelFascia"]],
-	"microwave": [["door", "front", 0.040]], # The door overlays the cabinet's front sheet.
+	"microwave": [["door", "front", 0.040, "EnamelDoor", "BackingSheet0"]],
 }
 
 var stage := Stage.new()
@@ -119,6 +119,8 @@ func _take_apart(entry: Dictionary) -> void:
 		_oven_details(entry)
 	if name == "countertop_oven":
 		_countertop_oven_details(entry)
+	if name == "microwave":
+		_microwave_details(entry)
 	var tool_shot := false
 	while left:
 		_check_order(name, left)
@@ -799,6 +801,89 @@ func _countertop_oven_details(entry: Dictionary) -> void:
 		and rear_bay.has_node("HeaterTerminalUpper") and rear_bay.has_node("HeaterTerminalLower")
 		and rear_bay.has_node("MainsLead0") and board_bay.has_node("LogicRibbon"),
 		"Countertop service wiring meets the removable fascia and power inlet and reaches both heater terminals")
+
+func _microwave_details(entry: Dictionary) -> void:
+	var prefix: String = entry.id + "/"
+	var fasteners := 0
+	var scrap := 0
+	var intact: Array[String] = []
+	for id: String in entry.ids:
+		var spec: Dictionary = line.catalog[id]
+		fasteners += spec.bolts
+		if line.is_valuable(id):
+			intact.append(spec.key)
+		else:
+			scrap += ScrapLine.scrap_for(spec)
+	intact.sort()
+	check(entry.ids.size() == 10 and fasteners == 28 and scrap == 40
+		and intact == ["board", "magnetron", "transformer"],
+		"Microwave retains ten loads, 28 fasteners, three intact components and 40 scrap")
+	for key: String in ["top", "rear", "left", "right", "door"]:
+		check(line.catalog[prefix + key].requires.is_empty(), "Microwave %s comes off independently" % key)
+	for route: Array in [["front", "door"], ["board", "top"], ["transformer", "top"], ["magnetron", "rear"]]:
+		check(line.catalog[prefix + route[0]].requires == [prefix + route[1]],
+			"Microwave %s comes out after %s" % route)
+	check(line.catalog[prefix + "shell"].requires.size() == 9
+		and _bounds(entry.ids).size.is_equal_approx(Vector3(1.0, 0.5, 0.5)),
+		"Microwave keeps its 1 m by 0.5 m footprint and 0.5 m height, with frame last")
+
+	var door := parts[prefix + "door"] as ScrapComponent
+	var front := parts[prefix + "front"] as ScrapComponent
+	var rear := parts[prefix + "rear"] as ScrapComponent
+	var frame := parts[prefix + "shell"] as ScrapComponent
+	var enamel := door.shell.get_node("EnamelDoor") as MeshInstance3D
+	var fascia := front.shell.get_node("EnamelFascia") as MeshInstance3D
+	var glass := door.shell.get_node("SmokedGlass") as MeshInstance3D
+	var panel_box := _microwave_box(enamel, door.data)
+	var fascia_box := _microwave_box(fascia, front.data)
+	var seam := fascia_box.position.x - panel_box.end.x
+	check(absf(panel_box.end.z - fascia_box.end.z) <= FRONT_TOLERANCE
+		and seam >= 0.004 and seam <= 0.008
+		and absf(panel_box.end.y - fascia_box.end.y) <= FRONT_TOLERANCE,
+		"Microwave door and visible controls align within 1 mm and meet at a 4 to 8 mm vertical joint")
+	var arrays := enamel.mesh.surface_get_arrays(0)
+	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	check(_oven_press_is_continuous(door, enamel, vertices, indices),
+		"Microwave has one continuous pressed enamel door")
+	check(_oven_door_depth(vertices, indices, Vector2.ZERO) == -INF
+		and _oven_door_depth(vertices, indices, Vector2(0.208, 0.092)) == -INF
+		and absf(_oven_door_depth(vertices, indices, Vector2(0.220, 0.129)) - enamel.get_aabb().end.z) <= FRONT_TOLERANCE
+		and door.shell.has_node("PerforatedScreen")
+		and (glass.material_override as StandardMaterial3D).albedo_color.a < 0.40,
+		"Microwave has an open rounded enamel cutout covered by smoked glass and perforated metal")
+	for i in door.data.points.size():
+		var point: Vector2 = door.data.points[i]
+		var bolt: Node3D = door.bolts[i]
+		var suffix := "Upper" if point.y > 0 else "Lower"
+		check(point.x < 0 and _oven_door_depth(vertices, indices, point) == -INF
+			and bolt.position.z + door.data.hardware.height * 0.5 < enamel.get_aabb().end.z - 0.002
+			and _oven_mesh_contact(front.shell.get_node("DoorHingeSeat" + suffix),
+				door.shell.get_node("HingeLeaf" + suffix))
+			and _oven_mesh_contact(door.shell.get_node("ChromePull"), door.shell.get_node("PullMount" + suffix)),
+			"Microwave %s left hinge bolt sits recessed and both the hinge and right pull meet their mounts" % suffix)
+	var drive := frame.shell.get_node("Chassis/MicrowaveCavity/TurntableDrive")
+	var supported_glass := drive.has_node("DriveMotor") and drive.has_node("DriveCoupling")
+	for i in 3:
+		supported_glass = supported_glass and _oven_mesh_contact(drive.get_node("GlassTurntable"), drive.get_node("Roller%d" % i))
+	check(supported_glass, "Microwave glass turntable sits over its drive and on all three rollers")
+	var bay := frame.shell.get_node("Chassis/ServiceBay")
+	check(_oven_mesh_contact(bay.get_node("RearSocketDock"), rear.shell.get_node("PowerInletMatingPlug"))
+		and _oven_mesh_contact(bay.get_node("FasciaLogicPlug"), front.shell.get_node("FasciaSocket"))
+		and _oven_mesh_contact(bay.get_node("WaveguideFlange"), bay.get_node("WaveguideElbow"))
+		and _oven_mesh_contact(bay.get_node("WaveguideElbow"), bay.get_node("WaveguideCavityFlange"))
+		and _oven_mesh_contact(bay.get_node("WaveguideCavityFlange"),
+			frame.shell.get_node("Chassis/MicrowaveCavity/RoundedEnamelLiner"))
+		and bay.has_node("BoardTray") and bay.has_node("TransformerCradle")
+		and bay.has_node("MainsLead0") and bay.has_node("MainsClip")
+		and bay.has_node("LogicRibbon") and bay.has_node("BoardLogicDock") and bay.has_node("MagnetronPlug"),
+		"Microwave service loads use a tray, cradle and waveguide, with clipped leads and seated connectors")
+
+
+func _microwave_box(mesh: MeshInstance3D, spec: Dictionary) -> AABB:
+	var appliance := Transform3D(spec.object_basis, spec.origin)
+	return appliance.affine_inverse() * mesh.global_transform * mesh.get_aabb()
+
 
 func _oven_door_press(door: ScrapComponent, panel: MeshInstance3D) -> void:
 	var arrays := panel.mesh.surface_get_arrays(0)

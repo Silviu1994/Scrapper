@@ -204,7 +204,9 @@ static func _sheet_pressing(size: Vector3, aperture: Vector4, aperture_roll: Vec
 			well.append(Vector4(at.x, at.y, radial.x, radial.y))
 		face_rims.append(_press_roll(vertices, normals, indices, well, _recess_profile(face, Vector2(0.003, face - seat))))
 		rim_lengths.append(SEGMENTS)
-	if split_face:
+	if split_face and is_equal_approx(points[0].x, points[1].x):
+		_split_left_hinge_face(vertices, indices, face_rims, rim_lengths)
+	elif split_face:
 		_split_door_face(vertices, indices, face_rims, rim_lengths)
 	else:
 		_press_face(vertices, indices, face_rims, rim_lengths)
@@ -290,6 +292,50 @@ static func _split_door_face(vertices: PackedVector3Array, indices: PackedInt32A
 	_append_face_arc(upper, left_well, lengths[2], left_well_left, left_well, -1)
 	_append_face_arc(upper, window, lengths[1], window_left, window_right, -1)
 	_append_face_arc(upper, right_well, lengths[3], right_well_left, right_well, -1)
+	_triangulate_face_polygon(vertices, indices, lower)
+	_triangulate_face_polygon(vertices, indices, upper)
+
+# Join the two left hinge wells to the top and bottom of the outer roll.
+# A second cut runs from the upper well through the glass opening to the
+# right edge. All three outlines share each bridge and preserve every rim edge.
+static func _split_left_hinge_face(vertices: PackedVector3Array, indices: PackedInt32Array,
+		rims: PackedInt32Array, lengths: PackedInt32Array) -> void:
+	var outer := rims[0]
+	var window := rims[1]
+	var lower_well := rims[2] if vertices[rims[2]].y < vertices[rims[3]].y else rims[3]
+	var upper_well := rims[3] if lower_well == rims[2] else rims[2]
+	var well_count := lengths[2]
+	var north := well_count >> 2
+	var south := north * 3
+	var outer_bottom := _nearest_face_vertex(vertices, outer, lengths[0],
+		Vector2(vertices[lower_well + south].x, vertices[outer + (lengths[0] >> 1)].y))
+	var outer_top := _nearest_face_vertex(vertices, outer, lengths[0],
+		Vector2(vertices[upper_well + north].x, vertices[outer].y))
+	var window_center_y := (vertices[window].y + vertices[window + (lengths[1] >> 1)].y) * 0.5
+	var outer_right := _nearest_face_vertex(vertices, outer, lengths[0],
+		Vector2(vertices[outer].x, window_center_y))
+	var window_left := _nearest_face_vertex(vertices, window, lengths[1],
+		Vector2(-vertices[window].x, window_center_y))
+	var window_right := _nearest_face_vertex(vertices, window, lengths[1],
+		Vector2(vertices[window].x, window_center_y))
+
+	var left := PackedInt32Array()
+	_append_face_arc(left, outer, lengths[0], outer_top, outer_bottom, 1)
+	_append_face_arc(left, lower_well, well_count, lower_well + south, lower_well + north, -1)
+	_append_face_arc(left, upper_well, well_count, upper_well + south, upper_well + north, -1)
+
+	var lower := PackedInt32Array()
+	_append_face_arc(lower, outer, lengths[0], outer_bottom, outer_right, 1)
+	_append_face_arc(lower, window, lengths[1], window_right, window_left, -1)
+	_append_face_arc(lower, upper_well, well_count, upper_well, upper_well + south, -1)
+	_append_face_arc(lower, lower_well, well_count, lower_well + north, lower_well + south, -1)
+
+	var upper := PackedInt32Array()
+	_append_face_arc(upper, outer, lengths[0], outer_right, outer_top, 1)
+	_append_face_arc(upper, upper_well, well_count, upper_well + north, upper_well, -1)
+	_append_face_arc(upper, window, lengths[1], window_left, window_right, -1)
+
+	_triangulate_face_polygon(vertices, indices, left)
 	_triangulate_face_polygon(vertices, indices, lower)
 	_triangulate_face_polygon(vertices, indices, upper)
 
