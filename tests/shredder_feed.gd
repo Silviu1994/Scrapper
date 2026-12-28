@@ -154,6 +154,8 @@ func _refusals() -> void:
 		await physics_frame
 	check(scrapper.progress == reached and player.global_position == here
 		and said == ["Step out of the way first"], "It waits for the player and moves nobody: %s" % [said])
+	var card: String = game.hud.roller_prompt(scrapper)
+	check(card == "Step out of the way first   /   [ E ] Send it back", "Its card says why it waits, not Moving: " + card)
 	await _stand(_spot(4.3, 4.56))
 	await _settle()
 	check(scrapper.is_down(), "Once they are clear it comes down")

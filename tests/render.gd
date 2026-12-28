@@ -564,8 +564,128 @@ func _appliances() -> void:
 	game.free()
 	await process_frame
 
+# The key bar: the tools, each kind of load, what stacks above it, and the Sol yard. Run it at each size.
+func _key_bar() -> void:
+	var none: Array[String] = []
+	var game := _open(Fixture.appliances(), none)
+	await physics_frame
+	await physics_frame
+	var player: FirstPersonController = game.player
+	var tool: SalvageTool = player.tool
+	var town: ScrapTown = game.town
+	var line: ScrapLine = game.state.line
+	var crawler: Node3D = town.crawler
+	player.set_physics_process(false)
+	tool.set_physics_process(false)
+	var shot := func(label: String, stand: Vector3, aim: Vector3) -> void:
+		player.global_position = stand
+		await physics_frame
+		await physics_frame
+		_aim(player, aim)
+		game.hud.focus(tool.target)
+		for i in 4:
+			await process_frame
+		await capture("bar_%s_%d" % [label, DisplayServer.window_get_size().y])
+	var strip := func(id: String) -> void:
+		for i in town.parts[id].bolts.size():
+			town.turn(town.parts[id], i, 10.0)
+		town.pick_up(town.parts[id])
+	var yard := Vector3(0, 0.02, -66)
+	# Set the load down on the ground ahead, out of the pictures to come.
+	var spots := [0]
+	var put := func() -> void:
+		spots[0] += 1
+		var x: float = -9.0 + 3.0 * spots[0]
+		player.global_position = Vector3(x, 0.02, -62)
+		_aim(player, Vector3(x, 0, -59))
+		if not tool.drop():
+			push_error("Could not set the load down")
+	var door: Vector3 = town.parts[WASHER + "/door"].global_position
+	await shot.call("hand_tools", door + Vector3(0, -door.y + 0.02, 2.6), door)
+	game.state.purchased.assign(GameState.booth_tools())
+	tool.apply_upgrades(game.state)
+	tool.mechanic.toggle()
+	await shot.call("bought_tools", door + Vector3(0, -door.y + 0.02, 2.6), door)
+	tool.mechanic.toggle()
+	town.pick_up_device(town.parts[WASHER + "/door"])
+	tool.mechanic.toggle()
+	await shot.call("washer", yard, Vector3(0, 0, -63))
+	tool.mechanic.toggle()
+	put.call()
+	strip.call(WASHER + "/top")
+	put.call()
+	strip.call(WASHER + "/console")
+	put.call()
+	strip.call(WASHER + "/board")
+	await shot.call("part", yard, Vector3(0, 0, -63))
+	var bench: Node3D = crawler.get_node("Workbench")
+	var inside := func(z: float) -> Vector3: return crawler.to_global(Vector3(0, 0.02, z))
+	await shot.call("part_bench", inside.call(bench.position.z), bench.global_position)
+	game.hud.notify("Contract complete   /   27 iron melted, 7 above   /   Sell your iron at the Sol booth", 60.0)
+	var rack: Node3D = town.component_rack
+	await shot.call("card_hint_message", inside.call(rack.position.z - 0.85), rack.to_global(Vector3(0.2, 1.3, 0.4)))
+	var smelter: Node3D = crawler.get_node("Smelter")
+	game.hud.notify("")
+	await shot.call("smelter_board", Fixture.machine_approach(smelter), Fixture.machine_target(smelter))
+	put.call()
+	game.state.refined.metal = 1
+	line.held_iron = 1
+	game.state.inventory_changed.emit()
+	await shot.call("ingot", inside.call(3.0), crawler.to_global(Vector3(0, 0.6, 8)))
+	var iron: Node3D = town.iron_rack
+	await shot.call("ingot_rack", iron.to_global(Vector3(0.2, 0.02, 1.7)), iron.to_global(Vector3(0, 0.9, 0)))
+	line.held_iron = 0
+	game.state.refined.metal = 0
+	game.state.inventory_changed.emit()
+	town.ladder.take()
+	await shot.call("ladder", yard, Vector3(0, 0, -63))
+	town.ladder.go_home()
+	town.worktable.take()
+	await shot.call("worktable", yard, Vector3(0, 0, -63))
+	town.worktable.go_home()
+	tool._equip()
+	game.hud.notify("Contract complete   /   27 iron melted, 7 above   /   Sell your iron at the Sol booth", 60.0)
+	await shot.call("radio_message", crawler.to_global(Vector3(-0.8, 0.02, 4.05)), game.radio.global_position)
+	game.hud.notify("")
+	var scrapper: Scrapper = town.scrapper
+	scrapper.set_physics_process(false)
+	scrapper.press()
+	scrapper.progress = 0.5
+	scrapper._pose()
+	scrapper.waiting = "Step out of the way first"
+	await shot.call("rollers_waiting", crawler.to_global(Vector3(-4.3, -1.07, 4.56)), scrapper.button.global_position)
+	game.free()
+	await process_frame
+	var path := "user://render-%d.json" % Time.get_ticks_usec()
+	game = preload("res://tools/sol_base_preview.tscn").instantiate()
+	game.interactive = false
+	game.plot_path = path
+	game.save_path = path + ".sol"
+	root.add_child(game)
+	game.player.set_physics_process(false)
+	for i in 8:
+		await process_frame
+	await capture("bar_sol_yard_%d" % DisplayServer.window_get_size().y)
+	game.hud.notify("Contract complete   /   27 iron melted, 7 above   /   Sell your iron at the Sol booth", 60.0)
+	var booth: Node3D = game.booth
+	game.player.global_position = booth.to_global(Vector3(0, 0.02, 2.6))
+	await physics_frame
+	await physics_frame
+	_aim(game.player, booth.global_position + Vector3.UP * 1.5)
+	game.hud.focus(game.player.tool.target)
+	for i in 4:
+		await process_frame
+	await capture("bar_sol_booth_%d" % DisplayServer.window_get_size().y)
+	DirAccess.remove_absolute(path + ".sol")
+	game.free()
+	await process_frame
+
 func run() -> void:
 	var options := OS.get_cmdline_user_args()
+	if "--bar-only" in options:
+		await _key_bar()
+		quit()
+		return
 	if "--mini-oven-clearance-only" in options:
 		await _mini_oven_clearance()
 		quit()

@@ -1,6 +1,7 @@
 extends "res://tests/smoke_base.gd"
 
 # Appliances: placing them, taking them apart, carrying and storing them.
+const KeyBar := preload("res://scripts/ui/key_bar.gd")
 # A finished frame with an outside storage rack, as the plot editor saves them.
 const START := {"version": PlayFixture.PlotLayout.VERSION, "floor_devices": {},
 	"items": [["frame", 7, 6, 1, 1, 1, {"front:1:0": "panel", "front:2:0": "panel", "front:3:0": "single_door",
@@ -500,11 +501,12 @@ func _store_microwave(player: FirstPersonController, top: Vector3) -> void:
 	tool.scan(0)
 	var warning := tool.shelf_hint
 	tool.interact()
-	_check(line.held_device == "device_2" and warning.contains("Rotate"),
-		"reject sideways microwave and suggest rotating it")
+	_check(line.held_device == "device_2" and warning.contains("Does not fit")
+		and KeyBar.entries(tool).any(func(entry: Dictionary) -> bool: return entry.text == "Rotate"),
+		"reject sideways microwave and offer to rotate it")
 	tool.rotate_device()
 	tool.scan(0)
-	var offered := tool.shelf_hint.begins_with("E")
+	var offered := tool.shelf_hint.begins_with("Place on")
 	tool.interact()
 	await physics_frame
 	await physics_frame

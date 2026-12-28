@@ -70,12 +70,12 @@ func aim(town: ScrapTown, eyes: Camera3D, reach: float, hit: Dictionary) -> Vect
 	elif hit.normal.y < -0.5:
 		hint = "Aim at the shelf edge or top"
 	elif lower.x > upper.x or lower.z > upper.z:
-		hint = "Shelf   /   Does not fit   /   R Rotate"
+		hint = "Shelf   /   Does not fit"
 	elif not ScrapLine.valid_drop(point) or eyes.global_position.distance_to(point) > reach:
 		hint = "Shelf   /   Move closer"
 	elif not _clear(shelf, pose, bounds):
 		hint = "Shelf   /   Clear more space"
-	return _finish(town, pose, bounds, whole, "shelf   /   R Rotate   /   %s grid" % ("1 U" if loose else "10 cm"))
+	return _finish(town, pose, bounds, whole, "shelf   /   %s grid" % ("1 U" if loose else "10 cm"))
 
 # The worktable, or the flat top of an appliance or a table.
 func _on_object(town: ScrapTown, eyes: Camera3D, reach: float, hit: Dictionary, bounds: AABB, facing: Basis, whole: bool) -> Vector3:
@@ -87,12 +87,12 @@ func _on_object(town: ScrapTown, eyes: Camera3D, reach: float, hit: Dictionary, 
 	if part and part.id in town.line.bolts:
 		hint = part.data.title + "   /   Loose, find a firm surface"
 	elif not spot.fits:
-		hint = "Too big for this surface   /   R Rotate"
+		hint = "Too big for this surface"
 	elif not ScrapLine.valid_drop(spot.point) or eyes.global_position.distance_to(hit.position) > reach:
 		hint = "Move closer"
 	elif not _clear(base, pose, bounds):
 		hint = "Clear more space on top"
-	return _finish(town, pose, bounds, whole, (part.data.object_title.to_lower() if part else Worktable.ID) + "   /   R Rotate")
+	return _finish(town, pose, bounds, whole, part.data.object_title.to_lower() if part else Worktable.ID)
 
 func _finish(town: ScrapTown, pose: Transform3D, bounds: AABB, whole: bool, place: String) -> Vector3:
 	var point := pose.origin
@@ -108,7 +108,7 @@ func _finish(town: ScrapTown, pose: Transform3D, bounds: AABB, whole: bool, plac
 		_edge.albedo_color = Color("71f4d0") if valid else Color("ff6754")
 		_marker.show()
 	if valid:
-		hint = "E Place on " + place
+		hint = "Place on " + place
 		return point
 	return Vector3.INF
 

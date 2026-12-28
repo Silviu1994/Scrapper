@@ -12,6 +12,7 @@ const ACCENT := Color("ff9c46")
 const MUTED := Color("bdd2d8")
 const TEAL := Color("7fdfce")
 const Devices := preload("res://scripts/salvage/device_catalog.gd")
+const KeyBar := preload("res://scripts/ui/key_bar.gd")
 const FIT_OPTIONS := {
 	"panel": "Panel", "single_door": "Door", "plate": "Roof plate",
 	"shelf": "Storage", "double_door": "Double door", "device": "Devices", "stairs": "Stairs",
@@ -36,6 +37,9 @@ var fit_hint := ""
 var device_title := ""
 var storage_title := ""
 var device_index := 0
+var _bar: Array[Dictionary] = [] # What the key bar shows in this frame.
+var _floor := 0.0 # The lowest the hint and the messages reach: above the key bar.
+var _top := 0.0 # The lowest a card may reach: above the hint and the messages.
 var monitor_open: bool:
 	get: return upgrades.visible
 
@@ -158,13 +162,14 @@ func _draw() -> void:
 			_text(mid + Vector2(-550, 282), keys + "V  Mechanic view", 20, MUTED, false, 1100)
 		return
 	if not state.line.contract:
+		_bar = KeyBar.entries(tool)
 		_draw_idle(mid)
 		return
 	if tool.mechanic.on:
 		# Right under the contract count, as wide and on the same right edge.
 		_panel(Rect2(size.x - 359, 87, 323, 45))
 		_text(Vector2(size.x - 340, 116), "MECHANIC VIEW", 17, ACCENT, true)
-		_text(Vector2(size.x - 102, 116), "[ V ]", 17, WHITE, true)
+		_text(Vector2(size.x - 102, 116), mechanic_key(), 17, WHITE, true)
 	var carrying_device := not state.line.held_device.is_empty()
 	var hands_free := not state.line.hands_full()
 	# A yard with a contract of its own has no layout to edit.
@@ -172,30 +177,21 @@ func _draw() -> void:
 	_panel(Rect2(36, 34, 349, 112 if show_device_key else 83))
 	_text(Vector2(56, 64), place.title.to_upper(), 17, ACCENT, true)
 	_contract_count()
-	if carrying_device:
-		_text(Vector2(56, 98), "[ R ]  Rotate 90°", 21, WHITE, true)
-		if tool.town.device.can_turn_over():
-			_text(Vector2(222, 98), "[ T ]  Turn over", 21, WHITE, true)
-	else:
-		var span := BuildingModules.FRAME_CELL
-		_text(Vector2(215, 64), "%d × %d × %d m cells" % [span, span, BuildingModules.HEIGHT], 17, TEAL, true)
-		if fit_mode in FIT_OPTIONS:
-			_text(Vector2(56, 98), "Fitting   /   " + FIT_OPTIONS[fit_mode], 24, WHITE, true)
-			_draw_fitting(mid)
-			return
-		if place.keeps_layout:
-			_text(Vector2(56, 98), "B   Edit layout", 21, WHITE, true)
-			_text(Vector2(228, 98), "F   Fit parts", 21, WHITE, true)
-		if show_device_key:
-			_text(Vector2(56, 129), "F  then  6     Place devices", 18, MUTED, true)
-	var bottom := size.y - 36
-	_stock(bottom)
-	if hands_free:
-		_panel(Rect2(36, bottom - 153, 323, 45))
-		var selector := "AUTO" if tool.mode == "auto" else "TOOL"
-		_text(Vector2(55, bottom - 124), selector, 16, ACCENT, true)
-		_text(Vector2(127, bottom - 124), Connections.label(tool.active_tool, state.purchased), 19, WHITE, true)
-	var hint := ""
+	var span := BuildingModules.FRAME_CELL
+	_text(Vector2(215, 64), "%d × %d × %d m cells" % [span, span, BuildingModules.HEIGHT], 17, TEAL, true)
+	if fit_mode in FIT_OPTIONS:
+		_text(Vector2(56, 98), "Fitting   /   " + FIT_OPTIONS[fit_mode], 24, WHITE, true)
+		_draw_fitting(mid)
+		return
+	if place.keeps_layout:
+		_text(Vector2(56, 98), "B   Edit layout", 21, WHITE, true)
+		_text(Vector2(228, 98), "F   Fit parts", 21, WHITE, true)
+	if show_device_key:
+		_text(Vector2(56, 129), "F  then  6     Place devices", 18, MUTED, true)
+	_stock(size.y - 36)
+	_bar = KeyBar.entries(tool)
+	var hint := "" if timer > 0 and hands_free else _line_hint()
+	_stack_messages(hint)
 	if hands_free and target is ScrapComponent:
 		_component_card(mid, target)
 	elif target is WorkshopRadio:
@@ -207,7 +203,7 @@ func _draw() -> void:
 			_gear_card(mid, gear)
 	elif target is WorkshopRack and not carrying_device:
 		var rack := target as WorkshopRack
-		var pos := Vector2(mid.x - 204, bottom - (145 if timer > 0 else 76))
+		var pos := Vector2(mid.x - 204, _top - 76)
 		_panel(Rect2(pos, Vector2(408, 76)))
 		_text(pos + Vector2(17, 30), rack.title, 21, WHITE, true)
 		_text(pos + Vector2(203, 30), rack.status(), 17, TEAL, false, 190)
@@ -224,15 +220,16 @@ func _draw() -> void:
 		_contract_card(mid)
 	elif not carrying_device and target is Station:
 		_machine_card(mid, target.title)
-	var task := _line_hint()
-	if task:
-		hint = task
-	if timer > 0 and hands_free:
-		hint = ""
 	_draw_messages(mid, hint)
+
+# The key beside MECHANIC VIEW. With empty hands the key bar already says it.
+func mechanic_key() -> String:
+	return "[ V ]" if state.line.hands_full() else ""
 
 # With no contract running: nothing is counted, held or worked, so only what still answers is shown.
 func _draw_idle(mid: Vector2) -> void:
+	var hint := "" if timer > 0 and not state.line.held_gear else _line_hint()
+	_stack_messages(hint)
 	if target is WorkshopRadio:
 		_radio_card(mid, target)
 	elif target is Gear or target is GearStand:
@@ -241,16 +238,22 @@ func _draw_idle(mid: Vector2) -> void:
 		_board_card(mid, target)
 	elif target is SolBooth:
 		_booth_card(mid, target)
-	_draw_messages(mid, "" if timer > 0 and not state.line.held_gear else _line_hint())
+	_draw_messages(mid, hint)
+
+# From the bottom up: the key bar, the hint, the message, then any card that sits low.
+func _stack_messages(hint: String) -> void:
+	_floor = size.y - 36 - (KeyBar.HEIGHT + 8 if _bar else 0.0)
+	_top = _floor - (59 if hint else 0) - (56 if timer > 0 else 0)
 
 func _draw_messages(mid: Vector2, hint: String) -> void:
-	var bottom := size.y - 36
+	KeyBar.draw(self, _bar, mid.x, size.y - 36 - KeyBar.HEIGHT)
 	if hint:
-		draw_rect(Rect2(mid.x - 248, bottom - 51, 496, 51), PANEL)
-		_text(Vector2(mid.x - 248, bottom - 18), hint, 20, WHITE, false, 496)
-	if timer > 0:
-		var y := bottom - 120 if hint else bottom - 51
 		# Wider for a long line, so none is cut off.
+		var width := maxf(496, font.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x + 32)
+		draw_rect(Rect2(mid.x - width / 2, _floor - 51, width, 51), PANEL)
+		_text(Vector2(mid.x - width / 2, _floor - 18), hint, 20, WHITE, false, width)
+	if timer > 0:
+		var y := _floor - (107 if hint else 48)
 		var width := maxf(496, heavy.get_string_size(message, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x + 32)
 		draw_rect(Rect2(mid.x - width / 2, y, width, 48), PANEL)
 		_text(Vector2(mid.x - width / 2, y + 31), message, 20, WHITE, true, width)
@@ -307,7 +310,7 @@ func _contract_count() -> void:
 
 func _board_card(mid: Vector2, board: ContractBoard) -> void:
 	var terms := board.terms
-	var pos := Vector2(mid.x - 204, size.y - 208)
+	var pos := Vector2(mid.x - 204, minf(size.y - 208, _top - 76))
 	_panel(Rect2(pos, Vector2(408, 76)))
 	_text(pos + Vector2(17, 30), terms.title, 21, WHITE, true)
 	_text(pos + Vector2(203, 30), "at least %d iron" % terms.minimum_iron, 17, TEAL, false, 190)
@@ -316,7 +319,7 @@ func _board_card(mid: Vector2, board: ContractBoard) -> void:
 			ACCENT if held or not board.open else WHITE)
 
 func _booth_card(mid: Vector2, booth: SolBooth) -> void:
-	var pos := Vector2(mid.x - 204, size.y - 208)
+	var pos := Vector2(mid.x - 204, minf(size.y - 208, _top - 76))
 	_panel(Rect2(pos, Vector2(408, 76)))
 	_text(pos + Vector2(17, 30), booth.title, 21, WHITE, true)
 	_text(pos + Vector2(203, 30), "%d credits" % booth.save.credits, 17, TEAL, false, 190)
@@ -357,19 +360,19 @@ func _line_hint() -> String:
 	var line := state.line
 	if line.held_gear:
 		var issue: String = tool.town.held_gear().spot.get("problem", "")
-		return issue if issue else "%s   /   [ E ] Set down   •   [ R ] Turn" % line.held_gear.capitalize()
+		return issue if issue else line.held_gear.capitalize()
 	if player.ladder:
 		return "W / S   Climb   •   S at the bottom steps off"
 	if target is WorkshopRack and not line.held_device:
 		return ""
 	if line.held_iron:
-		return "Iron ingot   /   [ E ] Iron rack" + ("" if line.return_blocker() else " or Smelter")
+		return "Iron ingot"
 	if line.held and target is ScrapComponent and target.id in line.racked_parts:
 		return "Aim at a free shelf space"
 	if line.hands_full() and tool.shelf_hint:
 		return tool.shelf_hint
 	if line.held_device:
-		return "%s   /   [ E ] Set down" % tool.town.carried_title()
+		return tool.town.carried_title()
 	if line.held:
 		var title: String = line.catalog[line.held].title
 		if target is Station and target.title == "Workbench" and line.is_valuable(line.held):
@@ -381,8 +384,7 @@ func _line_hint() -> String:
 			return ""
 		if destination.is_empty():
 			destination = "Workbench" if line.is_valuable(line.held) else "Recycler"
-		var action := "[ G ] Drop" if target is Station and not target is Worktable else "[ E ] Set down"
-		return "%s  /  %s  •  %s" % [title, action, destination]
+		return "%s   /   Take to the %s" % [title, destination]
 	if target is WorkshopRadio:
 		return ""
 	if target is PushButton or target is Station and (target.title in ["Recycler", "Smelter", "Workbench"]
@@ -396,9 +398,9 @@ func _line_hint() -> String:
 			if loaded:
 				return line.load_blocker(loaded)
 			return "[ E ] Carry " + target.data.object_title.to_lower()
-		if "steel" in target.data.connections:
-			return "0 Auto     5 Plasma cutter" if Connections.owned("plasma", state) else "The cutter is sold at the Sol booth"
-		return "0 Auto     1 Screwdriver     2 Wrench"
+		if "steel" in target.data.connections and not Connections.owned("plasma", state):
+			return "The cutter is sold at the Sol booth"
+		return ""
 	if line.shredding:
 		return "Shredding %s   /   %d%%" % [line.catalog[line.shredding].title, floori(100 * line.shred_fraction)]
 	if line.melting:
@@ -413,9 +415,6 @@ func _component_card(mid: Vector2, part: ScrapComponent) -> void:
 	var line := state.line
 	var index := tool.bolt_index
 	var pos := mid + Vector2(-204, 52)
-	# Keep the entire service face visible while working on a small object.
-	if part.data.has("object_id"):
-		pos.y = size.y - 204
 	var loose := line.detached(part.id)
 	var valuable := line.is_valuable(part.id)
 	var waste := line.waste_destination(part.id)
@@ -501,6 +500,9 @@ func _component_card(mid: Vector2, part: ScrapComponent) -> void:
 	var at := maxf(203.0 + (190.0 - labelled) * 0.5, 17.0 + named + 18.0)
 	var wide := ceilf(maxf(408.0, at + labelled + 17.0))
 	pos.x -= (wide - 408.0) * 0.5
+	# Keep the entire service face visible while working on a small object.
+	if part.data.has("object_id"):
+		pos.y = minf(size.y - 204, _top - (94 if show_progress else 76))
 	_panel(Rect2(pos, Vector2(wide, 94 if show_progress else 76)))
 	_text(pos + Vector2(17, 30), part.data.title, 21, WHITE, true)
 	_text(pos + Vector2(at, 30), label, 17, MUTED)
@@ -512,7 +514,7 @@ func _component_card(mid: Vector2, part: ScrapComponent) -> void:
 		draw_rect(Rect2(pos + Vector2(17, 72), Vector2((wide - 34) * amount, 6)), ACCENT)
 
 func _radio_card(mid: Vector2, radio: WorkshopRadio) -> void:
-	var pos := Vector2(mid.x - 246, size.y - 144)
+	var pos := Vector2(mid.x - 246, minf(size.y - 144, _top - 96))
 	_panel(Rect2(pos, Vector2(492, 96)))
 	var nameplate := radio.station_name if radio.powered else "Workshop radio   /   Off"
 	_text(pos + Vector2(20, 35), nameplate, 22, WHITE, true)
@@ -563,7 +565,7 @@ func _machine_card(mid: Vector2, title: String) -> void:
 		if line.ready_iron:
 			status = "Ingot in the tray"
 		if line.held:
-			action = "Take scrap to the Recycler outside"
+			action = tool.town.smelter_refusal()
 		elif line.ready_iron and not line.hands_full():
 			action = "[ E ]   Take the ingot"
 		elif line.melting:
@@ -603,13 +605,19 @@ func _machine_card(mid: Vector2, title: String) -> void:
 	if active:
 		_progress_bar(pos, progress)
 
+func roller_prompt(scrapper: Scrapper) -> String:
+	if scrapper.waiting:
+		var refused := scrapper.blocker()
+		return refused if refused else "%s   /   [ E ] Send it back" % scrapper.waiting
+	var reason := "Moving" if scrapper.moving() else scrapper.blocker()
+	return reason if reason else "[ E ]   Fold the rollers " + ("up" if scrapper.goal > 0.0 else "down")
+
 func _roller_card(mid: Vector2, scrapper: Scrapper) -> void:
 	var pos := mid + Vector2(-204, -144)
-	var reason := "Moving" if scrapper.moving() else scrapper.blocker()
-	var fold := "[ E ]   Fold the rollers " + ("up" if scrapper.goal > 0.0 else "down")
+	var text := roller_prompt(scrapper)
 	_panel(Rect2(pos, Vector2(408, 76)))
 	_text(pos + Vector2(17, 30), "Recycler rollers", 21, WHITE, true)
-	_text(pos + Vector2(17, 58), reason if reason else fold, 18, ACCENT if reason else WHITE)
+	_text(pos + Vector2(17, 58), text, 18, WHITE if text.begins_with("[") else ACCENT)
 
 func _progress_bar(pos: Vector2, fraction: float) -> void:
 	draw_rect(Rect2(pos + Vector2(17, 72), Vector2(374, 6)), Color("415660"))

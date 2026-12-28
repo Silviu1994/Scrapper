@@ -47,7 +47,7 @@ function Get-Suites([string] $File) {
         '^tests/testing_(mode|stage|pieces)\.gd$' { 'testing:toy_box', 'testing:mirror', 'testing:kettle', 'testing:washer', 'testing:dryer', 'testing:dishwasher', 'testing:oven', 'testing:countertop_oven'; break }
         '^tests/play_fixture\.gd$' { $shared; break }
         '^tests/smoke_base\.gd$' { 'plot_smoke', 'appliance_smoke'; break }
-        '^tests/(audio|empty_plot|furniture|stacking|lids|bench|family_house|pipes|street|plot_smoke|appliance_smoke|crafting_smoke|panel_library|countertop_clearance|shredder_feed|car|ladder|contract|mechanic_view|sol_yard|sol_booth|tool_shop)\.gd$' { $Matches[1]; break }
+        '^tests/(audio|empty_plot|furniture|stacking|lids|bench|family_house|pipes|street|plot_smoke|appliance_smoke|crafting_smoke|panel_library|countertop_clearance|shredder_feed|car|ladder|contract|mechanic_view|sol_yard|sol_booth|tool_shop|key_bar)\.gd$' { $Matches[1]; break }
         '^project\.godot$' { 'empty_plot'; break }
 
         # Recipes and the component library.
@@ -141,11 +141,14 @@ function Get-Suites([string] $File) {
         '^scripts/systems/game_audio\.gd$' { 'audio'; break }
 
         # Shared code with no suite of its own: the testing mode on one simple object.
+        # The HUD and the key bar at its foot.
+        '^scripts/ui/key_bar\.gd$' { 'key_bar'; break }
+        '^scripts/ui/hud\.gd$' { 'key_bar'; $shared; break }
         '^scripts/player/wrench\.gd$' { 'testing:radiator'; break }
         '^scripts/salvage/connections\.gd$|^scripts/player/salvage_tool\.gd$' { 'tool_shop', 'testing:toy_box'; break }
         '^scripts/salvage/device_carry\.gd$' { 'testing:low_table'; break }
         '^scripts/player/screwdriver\.gd$|^scripts/salvage/(appliance|modular_object|scrap_component|scrap_town)\.gd$' { $shared; break }
-        '^scripts/factory/(scrap_line|station)\.gd$|^scripts/systems/geometry\.gd$|^scripts/ui/hud\.gd$|^scenes/(salvage/scrap_component|ui/hud)\.tscn$' { $shared; break }
+        '^scripts/factory/(scrap_line|station)\.gd$|^scripts/systems/geometry\.gd$|^scenes/(salvage/scrap_component|ui/hud)\.tscn$' { $shared; break }
         '^data/materials/(paint\.gdshader|paint_finish\.gdshaderinc|wear\.png)$' { $shared; break }
     }
     if ($null -eq $found) { return $null }

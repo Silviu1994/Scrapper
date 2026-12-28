@@ -112,6 +112,8 @@ is kept, move it to Done as one line.
 - **The workshop's side.** The ladder and a folding worktable hang on hooks, are carried and set up anywhere flat. The SOL panel
   folds down as the Recycler's rollers with a button, and the Smelter stands inside behind it. Screwdriver on 1, wrench on 2.
   In the plot editor something built close to the rollers can block them.
+- **The key bar.** A small bar at the bottom shows the owned tools with their keys, and while carrying the keys that work for
+  that load. The old tool panel is gone, and hints sit above the bar. Not shown in the Sol yard, menus or the plot editor.
 - **Sol refrigerator.** Rounded cream doors, a stepped liner with two deep shelves and a shallow crisper, and visible power and logic wiring that stays supported through teardown.
 
 - **Sol washing machine.** Cream enamel, chrome and smoked glass surround a lowered, centered drum. The motor, pump and heater have fitted mounts, with accessible fasteners and the original teardown and recovery.
@@ -138,8 +140,7 @@ is kept, move it to Done as one line.
    - **Truck with a growing workshop** (agreed, replaces step 5): a fixed cabin and a workshop trailer in three sizes.
      [Requirements](requirements/truck-workshop.md). In order: the small truck; scrap tank and 60 s smelter; medium and
      big at the booth (prices open). The drone bay comes with the drone.
-   - **Key bar at the bottom** (being built, worktree `bar`). With it: the rollers' card says why a stopped bed waits
-     and that E sends it back; the Smelter no longer sends a motherboard to the Recycler.
+   - **Key bar at the bottom:** done.
 5. **Recycler upgrades at the booth:** replaced by the [truck workshop](requirements/truck-workshop.md).
 6. **The fridge job, a tutorial** (draft): a new game takes a fridge apart in the Sol yard with the two slow tools, one
    task at a time; it can be skipped. [Requirements](requirements/sol-base.md#6-the-fridge-job-tutorial)

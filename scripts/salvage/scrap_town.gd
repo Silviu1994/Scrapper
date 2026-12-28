@@ -444,6 +444,10 @@ func press_furnace() -> bool:
 	notice.emit("")
 	return true
 
+# What the Smelter says to a carried part. One to keep intact is never sent to the Recycler.
+func smelter_refusal() -> String:
+	return "Keep intact   /   Workbench or rack" if line.is_valuable(line.held) else "Take scrap to the Recycler outside"
+
 func use_machine(title: String) -> bool:
 	if line.held_device or line.held_gear:
 		return false
@@ -481,7 +485,7 @@ func use_machine(title: String) -> bool:
 			notice.emit("Return the ingot to the Smelter")
 		return false
 	if title == "Smelter" and line.held:
-		notice.emit("Take scrap to the Recycler outside")
+		notice.emit(smelter_refusal())
 		return false
 	var rack := title == iron_rack.title
 	var storing := line.held_iron > 0

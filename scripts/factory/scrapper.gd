@@ -26,6 +26,7 @@ var embers := CPUParticles3D.new()
 # 0 folded up, 1 down. The goal is where the button last sent it.
 var progress := 0.0
 var goal := 0.0
+var waiting := "" # Why the bed waits part way, or nothing.
 var feed_start := 0.0
 var feed_end := 0.0
 var _feed_bounds := AABB()
@@ -37,7 +38,6 @@ var _flap: Node3D
 var _mouth: Node3D
 var _sill: Node3D
 var _solid: Array[CollisionShape3D] = [] # The panel, then the two legs.
-var _held_up := false
 
 # Without "usable" it is only a panel of the wall: nothing to press or to aim at.
 func setup(source: ScrapLine, usable: bool) -> void:
@@ -171,7 +171,7 @@ func press() -> String:
 	if reason:
 		return reason
 	goal = 1.0 - goal
-	_held_up = false
+	waiting = ""
 	button.set_lit(goal > 0.0)
 	return ""
 
@@ -179,6 +179,7 @@ func press() -> String:
 func snap(down: bool) -> void:
 	goal = 1.0 if down else 0.0
 	progress = goal
+	waiting = ""
 	button.set_lit(down)
 	_pose()
 
@@ -187,11 +188,11 @@ func _physics_process(delta: float) -> void:
 		return
 	var reason := _path_blocker(goal)
 	if reason:
-		if not _held_up:
+		if waiting.is_empty():
 			held_up.emit(reason)
-		_held_up = true
+		waiting = reason
 		return
-	_held_up = false
+	waiting = ""
 	progress = move_toward(progress, goal, delta / SECONDS)
 	_pose()
 
