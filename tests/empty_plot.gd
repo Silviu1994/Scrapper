@@ -6,12 +6,14 @@ const PANEL := "plot_000_wall_front_2"
 const PLATE := "plot_000_roof_3_1"
 
 func run() -> void:
+	# As a new game, without the test's usual cutter.
+	spare_tools = []
 	await restore()
 	check(game.plot.items.is_empty() and game.plot.floor_devices.is_empty() and game.plot.storage.is_empty()
 		and line.catalog.is_empty() and parts.is_empty(), "A cleared plot has nothing to salvage")
 	check(game.plot.recipes.keys() == CATALOG, "The editor offers steel frames, the ready-made buildings, appliances, furniture, the car, roads and driveways")
 	check(game.town.recycler != null and game.town.crawler.has_node("Workbench") and game.radio != null
-		and state.purchased == ["wrench", "powered", "radio"], "The workshop and tools are in place")
+		and state.purchased == ["radio"], "The workshop and tools are in place")
 	check(not game.town.crawler.has_node("Smelter") and not game.town.crawler.has_node("Shredder")
 		and not game.town.crawler.has_node("Rubble bin") and game.town.crawler.has_node("Recycler")
 		and game.town.crawler.has_node("Burner"), "One Recycler and one Burner do the four old jobs")

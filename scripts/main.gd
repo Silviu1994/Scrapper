@@ -18,6 +18,8 @@ const GAME := "res://scenes/plot.tscn"
 @export var opens_on: MapPlan
 ## Made-up ingots a preview brings to the booth.
 @export var preview_iron := 0
+## Made-up credits it starts with, to try the booth's tools.
+@export var preview_credits := 0
 # The map and the running contract, or null, of the next fresh scene. It reads them once.
 static var _next: Array = []
 static var _report := "" # How the last contract went, said on arriving.
@@ -32,6 +34,8 @@ var booth_screen: BoothScreen
 var board: ContractBoard
 var booth: SolBooth
 var save: SolSave
+## Tools a preview or a test starts with, on top of the bought ones.
+var spare_tools: Array[String] = []
 var plot_path := ""
 var save_path := ""
 
@@ -65,6 +69,7 @@ func _ready() -> void:
 	if here.is_empty() and preview_iron:
 		# Every launch of the preview starts over.
 		var opening := CONTRACTS.opening
+		save.credits = preview_credits
 		save.finish(preview_iron, preview_iron, opening.minimum_iron, opening.iron_price)
 	else:
 		save.read()
@@ -82,7 +87,13 @@ func _ready() -> void:
 	if map.keeps_layout and not plot.read(plot_path):
 		hud.notify(plot.read_error)
 	state.line.catalog = plot.catalog()
-	state.purchased.assign(["wrench", "powered", "radio"])
+	# The previews of single things own every tool, so that everything comes apart there.
+	if scene_file_path != GAME and not preview_iron:
+		spare_tools = GameState.booth_tools()
+	state.purchased.assign(["radio"])
+	for id: String in save.upgrades + spare_tools:
+		if id not in state.purchased:
+			state.purchased.append(id)
 	sites.prepare(map)
 	if map.keeps_layout:
 		Asphalt.build(self, plot)
@@ -155,6 +166,7 @@ func _ready() -> void:
 	booth_screen.closed.connect(_close_screen)
 	booth_screen.sell_requested.connect(_sell)
 	booth_screen.pay_requested.connect(_pay)
+	booth_screen.buy_requested.connect(_buy)
 	if map.keeps_layout:
 		fitter = FrameTool.new()
 		fitter.process_mode = Node.PROCESS_MODE_PAUSABLE
@@ -258,7 +270,11 @@ func _pay(amount: int) -> void:
 	if booth_screen.visible:
 		_booth_done(save.pay(amount))
 
-# After a sale or a payment, or why it did not happen.
+func _buy(id: String) -> void:
+	if booth_screen.visible:
+		_booth_done(save.buy(id))
+
+# After a sale, a payment or a purchase, or why it did not happen.
 func _booth_done(error: String) -> void:
 	if error.is_empty():
 		sounds.cue("upgrade", false, true)

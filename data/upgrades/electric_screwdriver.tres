@@ -4,7 +4,7 @@
 
 [resource]
 script = ExtResource("1")
-title = "Ratchet wrench"
-metal = 1
-speed_multiplier = 2.0
-speed_target = "bolt removal"
+title = "Electric screwdriver"
+description = "Screws three times faster"
+price = 250
+seconds = 0.5

@@ -4,7 +4,7 @@
 
 [resource]
 script = ExtResource("1")
-title = "Powered cutter"
-metal = 4
-ingredients = PackedStringArray("Power unit")
-description = "Plasma for structural steel"
+title = "Cutter"
+description = "Cuts the steel frame"
+price = 400
+seconds = 1.0

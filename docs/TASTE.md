@@ -98,6 +98,8 @@ in [ROUNDS](ROUNDS.md).
   "yes, put my name on the bill too". (27 Dec)
   The workshop had no steering wheel: "Add a wheel", with the badge beside it. (27 Dec)
 - **Hand tools.** "i want to rework the screwdriver and the wrench / make them slower", "and be able to buy a electic screwdriver and wrench". (27 Dec)
+  Picked: each electric tool replaces its hand tool; chunky cordless tools in Sol cream, dark steel and orange; about six
+  contracts to buy all three (250, 250 and 400 credits). (28 Dec)
 - **Old saves don't matter.** "I don't care about save compatibility." (25 Dec)
 
 ## Said: working together

@@ -3,7 +3,6 @@ extends Node3D
 const REST := Vector3(0.157, -0.067, -0.285)
 const STEEL := "bfc7cb"
 
-var collar: Node3D
 var grip: Node3D
 var phase := 0.0
 var weight := 0.0
@@ -32,11 +31,6 @@ func _ready() -> void:
 		Geo.box(self, Vector3(0.04, 0.006, 0.027), Vector3(0, -0.116 - i * 0.014, 0), Geo.DARK, false, Vector3(0, 0, -15))
 	Geo.drum(self, 0.007, 0.027, Vector3(0, -0.092, 0), Geo.DARK, Vector3(90, 0, 0), 6)
 	Geo.drum(self, 0.0045, 0.028, Vector3(0, -0.092, 0), STEEL, Vector3(90, 0, 0), 6)
-	collar = Geo.group(self, Vector3(0, -0.074, 0), "QuickRelease")
-	Geo.box(collar, Vector3(0.048, 0.024, 0.03), Vector3.ZERO, "59666a")
-	for y: float in [-0.005, 0.005]:
-		Geo.box(collar, Vector3(0.049, 0.003, 0.031), Vector3(0, y, 0), Geo.LIGHT, false, Vector3.ZERO, true)
-	collar.hide()
 	grip = Geo.group(self, Vector3(0, -0.11, 0), "SpeedGrip")
 	for i in 3:
 		Geo.box(grip, Vector3(0.044, 0.005, 0.029), Vector3(0, -0.009 * i, 0), "ffce64", false, Vector3.ZERO, true)
@@ -45,11 +39,12 @@ func _ready() -> void:
 	Geo.batch_static(self)
 	for child in find_children("*", "GeometryInstance3D", true, false):
 		child.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	animate(0, false, 1)
+	animate(0, false)
 
-func animate(delta: float, working: bool, rate: float) -> void:
+func animate(delta: float, working: bool) -> void:
 	if working:
-		phase = fmod(phase + TAU * delta * rate * 2.0, TAU)
+		# Two swings to a bolt.
+		phase = fmod(phase + TAU * delta * 2.0 / ScrapLine.SETTINGS.hand_seconds.wrench, TAU)
 	elif weight == 0:
 		phase = 0.0
 	weight = move_toward(weight, 1.0 if working else 0.0, delta * 9)

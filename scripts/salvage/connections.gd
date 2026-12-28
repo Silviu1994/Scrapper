@@ -1,28 +1,46 @@
 class_name Connections
 extends RefCounted
 
-const MODES := ["auto", "wrench", "ratchet", "powered", "screwdriver", "plasma"]
+# The number keys. 2 is left empty.
+const SLOTS := {KEY_0: "auto", KEY_1: "wrench", KEY_3: "powered", KEY_4: "screwdriver", KEY_5: "plasma"}
 const LABEL := {
-	"auto": "Auto", "wrench": "Manual wrench", "ratchet": "Ratchet wrench",
-	"powered": "Powered cutter", "screwdriver": "Screwdriver", "plasma": "Plasma cutter"
+	"auto": "Auto", "wrench": "Manual wrench", "powered": "Powered cutter", "screwdriver": "Screwdriver",
+	"plasma": "Plasma cutter"
+}
+# The booth tool that is, or powers, each mode.
+const UPGRADE := {
+	"wrench": "electric_wrench", "screwdriver": "electric_screwdriver", "powered": "powered", "plasma": "powered"
 }
 const ACCEPTS := {
 	"screw": ["screwdriver"],
-	"bolt": ["wrench", "ratchet"],
-	"seized": ["ratchet"],
+	"bolt": ["wrench"],
 	"weld": ["powered"],
 	"steel": ["plasma"]
 }
+const CUTTER_BLOCKER := "Requires the cutter   /   Sold at the Sol booth"
 
 static func _has_tool(mode: String, purchased: Array) -> bool:
 	match mode:
 		"auto", "wrench", "screwdriver": return true
-		"ratchet": return "wrench" in purchased
-		"powered", "plasma": return "powered" in purchased
+		"powered", "plasma": return UPGRADE[mode] in purchased
 	return false
 
 static func owned(mode: String, state: GameState) -> bool:
 	return _has_tool(mode, state.purchased)
+
+# The hand tools give way to the electric ones once those are bought.
+static func electric(mode: String, purchased: Array) -> bool:
+	return mode in ["wrench", "screwdriver"] and UPGRADE[mode] in purchased
+
+static func label(mode: String, purchased: Array) -> String:
+	return GameState.UPGRADES[UPGRADE[mode]].title if electric(mode, purchased) else LABEL[mode]
+
+# Seconds one fastener or cut takes with the tool in this mode, as the player owns it.
+static func seconds(mode: String, purchased: Array) -> float:
+	var hand: Dictionary = ScrapLine.SETTINGS.hand_seconds
+	if hand.has(mode) and not electric(mode, purchased):
+		return hand[mode]
+	return GameState.UPGRADES[UPGRADE[mode]].seconds
 
 static func can_work(connection: String, purchased: Array) -> bool:
 	for tool: String in ACCEPTS.get(connection, []):
@@ -37,9 +55,7 @@ static func select(connection: String, mode: String, state: GameState) -> String
 		return mode
 	if connection == "screw":
 		return "screwdriver"
-	if connection in ["bolt", "seized"] and owned("ratchet", state):
-		return "ratchet"
-	if connection not in ["bolt", "seized"] and owned("powered", state):
+	if connection != "bolt" and owned("powered", state):
 		return "plasma" if connection == "steel" else "powered"
 	return "wrench"
 
@@ -50,4 +66,6 @@ static func blocker(connection: String, mode: String, state: GameState) -> Strin
 	if owned(tool, state) and tool in ACCEPTS[connection]:
 		return ""
 	var required: String = ACCEPTS[connection][0]
-	return "Requires " + String(LABEL[required]).to_lower()
+	if not owned(required, state):
+		return CUTTER_BLOCKER
+	return "Requires " + label(required, state.purchased).to_lower()

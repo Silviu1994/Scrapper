@@ -66,9 +66,8 @@ func handle_control(event: InputEvent) -> void:
 			tool.turn_over()
 		if event.physical_keycode == KEY_V:
 			tool.mechanic.toggle()
-		var slot: int = event.physical_keycode - KEY_0
-		if slot >= 0 and slot < Connections.MODES.size():
-			tool.select_mode(Connections.MODES[slot])
+		if Connections.SLOTS.has(event.physical_keycode):
+			tool.select_mode(Connections.SLOTS[event.physical_keycode])
 
 func _physics_process(delta: float) -> void:
 	var direction := Vector3.ZERO

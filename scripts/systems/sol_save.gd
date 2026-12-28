@@ -7,7 +7,7 @@ const SafeFile := preload("res://scripts/systems/safe_file.gd")
 const PATH := "user://sol_save.json"
 ## The previews in tools/ write here instead.
 const PREVIEW_PATH := "user://sol_preview.json"
-const VERSION := 2
+const VERSION := 3
 const BILL: SolBill = preload("res://data/sol_bill.tres")
 
 var path: String
@@ -18,6 +18,7 @@ var _protected := false
 var credits := 0
 var paid := 0 # Paid off the bill so far. It only goes up.
 var iron_sold := 0 # Every ingot ever sold to Sol.
+var upgrades: Array[String] = [] # IDs of the upgrades bought at the booth.
 # The last finished contract: ingots brought back, ingots melted, the minimum and one ingot's price.
 var iron := 0
 var melted := 0
@@ -86,6 +87,18 @@ func pay(amount: int) -> String:
 		return ""
 	return _change({"credits": credits - sum, "paid": paid + sum})
 
+# The credits still short of a tool's price.
+func missing(id: String) -> int:
+	return maxi(0, GameState.UPGRADES[id].price - credits)
+
+# Buys one of the booth's tools, paid in full. One already owned, or too dear, does nothing.
+func buy(id: String) -> String:
+	if id in upgrades or id not in GameState.booth_tools() or missing(id):
+		return ""
+	var owned := upgrades.duplicate()
+	owned.append(id)
+	return _change({"credits": credits - GameState.UPGRADES[id].price, "upgrades": owned})
+
 # Takes the new values only if they reach the disk.
 func _change(values: Dictionary) -> String:
 	if _protected:
@@ -95,7 +108,7 @@ func _change(values: Dictionary) -> String:
 		before[key] = get(key)
 		set(key, values[key])
 	var json := JSON.stringify({"version": VERSION, "credits": credits, "paid": paid, "iron_sold": iron_sold,
-		"contract": {"iron": iron, "melted": melted, "minimum": minimum, "price": price, "sold": sold, "taken": taken}})
+		"upgrades": upgrades, "contract": {"iron": iron, "melted": melted, "minimum": minimum, "price": price, "sold": sold, "taken": taken}})
 	if not SafeFile.write(path, json):
 		for key: String in before:
 			set(key, before[key])
@@ -115,6 +128,15 @@ func _decode(data: Variant) -> bool:
 	for key: String in ["iron", "melted", "minimum", "price", "taken"]:
 		if not _count(last.get(key)):
 			return false
+	var owned: Variant = data.get("upgrades")
+	if not owned is Array:
+		return false
+	var ids: Array[String] = []
+	for id: Variant in owned:
+		if not id is String or not GameState.UPGRADES.has(id) or id in ids:
+			return false
+		ids.append(id)
+	upgrades = ids
 	credits = int(data.credits)
 	paid = int(data.paid)
 	iron_sold = int(data.iron_sold)

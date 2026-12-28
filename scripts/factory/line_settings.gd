@@ -1,7 +1,8 @@
 class_name LineSettings
 extends Resource
 
-@export_range(0.01, 60.0) var seconds_per_bolt := 1.0
+## Seconds one fastener takes with each hand tool, by its mode name.
+@export var hand_seconds: Dictionary[String, float] = {}
 @export_range(0.01, 60.0) var seconds_per_lift := 0.45
 @export_range(0.01, 60.0) var seconds_per_component := 3.0
 @export_range(0.01, 60.0) var seconds_per_ingot := 5.0

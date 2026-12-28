@@ -17,7 +17,7 @@ func capture(label: String) -> void:
 	root.get_texture().get_image().save_png(file)
 
 # Load My Plot from a temporary layout. The player's own plan is never touched.
-func _open(layout: RefCounted) -> Node:
+func _open(layout: RefCounted, tools := GameState.booth_tools()) -> Node:
 	var path := "user://render-%d.json" % Time.get_ticks_usec()
 	var error: String = layout.save(path)
 	if error:
@@ -25,6 +25,7 @@ func _open(layout: RefCounted) -> Node:
 	var game := preload("res://scenes/plot.tscn").instantiate()
 	game.interactive = false
 	game.plot_path = path
+	game.spare_tools = tools
 	root.add_child(game)
 	DirAccess.remove_absolute(path)
 	return game
@@ -505,6 +506,10 @@ func run() -> void:
 		return
 	if "--car-only" in options:
 		await preload("res://tests/render_car.gd").new().run(self)
+		quit()
+		return
+	if "--tools-only" in options:
+		await _tools()
 		quit()
 		return
 	if "--sol-yard-only" in options:
@@ -1137,6 +1142,72 @@ func _street() -> void:
 	await process_frame
 
 # The Sol yard from the player's eyes and its corners, with its draw calls beside the street's.
+# Each hand and electric tool in the hand, at rest and at work, then the booth's tools page.
+func _tools() -> void:
+	# Without any, so the hand tools are in the hand first.
+	var none: Array[String] = []
+	var game := _open(Fixture.appliances(), none)
+	await physics_frame
+	await physics_frame
+	var player: FirstPersonController = game.player
+	var tool: SalvageTool = player.tool
+	player.set_physics_process(false)
+	tool.set_physics_process(false)
+	var town: ScrapTown = game.town
+	for bought: bool in [false, true]:
+		game.state.purchased.assign(GameState.booth_tools() if bought else none)
+		tool.apply_upgrades(game.state)
+		for shot: Array in [["screwdriver", WASHER + "/rear"], ["wrench", ""]]:
+			var mode: String = shot[0]
+			var part: ScrapComponent = town.parts.get(shot[1])
+			var index := 0
+			if not part:
+				# A bolt ready to turn, from anywhere in the row.
+				for id: String in town.line.catalog:
+					if town.line.connection(id, 0) == "bolt" and town.line.blocker(id, 0).is_empty():
+						part = town.parts[id]
+						break
+			var bolt := part.bolts[index]
+			player.global_position = bolt.global_position + bolt.global_basis.z * 1.1
+			player.global_position.y = 0.02
+			await physics_frame
+			await physics_frame
+			tool.select_mode(mode)
+			_aim(player, bolt.global_position + Vector3.UP * 0.12)
+			var label := ("electric_" if bought else "hand_") + mode
+			await capture("tools_" + label + "_idle")
+			_aim(player, bolt.global_position)
+			tool.trigger = true
+			for i in 3:
+				tool.scan(0.06)
+			await capture("tools_" + label + "_working")
+			tool.stop()
+			for i in 6:
+				tool.scan(0.06)
+	tool.hide()
+	game.show_station("Upgrades")
+	await capture("tools_workbench")
+	game.free()
+	await process_frame
+	game = preload("res://tools/sol_base_preview.tscn").instantiate()
+	game.interactive = false
+	game.plot_path = "user://render-%d.json" % Time.get_ticks_usec()
+	game.save_path = game.plot_path + ".sol"
+	root.add_child(game)
+	await physics_frame
+	var screen: BoothScreen = game.booth_screen
+	game.save.credits = 100
+	game.use_station(game.booth)
+	await _yard_shot(game, "booth_sale_with_tools")
+	screen.see_tools.pressed.emit()
+	await _yard_shot(game, "tools_page_short")
+	game.save.credits = 650
+	screen.refresh(game.save)
+	await _yard_shot(game, "tools_page_afford")
+	screen.tools_page.buttons.electric_screwdriver.pressed.emit()
+	await _yard_shot(game, "tools_page_bought")
+	DirAccess.remove_absolute(game.save_path)
+
 func _sol_yard() -> void:
 	var path := "user://render-%d.json" % Time.get_ticks_usec()
 	var street := Fixture.PlotLayout.new()

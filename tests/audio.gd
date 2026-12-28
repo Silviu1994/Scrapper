@@ -50,7 +50,7 @@ func run() -> void:
 	check(sight(wall, low), "Aim at a wall bolt with the wrench")
 	tool.trigger = true
 	tool.scan(0.1)
-	check(await peak() > 0.001 and sound.cutter.playing and sound.cutter.stream == GameAudio.clips.ratchet, "Wrench ratchets while working")
+	check(await peak() > 0.001 and sound.cutter.playing and sound.cutter.stream == GameAudio.clips.wrench, "The hand wrench creaks while working")
 	tool.stop()
 	check(await peak(0.1) == 0.0 and not sound.cutter.playing, "Wrench stops on release")
 	select_key(KEY_4)
@@ -60,6 +60,21 @@ func run() -> void:
 	check(await peak() > 0.001 and sound.cutter.stream == GameAudio.clips.screw, "Screwdriver uses its own turning sound")
 	tool.stop()
 	check(await peak(0.1) == 0.0 and not sound.cutter.playing, "Screwdriver stops on release")
+	# The electric tools have motors of their own.
+	state.purchased.append_array(["electric_screwdriver", "electric_wrench"])
+	tool.apply_upgrades(state)
+	tool.trigger = true
+	tool.scan(0.1)
+	check(await peak() > 0.001 and sound.cutter.stream == GameAudio.clips.drill, "The electric screwdriver whines")
+	tool.stop()
+	check(await peak(0.1) == 0.0 and not sound.cutter.playing, "and stops on release")
+	select_key(KEY_1)
+	check(sight(wall, low), "Aim at the wall bolt again")
+	tool.trigger = true
+	tool.scan(0.1)
+	check(await peak() > 0.001 and sound.cutter.stream == GameAudio.clips.impact, "The electric wrench hammers")
+	tool.stop()
+	check(await peak(0.1) == 0.0 and not sound.cutter.playing, "and stops too")
 	select_key(KEY_5)
 	# Stage a steel joint without the panels that cover it.
 	var frame := {}

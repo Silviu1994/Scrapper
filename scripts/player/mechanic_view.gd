@@ -42,8 +42,8 @@ var _tool: SalvageTool
 var _sphere := SphereShape3D.new()
 var _dirty := true
 var _held := ""
-# In Auto the hand falls back to the cutter when no fastener is aimed at, so the view keeps to
-# the tool Auto last picked for one. It only changes what is shown.
+# In Auto the hand falls back to the cutter or the wrench when no fastener is aimed at, so the view
+# keeps to the tool Auto last picked for one. It only changes what is shown.
 var _aimed := "screwdriver"
 var _since := 0.0
 var _from := Vector3.INF

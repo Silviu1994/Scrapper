@@ -145,7 +145,7 @@ func _shelves(game: Node, frame: Transform3D) -> void:
 	player.handle_control(crouch)
 	for i in 20:
 		await physics_frame
-	var released := await _unfasten(player, wall_plate, "ratchet")
+	var released := await _unfasten(player, wall_plate, "wrench")
 	crouch.pressed = false
 	player.handle_control(crouch)
 	_check(released and line.blocker(brackets[0].id) != "" and line.blocker(brackets[1].id) != "",

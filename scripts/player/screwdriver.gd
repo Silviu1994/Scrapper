@@ -43,6 +43,6 @@ func animate(delta: float, working: bool) -> void:
 		return
 	weight = move_toward(weight, 1.0 if working else 0.0, delta * 9.0)
 	if working:
-		turn = fmod(turn + TAU * 2.0 * delta / ScrapLine.SETTINGS.seconds_per_bolt, TAU)
+		turn = fmod(turn + TAU * 2.0 * delta / ScrapLine.SETTINGS.hand_seconds.screwdriver, TAU)
 	position = REST + weight * Vector3(-0.078, 0.016, -0.018)
 	basis = Basis(Vector3.BACK, 0.58) * Basis(Vector3.RIGHT, -0.52) * Basis(Vector3.UP, turn)

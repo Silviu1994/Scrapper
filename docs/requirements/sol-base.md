@@ -1,6 +1,6 @@
 # The Sol base: selling and buying between contracts
 
-**Status:** rounds 1 to 3 are built and kept (28 December). The other rounds are drafts and wait.
+**Status:** rounds 1 to 4 are built and kept (28 December). The other rounds are drafts and wait.
 
 **Goal:** after a contract the player walks up to a Sol booth, turns what they hauled into credits and better tools,
 pays off the workshop, rises in rank and picks the next place to work.
@@ -125,7 +125,6 @@ In order of how much they change the building. The defaults are suggestions.
 | 18 | Trying later rounds without emptying a house first | `tools/Sol base.cmd` brings made-up ingots and parts, and never touches your save |
 | 19 | Can an earlier place still be taken | Yes, every unlocked one. Never the tutorial |
 | 20 | Who is in the booth | A machine: a lit window with a Sol screen, nobody there |
-| 21 | Does the electric screwdriver replace the hand screwdriver, as the electric wrench replaces the ratchet | Yes. Each electric tool takes its hand tool's place. No charging |
 | 22 | "Wreck salvage I", which does nothing | Remove it |
 | 23 | The radio in the parked workshop | It plays and can be switched there too |
 | 24 | How the name is changed later | Press E on the badge and sign again |
@@ -264,6 +263,8 @@ workshop. The player can pay more.
 
 ### 4. Slow hand tools and the tool shop
 
+**Built and kept** (28 December). Prices and times are in `data/upgrades` and `data/line.tres`.
+
 **The player gets:** a screwdriver and a wrench that are slower, and a booth that sells the electric screwdriver, the
 electric wrench and the cutter.
 
@@ -272,7 +273,10 @@ electric wrench and the cutter.
 - A first start has screwdriver, wrench, ladder and radio. Nothing else. (Round 6 moves ladder and radio to the end of
   the tutorial.)
 - First values per fastener: hand screwdriver and hand wrench 1.5 s, electric 0.5 s. The cutter stays 1.0 s.
-- The ratchet wrench is removed. The electric wrench takes its place; the electric screwdriver as open choice 21.
+- The ratchet wrench is removed. Each electric tool takes its hand tool's place, on the same key. No charging.
+- First prices: electric screwdriver 250, electric wrench 250, cutter 400.
+- Look: chunky cordless tools in Sol cream, dark steel and orange, battery under the grip. The screwdriver has a thin bit,
+  the wrench a big round socket.
 - A steel joint without the cutter refuses and says it is sold at the Sol booth.
 - The Workbench stops offering the ratchet and the cutter. It keeps selling Shredder I and Smelter I until round 5.
 - Each tool is bought once, saved at once, and is in the workshop on the next contract.

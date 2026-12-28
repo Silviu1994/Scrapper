@@ -153,7 +153,7 @@ func _draw() -> void:
 			walking += " / Carry / Set down     G   Drop     Hold LMB   Salvage"
 		_text(mid + Vector2(-550, 242), walking, 20, MUTED, false, 1100)
 		if state.line.contract:
-			var keys := "0  Auto    1  Wrench    2  Ratchet    3  Cutter    4  Screwdriver    5  Plasma    "
+			var keys := "0  Auto    1  Wrench    3  Cutter    4  Screwdriver    5  Plasma    "
 			keys += "B  Edit plot    F  Fit parts    " if place.keeps_layout else ""
 			_text(mid + Vector2(-550, 282), keys + "V  Mechanic view", 20, MUTED, false, 1100)
 		return
@@ -194,7 +194,7 @@ func _draw() -> void:
 		_panel(Rect2(36, bottom - 153, 323, 45))
 		var selector := "AUTO" if tool.mode == "auto" else "TOOL"
 		_text(Vector2(55, bottom - 124), selector, 16, ACCENT, true)
-		_text(Vector2(127, bottom - 124), Connections.LABEL[tool.active_tool], 19, WHITE, true)
+		_text(Vector2(127, bottom - 124), Connections.label(tool.active_tool, state.purchased), 19, WHITE, true)
 	var hint := ""
 	if hands_free and target is ScrapComponent:
 		_component_card(mid, target)
@@ -394,9 +394,7 @@ func _line_hint() -> String:
 				return line.load_blocker(loaded)
 			return "[ E ] Carry " + target.data.object_title.to_lower()
 		if "steel" in target.data.connections:
-			return "0 Auto     5 Plasma cutter" if Connections.owned("plasma", state) else "Install the powered cutter at the Workbench"
-		if "seized" in target.data.connections:
-			return "0 Auto     1 Wrench     2 Ratchet" if "wrench" in state.purchased else "Install the ratchet at the Workbench"
+			return "0 Auto     5 Plasma cutter" if Connections.owned("plasma", state) else "The cutter is sold at the Sol booth"
 		return "0 Auto     1 Wrench     4 Screwdriver"
 	if line.shredding:
 		return "Shredding %s   /   %d%%" % [line.catalog[line.shredding].title, floori(100 * line.shred_fraction)]
@@ -489,7 +487,7 @@ func _component_card(mid: Vector2, part: ScrapComponent) -> void:
 			else:
 				prompt = "Aim at the other teal cut line" if removed else "Aim at a teal cut line near either end"
 		elif index >= 0:
-			var joint: String = {"seized": "Seized bolt", "screw": "Screw"}.get(line.connection(part.id, index), "Bolt")
+			var joint := "Screw" if line.connection(part.id, index) == "screw" else "Bolt"
 			prompt = "%s %d   /   Hold LMB" % [joint, index + 1]
 			if reason.begins_with("Requires"):
 				reason = joint + "   /   " + reason

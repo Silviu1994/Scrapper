@@ -17,7 +17,7 @@ func setup(inventory: GameState, hand_tool: SalvageTool) -> void:
 	state = inventory
 	tool = hand_tool
 	if clips.is_empty():
-		for name in ["cut", "detach", "pickup", "deposit", "upgrade", "open", "ratchet", "screw", "shred", "melt"]:
+		for name in ["cut", "detach", "pickup", "deposit", "upgrade", "open", "wrench", "screw", "drill", "impact", "shred", "melt"]:
 			clips[name] = _synthesize(name)
 	for i in 5:
 		var voice := AudioStreamPlayer.new()
@@ -74,14 +74,16 @@ func _physics_process(_delta: float) -> void:
 	if grinders:
 		_loop(grinders, state.line.shredding != "", "shredder" in state.purchased)
 		_loop(furnace, state.line.melting, "smelter" in state.purchased)
-	var clip := clips.ratchet if tool.wrenching else clips.cut
-	if tool.wrenching and tool.active_tool == "screwdriver":
-		clip = clips.screw
+	var clip := clips.cut
+	if tool.wrenching and Connections.electric(tool.active_tool, state.purchased):
+		clip = clips.impact if tool.active_tool == "wrench" else clips.drill
+	elif tool.wrenching:
+		clip = clips.wrench if tool.active_tool == "wrench" else clips.screw
 	if cutter.stream != clip:
 		cutter.stream = clip
 	if tool.wrenching or tool.beam.visible:
 		if tool.wrenching:
-			cutter.pitch_scale = 1.3 if tool.active_tool == "ratchet" else 1.0
+			cutter.pitch_scale = 1.0
 		else:
 			cutter.pitch_scale = 1.52 if tool.active_tool == "plasma" else 1.18
 		if not cutter.playing:
@@ -90,7 +92,7 @@ func _physics_process(_delta: float) -> void:
 		cutter.stop()
 
 func _synthesize(id: String) -> AudioStreamWAV:
-	var loop := id in ["cut", "ratchet", "screw", "shred", "melt"]
+	var loop := id in ["cut", "wrench", "screw", "drill", "impact", "shred", "melt"]
 	var seconds: float = {"upgrade": 0.46, "deposit": 0.31, "open": 0.09,
 		"pickup": 0.17, "detach": 0.29}.get(id, 1.0)
 	var count := roundi(seconds * RATE)
@@ -110,13 +112,20 @@ func _synthesize(id: String) -> AudioStreamWAV:
 				var phase := fmod(t, 0.5)
 				sample = (0.25 * noise + 0.38 * sin(p * 1550)) * exp(-85 * phase)
 				sample += (0.40 * filtered + 0.09 * sin(p * 523)) * pow(sin(TAU * phase), 2)
-			"ratchet":
+			"wrench":
+				# The thread creaking round, then the jaws clinking back onto the flats.
 				var phase := fmod(t, 0.5)
-				var click := fmod(phase, 0.045)
-				if phase < 0.27:
-					sample = (0.46 * noise + 0.4 * sin(TAU * click * 1170)) * exp(-155 * click)
+				if phase < 0.3:
+					sample = (0.5 * filtered + 0.12 * sin(p * 187 + 3.0 * sin(p * 31))) * sin(TAU * phase / 0.6)
 				elif phase >= 0.35:
 					sample = (0.6 * sin(p * 473) + 0.35 * noise) * exp(-59 * (phase - 0.35))
+			"drill":
+				# A small motor whining under load.
+				sample = 0.26 * sin(p * 392 + 1.4 * sin(p * 44)) + 0.14 * sin(p * 1176) + 0.3 * (noise - filtered) * 0.4
+			"impact":
+				# A heavier motor, with the hammer striking seventeen times a second.
+				var blow := fmod(t * 17.0, 1.0) / 17.0
+				sample = 0.18 * sin(p * 208 + sin(p * 36)) + (0.55 * noise + 0.4 * sin(p * 690)) * exp(-190 * blow)
 			"shred":
 				sample = 0.24 * sin(p * 79) + (0.5 * noise + 0.38 * sin(p * 231)) * pow(cos(p * 7), 8)
 			"melt":

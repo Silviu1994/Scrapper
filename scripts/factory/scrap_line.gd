@@ -50,8 +50,6 @@ var held_iron := 0
 var ready_iron: int:
 	get: return state.refined.metal - racked_iron - held_iron
 
-var bolt_rate: float:
-	get: return _multiplier("wrench") / SETTINGS.seconds_per_bolt
 var shred_rate: float:
 	get: return _multiplier("shredder") / SETTINGS.seconds_per_component
 var melt_rate: float:
@@ -177,8 +175,7 @@ func connection(id: String, index: int) -> String:
 
 func _next_progress(id: String, index: int, delta: float, mode: String) -> float:
 	var tool := Connections.select(connection(id, index), mode, state)
-	var rate := bolt_rate if tool == "ratchet" else 1.0 / SETTINGS.seconds_per_bolt
-	var next := progress(id, index) + delta * rate
+	var next := progress(id, index) + delta / Connections.seconds(tool, state.purchased)
 	return 1.0 if next >= 1.0 - 1e-9 else next
 
 # A shelf, or an object with something resting on it.

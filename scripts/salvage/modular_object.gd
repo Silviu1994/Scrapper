@@ -99,7 +99,7 @@ func mount(catalog: Dictionary, instance_id: String, origin: Vector3, yaw: float
 		for i in points.size():
 			assert(absf(points[i].x) <= size.x / 2 and absf(points[i].y) <= size.y / 2, id)
 			var joint: String = entry.connections[i] if entry.has("connections") else entry.connection
-			assert(joint in ["bolt", "screw", "seized", "steel"], "Unknown fastener on " + id)
+			assert(joint in ["bolt", "screw", "steel"], "Unknown fastener on " + id)
 			assert(not panel or joint == ("bolt" if entry.has("sheet") else "screw"), id)
 			connections.append(joint)
 		var metal: int = entry.get("scrap", 0)

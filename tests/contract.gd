@@ -14,8 +14,8 @@ func _initialize() -> void:
 
 func run() -> void:
 	var layout := PlotLayout.new()
-	layout.floor_devices["device_1"] = {"key": "chair", "x": -80, "z": -800, "turn": 0}
-	check(layout.save(slot).is_empty(), "Save an isolated layout with one chair")
+	layout.floor_devices["device_1"] = {"key": "microwave", "x": -80, "z": -800, "turn": 0}
+	check(layout.save(slot).is_empty(), "Save an isolated layout with one microwave")
 	await restore()
 	current_scene = game
 	button = game.get_node("Crawler/ContractButton")
@@ -91,8 +91,8 @@ func _moving() -> void:
 		and line.take_iron(false) and line.put_iron(true) and line.melted == before,
 		"Moving an ingot between tray, hands and rack adds nothing")
 	var iron := state.refined.metal
-	state.purchased.erase("wrench")
-	check(state.purchase("wrench") and state.refined.metal == iron - 1 and line.melted == before,
+	state.purchased.erase("radio")
+	check(strip("device_1/board") and state.purchase("radio") and state.refined.metal == iron - 1 and line.melted == before,
 		"Spending an ingot on an upgrade lowers the stock, not the count")
 	line.scrap = 90
 	check(line.melted == before, "Loose scrap does not count")
@@ -220,7 +220,7 @@ func _end_and_restart() -> void:
 	check(line.contract != null and line.melted == 0 and state.refined.metal == 0 and line.racked_iron == 0
 		and line.held_iron == 0 and line.scrap == 0 and not line.melting and line.bolts.is_empty()
 		and line.racked_parts.is_empty() and line.dropped.is_empty() and line.held.is_empty() and not button.lit
-		and not game.contract_screen.visible and state.purchased == ["wrench", "powered", "radio"],
+		and not game.contract_screen.visible and state.purchased == ["radio"],
 		"Nothing is left from the old contract")
 	check(not state.sound_enabled and "Off" in game.hud.sound_button.text, "The new map keeps the sound off")
 	check(FileAccess.get_file_as_bytes(slot) == saved and game.plot.floor_devices.has("device_1"),

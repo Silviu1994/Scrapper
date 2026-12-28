@@ -109,7 +109,7 @@ func _washer_cradle(player: FirstPersonController, origin: Vector3) -> void:
 			player.global_position = frame.data.origin - frame.data.object_basis.z * 0.94 + Vector3.UP * 0.02
 			await physics_frame
 			await physics_frame
-			var heater_free := await _unfasten(player, heater, "ratchet")
+			var heater_free := await _unfasten(player, heater, "wrench")
 			_check(heater_free and await _take_and_drop(player, heater, frame.data.object_basis.x),
 				"reach both heater bolts from behind and lift the intact element through the top")
 			player.global_position = front_position
@@ -127,7 +127,7 @@ func _washer_cradle(player: FirstPersonController, origin: Vector3) -> void:
 			_check(player.tool.target == front, "round opening keeps the diagonal rim solid")
 	await _aim(player, drum.global_position)
 	await _capture("washer_drum")
-	var released := await _unfasten(player, drum, "ratchet")
+	var released := await _unfasten(player, drum, "wrench")
 	_check(frame.bolts.is_empty() and frame.sockets.is_empty() and not town.pick_up(frame),
 		"bare bottom has no fasteners but the loose drum must be lifted first")
 	player.tool.interact()
@@ -466,7 +466,7 @@ func _devices(game: Node) -> void:
 		await _aim(player, point + Vector3.UP * 0.43)
 		await _capture("microwave_open")
 		var exposed := game.town.parts["device_2/transformer"] as ScrapComponent
-		_check(await _unfasten(player, exposed, "ratchet") and await _take_and_drop(player, exposed, Vector3.BACK)
+		_check(await _unfasten(player, exposed, "wrench") and await _take_and_drop(player, exposed, Vector3.BACK)
 			and line.blocker("device_2/shell") != "",
 			"recover the transformer from above")
 		# The 1.4 m drop distance snaps to the 10 cm grid.
@@ -513,7 +513,7 @@ func _store_microwave(player: FirstPersonController, top: Vector3) -> void:
 	await _capture("stored_microwave")
 	_check(not town.turn(plate, 0, 5.0) and line.progress(plate.id, 0) == 0,
 		"empty the shelf before loosening its bolts")
-	var released := await _unfasten(player, door, "ratchet")
+	var released := await _unfasten(player, door, "wrench")
 	tool.interact()
 	var next_top := top + Vector3(1.54, 0.4, 0)
 	player.global_position.x = next_top.x

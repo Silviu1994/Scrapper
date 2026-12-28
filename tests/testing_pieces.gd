@@ -16,7 +16,8 @@ const LOOSE := ["rug", "lamp", "plant"]
 const ROOM := "bathroom"
 # Simple objects to try a changed tool or shared rule on.
 const TOOL_OBJECTS := {
-	"screwdriver": "toy_box", "wrench": "radiator", "salvage_tool": "toy_box", "connections": "toy_box",
+	"screwdriver": "toy_box", "wrench": "radiator",
+	"cordless_tool": "toy_box", "electric_screwdriver": "toy_box", "electric_wrench": "radiator", "salvage_tool": "toy_box", "connections": "toy_box",
 	"scrap_component": "toy_box", "scrap_town": "toy_box", "scrap_line": "toy_box", "modular_object": "toy_box",
 	"appliance": "toy_box", "geometry": "toy_box", "device_carry": "low_table", "hud": "toy_box",
 	"sol_component": "microwave",

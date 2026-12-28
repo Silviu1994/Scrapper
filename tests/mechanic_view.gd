@@ -99,7 +99,7 @@ func _auto() -> void:
 	tool.reach = 0.01
 	tool.scan(0)
 	view.refresh()
-	check(picked in ["wrench", "ratchet"] and tool.active_tool == "powered" and _all_take(picked),
+	check(picked == "wrench" and tool.active_tool == "powered" and _all_take(picked),
 			"Auto, after a bolt: the bolts stay lit, %d, and the hand is as before" % view.marked.size())
 	view.toggle()
 	tool.reach = reach
@@ -132,7 +132,7 @@ func _each_tool() -> void:
 	var seen := {}
 	var spots := [[_spot(-1.4, -1.2), at * Vector3(1, 1.4, -6)], [_spot(-5, -9), at * Vector3(-5, 0.6, -6)],
 			[_spot(3, 9), at * Vector3(1, 1, 4)], [_spot(2, 2), at * Vector3(2, 0, -2)]]
-	for mode: String in ["wrench", "ratchet", "powered", "screwdriver", "plasma"]:
+	for mode: String in ["wrench", "powered", "screwdriver", "plasma"]:
 		seen[mode] = 0
 		for spot: Array in spots:
 			await _stand(spot[0], spot[1])
@@ -141,29 +141,8 @@ func _each_tool() -> void:
 			tool.scan(0)
 			_honest(mode)
 			seen[mode] += view.marked.size()
-	check(seen.wrench > 0 and seen.ratchet > 0 and seen.screwdriver > 0 and seen.plasma > 0, "Each tool has its own: %s" % [seen])
+	check(seen.wrench > 0 and seen.screwdriver > 0 and seen.plasma > 0, "Each tool has its own: %s" % [seen])
 	check(seen.powered == 0, "Nothing on the plot is welded, so the powered cutter lights nothing")
-	# No object has a seized bolt yet: make one, to see that only the ratchet takes it.
-	tool.select_mode("wrench")
-	for spot: Array in spots:
-		await _stand(spot[0], spot[1])
-		if not _find(Look.BRIGHT).is_empty():
-			break
-	var key := _find(Look.BRIGHT)
-	check(not key.is_empty(), "A bolt ready for the wrench")
-	if key.is_empty():
-		return
-	var spec: Dictionary = line.catalog[key[0]]
-	var before: Array = spec.connections
-	var seized := before.duplicate()
-	seized[key[1]] = "seized"
-	spec.connections = seized
-	view.refresh()
-	check(view.look_of(key[0], key[1]) == Look.NONE, "A seized bolt stays dark for the wrench")
-	tool.select_mode("ratchet")
-	tool.scan(0)
-	check(view.look_of(key[0], key[1]) == Look.BRIGHT, "And lights for the ratchet")
-	spec.connections = before
 
 func _reach_of_it() -> void:
 	await _indoors()

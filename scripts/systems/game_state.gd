@@ -6,10 +6,11 @@ signal inventory_changed
 signal upgrade_purchased(id: String)
 
 const UPGRADES: Dictionary[String, UpgradeDefinition] = {
-	"wrench": preload("res://data/upgrades/wrench.tres"),
+	"electric_screwdriver": preload("res://data/upgrades/electric_screwdriver.tres"),
+	"electric_wrench": preload("res://data/upgrades/electric_wrench.tres"),
+	"powered": preload("res://data/upgrades/powered.tres"),
 	"shredder": preload("res://data/upgrades/shredder.tres"),
 	"smelter": preload("res://data/upgrades/smelter.tres"),
-	"powered": preload("res://data/upgrades/powered.tres"),
 	"speed": preload("res://data/upgrades/speed.tres"),
 	"radio": preload("res://data/upgrades/radio.tres"),
 }
@@ -22,6 +23,14 @@ var sound_enabled := _sound_choice:
 var purchased: Array[String] = []
 var refined: Dictionary[String, int] = {"metal": 0}
 var line := ScrapLine.new()
+
+# What the Sol booth sells, in the order it shows them.
+static func booth_tools() -> Array[String]:
+	var ids: Array[String] = []
+	for id: String in UPGRADES:
+		if UPGRADES[id].price:
+			ids.append(id)
+	return ids
 
 func _ready() -> void:
 	line.setup(self)
@@ -66,6 +75,8 @@ func purchase_blocker(id: String) -> String:
 		return "Unknown upgrade"
 	if id in purchased:
 		return "Installed"
+	if UPGRADES[id].price:
+		return "Sold at the Sol booth"
 	if line.held_iron > 0:
 		return "Store the ingot first"
 	var item := UPGRADES[id]

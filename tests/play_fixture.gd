@@ -18,6 +18,8 @@ var slot := folder + "/plot.json"
 
 var line: ScrapLine
 var parts: Dictionary
+# The cutter, so the steel of a test can be cut. A test of a new game empties it.
+var spare_tools: Array[String] = ["powered"]
 
 func run() -> void:
 	pass
@@ -75,6 +77,7 @@ func restore(street := false) -> void:
 	game = PLOT.instantiate()
 	game.interactive = false
 	game.plot_path = slot
+	game.spare_tools = spare_tools.duplicate()
 	root.add_child(game)
 	player = game.player
 	tool = player.tool

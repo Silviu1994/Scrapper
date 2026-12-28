@@ -7,6 +7,10 @@ signal station_used(station: Station)
 
 const Reach := preload("res://scripts/player/reach.gd")
 const Stand := preload("res://scripts/ladder/ladder_stand.gd")
+const HandWrench := preload("res://scripts/player/wrench.gd")
+const HandScrewdriver := preload("res://scripts/player/screwdriver.gd")
+const ElectricWrench := preload("res://scripts/player/electric_wrench.gd")
+const ElectricScrewdriver := preload("res://scripts/player/electric_screwdriver.gd")
 const TURN_GLOW := Color(0.6, 0.36, 0.08)
 const CUT_GLOW := Color(0.1, 0.6, 0.65)
 
@@ -26,8 +30,9 @@ var bolt_index := -1
 var release_contact := Vector3.INF
 var trigger := false
 var wrenching := false
-var wrench := preload("res://scripts/player/wrench.gd").new()
-var screwdriver := preload("res://scripts/player/screwdriver.gd").new()
+# The one owned of each: the hand tool, or the electric one that takes its place.
+var wrench: Node3D = HandWrench.new()
+var screwdriver: Node3D = HandScrewdriver.new()
 var mechanic := preload("res://scripts/player/mechanic_view.gd").new()
 var cutter: Node3D
 var sparks: CPUParticles3D
@@ -73,8 +78,19 @@ func apply_upgrades(inventory: GameState) -> void:
 	state = inventory
 	power_kit.visible = "powered" in state.purchased
 	speed_kit.visible = "speed" in state.purchased
-	wrench.grip.visible = speed_kit.visible
+	wrench = _owned_tool(wrench, "wrench", ElectricWrench)
+	screwdriver = _owned_tool(screwdriver, "screwdriver", ElectricScrewdriver)
+	if wrench is HandWrench:
+		wrench.grip.visible = speed_kit.visible
 	_equip()
+
+func _owned_tool(held: Node3D, hand_mode: String, powered: GDScript) -> Node3D:
+	if not Connections.electric(hand_mode, state.purchased) or held.get_script() == powered:
+		return held
+	held.queue_free()
+	var bought: Node3D = powered.new()
+	add_child(bought)
+	return bought
 
 func _carrying() -> bool:
 	return town != null and town.line.hands_full()
@@ -84,16 +100,16 @@ func stowed() -> bool:
 	return town != null and town.line != null and town.line.contract == null
 
 func select_mode(value: String) -> bool:
-	if not can_process() or stowed() or value not in Connections.MODES:
+	if not can_process() or stowed() or not Connections.LABEL.has(value):
 		return false
 	stop()
 	if not Connections.owned(value, state):
-		var upgrade := "powered" if value == "plasma" else value
-		notice.emit("Install %s at the Workbench" % Connections.LABEL[upgrade])
+		# Only the cutter can be missing.
+		notice.emit("The cutter is sold at the Sol booth")
 		return false
 	mode = value
 	_equip()
-	notice.emit("Tool   /   " + Connections.LABEL[value])
+	notice.emit("Tool   /   " + Connections.label(value, state.purchased))
 	return true
 
 func _equip() -> void:
@@ -103,8 +119,7 @@ func _equip() -> void:
 		connection = town.line.connection(target.id, maxi(bolt_index, 0))
 	active_tool = Connections.select(connection, mode, state)
 	var hands_free := not _carrying() and not stowed()
-	wrench.visible = hands_free and active_tool in ["wrench", "ratchet"]
-	wrench.collar.visible = active_tool == "ratchet"
+	wrench.visible = hands_free and active_tool == "wrench"
 	screwdriver.visible = hands_free and active_tool == "screwdriver"
 	cutter.visible = hands_free and active_tool in ["powered", "plasma"]
 	var plasma := active_tool == "plasma"
@@ -192,7 +207,6 @@ func scan(delta: float) -> void:
 	var working := trigger and on_connection and not too_far and not _carrying() and delta > 0
 	var cutting := false
 	wrenching = false
-	var rate := GameState.UPGRADES.wrench.speed_multiplier if active_tool == "ratchet" else 1.0
 	if working and target is ScrapComponent and bolt_index >= 0:
 		var applied := town.turn(target, bolt_index, delta, mode)
 		if applied and town.line.detached(target.id):
@@ -216,7 +230,7 @@ func scan(delta: float) -> void:
 		beam.scale.z = start.distance_to(end)
 	beam.visible = cutting
 	sparks.emitting = cutting
-	wrench.animate(delta, wrenching and wrench.visible, rate)
+	wrench.animate(delta, wrenching and wrench.visible)
 	screwdriver.animate(delta, wrenching and screwdriver.visible)
 	mechanic.update(delta)
 

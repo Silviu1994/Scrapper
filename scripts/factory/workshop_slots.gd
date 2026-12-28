@@ -37,7 +37,6 @@ static func matches_ingredient(spec: Dictionary, ingredient: String) -> bool:
 	match ingredient:
 		"Motor": return spec.kind == "motor"
 		"Motherboard": return spec.kind == "board"
-		"Power unit": return spec.get("electronics", 0) > 0
 		"Power module": return spec.kind not in ["motor", "board"] and spec.get("electronics", 0) == 0
 	return false
 

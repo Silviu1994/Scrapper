@@ -307,7 +307,7 @@ func _paying_extra() -> void:
 
 # A save with this much paid off, its last twenty ingots sold or still waiting.
 func _set_up(credits: int, paid: int, waiting := false) -> void:
-	_write(JSON.stringify({"version": 2, "credits": credits, "paid": paid, "iron_sold": 0, "contract":
+	_write(JSON.stringify({"version": 3, "credits": credits, "paid": paid, "iron_sold": 0, "upgrades": [], "contract":
 		{"iron": 20, "melted": 20, "minimum": 20, "price": 10, "sold": not waiting, "taken": 0}}))
 	await _reopen()
 
@@ -363,7 +363,7 @@ func _write(text: String) -> void:
 	file.close()
 
 func _bad_saves() -> void:
-	for text: String in ["not a save", '{"version":99}', '{"version":2,"credits":-5}']:
+	for text: String in ["not a save", '{"version":99}', '{"version":3,"credits":-5}']:
 		_write(text)
 		await _reopen()
 		check(game.map == STREET and "protected" in game.hud.message, "An unreadable save is reported: " + text)

@@ -378,7 +378,7 @@ func _preview() -> void:
 	await physics_frame
 	check(game.map == YARD and game.state.line.contract == null and game.has_node("ContractBoard"),
 		"Sol base.cmd opens straight in the yard")
-	check(game.save.unsold() == 27 and game.save.credits == 0 and game.save.owed() == 750,
+	check(game.save.unsold() == 27 and game.save.credits == 650 and game.save.owed() == 750,
 		"With made-up ingots to sell and the whole debt")
 	game.queue_free()
 	await process_frame

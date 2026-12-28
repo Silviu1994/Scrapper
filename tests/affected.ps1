@@ -47,7 +47,7 @@ function Get-Suites([string] $File) {
         '^tests/testing_(mode|stage|pieces)\.gd$' { 'testing:toy_box', 'testing:mirror', 'testing:kettle', 'testing:washer', 'testing:dryer', 'testing:dishwasher', 'testing:oven', 'testing:countertop_oven'; break }
         '^tests/play_fixture\.gd$' { $shared; break }
         '^tests/smoke_base\.gd$' { 'plot_smoke', 'appliance_smoke'; break }
-        '^tests/(audio|empty_plot|furniture|stacking|lids|bench|family_house|pipes|street|plot_smoke|appliance_smoke|crafting_smoke|panel_library|countertop_clearance|shredder_feed|car|ladder|contract|mechanic_view|sol_yard|sol_booth)\.gd$' { $Matches[1]; break }
+        '^tests/(audio|empty_plot|furniture|stacking|lids|bench|family_house|pipes|street|plot_smoke|appliance_smoke|crafting_smoke|panel_library|countertop_clearance|shredder_feed|car|ladder|contract|mechanic_view|sol_yard|sol_booth|tool_shop)\.gd$' { $Matches[1]; break }
         '^project\.godot$' { 'empty_plot'; break }
 
         # Recipes and the component library.
@@ -117,6 +117,9 @@ function Get-Suites([string] $File) {
 
         # The booth, its screen, the bill and what it saves.
         '^scripts/factory/(sol_booth|sol_bill)\.gd$|^scripts/ui/(booth_screen|bill_page)\.gd$|^scripts/systems/sol_save\.gd$|^data/sol_bill\.tres$' { 'sol_booth', 'sol_yard'; break }
+        # The tools, hand and bought, and the booth page that sells them.
+        '^scripts/ui/tools_page\.gd$' { 'tool_shop', 'sol_booth'; break }
+        '^scripts/player/(cordless_tool|electric_screwdriver|electric_wrench)\.gd$|^data/upgrades/(electric_screwdriver|electric_wrench|powered)\.tres$' { 'tool_shop'; break }
 
         # The Sol yard: maps as data, the contract list, the board, the gate and the way there and back.
         '^data/maps/street\.tres$' { 'empty_plot', 'sol_yard'; break }
@@ -126,7 +129,7 @@ function Get-Suites([string] $File) {
         '^scripts/factory/push_button\.gd$' { 'shredder_feed', 'contract'; break }
         '^scripts/factory/(contract_button|contract_terms)\.gd$|^scripts/ui/contract_screen\.gd$|^data/contracts?\.tres$' { 'contract', 'sol_yard', 'sol_booth'; break }
         '^scripts/factory/line_settings\.gd$|^data/line\.tres$' { $processing; break }
-        '^scripts/factory/(upgrade_definition|workbench)\.gd$|^scripts/systems/game_state\.gd$|^scripts/ui/upgrade_panel\.gd$|^data/upgrades/(powered|shredder|smelter|speed|wrench)\.tres$' { 'crafting_smoke'; break }
+        '^scripts/factory/(upgrade_definition|workbench)\.gd$|^scripts/systems/game_state\.gd$|^scripts/ui/upgrade_panel\.gd$|^data/upgrades/(shredder|smelter|speed)\.tres$' { 'crafting_smoke'; break }
         '^scripts/factory/(radio_art|radio_settings|workshop_radio)\.gd$|^data/radio\.tres$|^data/upgrades/radio\.tres$|^audio/radio/' { 'plot_smoke'; break }
         '^scripts/factory/workshop_(rack|rack_art|slots)\.gd$' { 'appliance_smoke', 'plot_smoke'; break }
         '^scripts/salvage/rack_art\.gd$' { 'plot_smoke', 'furniture'; break }
@@ -137,8 +140,9 @@ function Get-Suites([string] $File) {
 
         # Shared code with no suite of its own: the testing mode on one simple object.
         '^scripts/player/wrench\.gd$' { 'testing:radiator'; break }
+        '^scripts/salvage/connections\.gd$|^scripts/player/salvage_tool\.gd$' { 'tool_shop', 'testing:toy_box'; break }
         '^scripts/salvage/device_carry\.gd$' { 'testing:low_table'; break }
-        '^scripts/player/(screwdriver|salvage_tool)\.gd$|^scripts/salvage/(appliance|connections|modular_object|scrap_component|scrap_town)\.gd$' { $shared; break }
+        '^scripts/player/screwdriver\.gd$|^scripts/salvage/(appliance|modular_object|scrap_component|scrap_town)\.gd$' { $shared; break }
         '^scripts/factory/(scrap_line|station)\.gd$|^scripts/systems/geometry\.gd$|^scripts/ui/hud\.gd$|^scenes/(salvage/scrap_component|ui/hud)\.tscn$' { $shared; break }
         '^data/materials/(paint\.gdshader|paint_finish\.gdshaderinc|wear\.png)$' { $shared; break }
     }

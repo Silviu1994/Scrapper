@@ -4,7 +4,10 @@
 
 [resource]
 script = ExtResource("1")
-seconds_per_bolt = 1.0
+hand_seconds = Dictionary[String, float]({
+"screwdriver": 1.5,
+"wrench": 1.5
+})
 seconds_per_lift = 0.45
 seconds_per_component = 3.0
 seconds_per_ingot = 5.0

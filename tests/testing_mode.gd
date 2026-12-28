@@ -32,6 +32,8 @@ func run() -> void:
 	if not names or not _set_out(names):
 		finish()
 		return
+	# Every tool, so that everything can be taken apart.
+	spare_tools = GameState.booth_tools()
 	await restore()
 	stage.finish(game)
 	await physics_frame

@@ -13,7 +13,8 @@ func _initialize() -> void:
 	node_added.connect(func(node: Node):
 		if node.scene_file_path == SCENE:
 			node.interactive = false
-			node.plot_path = path)
+			node.plot_path = path
+			node.spare_tools.assign(["powered"]))
 	if "--offscreen" in OS.get_cmdline_user_args():
 		process_frame.connect(RenderingServer.force_draw.bind(false))
 	_run.call_deferred()

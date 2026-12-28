@@ -73,7 +73,7 @@ func _rack_board() -> void:
 	check(line.racked_parts.has(id) and board.get_parent() == game.town.component_rack
 		and absf(board.position.x - 0.225) < 0.001 and absf(board.basis.x.y) > 0.99,
 		"Store the board on edge at its snapped 1 U column")
-	check(state.available_ingredients("Motherboard") == 1 and state.available_ingredients("Power unit") == 1
+	check(state.available_ingredients("Motherboard") == 1
 		and state.recipe_parts("speed") == ["", id], "Offer the racked board to a recipe")
 	await physics_frame
 	await physics_frame
@@ -160,7 +160,7 @@ func _craft_from_hand() -> void:
 	check(state.refined.metal == 1 and not line.melting, "Smelter I melts in 2.5 seconds")
 	check(line.take_iron(false) and line.put_iron(true) and line.racked_iron == 1 and line.ready_iron == 0,
 		"Stack the ingot and leave the tray empty")
-	# The game starts with the wrench, the only upgrade that needs nothing but iron.
-	state.purchased.erase("wrench")
-	check(state.purchase("wrench") and state.refined.metal == 0 and line.racked_iron == 0
+	# The radio again, with the board that was racked above.
+	state.purchased.erase("radio")
+	check(state.purchase("radio") and state.refined.metal == 0 and line.racked_iron == 0
 		and line.ready_iron == 0, "An upgrade takes its ingot from the rack")
