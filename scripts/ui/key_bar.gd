@@ -89,7 +89,8 @@ static func _iron(town: ScrapTown, target: Node3D) -> Dictionary:
 	var room := line.racked_iron < ScrapLine.SETTINGS.iron_capacity
 	if target == town.iron_rack and room:
 		return _row(["E"], "Stack")
-	if target is Smelter and not line.return_blocker():
+	if (target is Smelter and not line.return_blocker()
+			or target is SmelterTray and not line.return_blocker((target as SmelterTray).slot)):
 		return _row(["E"], "Put back")
 	if target is PushButton and _presses(town, target):
 		return _row(["E"], "Press")
@@ -105,7 +106,7 @@ static func _presses(town: ScrapTown, button: PushButton) -> bool:
 	if button is RollerButton:
 		return button.scrapper.blocker().is_empty()
 	if button is FurnaceButton:
-		return town.line.furnace_blocker().is_empty()
+		return town.line.furnace_blocker((button as FurnaceButton).slot).is_empty()
 	return button is ContractButton and town.line.iron_missing() == 0
 
 # What E does with a carried part at this station, or nothing where it only refuses.
@@ -117,10 +118,8 @@ static func _use(town: ScrapTown, station: Station) -> String:
 		return "Store" if not station.iron and line.is_valuable(line.held) else ""
 	if ScrapLine.WASTE_STATIONS.has(station.title):
 		return "Dispose" if line.waste_destination(line.held) == station.title else ""
-	if station.title == "Workbench":
-		return "Craft" if line.is_valuable(line.held) else ""
 	if (station is Scrapper and station.is_down() and not line.shredding and not line.is_valuable(line.held)
-			and line.waste_destination(line.held).is_empty()):
+			and line.waste_destination(line.held).is_empty() and line.storage_blocker(line.held).is_empty()):
 		return "Deposit"
 	return ""
 

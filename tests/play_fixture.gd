@@ -20,6 +20,7 @@ var line: ScrapLine
 var parts: Dictionary
 # The cutter, so the steel of a test can be cut. A test of a new game empties it.
 var spare_tools: Array[String] = ["powered"]
+var workshop: WorkshopSize # A bigger one than the game starts with, or null.
 
 func run() -> void:
 	pass
@@ -78,6 +79,8 @@ func restore(street := false) -> void:
 	game.interactive = false
 	game.plot_path = slot
 	game.spare_tools = spare_tools.duplicate()
+	if workshop:
+		game.get_node("GameState").line.workshop = workshop
 	root.add_child(game)
 	player = game.player
 	tool = player.tool
@@ -281,7 +284,7 @@ static func machine_approach(machine: Station) -> Vector3:
 		approach.y = 0.02
 		return approach
 	if machine is Smelter:
-		return machine.get_parent_node_3d().to_global(Vector3(-1.2, 0.01, machine.position.z + 0.1))
+		return machine.get_parent_node_3d().to_global(Vector3(-1.2, 0.01, machine.position.z - 0.45))
 	return machine.get_parent_node_3d().to_global(Vector3(0, 0.01, machine.position.z))
 
 static func machine_target(machine: Station) -> Vector3:
@@ -289,7 +292,7 @@ static func machine_target(machine: Station) -> Vector3:
 		return machine.to_global(Vector3(1.8, 0, 0))
 	# The ingot's place in the tray, or the front of the cabinet under it.
 	if machine is Smelter:
-		return machine.to_global(Vector3(-0.1, 0.74, 0.72))
+		return machine.to_global(Vector3(0.47, 0.76, 0.72))
 	return machine.global_position
 
 func use_machine(title: String) -> bool:
@@ -306,23 +309,3 @@ func use_machine(title: String) -> bool:
 		return false
 	press_e()
 	return true
-
-func idle_bench() -> bool:
-	if not use_machine("Workbench") or not game.hud.upgrades.is_visible_in_tree():
-		return false
-	press_escape()
-	return not game.hud.upgrades.visible and not paused and player.can_process()
-
-func install(id: String) -> bool:
-	if not use_machine("Workbench") or not game.hud.upgrades.is_visible_in_tree():
-		return false
-	var button: Button = game.hud.upgrades.buttons[id]
-	var click := InputEventMouseButton.new()
-	click.button_index = MOUSE_BUTTON_LEFT
-	click.position = button.get_global_rect().get_center()
-	click.pressed = true
-	root.push_input(click, true)
-	click.pressed = false
-	root.push_input(click, true)
-	press_escape()
-	return id in state.purchased and button.disabled and not state.purchase(id) and player.can_process()

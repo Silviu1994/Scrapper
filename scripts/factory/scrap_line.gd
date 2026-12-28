@@ -30,36 +30,68 @@ var device_positions: Dictionary = {}
 var device_turns: Dictionary = {}
 # Objects standing upside down.
 var device_flips: Dictionary = {}
-# Upgrade ID to the exact original part IDs installed at the Workbench.
-var crafted: Dictionary = {}
 var shredding := ""
 var shred_fraction := 0.0
-# Shredded scrap collects in the furnace, without limit, until the button melts
-# enough for one ingot.
+# One place in the smelter: what melts in it and whether its tray holds the ingot.
+class Slot:
+	var melting := false
+	var fraction := 0.0
+	var ingot := false
+
+# The size of the workshop. Changing it empties the smelter, so it is chosen before a contract.
+var workshop: WorkshopSize = SETTINGS.sizes[0]:
+	set(value):
+		workshop = value
+		slots = _empty_slots()
+var slots: Array[Slot] = _empty_slots()
+# Shredded scrap collects in the tank, up to the workshop's storage, until a button
+# takes enough for one ingot.
 var scrap := 0
-var melting := false
-var melt_fraction := 0.0
+var melting_count: int:
+	get: return slots.reduce(func(count: int, slot: Slot) -> int: return count + int(slot.melting), 0)
+var melting: bool:
+	get: return melting_count > 0
+# Of the ingot closest to done.
+var melt_fraction: float:
+	get: return slots.reduce(func(most: float, slot: Slot) -> float: return maxf(most, slot.fraction), 0.0)
 # Ingots melted during this contract. Moving or spending one changes nothing here.
 var melted := 0
 # The contract that is running, or null. With none, nothing is counted or taken apart.
 var contract: ContractTerms = preload("res://data/contracts.tres").opening
-# Ingots are in the tray, in the hands or on the rack, all within the same spendable
-# Metal balance. The tray and the hands each hold one at most.
+# Ingots are in the trays, in the hands or on the rack, all within the same spendable
+# Metal balance. A tray and the hands each hold one at most.
 var racked_iron := 0
 var held_iron := 0
 var ready_iron: int:
-	get: return state.refined.metal - racked_iron - held_iron
+	get: return slots.reduce(func(count: int, slot: Slot) -> int: return count + int(slot.ingot), 0)
 
 var shred_rate: float:
-	get: return _multiplier("shredder") / SETTINGS.seconds_per_component
+	get: return 1.0 / SETTINGS.seconds_per_component
 var melt_rate: float:
-	get: return _multiplier("smelter") / SETTINGS.seconds_per_ingot
+	get: return 1.0 / SETTINGS.seconds_per_ingot
+
+func _empty_slots() -> Array[Slot]:
+	var made: Array[Slot] = []
+	for i in workshop.slots:
+		made.append(Slot.new())
+	return made
+
+# The first tray with an ingot in it, or -1.
+func full_tray() -> int:
+	for i in slots.size():
+		if slots[i].ingot:
+			return i
+	return -1
+
+# The first slot with nothing melting in it and nothing in its tray, or -1.
+func free_tray(besides := -1) -> int:
+	for i in slots.size():
+		if i != besides and not slots[i].melting and not slots[i].ingot:
+			return i
+	return -1
 
 func setup(owner: GameState) -> void:
 	state = owner
-
-func _multiplier(id: String) -> float:
-	return GameState.UPGRADES[id].speed_multiplier if id in state.purchased else 1.0
 
 func progress(id: String, index: int) -> float:
 	if not bolts.has(id) or index < 0 or index >= bolts[id].size():
@@ -98,66 +130,87 @@ static func scrap_for(spec: Dictionary) -> int:
 func hands_full() -> bool:
 	return held != "" or held_device != "" or held_iron > 0 or held_gear != ""
 
-func take_iron(from_rack: bool) -> bool:
+# With no tray named, the first that has one.
+func take_iron(from_rack: bool, tray := -1) -> bool:
 	if hands_full():
 		return false
-	var available := racked_iron if from_rack else ready_iron
-	if available <= 0:
-		return false
-	held_iron = 1
 	if from_rack:
+		if racked_iron <= 0:
+			return false
 		racked_iron -= 1
+	else:
+		var from := tray if tray >= 0 else full_tray()
+		if from < 0 or not slots[from].ingot:
+			return false
+		slots[from].ingot = false
+	held_iron = 1
 	state.inventory_changed.emit()
 	return true
 
-func put_iron(to_rack: bool) -> bool:
+# With no tray named, into the first that is free.
+func put_iron(to_rack: bool, tray := -1) -> bool:
 	if held_iron <= 0:
 		return false
 	if to_rack:
 		if racked_iron >= SETTINGS.iron_capacity:
 			return false
 		racked_iron += 1
-	elif return_blocker():
-		return false
+	else:
+		if return_blocker(tray):
+			return false
+		slots[tray if tray >= 0 else free_tray()].ingot = true
 	held_iron = 0
 	state.inventory_changed.emit()
 	return true
 
-# Why a carried ingot can't go back into the tray.
-func return_blocker() -> String:
-	if melting:
+# Why a carried ingot can't go back into this tray, or into any.
+func return_blocker(tray := -1) -> String:
+	if tray < 0:
+		if free_tray() >= 0:
+			return ""
+		return "Melting" if melting else "The tray is taken"
+	if slots[tray].melting:
 		return "Melting"
-	return "The tray is taken" if ready_iron else ""
+	return "The tray is taken" if slots[tray].ingot else ""
 
 # Iron still to melt before the contract can end.
 func iron_missing() -> int:
 	return maxi(0, contract.minimum_iron - melted)
 
-# Ingots that leave with the contract: on the rack, in the tray, in the hands and still melting.
+# Ingots that leave with the contract: on the rack, in the trays, in the hands and still melting.
 func iron_to_sell() -> int:
-	return state.refined.metal + int(melting)
+	return state.refined.metal + melting_count
 
-# Why the furnace button is dark.
-func furnace_blocker() -> String:
-	if melting:
+# Why this slot's button is dark.
+func furnace_blocker(slot := 0) -> String:
+	if slots[slot].melting:
 		return "Melting"
-	if ready_iron:
+	if slots[slot].ingot:
 		return "Take the ingot first"
 	var missing := SCRAP_PER_INGOT - scrap
 	if missing > 0:
 		return "Add %d more scrap" % missing
-	# A second ingot would leave the carried one nowhere to go.
-	if held_iron and racked_iron >= SETTINGS.iron_capacity:
+	# The carried ingot must keep somewhere to go.
+	if held_iron and racked_iron >= SETTINGS.iron_capacity and free_tray(slot) < 0:
 		return "Rack full   /   Put the ingot back"
 	return ""
 
-func press_furnace() -> bool:
-	if furnace_blocker():
+func press_furnace(slot := 0) -> bool:
+	if furnace_blocker(slot):
 		return false
 	scrap -= SCRAP_PER_INGOT
-	melting = true
+	slots[slot].melting = true
 	state.inventory_changed.emit()
 	return true
+
+# Why the tank has no room for this load. The one still being shredded counts too.
+func storage_blocker(id: String) -> String:
+	var load_scrap := scrap_for(catalog[id])
+	var coming := scrap_for(catalog[shredding]) if shredding else 0
+	if load_scrap == 0 or scrap + coming + load_scrap <= workshop.storage:
+		return ""
+	return "Scrap tank %d / %d%s   /   This load brings %d" % [scrap, workshop.storage,
+		", %d coming" % coming if coming else "", load_scrap]
 
 func can_lift_device(object_id: String) -> bool:
 	if object_id.is_empty() or hands_full():
@@ -281,7 +334,7 @@ func drop_at(point: Vector3) -> bool:
 # Transfer against the current source, never a caller-provided yield. These
 # bounded operations let a transport use the same checks as a manual handoff.
 func accept_component(id: String) -> bool:
-	if id == "" or held != id or shredding != "" or is_valuable(id) or waste_destination(id) != "":
+	if id == "" or held != id or shredding != "" or is_valuable(id) or waste_destination(id) != "" or storage_blocker(id):
 		return false
 	shredding = id
 	held = ""
@@ -311,11 +364,14 @@ func deposit() -> bool:
 func advance(delta: float) -> void:
 	if delta <= 0 or not is_finite(delta):
 		return
-	if melting:
-		melt_fraction += delta * melt_rate
-		if melt_fraction >= 1.0 - 1e-9:
-			melting = false
-			melt_fraction = 0.0
+	for slot in slots:
+		if not slot.melting:
+			continue
+		slot.fraction += delta * melt_rate
+		if slot.fraction >= 1.0 - 1e-9:
+			slot.melting = false
+			slot.fraction = 0.0
+			slot.ingot = true
 			state.refined.metal += 1
 			melted += 1
 			state.inventory_changed.emit()

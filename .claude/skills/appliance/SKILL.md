@@ -51,7 +51,7 @@ If none of them is enough, propose a new way to the developer. Then check:
 - A cover blocks what is behind it, through `requires`. A part never passes through another on its way out.
 - Reuse the component and panel libraries first. A new shared part goes in the library, not in one recipe.
 - Appliances are puzzles with a few ways in. Furniture is 2 to 4 loads.
-- Each part has one destination: rack or Workbench, Shredder, Wood burner or Rubble bin. No part is paid for twice.
+- Each part has one destination: rack, Recycler or Burner. No part is paid for twice.
 - Scrap follows the existing rates: panels by area, 10 or 15 for a frame. Ask before inventing others.
 
 Sizes, hardware and mounting patterns are in `docs/DEVICE_STANDARD.md`, shared parts in `docs/COMPONENT_LIBRARY.md`.

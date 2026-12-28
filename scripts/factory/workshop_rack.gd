@@ -23,8 +23,9 @@ func setup(model: ScrapLine, for_iron: bool, tool: Node3D) -> void:
 	iron = for_iron
 	name = "IronRack" if iron else "ComponentRack"
 	title = "Iron ingots" if iron else "Components"
-	position = Vector3(1.94 if iron else -1.94, 0, 9.25)
-	rotation.y = -PI / 2 if iron else PI / 2
+	# Both stand against the far wall. The truck says how far along.
+	position.x = 1.94
+	rotation.y = -PI / 2
 	var heights := PackedFloat32Array(IRON_HEIGHTS if iron else Slots.HEIGHTS)
 	Art.build(self, iron, heights)
 	if iron:

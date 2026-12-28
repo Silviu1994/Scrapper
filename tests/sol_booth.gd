@@ -47,7 +47,7 @@ func _melt_to_rack(count: int) -> void:
 		line.take_iron(false)
 		line.put_iron(true)
 
-func _cast(seconds := 30.0) -> void:
+func _cast(seconds := 60.0) -> void:
 	line.scrap += ScrapLine.SCRAP_PER_INGOT
 	if not line.press_furnace():
 		check(false, "Cast an ingot: " + line.furnace_blocker())

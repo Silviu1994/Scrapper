@@ -2,7 +2,6 @@ class_name SalvageHUD
 extends Control
 
 signal resume_requested
-signal close_requested
 signal quit_requested
 signal sound_requested
 
@@ -27,9 +26,6 @@ var place: MapPlan # The map of this scene.
 var target: Node3D
 var message := ""
 var timer := 0.0
-var _kept := "" # An announcement made while the monitor hid the screen.
-var _kept_seconds := 0.0
-var upgrades := UpgradePanel.new()
 var buttons := VBoxContainer.new()
 var sound_button: Button
 var fit_mode := ""
@@ -40,8 +36,6 @@ var device_index := 0
 var _bar: Array[Dictionary] = [] # What the key bar shows in this frame.
 var _floor := 0.0 # The lowest the hint and the messages reach: above the key bar.
 var _top := 0.0 # The lowest a card may reach: above the hint and the messages.
-var monitor_open: bool:
-	get: return upgrades.visible
 
 func initialize(cutter: SalvageTool, pilot: FirstPersonController) -> void:
 	tool = cutter
@@ -51,10 +45,6 @@ func initialize(cutter: SalvageTool, pilot: FirstPersonController) -> void:
 	font.font_names = PackedStringArray(["Bahnschrift", "Arial"])
 	heavy.font_names = font.font_names
 	heavy.font_weight = 700
-	add_child(upgrades)
-	upgrades.setup(tool, font, heavy)
-	upgrades.close_requested.connect(close_requested.emit)
-
 	add_child(buttons)
 	buttons.set_anchors_preset(Control.PRESET_CENTER)
 	buttons.offset_left = -124
@@ -93,16 +83,6 @@ func update_sound() -> void:
 func _inventory_changed() -> void:
 	queue_redraw()
 
-func show_station(title: String) -> void:
-	upgrades.visible = title == "Upgrades"
-	if upgrades.visible:
-		upgrades.refresh()
-	timer = 0
-	if _kept and not upgrades.visible:
-		notify(_kept, _kept_seconds)
-		_kept = ""
-	queue_redraw()
-
 func show_pause(value: bool) -> void:
 	buttons.visible = value
 	queue_redraw()
@@ -116,21 +96,12 @@ func notify(text: String, seconds := 2.0) -> void:
 	timer = 0.0 if text.is_empty() else seconds
 	queue_redraw()
 
-# A message that must be seen. It waits for the monitor to close.
-func announce(text: String, seconds: float) -> void:
-	if monitor_open:
-		_kept = text
-		_kept_seconds = seconds
-	else:
-		notify(text, seconds)
-
 func _process(delta: float) -> void:
 	if get_tree().paused:
 		return
 	if timer > 0.0:
 		timer -= delta
-	if not monitor_open:
-		queue_redraw()
+	queue_redraw()
 
 func _text(pos: Vector2, text: String, px: int, color := WHITE, bold := false, width := -1.0) -> void:
 	draw_string(heavy if bold else font, pos, text, HORIZONTAL_ALIGNMENT_CENTER if width > 0 else HORIZONTAL_ALIGNMENT_LEFT, width, px, color)
@@ -140,7 +111,7 @@ func _panel(rect: Rect2) -> void:
 	draw_rect(Rect2(rect.position, Vector2(4, rect.size.y)), ACCENT)
 
 func _draw() -> void:
-	if not state or monitor_open:
+	if not state:
 		return
 	var mid := size / 2
 	if get_tree().paused:
@@ -209,7 +180,7 @@ func _draw() -> void:
 		_text(pos + Vector2(203, 30), rack.status(), 17, TEAL, false, 190)
 		_text(pos + Vector2(17, 58), rack.prompt(), 18, WHITE)
 	elif not carrying_device and target is FurnaceButton:
-		_furnace_card(mid)
+		_furnace_card(mid, target.slot)
 	elif target is ContractBoard:
 		_board_card(mid, target)
 	elif target is SolBooth:
@@ -375,19 +346,17 @@ func _line_hint() -> String:
 		return tool.town.carried_title()
 	if line.held:
 		var title: String = line.catalog[line.held].title
-		if target is Station and target.title == "Workbench" and line.is_valuable(line.held):
-			return ""
 		if line.catalog[line.held].kind == "board":
-			return "Motherboard   /   Workbench or component rack"
+			return "Motherboard   /   For the rack"
 		var destination := line.waste_destination(line.held)
 		if target is Station and target.title == destination:
 			return ""
 		if destination.is_empty():
-			destination = "Workbench" if line.is_valuable(line.held) else "Recycler"
+			destination = "Component rack" if line.is_valuable(line.held) else "Recycler"
 		return "%s   /   Take to the %s" % [title, destination]
 	if target is WorkshopRadio:
 		return ""
-	if target is PushButton or target is Station and (target.title in ["Recycler", "Smelter", "Workbench"]
+	if target is PushButton or target is Station and (target.title in ["Recycler", "Smelter"]
 			or ScrapLine.WASTE_STATIONS.has(target.title)):
 		return ""
 	if target is ScrapComponent and target.data.has("object_id") and not line.detached(target.id):
@@ -404,7 +373,8 @@ func _line_hint() -> String:
 	if line.shredding:
 		return "Shredding %s   /   %d%%" % [line.catalog[line.shredding].title, floori(100 * line.shred_fraction)]
 	if line.melting:
-		return "Melting   /   %d%%" % floori(100 * line.melt_fraction)
+		var count := "" if line.melting_count < 2 else " %d ingots" % line.melting_count
+		return "Melting%s   /   %d%%" % [count, floori(100 * line.melt_fraction)]
 	if not target:
 		for id: String in line.dropped:
 			if id not in line.racked_parts and tool.town.parts[id].global_position.distance_to(player.global_position) < 3.0:
@@ -418,18 +388,15 @@ func _component_card(mid: Vector2, part: ScrapComponent) -> void:
 	var loose := line.detached(part.id)
 	var valuable := line.is_valuable(part.id)
 	var waste := line.waste_destination(part.id)
-	var label := "Crafting part" if valuable else "%d scrap" % ScrapLine.scrap_for(part.data)
+	var label := "For the rack" if valuable else "%d scrap" % ScrapLine.scrap_for(part.data)
 	var prompt := "[ E ]   Pick up   /   Take to Recycler"
 	if not waste.is_empty():
 		label = "%s waste" % String(part.data.material).capitalize()
 		prompt = "[ E ]   Take to the " + waste
 	if loose and valuable:
 		var width := WorkshopRack.Slots.span(WorkshopRack.Slots.size_of(part.data))
-		label = "Crafting part  ·  %d U" % width
-		prompt = "[ E ]   Retrieve from rack" if part.id in line.racked_parts else "[ E ]   Take   /   Workbench or rack"
-		if part.data.get("no_upgrade", false):
-			label = "Salvaged part  ·  %d U" % width
-			prompt = prompt.replace("Workbench or rack", "Component rack")
+		label = "For the rack  ·  %d U" % width
+		prompt = "[ E ]   Retrieve from rack" if part.id in line.racked_parts else "[ E ]   Take   /   Component rack"
 	var reason := line.mount_blocker(part.id) if loose else ""
 	if not loose and part.data.get("freestanding", false):
 		reason = line.blocker(part.id)
@@ -551,41 +518,40 @@ func _machine_card(mid: Vector2, title: String) -> void:
 		if smelter:
 			var blocked := line.return_blocker()
 			action = blocked if blocked else "[ E ]   Put it back in the tray"
-	elif title == "Workbench":
-		status = "%d parts on rack" % line.racked_parts.size()
-		action = "[ E ]   Craft equipment"
-		if line.is_valuable(line.held):
-			status = "Part in hand"
-			action = "[ E ]   Open crafting recipes"
-		elif line.held:
-			action = "Take this load to the Recycler"
 	elif smelter:
-		progress = line.melt_fraction
-		active = line.melting
-		if line.ready_iron:
+		# Aimed at one tray, the card speaks of that slot. At the casing, of them all.
+		var tray: int = (target as SmelterTray).slot if target is SmelterTray else -1
+		var slot := tray if tray >= 0 else maxi(line.free_tray(), 0)
+		var ingot := line.slots[tray].ingot if tray >= 0 else line.ready_iron > 0
+		progress = line.slots[tray].fraction if tray >= 0 else line.melt_fraction
+		active = line.slots[tray].melting if tray >= 0 else line.melting
+		if ingot:
 			status = "Ingot in the tray"
 		if line.held:
 			action = tool.town.smelter_refusal()
-		elif line.ready_iron and not line.hands_full():
+		elif ingot and not line.hands_full():
 			action = "[ E ]   Take the ingot"
-		elif line.melting:
+		elif active:
 			action = "Melting an ingot"
-		elif not line.furnace_blocker():
+		elif not line.furnace_blocker(slot):
 			action = "Press the button by the furnace door"
 		elif line.scrap:
-			action = line.furnace_blocker()
+			action = line.furnace_blocker(slot)
 		else:
-			action = "Scrap comes through the wall"
+			action = "Scrap comes to the tank beside it"
 	else:
 		var scrapper := tool.town.scrapper
 		active = line.shredding != ""
 		progress = line.shred_fraction
-		status = "%d / %d scrap" % [line.scrap, ScrapLine.SCRAP_PER_INGOT]
+		status = "%d / %d scrap" % [line.scrap, line.workshop.storage]
 		action = "Bring a metal load"
 		if line.is_valuable(line.held):
-			action = "Keep intact   /   Workbench or rack"
+			action = "Keep intact   /   For the rack"
 		elif line.held and not scrapper.is_down():
 			action = "Fold the rollers down first"
+		elif line.held and line.storage_blocker(line.held):
+			action = line.storage_blocker(line.held)
+			status = "No room in the tank"
 		elif line.held and not active:
 			action = "[ E ]   Deposit " + line.catalog[line.held].title
 			status = "+%d scrap" % ScrapLine.scrap_for(line.catalog[line.held])
@@ -600,7 +566,7 @@ func _machine_card(mid: Vector2, title: String) -> void:
 	_text(pos + Vector2(17, 58), action, 18, WHITE)
 	if smelter:
 		_text(pos + Vector2(17, 85), "%d scrap = 1 iron ingot" % ScrapLine.SCRAP_PER_INGOT, 17, MUTED)
-		_text(pos + Vector2(203, 85), "%d / %d scrap" % [line.scrap, ScrapLine.SCRAP_PER_INGOT], 17, TEAL, false, 190)
+		_text(pos + Vector2(203, 85), "%d / %d scrap" % [line.scrap, line.workshop.storage], 17, TEAL, false, 190)
 		pos.y += 28
 	if active:
 		_progress_bar(pos, progress)
@@ -623,13 +589,14 @@ func _progress_bar(pos: Vector2, fraction: float) -> void:
 	draw_rect(Rect2(pos + Vector2(17, 72), Vector2(374, 6)), Color("415660"))
 	draw_rect(Rect2(pos + Vector2(17, 72), Vector2(374 * fraction, 6)), ACCENT)
 
-func _furnace_card(mid: Vector2) -> void:
+func _furnace_card(mid: Vector2, slot: int) -> void:
 	var line := state.line
 	var pos := mid + Vector2(-204, -172)
-	var reason := line.furnace_blocker()
-	_panel(Rect2(pos, Vector2(408, 94 if line.melting else 76)))
+	var reason := line.furnace_blocker(slot)
+	var melting := line.slots[slot].melting
+	_panel(Rect2(pos, Vector2(408, 94 if melting else 76)))
 	_text(pos + Vector2(17, 30), "Smelter", 21, WHITE, true)
-	_text(pos + Vector2(203, 30), "%d / %d scrap" % [line.scrap, ScrapLine.SCRAP_PER_INGOT], 17, TEAL, false, 190)
+	_text(pos + Vector2(203, 30), "%d / %d scrap" % [line.scrap, line.workshop.storage], 17, TEAL, false, 190)
 	_text(pos + Vector2(17, 58), reason if reason else "[ E ]   Melt one ingot", 18, ACCENT if reason else WHITE)
-	if line.melting:
-		_progress_bar(pos, line.melt_fraction)
+	if melting:
+		_progress_bar(pos, line.slots[slot].fraction)

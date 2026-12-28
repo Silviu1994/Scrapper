@@ -18,6 +18,7 @@ The views below are for what the testing mode does not show, such as the worksho
 | --- | --- |
 | Empty plot, editor, pause menu, waste stations | `--plot-only` |
 | Workshop | `--sol-workshop-only` |
+| The truck, outside and in | `--truck-only` |
 | Appliances | `--sol-only` |
 | Appliance lids, front, back and opened | `--board-mounts-only` |
 | Dining table, standing and turned over | `--furniture-only` |

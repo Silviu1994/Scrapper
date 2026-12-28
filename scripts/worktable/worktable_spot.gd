@@ -83,7 +83,7 @@ static func _is_floor(table: Worktable, hit: Dictionary) -> bool:
 	if not part:
 		# Of the workshop, only its own floor: not a track, a rib or the roof.
 		var crawler := table.town.crawler
-		return body.get_parent() != crawler or absf(crawler.to_local(hit.position).y) < 0.02
+		return not crawler.is_ancestor_of(body as Node) or absf(crawler.to_local(hit.position).y) < 0.02
 	if part.is_deck() or part.data.get("ground", false):
 		return true
 	if part.packed or ScrapLine.device_part(part.data) or String(part.data.kind).begins_with("stair"):

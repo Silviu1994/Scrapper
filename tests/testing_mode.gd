@@ -26,6 +26,7 @@ var stage := Stage.new()
 var camera: Camera3D
 var pictures := false
 var _shot := 0
+var _emptied := 0 # Scrap taken out of a full tank.
 
 func run() -> void:
 	var names := _names()
@@ -309,13 +310,18 @@ func _take(id: String) -> bool:
 		game.town.pick_up(part)
 	return line.held == id
 
+# What was emptied from the tank still counts, so a sum taken across it stays whole.
 func _scrap_total() -> int:
-	return state.refined.metal * ScrapLine.SCRAP_PER_INGOT + line.scrap
+	return state.refined.metal * ScrapLine.SCRAP_PER_INGOT + line.scrap + _emptied
 
 # Take the load where it belongs, and check that it pays once. Returns what it should pay.
 func _dispose(entry: Dictionary, id: String) -> int:
 	var part: ScrapComponent = parts[id]
 	var title: String = "%s: %s" % [entry.name, part.data.key]
+	# The tank is emptied when the next load would not fit. Its limit is checked in smelter.gd.
+	if not line.waste_destination(id) and line.storage_blocker(id):
+		_emptied += line.scrap
+		line.scrap = 0
 	var before := _scrap_total()
 	if line.is_valuable(id):
 		check(not game.town.use_machine("Recycler") and line.held == id and _scrap_total() == before,

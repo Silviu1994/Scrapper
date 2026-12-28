@@ -36,7 +36,8 @@ func run() -> void:
 	_melt(1)
 	check(line.melted == 21 and button.lit and game.hud.message.is_empty() and not game.contract_screen.visible,
 		"Going on counts on, says nothing again and ends nothing")
-	_announced_behind_monitor()
+	_announced()
+	await _scrap_left()
 	await _ladder_in_hand()
 	await _confirm_and_cancel()
 	if not failures:
@@ -63,8 +64,8 @@ func _placed() -> void:
 	var town: ScrapTown = game.town
 	var near := INF
 	for other: Node3D in [town.scrapper, town.scrapper.button, town.crawler.get_node("Smelter"),
-			town.crawler.get_node("Smelter").button, town.crawler.get_node("Burner"), town.component_rack,
-			town.iron_rack, town.crawler.get_node("Workbench"), town.crawler.get_node("LadderStand"),
+			town.crawler.get_node("Smelter").slots[0].button, town.crawler.get_node("Burner"), town.component_rack,
+			town.iron_rack, town.crawler.get_node("LadderStand"),
 			town.crawler.get_node("WorktableStand")]:
 		near = minf(near, button.global_position.distance_to(other.global_position))
 	check(near > 1.5, "The button stands more than 1.5 m from every station: " + str(near))
@@ -79,37 +80,46 @@ func _melt(count: int) -> void:
 		if not line.press_furnace():
 			check(false, "Melt ingot %d: %s" % [i + 1, line.furnace_blocker()])
 			return
-		line.advance(30.0)
+		line.advance(60.0)
 
 func _press() -> void:
 	look(button.global_position)
 	press_e()
 
-# Tray, hands, rack and an upgrade: the count never moves.
+# Tray, hands and rack: the count never moves.
 func _moving() -> void:
 	var before := line.melted
 	check(line.take_iron(false) and line.put_iron(true) and line.take_iron(true) and line.put_iron(false)
 		and line.take_iron(false) and line.put_iron(true) and line.melted == before,
 		"Moving an ingot between tray, hands and rack adds nothing")
-	var iron := state.refined.metal
-	state.purchased.erase("radio")
-	check(strip("device_1/board") and state.purchase("radio") and state.refined.metal == iron - 1 and line.melted == before,
-		"Spending an ingot on an upgrade lowers the stock, not the count")
 	line.scrap = 90
 	check(line.melted == before, "Loose scrap does not count")
 
-# The 20th ingot's message, when the monitor hides the screen.
-func _announced_behind_monitor() -> void:
+# The 20th ingot's message.
+func _announced() -> void:
 	var melted := line.melted
 	line.melted = line.contract.minimum_iron - 1
 	game.hud.notify("")
-	game.show_station("Upgrades")
 	_melt(1)
-	check(game.hud.monitor_open and game.hud.message.is_empty(), "Nothing runs out behind the monitor")
-	game.show_station("")
-	check("Contract met" in game.hud.message and game.hud.timer > 4.0, "Contract met shows as the monitor closes")
+	check("Contract met" in game.hud.message and game.hud.timer > 4.0, "Contract met is announced")
 	game.hud.notify("")
 	line.melted = melted
+
+# The question names the ingots left in the tank, when there is at least one.
+func _scrap_left() -> void:
+	var scrap := line.scrap
+	await _stand()
+	var said: Array[String] = []
+	for amount: int in [99, 100, 320]:
+		line.scrap = amount
+		_press()
+		said.append(game.contract_screen.body.text)
+		game._close_screen()
+	check(not "tank" in said[0], "Under an ingot's worth of scrap the question says nothing of the tank")
+	check(said[1].ends_with("\nScrap for 1 more ingot stays in the tank.")
+		and said[2] == said[0] + "\nScrap for 3 more ingots stays in the tank.",
+		"It names the ingots that stay behind: " + said[2])
+	line.scrap = scrap
 
 func _ladder_in_hand() -> void:
 	await _stand()
@@ -221,7 +231,7 @@ func _end_and_restart() -> void:
 	check(line.contract != null and line.melted == 0 and state.refined.metal == 0 and line.racked_iron == 0
 		and line.held_iron == 0 and line.scrap == 0 and not line.melting and line.bolts.is_empty()
 		and line.racked_parts.is_empty() and line.dropped.is_empty() and line.held.is_empty() and not button.lit
-		and not game.contract_screen.visible and state.purchased == ["radio"],
+		and not game.contract_screen.visible and state.purchased.is_empty(),
 		"Nothing is left from the old contract")
 	check(not state.sound_enabled and "Off" in game.hud.sound_button.text, "The new map keeps the sound off")
 	check(FileAccess.get_file_as_bytes(slot) == saved and game.plot.floor_devices.has("device_1"),

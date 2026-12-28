@@ -115,8 +115,6 @@ func _shape() -> void:
 			right = right and Slots.accepts(spec) and line.waste_destination(CAR + "/" + key).is_empty()
 			var size := Slots.size_of(spec)
 			right = right and Slots.standard_size(spec).is_equal_approx(spec.size) and Slots.fits(size, 0) and Slots.fits(size, 1)
-			for ingredient: String in ["Motor", "Motherboard", "Power module"]:
-				right = right and not Slots.matches_ingredient(spec, ingredient)
 		elif key in BURNT:
 			right = right and not Slots.accepts(spec) and spec.material == BURNT[key] and ScrapLine.scrap_for(spec) == 0
 		else:

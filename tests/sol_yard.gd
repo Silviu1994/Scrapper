@@ -108,7 +108,7 @@ func _finish_contract() -> bool:
 			line.put_iron(true)
 		line.scrap = ScrapLine.SCRAP_PER_INGOT
 		line.press_furnace()
-		line.advance(30.0)
+		line.advance(60.0)
 	var button := game.get_node("Crawler/ContractButton") as ContractButton
 	player.global_position = game.town.crawler.to_global(Vector3(-2.5, -1.06, -1.5))
 	await physics_frame
@@ -156,14 +156,12 @@ func _arrival() -> void:
 # Every key and station that works a contract, with none running.
 func _idle() -> void:
 	game.hud.notify("")
-	game.use_station(game.get_node("Crawler/Workbench") as Station)
 	game.use_station(game.town.iron_rack)
 	game.use_station(game.town.component_rack)
 	var button := game.get_node("Crawler/ContractButton") as ContractButton
 	game.use_station(button)
-	check(not button.lit and not game.contract_screen.visible and not game.hud.monitor_open and not paused
-		and game.hud.message.is_empty(), "The racks, FINISH and the Workbench answer nothing")
-	check(use_machine("Workbench") and not game.hud.monitor_open, "E on the Workbench sells nothing")
+	check(not button.lit and not game.contract_screen.visible and not paused and not line.hands_full()
+		and game.hud.message.is_empty(), "The racks and FINISH answer nothing")
 	for code: Key in [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_V, KEY_G, KEY_R, KEY_T]:
 		select_key(code)
 	for code: Key in [KEY_B, KEY_F, KEY_6]:
@@ -185,7 +183,8 @@ func _no_kit() -> void:
 	var scrapper := game.town.crawler.get_node("Recycler") as Scrapper
 	var smelter := game.town.crawler.get_node("Smelter") as Smelter
 	check(scrapper.collision_layer == 0 and scrapper.button == null and scrapper.progress == 0.0
-		and smelter.collision_layer == 0 and smelter.button == null and not smelter.tray_ingot.visible,
+		and smelter.collision_layer == 0 and smelter.slots.all(func(slot) -> bool:
+			return slot.button == null and slot.tray == null and not slot.tray_ingot.visible),
 		"The Recycler stays folded with no button, and the smelter has nothing to press or aim at")
 	var table := game.town.crawler.get_node("WorktableStand") as CollisionObject3D
 	var hooks := game.town.crawler.get_node("LadderStand") as CollisionObject3D
@@ -305,7 +304,7 @@ func _walk_out() -> void:
 			player.step(way[1].normalized(), player.sprint_speed, STEP)
 		var at := player.global_position
 		# In the yard, or inside the workshop's walls.
-		var inside: bool = bounds.has_point(Vector2(at.x, at.z)) or (at.x >= door and at.x < door + 12.0
+		var inside: bool = bounds.has_point(Vector2(at.x, at.z)) or (at.x >= door and at.x < door + game.town.crawler.front()
 				and absf(at.z - z) < 2.9 and at.y > 0.9 and at.y < MapPlan.ROOF - 1.0)
 		if not inside or at.y < -0.1:
 			out.append([way, at])
@@ -402,12 +401,13 @@ func _contract_in_the_yard() -> void:
 	game._leave(YARD, CONTRACTS.opening)
 	if not await _adopt(old):
 		return
+	line.racked_iron = 1
+	state.refined.metal = 1
 	check(game.map == YARD and line.contract != null and not tool.stowed() and game.editor == null
-		and use_machine("Workbench") and game.hud.monitor_open,
+		and use_machine("IronRack") and line.held_iron == 1,
 		"With a contract running in the yard the tool is out and the machines answer")
 	check(game.hud.place == YARD and YARD.title == "Sol yard" and STREET.title == "My plot",
 		"The HUD names the map it is on")
-	game.show_station("")
 
 func _preview() -> void:
 	game.queue_free()

@@ -2,47 +2,45 @@ extends Node3D
 
 const Sol := preload("res://scripts/salvage/washer_casing.gd")
 const Finish := Sol.Finish
+const Layout := preload("res://scripts/factory/truck_layout.gd")
+const Chassis := preload("res://scripts/factory/truck_chassis.gd")
+const TrailerFront := preload("res://scripts/factory/trailer_front.gd")
+const CabShell := preload("res://scripts/factory/cab_shell.gd")
+const Cabin := preload("res://scripts/factory/cabin.gd")
+const ToolWall := preload("res://scripts/factory/tool_wall.gd")
 # The side that faces the house is local -X. These are metres out from the middle: the bare wall below
-# the panels, the front of the grilles on them, and how far the tracks and wheel hubs stick out.
+# the panels and the front of the grilles on them.
 const WALL := 3.0
 const GRILLES := 3.2
-const TRACKS := 3.64
 # The middle of the third bay between stanchions, where the scrapper folds out of the side that
 # faces the house: that bay has no service cover, and the wall behind it has a mouth.
 const MIDDLE_BAY := 6.01
 const MOUTH := Rect2(5.15, 0.2, 1.72, 1.36) # Along the wall and up.
 
+## What stands along the trailer, one entry to a wall panel. Set it before the truck enters the tree.
+var sections: Array[Dictionary] = Layout.SMALL.duplicate(true)
+var tool_wall: Node3D # Null in a trailer with no panel for it.
+var _panels := 0
+var _long := 0.0
+
 func _ready() -> void:
 	# Local origin is the top edge of the rear ramp.
-	Geo.box(self, Vector3(6, 0.64, 12), Vector3(0, -0.32, 6), Geo.STEEL, true)
-	Geo.box(self, Vector3(6.25, 0.28, 12.35), Vector3(0, 3.35, 6), Geo.DARK, true)
-	for i in 12:
-		for side in [-1, 1]:
-			for end in [0.1, 0.9]:
-				Geo.drum(self, 0.031, 0.01, Vector3(1.37 * side, 0.006, i + end), Geo.DARK, Vector3.ZERO, 6)
-		Geo.box(self, Vector3(3.43, 0.012, 0.97), Vector3(0, 0, i + 0.5), "69665f")
-	for side in [-1, 1]:
+	_panels = sections.size()
+	_long = Layout.length(_panels)
+	_deck()
+	for side: int in [-1, 1]:
 		var x: float = side * 2.87
-		if side < 0:
+		if side < 0 and Layout.panel_of(sections, "smelter") >= 0:
 			_wall_with_mouth(x)
 		else:
-			Geo.box(self, Vector3(0.26, 3.2, 12), Vector3(x, 1.6, 6), Finish.IRON, true)
-		Geo.box(self, Vector3(0.07, 0.018, 11.94), Vector3(1.55 * side, 0.01, 6), Sol.ORANGE)
-		Geo.box(self, Vector3(1.2, 0.97, 11.6), Vector3(x, -0.55, 6), Geo.DARK, true)
-		for i in 28:
-			Geo.box(self, Vector3(1.3, 1.08, 0.26), Vector3(x, -0.55, 0.5 + i * 0.4), Geo.RUBBER)
-		for i in 10:
-			Geo.drum(self, 0.41, 0.12, Vector3(x + side * 0.66, -0.54, 0.82 + i * 1.14), Geo.EDGE, Vector3(0, 0, 90))
-			Geo.drum(self, 0.24, 0.17, Vector3(x + side * 0.68, -0.54, 0.82 + i * 1.14), Geo.DARK, Vector3(0, 0, 90))
-		Geo.box(self, Vector3(0.16, 0.26, 11.96), Vector3(x + side * 0.18, 2.71, 6), Sol.ORANGE)
-		for i in 6:
-			Geo.box(self, Vector3(0.24, 3.17, 0.2), Vector3(x + side * 0.18, 1.58, 0.26 + i * 2.3), Geo.EDGE)
+			Geo.box(self, Vector3(0.26, 3.2, _long), Vector3(x, 1.6, _long * 0.5), Finish.IRON, true)
+		Geo.box(self, Vector3(0.07, 0.018, _long - 0.06), Vector3(1.55 * side, 0.01, _long * 0.5), Sol.ORANGE)
+		Geo.box(self, Vector3(0.16, 0.26, _long - 0.04), Vector3(x + side * 0.18, 2.71, _long * 0.5), Sol.ORANGE)
+		for i in _panels + 1:
+			Geo.box(self, Vector3(0.24, 3.17, 0.2), Vector3(x + side * 0.18, 1.58, Layout.rib(i)), Geo.EDGE)
 		_lining(side)
-		for i in 5:
-			var z := 0.15 + i * 2.85
-			# The smelter stands where this rib would be.
-			if side < 0 and i == 2:
-				continue
+		for i in _panels + 1:
+			var z := Layout.rib(i)
 			Geo.box(self, Vector3(0.46, 3.2, 0.36), Vector3(x * 0.92, 1.6, z), Finish.IRON, true)
 			Geo.box(self, Vector3(0.78, 0.27, 0.36), Vector3(x * 0.77, 2.79, z), Geo.EDGE, false, Vector3(0, 0, side * -43))
 			Geo.box(self, Vector3(0.54, 0.7, 0.42), Vector3(x * 0.92, 0.35, z), Sol.ORANGE, true)
@@ -53,24 +51,86 @@ func _ready() -> void:
 		for y in [0.71,2.83]:
 			Geo.box(self, Vector3(0.19,0.12,0.44), Vector3(2.04*side,y,0.05),Geo.STEEL)
 		for j in 2:
-			Geo.drum(self,0.062,11.8,Vector3(side*(1.68+0.18*j),2.94,6), "80573a" if j else Geo.DARK, Vector3(90,0,0))
+			Geo.drum(self,0.062,_long - 0.2,Vector3(side*(1.68+0.18*j),2.94,_long * 0.5), "80573a" if j else Geo.DARK, Vector3(90,0,0))
 		Geo.box(self, Vector3(0.08, 1.87, 0.41), Vector3(2.02 * side, 1.77, 0.05), "ffdb8d", false, Vector3.ZERO, true)
 		for i in 6:
 			Geo.box(self, Vector3(0.49, 0.072, 0.3), Vector3(2.54 * side, 0.41 + i * 0.13, 0.05), Geo.DARK)
 		Geo.box(self, Vector3(0.48, 0.16, 0.31), Vector3(2.54 * side, 2.74, 0.05), "ffb458", false, Vector3.ZERO, true)
-	for i in 5:
-		Geo.box(self, Vector3(5, 0.22, 0.36), Vector3(0, 3.1, 0.15 + i * 2.85), Geo.EDGE)
-		var rail := Vector3(0, 2.98, 0.15 + i * 2.85)
+	for i in _panels + 1:
+		var rail := Vector3(0, 2.98, Layout.rib(i))
+		Geo.box(self, Vector3(5, 0.22, 0.36), Vector3(0, 3.1, rail.z), Geo.EDGE)
 		Geo.box(self, Vector3(2.70, 0.07, 0.26), rail, Geo.DARK)
 		for side in [-1, 1]:
 			Geo.box(self, Vector3(1.22, 0.025, 0.13), rail + Vector3(0.64 * side, -0.035, 0),
 					"fff2ce", false, Vector3.ZERO, true)
-	for z in [2.4,6.0,9.85]:
-		Geo.lamp(self, Vector3(0, 2.58, z), "fff1d9", 0.94, 4.2)
+	for i in _panels:
+		Geo.lamp(self, Vector3(0, 2.58, Layout.middle(i)), "fff1d9", 0.8, 3.9)
+	_nameplate()
 	_ramp()
 	_roof_and_trim()
-	preload("res://scripts/factory/cabin.gd").build(self)
+	Chassis.build(self, _panels)
+	TrailerFront.build(self, _panels)
+	var cab := Geo.group(self, Vector3(0, 0, Layout.cab_start(_panels)), "Cab")
+	CabShell.build(cab)
+	Cabin.build(cab)
+	Geo.batch_static(cab)
+	_add_tool_wall()
 	Geo.batch_static(self)
+
+# Whether this body may be a floor of the truck: the trailer's deck and passage, or the cab's.
+# Only at deck height is it one; its walls and fittings stand under the same two nodes.
+func is_floor(body: Node) -> bool:
+	return body.get_parent() == self or body.get_parent() == get_node_or_null("Cab")
+
+# Where the trailer's loose loads and the cab's floor reach to, measured from the ramp.
+func front() -> float:
+	return Layout.front(_panels)
+
+# Where along the trailer the panel holding this thing has its middle.
+func stand(thing: String) -> float:
+	return Layout.middle(maxi(0, Layout.panel_of(sections, thing)))
+
+# Where the radio's shelf is, on the cab's house side.
+func radio_spot() -> Vector3:
+	return Vector3(0, 0, Layout.cab_start(_panels)) + Cabin.RADIO
+
+func show_tools(purchased: Array) -> void:
+	if tool_wall:
+		tool_wall.show_owned(purchased)
+
+func _add_tool_wall() -> void:
+	if Layout.panel_of(sections, "tools") < 0:
+		return
+	tool_wall = ToolWall.new()
+	tool_wall.name = "ToolWall"
+	add_child(tool_wall)
+	tool_wall.position = Vector3(-2.63, 0, stand("tools"))
+	tool_wall.rotation.y = PI / 2
+	tool_wall.show_owned([])
+
+func _deck() -> void:
+	Geo.solid(self, Vector3(6, 0.64, _long), Vector3(0, -0.32, _long * 0.5))
+	Geo.box(self, Vector3(5.5, 0.3, _long), Vector3(0, -0.15, _long * 0.5), Geo.STEEL)
+	Geo.box(self, Vector3(6.25, 0.28, _long + 0.35), Vector3(0, 3.35, _long * 0.5), Geo.DARK, true)
+	for i in ceili(_long):
+		var deep := minf(1.0, _long - i)
+		for side in [-1, 1]:
+			for end in [0.1, 0.9]:
+				if end < deep:
+					Geo.drum(self, 0.031, 0.01, Vector3(1.37 * side, 0.006, i + end), Geo.DARK, Vector3.ZERO, 6)
+		Geo.box(self, Vector3(3.43, 0.012, deep - 0.03), Vector3(0, 0, i + deep * 0.5), "69665f")
+		# The floor out to the walls.
+		for side: int in [-1, 1]:
+			Geo.box(self, Vector3(1.02, 0.008, deep - 0.012), Vector3(side * 2.24, -0.001, i + deep * 0.5), Geo.STEEL)
+
+# Over the ramp, for players carrying a load up it.
+func _nameplate() -> void:
+	Finish.plate(self, Vector3(3.04, 0.34, 0.081), Vector3(0, 2.77, 0.32), Finish.CREAM, 0.035)
+	Geo.label(self, "S U N F I N C H", Vector3(0, 2.77, 0.367), 0.15, Sol.INK)
+	Geo.label(self, "S U N F I N C H", Vector3(0, 2.77, 0.272), 0.15, Sol.INK, 180)
+	for side in [-1, 1]:
+		Geo.box(self, Vector3(0.048, 0.1, 0.046), Vector3(1.24 * side, 2.975, 0.3), Geo.DARK)
+		Geo.box(self, Vector3(0.051, 0.305, 0.084), Vector3(1.476 * side, 2.77, 0.32), "ffbf72", false, Vector3.ZERO, true)
 
 func _wall_light(side: int, z: float) -> void:
 	# Recess the diffuser between two steel end caps on each structural rib.
@@ -85,17 +145,18 @@ func _wall_light(side: int, z: float) -> void:
 func _roof_and_trim() -> void:
 	for side in [-1, 1]:
 		var rail_x: float = side * 2.64
-		Geo.box(self, Vector3(0.13, 0.13, 7.68), Vector3(rail_x, 3.78, 7.83), Sol.ORANGE)
-		for i in 6:
-			Geo.box(self, Vector3(0.15, 0.31, 0.15), Vector3(rail_x, 3.63, 4.1 + i * 1.49), Geo.STEEL)
-		for i in 3:
-			var z := 5.0 + i * 2.45
+		var rail := _long - 2.9
+		Geo.box(self, Vector3(0.13, 0.13, rail), Vector3(rail_x, 3.78, 2.8 + rail * 0.5), Sol.ORANGE)
+		for i in int(rail / 1.45) + 1:
+			Geo.box(self, Vector3(0.15, 0.31, 0.15), Vector3(rail_x, 3.63, 2.9 + i * (rail - 0.2) / int(rail / 1.45)), Geo.STEEL)
+		for i in range(1, _panels):
+			var z := Layout.middle(i)
 			var x: float = side * 1.18
-			Geo.box(self, Vector3(2.16, 0.15, 2.26), Vector3(x, 3.55, z), Geo.EDGE)
+			Geo.box(self, Vector3(2.16, 0.15, 2.18), Vector3(x, 3.55, z), Geo.EDGE)
 			for j in 5:
-				Geo.box(self, Vector3(1.99, 0.05, 0.395), Vector3(x, 3.637, z - 0.84 + j * 0.42), "253e49")
+				Geo.box(self, Vector3(1.99, 0.05, 0.385), Vector3(x, 3.637, z - 0.82 + j * 0.41), "253e49")
 			for j in [-1, 0, 1]:
-				Geo.box(self, Vector3(0.023, 0.015, 2.09), Vector3(x + j * 0.5, 3.67, z), "839796")
+				Geo.box(self, Vector3(0.023, 0.015, 2.03), Vector3(x + j * 0.5, 3.67, z), "839796")
 		Geo.box(self, Vector3(0.31, 0.21, 0.16), Vector3(side * 2.52, 3.53, 0.15), "ff863d", false, Vector3.ZERO, true)
 	Geo.box(self, Vector3(3.52,0.29,1.92), Vector3(0,3.61,2.1), Geo.STEEL)
 	for i in 12:
@@ -122,44 +183,46 @@ func _roof_and_trim() -> void:
 
 func _lining(side: int) -> void:
 	# Leave the ribs and their lamps exposed between the wall panels.
-	for bay in 4:
-		var z := 1.575 + 2.85 * bay
-		Finish.plate(self, Vector3(0.08, 2.55, 2.46), Vector3(side * 2.713, 1.67, z), Finish.CREAM, 0.033)
-		Geo.box(self, Vector3(0.02, 0.14, 2.46), Vector3(side * 2.67, 2.57, z), Sol.ORANGE)
-		Geo.box(self, Vector3(0.02, 0.034, 2.46), Vector3(side * 2.67, 2.43, z), Sol.INK)
+	for bay in _panels:
+		var z := Layout.middle(bay)
+		Finish.plate(self, Vector3(0.08, 2.55, 1.9), Vector3(side * 2.713, 1.67, z), Finish.CREAM, 0.033)
+		Geo.box(self, Vector3(0.02, 0.14, 1.9), Vector3(side * 2.67, 2.57, z), Sol.ORANGE)
+		Geo.box(self, Vector3(0.02, 0.034, 1.9), Vector3(side * 2.67, 2.43, z), Sol.INK)
 		# Intake grille above the toe rail, below the optional radio shelf.
-		Geo.box(self, Vector3(0.035, 0.29, 1.68), Vector3(side * 2.66, 0.71, z), Finish.IRON)
+		Geo.box(self, Vector3(0.035, 0.29, 1.5), Vector3(side * 2.66, 0.71, z), Finish.IRON)
 		for slot in 3:
-			Geo.box(self, Vector3(0.054, 0.034, 1.56), Vector3(side * 2.64, 0.63 + slot * 0.08, z), Finish.STEEL)
+			Geo.box(self, Vector3(0.054, 0.034, 1.38), Vector3(side * 2.64, 0.63 + slot * 0.08, z), Finish.STEEL)
 		for end in [-1, 1]:
 			for y in [0.53, 2.27]:
-				Geo.drum(self, 0.032, 0.02, Vector3(side * 2.67, y, z + end * 1.1), Geo.DARK, Vector3(0, 0, 90), 6)
+				Geo.drum(self, 0.032, 0.02, Vector3(side * 2.67, y, z + end * 0.84), Geo.DARK, Vector3(0, 0, 90), 6)
 
 # Drawn around the scrapper's mouth. To walk into, it stays one whole wall.
 func _wall_with_mouth(x: float) -> void:
-	Geo.solid(self, Vector3(0.26, 3.2, 12), Vector3(x, 1.6, 6))
-	for piece: Rect2 in [Rect2(0, 0, MOUTH.position.x, 3.2), Rect2(MOUTH.end.x, 0, 12 - MOUTH.end.x, 3.2),
+	Geo.solid(self, Vector3(0.26, 3.2, _long), Vector3(x, 1.6, _long * 0.5))
+	for piece: Rect2 in [Rect2(0, 0, MOUTH.position.x, 3.2), Rect2(MOUTH.end.x, 0, _long - MOUTH.end.x, 3.2),
 			Rect2(MOUTH.position.x, 0, MOUTH.size.x, MOUTH.position.y),
 			Rect2(MOUTH.position.x, MOUTH.end.y, MOUTH.size.x, 3.2 - MOUTH.end.y)]:
 		var middle := piece.get_center()
 		Geo.box(self, Vector3(0.26, piece.size.y, piece.size.x), Vector3(x, middle.y, middle.x), Finish.IRON)
 
 func _outer_panels(side: int) -> void:
-	# Five service covers between the six exterior stanchions.
-	for bay in 5:
-		var z := 1.41 + 2.3 * bay
+	# A service cover in every bay between the exterior stanchions.
+	@warning_ignore("integer_division")
+	var emblem := _panels / 2
+	for bay in _panels:
+		var z := Layout.middle(bay)
 		# The scrapper's folded bed is this cover.
-		if side < 0 and bay == 2:
+		if side < 0 and bay == Layout.panel_of(sections, "smelter"):
 			continue
 		Finish.plate(self, Vector3(0.16, 2.18, 2.07), Vector3(side * 3.046, 1.43, z), Finish.CREAM, 0.068)
 		for end in [-1, 1]:
 			for y in [0.52, 2.34]:
 				Geo.drum(self, 0.054, 0.038, Vector3(side * 3.13, y, z + end * 0.87), Sol.INK, Vector3(0, 0, 90), 6)
-		if bay == 2:
+		if bay == emblem and side > 0:
 			var sign := Geo.group(self, Vector3(side * 3.14, 1.45, z), "FleetMark")
 			sign.rotation.y = side * PI / 2
 			Sol.badge(sign, Vector3.ZERO, 1.59)
-		elif bay == 0 or bay == 4:
+		elif bay == 0 or bay == _panels - 1:
 			Geo.box(self, Vector3(0.06, 1.02, 1.64), Vector3(side * 3.13, 1.43, z), Geo.DARK)
 			for i in 5:
 				Geo.box(self, Vector3(0.13, 0.086, 1.52), Vector3(side * 3.17, 1.07 + i * 0.18, z), Finish.STEEL, false, Vector3(0, 0, -side * 24))

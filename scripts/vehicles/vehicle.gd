@@ -15,6 +15,3 @@ func mount(catalog: Dictionary, instance_id: String, origin: Vector3, yaw: float
 		# The art picks its drawing by this. "module" belongs to the appliance library.
 		spec.vehicle_part = spec.module
 		spec.erase("module")
-		if spec.recovery == "intact":
-			# No upgrade is built from these yet.
-			spec.no_upgrade = true

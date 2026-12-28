@@ -9,6 +9,8 @@ var town: ScrapTown
 var crawler: Node3D
 var scrapper: Scrapper
 var smelter: Smelter
+var oven: Node3D # Its one slot.
+var tank: ScrapTank
 var said: Array[String] = []
 
 func run() -> void:
@@ -30,6 +32,8 @@ func run() -> void:
 	crawler = town.crawler
 	scrapper = crawler.get_node("Recycler")
 	smelter = crawler.get_node("Smelter")
+	oven = smelter.slots[0]
+	tank = crawler.get_node("ScrapTank")
 	scrapper.held_up.connect(func(reason: String) -> void: said.append(reason))
 	town.notice.connect(func(message: String) -> void: said.append(message))
 	_release_sheet(model[WALL])
@@ -202,7 +206,7 @@ func _feed() -> void:
 	var ramp := crawler.to_global(Vector3(0, GROUND, -5.2))
 	var aisle := crawler.to_global(Vector3(-1.2, 0.01, 3.0))
 	check(await walk_from(ramp, crawler.to_global(Vector3(0, 0.01, 2.14))) and await walk_from(player.global_position, aisle)
-		and await walk_from(aisle, crawler.to_global(Vector3(-1.2, 0.01, 7.6))),
+		and await walk_from(aisle, crawler.to_global(Vector3(-1.2, 0.01, 6.7))),
 		"Walk up the ramp and past the smelter indoors")
 	var previous := loaded.position.x
 	var contained := true
@@ -220,32 +224,32 @@ func _feed() -> void:
 	line.advance(10.0)
 	await process_frame
 	check(line.shredding.is_empty() and line.scrap == 40 and not is_instance_valid(visual)
-		and smelter.readout.text == "SCRAP  40 / 100", "40 scrap arrives at the smelter indoors")
+		and tank.readout.text == "SCRAP  40 / 500", "40 scrap arrives in the tank indoors")
 	line.advance(30.0)
 	check(state.refined.metal == before and line.scrap == 40 and not line.melting
-		and not smelter.button.lit and not line.pick_up(WALL), "The sheet pays once and nothing melts by itself")
+		and not oven.button.lit and not line.pick_up(WALL), "The sheet pays once and nothing melts by itself")
 
 # Press the real button, take the ingot from the tray and stack it on the rack.
 func _furnace() -> void:
 	var stand := machine_approach(smelter)
 	await _stand(stand)
-	look(smelter.button.global_position)
+	look(oven.button.global_position)
 	press_e()
-	check(tool.target == smelter.button and line.scrap == 40 and not line.melting,
+	check(tool.target == oven.button and line.scrap == 40 and not line.melting,
 		"Aim at the dark button: E starts nothing")
 	line.scrap = 240
 	state.inventory_changed.emit()
-	check(smelter.button.lit, "The button lights at 100 scrap")
+	check(oven.button.lit, "The button lights at 100 scrap")
 	press_e()
-	check(line.melting and line.scrap == 140 and not smelter.button.lit,
+	check(line.melting and line.scrap == 140 and not oven.button.lit,
 		"E on the button takes 100 scrap and darkens it")
-	line.advance(5.0)
-	check(line.ready_iron == 1 and smelter.tray_ingot.visible and not smelter.button.lit,
+	line.advance(60.0)
+	check(line.ready_iron == 1 and oven.tray_ingot.visible and not oven.button.lit,
 		"One ingot drops into the tray and the button stays dark")
 	look(machine_target(smelter))
 	press_e()
-	check(tool.target == smelter and line.held_iron == 1 and not smelter.tray_ingot.visible
-		and smelter.button.lit, "Take the ingot with E and the button lights again")
+	check(tool.target == oven.tray and line.held_iron == 1 and not oven.tray_ingot.visible
+		and oven.button.lit, "Take the ingot with E and the button lights again")
 	press_e()
 	check(line.held_iron == 0 and line.ready_iron == 1, "It goes back into the tray")
 	press_e()

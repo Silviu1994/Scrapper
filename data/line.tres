@@ -1,6 +1,25 @@
-[gd_resource type="Resource" script_class="LineSettings" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="LineSettings" load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://scripts/factory/line_settings.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/factory/workshop_size.gd" id="2"]
+
+[sub_resource type="Resource" id="small"]
+script = ExtResource("2")
+title = "Small workshop"
+slots = 1
+storage = 500
+
+[sub_resource type="Resource" id="medium"]
+script = ExtResource("2")
+title = "Medium workshop"
+slots = 2
+storage = 1000
+
+[sub_resource type="Resource" id="large"]
+script = ExtResource("2")
+title = "Large workshop"
+slots = 4
+storage = 2000
 
 [resource]
 script = ExtResource("1")
@@ -10,10 +29,11 @@ hand_seconds = Dictionary[String, float]({
 })
 seconds_per_lift = 0.45
 seconds_per_component = 3.0
-seconds_per_ingot = 5.0
+seconds_per_ingot = 60.0
 scrap_per_ingot = 100
 scrap_per_metal = 20
 wall_scrap = 40
 panel_scrap = 10
 cutout_scrap = 5
 iron_capacity = 54
+sizes = Array[ExtResource("2")]([SubResource("small"), SubResource("medium"), SubResource("large")])

@@ -17,7 +17,7 @@ func capture(label: String) -> void:
 	root.get_texture().get_image().save_png(file)
 
 # Load My Plot from a temporary layout. The player's own plan is never touched.
-func _open(layout: RefCounted, tools := GameState.booth_tools()) -> Node:
+func _open(layout: RefCounted, tools := GameState.booth_tools(), size: WorkshopSize = null) -> Node:
 	var path := "user://render-%d.json" % Time.get_ticks_usec()
 	var error: String = layout.save(path)
 	if error:
@@ -26,6 +26,9 @@ func _open(layout: RefCounted, tools := GameState.booth_tools()) -> Node:
 	game.interactive = false
 	game.plot_path = path
 	game.spare_tools = tools
+	game.save_path = path + ".sol"
+	if size:
+		game.get_node("GameState").line.workshop = size
 	root.add_child(game)
 	DirAccess.remove_absolute(path)
 	return game
@@ -271,13 +274,6 @@ func _washer() -> void:
 			await capture("board")
 	town.pick_up(board)
 	var crawler := game.get_node("Crawler") as Node3D
-	var bench := game.get_node("Crawler/Workbench") as Node3D
-	pilot.global_position = crawler.to_global(Vector3(0, 0.01, bench.position.z))
-	_aim(pilot, bench.global_position)
-	await capture("bench")
-	pilot.tool.interact()
-	await capture("craft_board")
-	game.show_station("")
 	pilot.global_position = crawler.to_global(Vector3(0, 0.01, town.component_rack.position.z - 0.85))
 	_aim(pilot, town.component_rack.to_global(Vector3(0.235, 1.3, 0.4)))
 	pilot.tool.interact()
@@ -303,40 +299,9 @@ func _washer() -> void:
 	for i in motor.bolts.size():
 		town.turn(motor, i, 2.0)
 	town.pick_up(motor)
-	pilot.global_position = crawler.to_global(Vector3(0, 0.01, bench.position.z))
-	_aim(pilot, bench.global_position)
+	pilot.global_position = crawler.to_global(Vector3(0, 0.01, town.component_rack.position.z - 0.85))
+	_aim(pilot, town.component_rack.to_global(Vector3(0.235, 1.3, 0.4)))
 	await capture("motor_delivery")
-	pilot.tool.interact()
-	await capture("craft_motor")
-	game.show_station("")
-	game.free()
-	await process_frame
-
-func _sol_workshop() -> void:
-	var game := _open(Fixture.appliances())
-	await physics_frame
-	await physics_frame
-	game.hud.hide()
-	game.player.hide()
-	var camera := Camera3D.new()
-	game.add_child(camera)
-	camera.make_current()
-	var crawler := game.get_node("Crawler") as Node3D
-	# Vertical FOV, eye and aim point in deck coordinates.
-	var views := {
-		"crawler": [36.0, Vector3(12, 4.1, -8), Vector3(0, 1.1, 4.5)],
-		"aisle": [71.0, Vector3(0, 1.53, 0.39), Vector3(0, 1.35, 5)],
-		"line": [53.0, Vector3(-1, 1.64, 0.65), Vector3(2.1, 1.08, 1.69)],
-		"bench": [48.0, Vector3(1, 1.64, 2.88), Vector3(-2.1, 1.12, 1.48)],
-		"cabin": [58.0, Vector3(0, 1.55, 6), Vector3(0, 1.36, 10.5)],
-		"rack": [56.0, Vector3(1, 1.52, 8.3), Vector3(-1.94, 1.18, 9.25)],
-		"radio": [47.0, Vector3(0, 1.6, 2.7), Vector3(-2.2, 1.32, 4.05)],
-	}
-	for label: String in views:
-		var view: Array = views[label]
-		camera.fov = view[0]
-		camera.look_at_from_position(crawler.to_global(view[1]), crawler.to_global(view[2]))
-		await capture("sol_" + label)
 	game.free()
 	await process_frame
 
@@ -426,12 +391,12 @@ func _factory() -> void:
 	await shot.call("smelter_front", Vector3(0.6, 1.55, 6.0), Vector3(-2.5, 1.15, 6.0))
 	line.scrap = 140
 	game.state.inventory_changed.emit()
-	await aim.call("smelter_button", Vector3(-1.0, 0.01, 5.8), smelter.button.global_position)
+	await aim.call("smelter_button", Vector3(-1.0, 0.01, 5.55), smelter.slots[0].button.global_position)
 	town.press_furnace()
 	await create_timer(1.8).timeout
 	await shot.call("smelter_melting", Vector3(0.7, 1.6, 4.3), Vector3(-2.4, 1.0, 6.0))
-	line.advance(10)
-	await aim.call("smelter_tray", Vector3(-0.95, 0.01, 6.1), smelter.to_global(Vector3(-0.1, 0.74, 0.72)))
+	line.advance(60)
+	await aim.call("smelter_tray", Vector3(-0.95, 0.01, 5.6), smelter.to_global(Vector3(0.47, 0.76, 0.72)))
 	await shot.call("aisle_from_ramp", Vector3(0.0, 1.6, -0.6), Vector3(-0.5, 1.2, 8))
 	await shot.call("aisle_to_radio", Vector3(0.9, 1.6, 2.6), Vector3(-2.3, 1.2, 4.6))
 	await shot.call("ramp_freed_ground", Vector3(2.2, 0.9, -10.0), Vector3(1.4, -0.7, -3.0))
@@ -460,6 +425,106 @@ func _factory() -> void:
 	DirAccess.remove_absolute(path + ".sol")
 	game.free()
 	await process_frame
+
+# The smelter at each workshop size and the tank beside it, from the aisle and from where the
+# player stands to use them, then the tank's levels and the refusal at the rollers.
+func _smelter() -> void:
+	var sizes := ScrapLine.SETTINGS.sizes
+	# One size a run, as "-- --smelter-only --slots=2": three whole games in one run run out of GPU buffers.
+	var wanted := "--slots=1"
+	for option: String in OS.get_cmdline_user_args():
+		if option.begins_with("--slots="):
+			wanted = option
+	for size: Resource in sizes:
+		if "--slots=%d" % size.get("slots") != wanted:
+			continue
+		var layout := Fixture.PlotLayout.new()
+		layout.floor_devices["device_90"] = {"key": "microwave", "x": 20, "z": -800, "turn": 0}
+		var game := _open(layout, GameState.booth_tools(), size)
+		await physics_frame
+		await physics_frame
+		var town: ScrapTown = game.town
+		var pilot: FirstPersonController = game.player
+		var line: ScrapLine = game.state.line
+		pilot.set_physics_process(false)
+		game.state.set_physics_process(false)
+		var crawler: Node3D = town.crawler
+		var smelter: Smelter = crawler.get_node("Smelter")
+		var camera := Camera3D.new()
+		game.add_child(camera)
+		camera.fov = 60.0
+		var shot := func(label: String, from: Vector3, to: Vector3) -> void:
+			game.hud.hide()
+			camera.make_current()
+			camera.look_at_from_position(crawler.to_global(from), crawler.to_global(to))
+			await _yard_shot(game, "slots_%d_%s" % [size.get("slots"), label])
+		# The player's own eyes, at their height, with the card.
+		var aim := func(label: String, stand: Vector3, at: Vector3) -> void:
+			pilot.global_position = smelter.to_global(stand)
+			await physics_frame
+			await physics_frame
+			_aim(pilot, at)
+			game.hud.show()
+			game.hud.timer = 0
+			pilot.eyes.make_current()
+			await _yard_shot(game, "slots_%d_%s" % [size.get("slots"), label])
+		var front := Vector3(1.0, 1.6, 5.4)
+		var middle := Vector3(-2.5, 1.25, 5.4)
+		line.scrap = 240
+		game.state.inventory_changed.emit()
+		await shot.call("idle", front, middle)
+		await shot.call("angle", Vector3(0.0, 1.6, 2.4), Vector3(-2.5, 1.1, 5.6))
+		var count: int = size.slots
+		var last: int = count - 1
+		var button: Node3D = smelter.slots[last].button
+		var tray := smelter.slots[last].to_global(Vector3(0, 0.22, 0.72))
+		await aim.call("button", Vector3(smelter.to_local(button.global_position).x, 0, 1.7), button.global_position)
+		line.scrap = 100 * count + 240
+		# Some ingots ready, some still melting at different points.
+		for i in count:
+			line.press_furnace(i)
+			line.advance(14 if count > 1 else 25)
+		await create_timer(0.6).timeout
+		await shot.call("melting", front, middle)
+		if count > 1:
+			line.advance(60.0 - 14 * (count - 1) - 14 + 1)
+		else:
+			line.advance(40)
+		await create_timer(0.6).timeout
+		await shot.call("mixed", front, middle)
+		await shot.call("close", Vector3(-0.6, 1.6, 5.8), Vector3(-2.5, 1.3, 5.9))
+		line.advance(60)
+		await create_timer(0.6).timeout
+		await aim.call("tray", Vector3(smelter.slots[last].position.x, 0, 1.7), tray)
+		if count == 1:
+			for level: int in [0, 240, 500]:
+				line.scrap = level
+				game.state.inventory_changed.emit()
+				await shot.call("tank_%d" % level, Vector3(-0.7, 1.6, 4.55), Vector3(-2.5, 1.35, 4.55))
+			# A load that does not fit, held at the end of the rollers.
+			line.scrap = 499
+			game.state.inventory_changed.emit()
+			var scrapper: Scrapper = town.scrapper
+			scrapper.snap(true)
+			var part: ScrapComponent = town.parts["device_90/top"] if town.parts.has("device_90/top") else null
+			for id: String in line.catalog:
+				if id.begins_with("device_90/") and ScrapLine.scrap_for(line.catalog[id]) > 5 and line.blocker(id).is_empty():
+					part = town.parts[id]
+					break
+			for i in part.bolts.size():
+				town.turn(part, i, 10.0)
+			town.pick_up(part)
+			pilot.global_position = scrapper.to_global(Vector3(3.5, 0, 0))
+			pilot.global_position.y = crawler.global_position.y - 1.06
+			await physics_frame
+			await physics_frame
+			_aim(pilot, scrapper.to_global(Vector3(1.6, 0, 0)))
+			game.hud.show()
+			pilot.eyes.make_current()
+			town.use_machine("Recycler")
+			await _yard_shot(game, "slots_refusal")
+		game.free()
+		await process_frame
 
 # Eleven ingots, then a full rack, seen from the aisle.
 func _iron_stock(game: Node) -> void:
@@ -618,9 +683,7 @@ func _key_bar() -> void:
 	put.call()
 	strip.call(WASHER + "/board")
 	await shot.call("part", yard, Vector3(0, 0, -63))
-	var bench: Node3D = crawler.get_node("Workbench")
 	var inside := func(z: float) -> Vector3: return crawler.to_global(Vector3(0, 0.02, z))
-	await shot.call("part_bench", inside.call(bench.position.z), bench.global_position)
 	game.hud.notify("Contract complete   /   27 iron melted, 7 above   /   Sell your iron at the Sol booth", 60.0)
 	var rack: Node3D = town.component_rack
 	await shot.call("card_hint_message", inside.call(rack.position.z - 0.85), rack.to_global(Vector3(0.2, 1.3, 0.4)))
@@ -645,7 +708,7 @@ func _key_bar() -> void:
 	town.worktable.go_home()
 	tool._equip()
 	game.hud.notify("Contract complete   /   27 iron melted, 7 above   /   Sell your iron at the Sol booth", 60.0)
-	await shot.call("radio_message", crawler.to_global(Vector3(-0.8, 0.02, 4.05)), game.radio.global_position)
+	await shot.call("radio_message", crawler.to_global(Vector3(-0.8, 0.02, crawler.radio_spot().z)), game.radio.global_position)
 	game.hud.notify("")
 	var scrapper: Scrapper = town.scrapper
 	scrapper.set_physics_process(false)
@@ -690,6 +753,10 @@ func run() -> void:
 		await _mini_oven_clearance()
 		quit()
 		return
+	if "--truck-only" in options or "--sol-workshop-only" in options:
+		await preload("res://tests/render_truck.gd").new().run(self)
+		quit()
+		return
 	if "--car-only" in options:
 		await preload("res://tests/render_car.gd").new().run(self)
 		quit()
@@ -710,15 +777,15 @@ func run() -> void:
 		await _factory()
 		quit()
 		return
+	if "--smelter-only" in options:
+		await _smelter()
+		quit()
+		return
 	if "--shredder-only" in options:
 		quit(0 if await _shredder_wall() else 1)
 		return
 	if "--board-mounts-only" in options:
 		await _board_mounts()
-		quit()
-		return
-	if "--sol-workshop-only" in options:
-		await _sol_workshop()
 		quit()
 		return
 	if "--components-only" in options:
@@ -1371,8 +1438,6 @@ func _tools() -> void:
 			for i in 6:
 				tool.scan(0.06)
 	tool.hide()
-	game.show_station("Upgrades")
-	await capture("tools_workbench")
 	game.free()
 	await process_frame
 	game = preload("res://tools/sol_base_preview.tscn").instantiate()

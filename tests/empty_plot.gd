@@ -12,8 +12,8 @@ func run() -> void:
 	check(game.plot.items.is_empty() and game.plot.floor_devices.is_empty() and game.plot.storage.is_empty()
 		and line.catalog.is_empty() and parts.is_empty(), "A cleared plot has nothing to salvage")
 	check(game.plot.recipes.keys() == CATALOG, "The editor offers steel frames, the ready-made buildings, appliances, furniture, the car, roads and driveways")
-	check(game.town.scrapper != null and game.town.crawler.has_node("Workbench") and game.radio != null
-		and state.purchased == ["radio"], "The workshop and tools are in place")
+	check(game.town.scrapper != null and not game.town.crawler.has_node("Workbench") and game.radio != null
+		and state.purchased.is_empty(), "The workshop and tools are in place, with no Workbench")
 	check(not game.town.crawler.has_node("Shredder") and not game.town.crawler.has_node("Rubble bin")
 		and game.town.crawler.has_node("Recycler") and game.town.crawler.has_node("Smelter")
 		and game.town.crawler.has_node("Burner"), "The Recycler with its smelter and one Burner do the four old jobs")

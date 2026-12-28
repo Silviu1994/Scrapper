@@ -106,7 +106,7 @@ func run() -> void:
 	check(line.press_furnace(), "Press the furnace button")
 	await create_timer(0.48).timeout
 	check(await peak() > 0.001 and sound.furnace.playing, "The furnace is heard while the ingot melts")
-	line.advance(10)
+	line.advance(60)
 	check(await peak(0.16) == 0 and not sound.furnace.playing, "Processing loops stop when idle")
 	sound.cue("upgrade")
 	game.set_paused(true)

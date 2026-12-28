@@ -84,6 +84,19 @@ in [ROUNDS](ROUNDS.md).
   The smelter is one machine: "we will have a bigger smelter, 1-2-4 slots", "stacked for the 4".
   "the bigger workshop has a bigger scrap storage": storage comes with the size, it is not bought apart. Picked: one button press for each ingot; a full scrapper refuses more metal. Prices: "dont know
   yet, i care more about how the workshop will look". (28 Dec)
+- **Keepsake shelf.** On keeping one small thing from each house in the truck for good: "this is great, another topic but great". Liked as
+  an idea of its own, apart from the workshop's modules. (28 Dec)
+- **Parts tester.** "part tester add it as a future idea but for the atmosfre": there for the mood, not to earn more. (28 Dec)
+- **A cart, parked at the truck.** "i want a module that will help with the mechanics of the game". Of four ideas the cart is "perfect",
+  "I dont like the rest": no winch, no feed rack at the rollers, no Burner in the wall that speeds up the smelter.
+  It takes sheets and small parts, or one whole appliance instead of the 4 sheets: "you can just carry the appliance but it dosent
+  make sense to limit it". Picked: pushed by the
+  handle, parked on the truck's other long side, there from the start and growing with the workshop (4, 8, 12 loads). A flat Sol
+  trolley with "a small bin for the parts and the big flat part for the sheets". (28 Dec)
+- **Closing the workshop.** "add the option to close the back door of the workshop". How it closes: "up to you", so the ramp folds up as the door. (28 Dec)
+- **The roof is annoying.** "how about throwing sheets, one of things that got annoying is the roof, i need to carry all sheets
+  individually". Picked: any loose part can be thrown, with left click, heavily (3 to 5 m);
+  metal thrown between the rollers is shredded; nothing breaks. (28 Dec)
 - **Key bar.** "we can have a small UI in the bottom of the screen with the key binding". Picked: a drawing of each owned tool with
   its key, the one in hand lit; while carrying it shows the keys that work then. Always shown, and it replaces the tool
   panel and the carrying keys at the top. (28 Dec)
@@ -143,6 +156,7 @@ in [ROUNDS](ROUNDS.md).
 
 ## Guesses
 
+- Don't forbid what a player would naturally try, even when it is of little use (from the appliance on the cart).
 - Says what is wrong more easily than what would be right. Showing something works better than asking for a description.
 - Picks quickly from a few options, and often takes the suggested one.
 - When unsure about size, go bigger.

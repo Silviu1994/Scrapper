@@ -73,8 +73,8 @@ func _takes(joint: String, seconds: float) -> bool:
 
 func _new_game() -> void:
 	await _reopen()
-	check(state.purchased == ["radio"] and tool.wrench.get_script() != ElectricWrench
-		and tool.screwdriver.get_script() != ElectricScrewdriver, "A new game has the hand tools and the radio only")
+	check(state.purchased.is_empty() and game.town.crawler.tool_wall.hung == ["screwdriver", "wrench"] and tool.wrench.get_script() != ElectricWrench
+		and tool.screwdriver.get_script() != ElectricScrewdriver, "A new game has the two hand tools, on the tool wall too")
 	check(_takes("screw", 1.5), "A screw takes 1.5 s by hand")
 	check(_takes("bolt", 1.5), "So does a bolt")
 	var steel := _ready_joint("steel")
@@ -86,10 +86,6 @@ func _new_game() -> void:
 	check(tool.mode == "auto" and "sold at the Sol booth" in game.hud.message, "Key 5 says the same: " + game.hud.message)
 	select_key(KEY_4)
 	check(tool.mode == "auto", "Key 4 is empty")
-	game.show_station("Upgrades")
-	check(game.hud.upgrades.buttons.keys() == ["shredder", "smelter", "speed", "radio"]
-		and not state.purchase("powered") and not state.purchase("electric_wrench"), "The Workbench sells no tool")
-	game.show_station("")
 
 # A save in the yard: these credits and tools, and this many ingots sold or still waiting.
 func _set_up(credits: int, owned: Array, iron: int) -> void:
@@ -141,7 +137,8 @@ func _short_and_bought() -> void:
 	var before := FileAccess.get_file_as_bytes(sol)
 	await _reopen()
 	check(game.save.credits == 50 and game.save.upgrades == ["electric_screwdriver"]
-		and state.purchased.has("electric_screwdriver") and FileAccess.get_file_as_bytes(sol) == before,
+		and state.purchased.has("electric_screwdriver")
+		and game.town.crawler.tool_wall.hung == ["electric screwdriver", "wrench"] and FileAccess.get_file_as_bytes(sol) == before,
 		"Closing the game keeps the tool")
 
 func _failed_write() -> void:
@@ -156,6 +153,8 @@ func _failed_write() -> void:
 	DirAccess.remove_absolute(sol + ".tmp")
 	page.buttons.electric_wrench.pressed.emit()
 	page.buttons.powered.pressed.emit()
+	check(game.town.crawler.tool_wall.hung == ["screwdriver", "electric wrench", "cutter"],
+		"What is bought hangs on the tool wall at once")
 	check(game.save.credits == 250 and game.save.upgrades == ["electric_wrench", "powered"] and page.status.text.is_empty()
 		and game.save.unsold() == 20 and not game.board.open, "With the iron still unsold, both are bought")
 
@@ -193,12 +192,17 @@ func _arrived(old: int) -> bool:
 	return true
 
 func _bad_saves() -> void:
-	for owned: String in ['"powered"', '["drill"]', '["powered","powered"]', '[3]']:
+	_write('{"version":3,"credits":7,"paid":0,"iron_sold":0,"upgrades":["drill","powered"],"contract":'
+			+ '{"iron":1,"melted":1,"minimum":1,"price":1,"sold":true,"taken":0}}')
+	await _reopen()
+	check(game.save.credits == 7 and state.purchased == ["powered"] and game.save.upgrades == ["powered"],
+		"A tool this game does not know is left out, the rest loads")
+	for owned: String in ['"powered"', '["powered","powered"]', '[3]']:
 		var text := ('{"version":3,"credits":1,"paid":0,"iron_sold":0,"upgrades":%s,"contract":'
 				+ '{"iron":1,"melted":1,"minimum":1,"price":1,"sold":true,"taken":0}}') % owned
 		_write(text)
 		await _reopen()
-		check(state.purchased == ["radio"] and "protected" in game.hud.message
+		check(state.purchased.is_empty() and "protected" in game.hud.message
 			and FileAccess.get_file_as_string(sol) == text, "A save with these tools is left alone: " + owned)
 	var older := '{"version":2,"credits":900,"paid":0,"iron_sold":0,"contract":{}}'
 	_write(older)
@@ -218,7 +222,7 @@ func _launch(scene: PackedScene) -> void:
 
 func _previews() -> void:
 	await _launch(PREVIEW)
-	check(game.save.credits == 650 and game.save.upgrades.is_empty() and state.purchased == ["radio"],
+	check(game.save.credits == 650 and game.save.upgrades.is_empty() and state.purchased.is_empty(),
 		"Sol base.cmd starts with credits and no bought tool")
 	var screen := _shop()
 	screen.tools_page.buttons.electric_screwdriver.pressed.emit()

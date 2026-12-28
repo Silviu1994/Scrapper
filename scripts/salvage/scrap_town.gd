@@ -33,8 +33,10 @@ func setup(model: ScrapLine, base: Node3D, tool: Node3D, station: Scrapper, kit:
 	hand = Geo.group(tool, Vector3.ZERO, "Carried")
 	crawler.add_child(component_rack)
 	component_rack.setup(model, false, tool)
+	component_rack.position.z = crawler.stand("components")
 	crawler.add_child(iron_rack)
 	iron_rack.setup(model, true, tool)
+	iron_rack.position.z = crawler.stand("iron")
 	scrapper = station
 	inlet = station.inlet if station else null
 	_add_fittings(kit)
@@ -47,7 +49,6 @@ func setup(model: ScrapLine, base: Node3D, tool: Node3D, station: Scrapper, kit:
 			_rest_on_shelf(id, under)
 	if line.held_device:
 		device.lift(self, line.held_device)
-	line.state.component_installed.connect(_install_part)
 	line.shredded.connect(_finish)
 
 # The hooks of the ladder and the worktable are part of the workshop. Without the kit they are only seen.
@@ -272,7 +273,7 @@ func _release(part: ScrapComponent, point: Vector3, turn := Basis.IDENTITY, on_s
 	part.collision_mask = 3
 	var local := crawler.to_local(point)
 	# Keep deck loads stable on the factory floor.
-	var aboard := not on_shelf and local.y > 0 and absf(local.x) < 2.6 and local.z > 0 and local.z < 12
+	var aboard: bool = not on_shelf and local.y > 0 and absf(local.x) < 2.6 and local.z > 0 and local.z < crawler.front()
 	var parent: Node3D = crawler if aboard else self
 	if part.get_parent() != parent:
 		part.reparent(parent, false)
@@ -420,11 +421,6 @@ func _load_hopper(part: ScrapComponent) -> void:
 	part.bundle.hide()
 	scrapper.stage_load(feed_load, fallback_bounds)
 
-func _install_part(id: String) -> void:
-	var part := parts[id]
-	part.bundle.reparent(part, false)
-	_stow(part)
-
 func _finish(id: String) -> void:
 	var part := parts[id]
 	if is_instance_valid(feed_load):
@@ -434,11 +430,11 @@ func _finish(id: String) -> void:
 	part.bundle.reparent(part, false)
 	part.bundle.show()
 	cue.emit("pickup")
-	notice.emit("Smelter   /   %d / %d scrap" % [line.scrap, ScrapLine.SCRAP_PER_INGOT])
+	notice.emit("Scrap tank   /   %d / %d" % [line.scrap, line.workshop.storage])
 
-func press_furnace() -> bool:
-	if not line.press_furnace():
-		notice.emit(line.furnace_blocker())
+func press_furnace(slot := 0) -> bool:
+	if not line.press_furnace(slot):
+		notice.emit(line.furnace_blocker(slot))
 		return false
 	cue.emit("open")
 	notice.emit("")
@@ -446,9 +442,10 @@ func press_furnace() -> bool:
 
 # What the Smelter says to a carried part. One to keep intact is never sent to the Recycler.
 func smelter_refusal() -> String:
-	return "Keep intact   /   Workbench or rack" if line.is_valuable(line.held) else "Take scrap to the Recycler outside"
+	return "Keep intact   /   For the rack" if line.is_valuable(line.held) else "Take scrap to the Recycler outside"
 
-func use_machine(title: String) -> bool:
+# "tray" is the smelter tray aimed at, or -1 for the machine itself.
+func use_machine(title: String, tray := -1) -> bool:
 	if line.held_device or line.held_gear:
 		return false
 	var waste := line.waste_destination(line.held)
@@ -468,10 +465,14 @@ func use_machine(title: String) -> bool:
 		return false
 	if title == "Recycler" and line.held:
 		if line.is_valuable(line.held):
-			notice.emit("Keep intact   /   Workbench or rack")
+			notice.emit("Keep intact   /   For the rack")
 			return false
 		if not scrapper.is_down():
 			notice.emit("Fold the rollers down first")
+			return false
+		var no_room := line.storage_blocker(line.held)
+		if no_room:
+			notice.emit(no_room)
 			return false
 		if not line.deposit():
 			notice.emit("Recycler busy   /   Keep holding the part")
@@ -489,21 +490,22 @@ func use_machine(title: String) -> bool:
 		return false
 	var rack := title == iron_rack.title
 	var storing := line.held_iron > 0
-	var moved := line.put_iron(rack) if storing else line.take_iron(rack)
+	var moved := line.put_iron(rack, tray) if storing else line.take_iron(rack, tray)
 	if not moved:
 		if rack:
 			notice.emit(iron_rack.prompt())
 		elif storing:
-			notice.emit(line.return_blocker())
+			notice.emit(line.return_blocker(tray))
 		elif not line.hands_full():
-			if line.melting:
+			var slot := tray if tray >= 0 else maxi(line.free_tray(), 0)
+			if line.slots[slot].melting:
 				notice.emit("Melting")
-			elif not line.furnace_blocker():
+			elif not line.furnace_blocker(slot):
 				notice.emit("Press the button by the furnace door")
 			elif line.shredding:
 				notice.emit("Shredding in progress")
 			else:
-				notice.emit(line.furnace_blocker())
+				notice.emit(line.furnace_blocker(slot))
 		return false
 	cue.emit("deposit" if storing else "pickup")
 	notice.emit("")

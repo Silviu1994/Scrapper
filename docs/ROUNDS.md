@@ -132,6 +132,11 @@ is kept, move it to Done as one line.
 
 - **Sol outdoor air conditioner.** Rounded cream enamel surrounds a recessed wire grille and shaft-mounted fan. The rear condenser connects to a vibration-mounted compressor and service ports, with clipped wiring to the upper control board. Independent service routes preserve ten loads, 29 fasteners, 55 scrap and three intact components.
 
+- **A truck to live in.** The workshop is a truck on big wheels: ramp, a trailer of three wall panels, a short passage and a fixed cab
+  with the bed, the steering wheel and the radio. A tool wall shows the owned tools. The Workbench and its upgrades are gone.
+- **One minute an ingot, and a scrap tank.** The Recycler fills a tank of 500 scrap beside the smelter and refuses more when it is full.
+  One press melts 100 scrap into an ingot in 60 seconds, also while the player is away. FINISH says how much scrap stays behind.
+
 ## Next
 
 **The development plan for the demo,** in order. Goal: [a neighborhood](requirements/neighborhood.md).
@@ -144,8 +149,8 @@ is kept, move it to Done as one line.
 4. **Slow hand tools and the tool shop:** done.
    - **Ladder, worktable, Recycler and Smelter on the workshop:** done.
    - **Truck with a growing workshop** (agreed, replaces step 5): a fixed cabin and a workshop trailer in three sizes.
-     [Requirements](requirements/truck-workshop.md). In order: the small truck; scrap tank and 60 s smelter; medium and
-     big at the booth (prices open). The drone bay comes with the drone.
+     [Requirements](requirements/truck-workshop.md). The small truck, the scrap tank and the 60 s smelter are done.
+     Next: medium and big at the booth (prices open; both are too long for the street strip by 3 and 8 m). The drone bay comes with the drone.
    - **Key bar at the bottom:** done.
 5. **Recycler upgrades at the booth:** replaced by the [truck workshop](requirements/truck-workshop.md).
 6. **The fridge job, a tutorial** (draft): a new game takes a fridge apart in the Sol yard with the two slow tools, one
@@ -193,6 +198,21 @@ Build only what a requirements file asks for. If its status is still waiting or 
 - **The family photo.** [Requirements](requirements/round-3-family-photo.md)
 - More of the Marins: height marks, calendar, shoe, plates, Sol notice
 - More than one drone, through a workshop upgrade. [Drones](requirements/neighborhood.md#drones)
+- **Cart** (agreed 28 December, "Yes, build it"; starts when truck and smelter are joined). A flat Sol trolley with a parts bin at the
+  handle end, hung on the truck's long side away from the house, there from the start. E takes the handle, slower when full. 4 sheets on
+  the deck and 4 small parts in the bin; 8 and 12 with the medium and big workshops. Big flat parts count as sheets. One whole appliance fits on the deck instead of the sheets.
+  Any load can be taken off with E and the rest settles. Flat ground outside only: no house steps, no ramp. Must be empty to hang up.
+  What is on it at FINISH stays behind.
+- **Closing the back of the workshop** (agreed 28 December, after truck and smelter are joined): the ramp folds up and becomes the back
+  door, chosen by the manager ("up to you"). A button inside and one outside. It waits and says why when someone or something is in the
+  way. Open on arrival. Nothing in the game needs it closed.
+- **Throwing parts** (asked for on 28 December for the roof's sheets, agreed, "Yes, build it"; starts when the cart is joined): left click throws the
+  loose part in the hands 3 to 5 m, big sheets less far. It lands flat, stays whole and can be picked up again. Metal thrown between the
+  open rollers is shredded and paid; with a full tank it bounces off. No whole appliances. E and G still set things down.
+- **Keepsake shelf** (liked by the developer on 28 December, not planned yet): keep one small thing from each house, such as a radio, a
+  lamp or a photo, on a shelf in the truck. It stays there for good and earns nothing.
+- **Parts tester** (future idea, for the atmosphere): a spot in the workshop where a salvaged motor or motherboard is plugged in and
+  comes to life. It changes no prices.
 - Comfort items to craft for the workshop, which also gives iron a purpose
 - **Parked idea: wood and fabric build comfort.** Iron and components make the workshop stronger. Planks and cloth make
   it feel like home: a shelf, a curtain, a better chair, a blanket for the bunk. The player could still burn wood.

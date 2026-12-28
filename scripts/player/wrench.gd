@@ -3,7 +3,6 @@ extends Node3D
 const REST := Vector3(0.157, -0.067, -0.285)
 const STEEL := "bfc7cb"
 
-var grip: Node3D
 var phase := 0.0
 var weight := 0.0
 
@@ -31,10 +30,6 @@ func _ready() -> void:
 		Geo.box(self, Vector3(0.04, 0.006, 0.027), Vector3(0, -0.116 - i * 0.014, 0), Geo.DARK, false, Vector3(0, 0, -15))
 	Geo.drum(self, 0.007, 0.027, Vector3(0, -0.092, 0), Geo.DARK, Vector3(90, 0, 0), 6)
 	Geo.drum(self, 0.0045, 0.028, Vector3(0, -0.092, 0), STEEL, Vector3(90, 0, 0), 6)
-	grip = Geo.group(self, Vector3(0, -0.11, 0), "SpeedGrip")
-	for i in 3:
-		Geo.box(grip, Vector3(0.044, 0.005, 0.029), Vector3(0, -0.009 * i, 0), "ffce64", false, Vector3.ZERO, true)
-	grip.hide()
 	Geo.batch_static(head)
 	Geo.batch_static(self)
 	for child in find_children("*", "GeometryInstance3D", true, false):

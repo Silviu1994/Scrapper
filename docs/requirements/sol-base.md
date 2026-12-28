@@ -1,6 +1,7 @@
 # The Sol base: selling and buying between contracts
 
-**Status:** rounds 1 to 4 are built and kept (28 December). The other rounds are drafts and wait.
+**Status:** rounds 1 to 4 are built and kept (28 December). Round 5 is replaced by the [truck workshop](truck-workshop.md).
+The other rounds are drafts and wait.
 
 **Goal:** after a contract the player walks up to a Sol booth, turns what they hauled into credits and better tools,
 pays off the workshop, rises in rank and picks the next place to work.
@@ -81,7 +82,8 @@ is free" and "also, i want to have a a card with the name of the scrapper and th
 - After the tutorial: the slow screwdriver, the slow wrench, the ladder and the radio in the workshop.
 - For sale: electric screwdriver, electric wrench (the ratchet wrench disappears), the cutter for the steel frame,
   workshop upgrades, and later the drone frame.
-- The Workbench stays. The drone is built there later. Until then it only shows the upgrades owned.
+- The Workbench goes (28 December). Workshop upgrades are the three sizes of the [truck workshop](truck-workshop.md);
+  where the drone is built is its open choice 9.
 - Prices, speeds, the debt, the share, rank thresholds and payments: first values are ours, tuned by playing.
 
 ## Places
@@ -125,7 +127,7 @@ In order of how much they change the building. The defaults are suggestions.
 | 18 | Trying later rounds without emptying a house first | `tools/Sol base.cmd` brings made-up ingots and parts, and never touches your save |
 | 19 | Can an earlier place still be taken | Yes, every unlocked one. Never the tutorial |
 | 20 | Who is in the booth | A machine: a lit window with a Sol screen, nobody there |
-| 22 | "Wreck salvage I", which does nothing | Remove it |
+| 22 | "Wreck salvage I", which does nothing | Settled 28 December: it goes with the Workbench |
 | 23 | The radio in the parked workshop | It plays and can be switched there too |
 | 24 | How the name is changed later | Press E on the badge and sign again |
 | 25 | The name when nothing is typed, and when it is asked | "Contractor", wording open. Asked before the first task of the fridge job, like signing a Sol form |
@@ -187,7 +189,7 @@ bench and ladder are not in the yard. The contract board starts the house again.
 
 ### 2. The booth buys your iron
 
-**Built and kept** (28 December). The booth stands by the north fence, near the ramp. Until round 5, ingots spent at the
+**Built and kept** (28 December). The booth stands by the north fence, near the ramp. Until the Workbench goes (truck round 1), ingots spent at the
 Workbench are not sold, so a contract can pay less than the board's minimum.
 
 **The player gets:** a Sol booth in the yard. It shows how many ingots you brought and what they are worth. One button
@@ -278,7 +280,8 @@ electric wrench and the cutter.
 - Look: chunky cordless tools in Sol cream, dark steel and orange, battery under the grip. The screwdriver has a thin bit,
   the wrench a big round socket.
 - A steel joint without the cutter refuses and says it is sold at the Sol booth.
-- The Workbench stops offering the ratchet and the cutter. It keeps selling Shredder I and Smelter I until round 5.
+- The Workbench stops offering the ratchet and the cutter. It keeps selling Shredder I and Smelter I until it goes
+  (truck round 1).
 - Each tool is bought once, saved at once, and is in the workshop on the next contract.
 
 **Pieces**
@@ -299,6 +302,9 @@ electric wrench and the cutter.
 **Playtest:** are the hand tools slow enough to want the electric ones, without being a chore?
 
 ### 5. Recycler upgrades at the booth
+
+**Replaced** on 28 December by the [truck workshop](truck-workshop.md): do not build this round. Shredder I, Smelter I and
+"Wreck salvage I" go with the Workbench.
 
 **The player gets:** Shredder I and Smelter I for credits at the booth. The Workbench shows what you own.
 
@@ -365,7 +371,7 @@ and no Burner. It needs no ladder, since appliances are always in reach.
 - Reused: the yard, the booth, the refrigerator, the two slow tools, mechanic view, the Recycler and its button.
 - New: the task list on screen; a Recycler that stands without the workshop. Today the workshop carries the racks,
   Burner, bench and ladder, and the code that sets up salvage expects it to be there.
-- Without the workshop there is no rack, Burner, Workbench or radio.
+- Without the workshop there is no rack, Burner or radio.
 - Until round 7, the workshop simply stands there after a short dark moment, with the ladder.
 - Needs a new save version: an older save is set aside.
 - Task wording names no number keys, because Auto and the tool slots change in round 13.
@@ -383,7 +389,7 @@ and no Burner. It needs no ladder, since appliances are always in reach.
 ### 7. The workshop drives in
 
 **The player gets:** the gate opens, the workshop backs into it and lowers its ramp. Only its rear comes into the yard, as
-in round 1. The ladder is on it, and is not set up in the yard.
+in round 1. The ladder is on it, and is not set up in the yard. It is the [truck](truck-workshop.md) in its small size.
 
 **Rules**
 
@@ -406,6 +412,10 @@ in round 1. The ladder is on it, and is not set up in the yard.
 hangs a Sol ID badge with the logo, that name and their job title. Sol's bill now carries the name too.
 
 **The wheel and the badge**
+
+Since 28 December the dashboard is in the [truck's](truck-workshop.md) cabin, and the wheel is built with the truck
+(its round 1). This round then adds only the badge and the name. Where the wheel and badge fit is checked again in the
+new cabin.
 
 - The wheel is a new library piece on the dashboard (`scripts/factory/cabin.gd`). It is scenery: it cannot be steered or
   taken.
@@ -556,7 +566,8 @@ with it. It needs round 11: with one place there is nothing to open.
 ## Later
 
 - A further small house or car contract, once the first one is played
-- The drone frame at the booth and building the drone at the Workbench: [drones](neighborhood.md#drones)
+- The drone frame at the booth and building the drone, in the [truck's](truck-workshop.md) drone bay (suggested, its
+  open choice 9): [drones](neighborhood.md#drones)
 
 ## Not in these rounds
 

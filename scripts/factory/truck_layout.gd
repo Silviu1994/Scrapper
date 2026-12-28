@@ -1,0 +1,53 @@
+extends RefCounted
+
+# The measures of the truck, and what stands in the trailer, as data. All in the workshop's own
+# coordinates: the origin is the top edge of the ramp, +Z runs forward, -X faces the house.
+
+const PITCH := 2.3 # One wall panel of the trailer.
+const ENDS := 0.5 # What the two end walls add to the panels.
+const GAP := 0.6 # Between the trailer and the cab, bridged by the covered passage.
+const CAB_DEPTH := 3.8
+const CAB_WIDTH := 2.8 # Half widths of the cab, outside and inside.
+const CAB_INSIDE := 2.35
+const WALL_END := 0.26 # Thickness of the end walls.
+const DOOR_WIDTH := 1.4
+const DOOR_HEIGHT := 2.4
+const GROUND := -1.08
+
+## One entry to a wall panel, from the ramp. "house" and "far" name what stands against that wall:
+## "tools", "smelter" (with the Recycler folded into the wall behind it), "components" or "iron".
+## A longer trailer is this list with more entries.
+const SMALL: Array[Dictionary] = [{"house": "tools"}, {"far": "components"}, {"house": "smelter", "far": "iron"}]
+
+static func length(panels: int) -> float:
+	return panels * PITCH + ENDS
+
+# The boundary before panel i, where a rib and an outer stanchion stand.
+static func rib(i: int) -> float:
+	return 0.26 + i * PITCH
+
+static func middle(i: int) -> float:
+	return rib(i) + PITCH * 0.5
+
+# The panel holding this thing, or -1.
+static func panel_of(sections: Array, thing: String) -> int:
+	for i in sections.size():
+		if thing in sections[i].values():
+			return i
+	return -1
+
+# Where the cab's rear face stands, behind the trailer and the passage.
+static func cab_start(panels: int) -> float:
+	return length(panels) + GAP
+
+static func front(panels: int) -> float:
+	return cab_start(panels) + CAB_DEPTH
+
+# The trailer's axles: a pair towards the ramp, clear of the Burner, and one or two at the front.
+static func axles(panels: int) -> Array[float]:
+	var long := length(panels)
+	var places: Array[float] = [2.15, 3.45]
+	if long > 11.0:
+		places.append(long - 2.7)
+	places.append(long - 1.4)
+	return places

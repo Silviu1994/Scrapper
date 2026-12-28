@@ -145,21 +145,15 @@ func _washer_cradle(player: FirstPersonController, origin: Vector3) -> void:
 		"lift the whole frame directly from the bottom plate with E")
 	town.drop_at(origin + Vector3(-2, 0.55, 1.5))
 
-func _crafting(game: Node) -> void:
+func _keeping(game: Node) -> void:
 	var player: FirstPersonController = game.player
-	var state: GameState = game.state
-	var line := state.line
+	var line: ScrapLine = game.state.line
 	var town := player.tool.town
 	var motor := town.parts["device_1/motor"]
 	var id := motor.id
-	var rate := line.shred_rate
 	# The motor released during the washer check is still lying in the yard.
-	line.racked_iron = 6
-	state.refined.metal = 7
-	_check(id in line.dropped and not state.purchase("shredder") and state.refined.metal == 7,
-		"crafting cannot spend a loose motor in the yard")
 	if not town.pick_up(motor):
-		_check(false, "collect the washer motor for crafting")
+		_check(false, "collect the washer motor for the rack")
 		return
 	var recycler := town.scrapper
 	recycler.snap(true)
@@ -168,33 +162,13 @@ func _crafting(game: Node) -> void:
 	_use(player)
 	_check(player.tool.target == recycler and line.held == id and line.shredding.is_empty()
 		and town.hand.is_ancestor_of(motor.shell), "Recycler rejects the intact motor")
-	player.global_position = town.crawler.to_global(Vector3(0, 0.02, 9.25))
-	await _aim(player, town.crawler.to_global(Vector3(-1.94, 1.35, 9.25)))
+	var along := town.component_rack.position.z
+	player.global_position = town.crawler.to_global(Vector3(0, 0.02, along))
+	await _aim(player, town.crawler.to_global(Vector3(1.94, 1.35, along)))
 	await _capture("unit_preview")
 	_use(player)
 	_check(id in line.racked_parts and is_equal_approx(motor.loose_size().x, 6 * WorkshopRack.Slots.UNIT)
 		and absf(motor.position.x) < 0.001, "centre the six-unit motor on the forty-unit shelf")
-	var bench := town.crawler.get_node("Workbench") as Station
-	player.global_position = town.crawler.to_global(Vector3(0, 0.02, bench.position.z))
-	await _aim(player, bench.global_position)
-	_use(player)
-	var panel: UpgradePanel = game.hud.upgrades
-	var button := panel.buttons["shredder"]
-	_check(id in line.racked_parts and motor.shell.is_visible_in_tree() and panel.is_visible_in_tree()
-		and not button.disabled, "E at Workbench offers crafting with the racked motor")
-	if not panel.is_visible_in_tree():
-		return
-	await _capture("crafting")
-	_click_viewport(button.get_global_rect().get_center())
-	await process_frame
-	_check("shredder" in state.purchased and line.shred_rate > rate and button.disabled
-		and line.crafted.get("shredder") == [id] and state.refined.metal == 6
-		and id not in line.racked_parts and id not in line.dropped
-		and (not is_instance_valid(motor) or not motor.shell.is_visible_in_tree()),
-		"craft Shredder I with one ingot and remove the exact motor from the rack")
-	_key(KEY_ESCAPE)
-	_check(not panel.visible and not state.purchase("shredder") and not line.pick_up(id)
-		and state.refined.metal == 6, "close crafting without a second charge or a reusable motor")
 
 func _move_microwave(player: FirstPersonController, target: ScrapComponent, destination: Vector3, partial := false) -> void:
 	var tool := player.tool
@@ -443,7 +417,7 @@ func _devices(game: Node) -> void:
 	player.tool.interact()
 	_check(line.held == pcb.id and player.tool.drop(), "pick up and set down a loose board again")
 	await _washer_cradle(player, frame.origin)
-	await _crafting(game)
+	await _keeping(game)
 	# Only the transformer is serviced from above.
 	var point := frame.origin + Vector3.RIGHT * 7
 	player.global_position = point + Vector3(1.25, 0.02, 0)

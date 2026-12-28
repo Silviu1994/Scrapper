@@ -78,9 +78,9 @@ func _part() -> void:
 	check(strip(BOARD), "Take a motherboard")
 	_expect(_at(null), ["E G Set down", "R Rotate"], "A loose part of a device")
 	var crawler: Node3D = game.town.crawler
-	_expect(_at(crawler.get_node("Workbench")), ["E Craft", "G Drop", "R Rotate"], "At the Workbench")
+	_expect(_at(game.town.component_rack), ["E Store", "G Drop", "R Rotate"], "At the component rack")
 	_expect(_at(crawler.get_node("Smelter")), ["G Drop", "R Rotate"], "The Smelter takes no part")
-	var keep := "Keep intact   /   Workbench or rack"
+	var keep := "Keep intact   /   For the rack"
 	check(game.town.smelter_refusal() == keep and not game.town.use_machine("Smelter")
 		and game.hud.message == keep, "The Smelter says to keep a motherboard intact: " + game.hud.message)
 	check(not "[" in game.hud._line_hint(), "Its hint repeats no key: " + game.hud._line_hint())
@@ -101,7 +101,7 @@ func _buttons() -> void:
 	var scrapper: Scrapper = game.town.scrapper
 	var rollers := scrapper.button
 	var finish: Node3D = game.town.crawler.get_node("ContractButton")
-	var cast: Node3D = game.town.crawler.get_node("Smelter").button
+	var cast: Node3D = game.town.crawler.get_node("Smelter").slots[0].button
 	check(_at(rollers)[0] == "E Press", "The rollers button, free")
 	scrapper.snap(true)
 	line.shredding = line.held
@@ -120,6 +120,13 @@ func _buttons() -> void:
 	check(_at(cast)[0] == "G Drop", "Nor at the furnace button without scrap")
 	line.scrap = ScrapLine.SCRAP_PER_INGOT
 	check(_at(cast)[0] == "E Press", "With enough scrap it casts")
+	line.slots[0].melting = true
+	check(_at(cast)[0] == "G Drop", "Not while its own slot melts")
+	line.slots[0].melting = false
+	line.scrap = line.workshop.storage
+	scrapper.snap(true)
+	check(_at(game.town.scrapper)[0] == "G Drop", "A full tank takes no load")
+	scrapper.snap(false)
 	line.scrap = 0
 
 func _iron() -> void:
@@ -129,6 +136,11 @@ func _iron() -> void:
 	_expect(_at(null), ["E At the iron rack or Smelter dim"], "An ingot, away from both")
 	_expect(_at(game.town.iron_rack), ["E Stack"], "At the iron rack")
 	_expect(_at(smelter), ["E Put back"], "At the Smelter")
+	var tray: Node3D = smelter.slots[0].tray
+	_expect(_at(tray), ["E Put back"], "At its tray")
+	line.slots[0].melting = true
+	_expect(_at(tray), ["E At the iron rack dim"], "At a tray whose slot melts")
+	line.slots[0].melting = false
 	check(game.hud._line_hint() == "Iron ingot", "Its hint repeats no key")
 	line.held_iron = 0
 	state.refined.metal = 0

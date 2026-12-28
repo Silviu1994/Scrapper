@@ -96,8 +96,6 @@ func run() -> void:
 	game.player.global_position = crawler.to_global(Vector3(0, 0.01, 1.5))
 	game.player.eyes.look_at(crawler.get_node("Smelter").global_position)
 	await sample("Processing aisle")
-	game.use_station(crawler.get_node("Workbench"))
-	await sample("Workbench crafting")
 	print("Window ", root.size, "   ", RenderingServer.get_video_adapter_name())
 	game.free()
 	quit()

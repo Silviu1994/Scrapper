@@ -31,15 +31,6 @@ static func accepts(spec: Dictionary) -> bool:
 	# Shared library components declare whether they come off whole.
 	return spec.get("recovery", "") == "intact"
 
-static func matches_ingredient(spec: Dictionary, ingredient: String) -> bool:
-	if not accepts(spec) or spec.get("no_upgrade", false):
-		return false
-	match ingredient:
-		"Motor": return spec.kind == "motor"
-		"Motherboard": return spec.kind == "board"
-		"Power module": return spec.kind not in ["motor", "board"] and spec.get("electronics", 0) == 0
-	return false
-
 # Match the loose geometry of ScrapComponent, resting on its broad face.
 static func flat_basis(size: Vector3) -> Basis:
 	match size.min_axis_index():

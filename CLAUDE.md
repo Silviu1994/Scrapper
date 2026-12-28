@@ -56,6 +56,9 @@ Several Godot runs may go side by side, in different folders. Agents run imports
   `docs/COMPONENT_LIBRARY.md`. The seven appliances and the furniture are built from it and listed in `device_catalog.gd`.
 - `ScrapLine` owns parts and materials, `GameState` balances and upgrades, `ScrapTown` the physical bodies,
   `PlotLayout` the My Plot layout and what can be placed. The UI only reads state.
+- The workshop is a truck (`mobile_factory.gd`, `docs/requirements/truck-workshop.md`): `truck_layout.gd` lists what stands at each wall
+  panel of the trailer, the cab is fixed, `WorkshopSize` in `data/line.tres` sets the tank and the smelter's slots.
+- `Geo.box` and `Geo.drum` share their meshes: scale the node, never resize a returned mesh.
 - The ladder and the worktable are `Gear` (`scripts/gear/`): the workshop's own tools, not salvage. They hang on hooks on its side, are
   carried and set down anywhere flat. The Recycler (`scrapper.gd`) folds down out of the same wall, the `Smelter` is behind it. Any flat object top can hold a load too (`support_surface.gd`). Nothing comes off an object while something rests on it.
   Furniture can be turned over while carried (`undone_from_below`).

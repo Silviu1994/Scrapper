@@ -91,7 +91,6 @@ func _ready() -> void:
 	# The previews of single things own every tool, so that everything comes apart there.
 	if scene_file_path != GAME and not preview_iron:
 		spare_tools = GameState.booth_tools()
-	state.purchased.assign(["radio"])
 	for id: String in save.upgrades + spare_tools:
 		if id not in state.purchased:
 			state.purchased.append(id)
@@ -131,10 +130,12 @@ func _ready() -> void:
 	smelter.position = Vector3(-2.65, 0, MobileFactory.MIDDLE_BAY)
 	smelter.rotation.y = PI / 2
 	smelter.setup(state.line, map.kit)
-	var bench := preload("res://scripts/factory/workbench.gd").new()
-	$Crawler.add_child(bench)
-	bench.position = Vector3(-2.15, 1.05, 1.43)
-	bench.setup("Workbench")
+	# The tank that feeds it stands beside it, towards the ramp.
+	var tank := ScrapTank.new()
+	$Crawler.add_child(tank)
+	tank.position = smelter.position + smelter.basis.x * ScrapTank.BESIDE
+	tank.rotation.y = smelter.rotation.y
+	tank.setup(state.line, smelter.inlet - Vector3.RIGHT * ScrapTank.BESIDE, map.kit)
 	var finish := ContractButton.new()
 	$Crawler.add_child(finish)
 	# On the rear wall beside the ramp, on the Burner's side, away from the CAST button.
@@ -149,6 +150,10 @@ func _ready() -> void:
 	pipes.setup(plot, state.line)
 	# Before the radio, which may come on already playing.
 	sounds.setup(state, player.tool)
+	radio = WorkshopRadio.new()
+	$Crawler.add_child(radio)
+	radio.setup(sounds, player.eyes)
+	radio.position = $Crawler.radio_spot()
 	_apply_upgrades()
 	player.tool.station_used.connect(use_station)
 	player.tool.focus_changed.connect(hud.focus)
@@ -156,7 +161,6 @@ func _ready() -> void:
 	hud.resume_requested.connect(set_paused.bind(false))
 	hud.quit_requested.connect(_quit)
 	hud.sound_requested.connect(_toggle_sound)
-	hud.close_requested.connect(show_station.bind(""))
 	hud.place = map
 	hud.initialize(player.tool, player)
 	if map.keeps_layout:
@@ -186,10 +190,8 @@ func _ready() -> void:
 		fitter.ground_changed.connect(_rebuild_floors)
 	town.notice.connect(hud.notify)
 	town.cue.connect(sounds.cue)
-	state.upgrade_purchased.connect(_apply_upgrades)
 	if map.kit:
 		sounds.attach_line(scrapper, smelter)
-	state.upgrade_purchased.connect(func(_id: String): sounds.cue("upgrade"))
 	set_paused(false)
 	if booth and save.unsold():
 		_report += ("   /   " if _report else "") + "Sell your iron at the Sol booth"
@@ -239,7 +241,7 @@ func _apply_layout() -> void:
 func _announce_contract(_amount: int) -> void:
 	# The count only goes up, so this is true once.
 	if state.line.melted == state.line.contract.minimum_iron:
-		hud.announce("Contract met   /   Finish it at the workshop", 5.0)
+		hud.notify("Contract met   /   Finish it at the workshop", 5.0)
 
 func _press_contract() -> void:
 	var missing := state.line.iron_missing()
@@ -247,7 +249,9 @@ func _press_contract() -> void:
 		hud.notify("Contract not met   /   %d more iron" % missing)
 		return
 	_hold_for_screen()
-	contract_screen.ask(state.line.melted, state.line.contract.minimum_iron)
+	@warning_ignore("integer_division")
+	var spare := state.line.scrap / ScrapLine.SCRAP_PER_INGOT
+	contract_screen.ask(state.line.melted, state.line.contract.minimum_iron, spare)
 
 func _open_booth() -> void:
 	_hold_for_screen()
@@ -289,6 +293,7 @@ func _buy(id: String) -> void:
 func _booth_done(error: String) -> void:
 	if error.is_empty():
 		sounds.cue("upgrade", false, true)
+		_apply_upgrades()
 		if board:
 			board.update(save.unsold() == 0, _board_share(board.terms))
 	booth_screen.refresh(save, error)
@@ -300,8 +305,8 @@ func _end_contract() -> void:
 	if not contract_screen.visible or _leaving:
 		return
 	var line := state.line
-	# The ingot still melting was paid for in scrap, so it counts too.
-	var melted := line.melted + int(line.melting)
+	# The ingots still melting were paid for in scrap, so they count too.
+	var melted := line.melted + line.melting_count
 	var error := save.finish(line.iron_to_sell(), melted, line.contract.minimum_iron, line.contract.iron_price)
 	if error:
 		_close_screen()
@@ -332,12 +337,13 @@ func _reload() -> void:
 		set_paused(false)
 		hud.notify("Could not load the map. Reopen the game.", 8.0)
 
-func _apply_upgrades(_id := "") -> void:
+# What is owned goes into the hands and onto the tool wall.
+func _apply_upgrades() -> void:
+	for id: String in save.upgrades:
+		if id not in state.purchased:
+			state.purchased.append(id)
 	player.tool.apply_upgrades(state)
-	if "radio" in state.purchased and not radio:
-		radio = WorkshopRadio.new()
-		$Crawler.add_child(radio)
-		radio.setup(sounds, player.eyes)
+	$Crawler.show_tools(state.purchased)
 	hud.queue_redraw()
 
 func use_station(station: Station) -> void:
@@ -361,7 +367,7 @@ func use_station(station: Station) -> void:
 			station.store(town, player.tool._camera_hit(player.tool.reach))
 		return
 	if station is FurnaceButton:
-		town.press_furnace()
+		town.press_furnace((station as FurnaceButton).slot)
 		return
 	if station is RollerButton:
 		var refused: String = station.scrapper.press()
@@ -380,23 +386,8 @@ func use_station(station: Station) -> void:
 		if not state.line.hands_full():
 			radio.toggle()
 		return
-	if station.title == "Workbench":
-		if state.line.held and not state.line.is_valuable(state.line.held):
-			var destination := state.line.waste_destination(state.line.held)
-			hud.notify("Take this load to the " + destination if destination else "Take scrap to the Recycler outside")
-			return
-		sounds.cue("open")
-		show_station("Upgrades")
-	elif station.title in ["Recycler", "Smelter"]:
-		town.use_machine(station.title)
-
-func show_station(title: String) -> void:
-	var open := not title.is_empty()
-	player.tool.stop()
-	player.process_mode = Node.PROCESS_MODE_DISABLED if open else Node.PROCESS_MODE_PAUSABLE
-	hud.show_station(title)
-	if interactive:
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if open else Input.MOUSE_MODE_CAPTURED
+	if station.title in ["Recycler", "Smelter"]:
+		town.use_machine(station.title, (station as SmelterTray).slot if station is SmelterTray else -1)
 
 func _input(event: InputEvent) -> void:
 	if _leaving:
@@ -412,7 +403,7 @@ func _input(event: InputEvent) -> void:
 			_close_screen()
 			get_viewport().set_input_as_handled()
 		return
-	if map.keeps_layout and not get_tree().paused and not hud.monitor_open:
+	if map.keeps_layout and not get_tree().paused:
 		if event.is_action_pressed("edit_plot"):
 			if fitter.active:
 				fitter.set_active(false)
@@ -422,14 +413,11 @@ func _input(event: InputEvent) -> void:
 		if fitter.handle(event):
 			get_viewport().set_input_as_handled()
 			return
-	if radio and player.tool.target == radio and not state.line.hands_full() and not get_tree().paused and not hud.monitor_open:
+	if radio and player.tool.target == radio and not state.line.hands_full() and not get_tree().paused:
 		if radio.handle(event):
 			get_viewport().set_input_as_handled()
 			return
-	if hud.monitor_open and (event.is_action_pressed("ui_cancel") or _pressed_e(event)):
-		show_station("")
-		get_viewport().set_input_as_handled()
-	elif event.is_action_pressed("ui_cancel"):
+	if event.is_action_pressed("ui_cancel"):
 		set_paused(not get_tree().paused)
 		get_viewport().set_input_as_handled()
 
@@ -455,8 +443,6 @@ func _toggle_sound() -> void:
 	hud.update_sound()
 
 func set_paused(value: bool) -> void:
-	if hud.monitor_open:
-		show_station("")
 	player.tool.stop()
 	if value:
 		sounds.cutter.stop()

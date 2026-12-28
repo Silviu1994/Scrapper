@@ -32,15 +32,16 @@ func _iron_rack(game: Node) -> void:
 	var smelter := crawler.get_node("Smelter") as Smelter
 	var approach := PlayFixture.machine_approach(smelter)
 	player.global_position = approach
-	await _aim(player, smelter.button.global_position)
+	await _aim(player, smelter.slots[0].button.global_position)
 	_use(player)
 	_check(line.melting and line.scrap == 100, "press the furnace button from where the ingots are taken")
-	line.advance(10.0)
+	line.advance(60.0)
 	await _aim(player, PlayFixture.machine_target(smelter))
 	_use(player)
 	_check(line.held_iron == 1 and line.ready_iron == 0 and line.hands_full(), "take the ingot with E")
-	player.global_position = crawler.to_global(Vector3(0, 0.02, 9.25))
-	var shelf := crawler.to_global(Vector3(1.94, 1, 9.25))
+	var along: float = game.town.iron_rack.position.z
+	player.global_position = crawler.to_global(Vector3(0, 0.02, along))
+	var shelf := crawler.to_global(Vector3(1.94, 1, along))
 	await _aim(player, shelf)
 	_use(player)
 	_check(line.racked_iron == 1 and not line.hands_full(), "stack the ingot on the workshop iron rack")
@@ -419,8 +420,9 @@ func _radio(game: Node) -> void:
 	var radio: Station = game.radio
 	var start := player.global_transform
 	var eyes := player.eyes.transform
-	player.global_position = crawler.to_global(Vector3(0, 0.02, 4.05))
-	var face := crawler.to_global(Vector3(-2.32, 1.45, 4.05))
+	var spot: Vector3 = game.town.crawler.radio_spot()
+	player.global_position = crawler.to_global(Vector3(0, 0.02, spot.z))
+	var face := crawler.to_global(spot)
 	await _aim(player, face)
 	_check(radio != null and radio.global_position.is_equal_approx(face) and player.tool.target == radio
 		and not radio.powered and radio.level == 3, "focus the installed radio, off at volume 3")
@@ -432,7 +434,7 @@ func _radio(game: Node) -> void:
 		_check(radio.powered and radio.station_index == 1 - station and radio.level == 4,
 			"power on, tune the other station and raise the volume")
 		_key(KEY_MINUS)
-		var close_up := crawler.to_global(Vector3(-0.97, 0.02, 4.05))
+		var close_up := crawler.to_global(Vector3(-0.6, 0.02, spot.z))
 		player.global_position = close_up
 		await _aim(player, face)
 		await _capture("radio")

@@ -56,12 +56,10 @@ func run() -> void:
 		_collect_scrap()
 	if not failures:
 		_furnace()
-	if not failures:
-		_craft_from_hand()
 	finish()
 
 func _aim_rack(x: float) -> void:
-	player.global_position = game.town.crawler.to_global(Vector3(0, 0.02, 9.25))
+	player.global_position = game.town.crawler.to_global(Vector3(0, 0.02, game.town.component_rack.position.z))
 	look(game.town.component_rack.to_global(Vector3(x, 1.3, 0.4)))
 
 func _rack_board() -> void:
@@ -73,8 +71,6 @@ func _rack_board() -> void:
 	check(line.racked_parts.has(id) and board.get_parent() == game.town.component_rack
 		and absf(board.position.x - 0.225) < 0.001 and absf(board.basis.x.y) > 0.99,
 		"Store the board on edge at its snapped 1 U column")
-	check(state.available_ingredients("Motherboard") == 1
-		and state.recipe_parts("speed") == ["", id], "Offer the racked board to a recipe")
 	await physics_frame
 	await physics_frame
 	look(board.global_position)
@@ -107,10 +103,10 @@ func _furnace() -> void:
 	check(line.press_furnace() and line.scrap == 140 and line.melting, "A press takes exactly 100 scrap")
 	check(not line.press_furnace() and line.furnace_blocker() == "Melting" and line.scrap == 140,
 		"Refuse a second press while melting")
-	line.advance(4.9)
-	check(state.refined.metal == 0, "The ingot is not ready before 5 seconds")
+	line.advance(59.9)
+	check(state.refined.metal == 0, "The ingot is not ready before 60 seconds")
 	line.advance(0.1)
-	check(state.refined.metal == 1 and line.ready_iron == 1 and not line.melting, "One ingot after 5 seconds")
+	check(state.refined.metal == 1 and line.ready_iron == 1 and not line.melting, "One ingot after 60 seconds")
 	line.advance(100)
 	check(state.refined.metal == 1 and not line.press_furnace()
 		and line.furnace_blocker() == "Take the ingot first" and line.scrap == 140,
@@ -119,7 +115,7 @@ func _furnace() -> void:
 		"The hands hold one ingot")
 	check(line.press_furnace() and line.scrap == 40, "The button works again once the ingot is taken")
 	check(not line.put_iron(false) and line.return_blocker() == "Melting", "No return to the tray while melting")
-	line.advance(5)
+	line.advance(60)
 	check(not line.put_iron(false) and line.ready_iron == 1 and line.held_iron == 1,
 		"The tray never holds two")
 	check(line.put_iron(true) and line.racked_iron == 1 and state.refined.metal == 2, "Stack the carried ingot")
@@ -135,32 +131,8 @@ func _furnace() -> void:
 		and line.scrap == 100 and not line.melting, "Refuse a press with an ingot in hand and a full rack")
 	check(line.put_iron(false) and line.ready_iron == 1 and not line.hands_full() and state.refined.metal == 55,
 		"The carried ingot can still go back into the tray")
+	line.slots[0].ingot = false
 	line.held_iron = 0
 	line.racked_iron = 0
 	line.scrap = 0
 	state.refined.metal = 0
-
-func _craft_from_hand() -> void:
-	var id := device_id("microwave") + "/transformer"
-	check(strip(id) and not state.purchase("smelter"), "A transformer alone cannot pay for the Smelter upgrade")
-	line.scrap = 100
-	var rate := line.melt_rate
-	check(line.press_furnace(), "Melt an ingot to pay with")
-	line.advance(5)
-	check(state.refined.metal == 1 and install("smelter") and line.held.is_empty()
-		and line.crafted.get("smelter") == [id], "Craft Smelter I with the transformer in hand")
-	check(state.refined.metal == 0 and line.ready_iron == 0 and is_equal_approx(line.melt_rate, rate * 2)
-		and not line.pick_up(id) and not parts[id].shell.is_visible_in_tree(),
-		"Spend the exact transformer and ingot once")
-	line.scrap = 100
-	check(line.press_furnace(), "Press with Smelter I installed")
-	line.advance(2.4)
-	check(state.refined.metal == 0, "Smelter I is not done before 2.5 seconds")
-	line.advance(0.1)
-	check(state.refined.metal == 1 and not line.melting, "Smelter I melts in 2.5 seconds")
-	check(line.take_iron(false) and line.put_iron(true) and line.racked_iron == 1 and line.ready_iron == 0,
-		"Stack the ingot and leave the tray empty")
-	# The radio again, with the board that was racked above.
-	state.purchased.erase("radio")
-	check(state.purchase("radio") and state.refined.metal == 0 and line.racked_iron == 0
-		and line.ready_iron == 0, "An upgrade takes its ingot from the rack")

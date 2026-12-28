@@ -171,12 +171,54 @@ static func mesh_node(parent: Node3D, mesh: Mesh, pos: Vector3, color: String, r
 	node.rotation_degrees = rot
 	return node
 
+# One mesh for each size: a graphics card holds only so many. Never resize a mesh these return.
+static var _boxes: Dictionary[Vector3, BoxMesh] = {}
+static var _drums: Dictionary[Vector4, CylinderMesh] = {}
+
 static func box(parent: Node3D, size: Vector3, pos: Vector3, color: String, collision := false, rot := Vector3.ZERO, lit := false) -> MeshInstance3D:
-	var mesh := BoxMesh.new()
-	mesh.size = size
+	var mesh: BoxMesh = _boxes.get(size)
+	if not mesh:
+		mesh = BoxMesh.new()
+		mesh.size = size
+		_boxes[size] = mesh
 	if collision:
 		solid(parent, size, pos, rot)
 	return mesh_node(parent, mesh, pos, color, rot, lit)
+
+# A side outline in (z, y), convex and in order, drawn through from x0 to x1: slopes and raked
+# fronts that boxes cannot make.
+static func prism(parent: Node3D, outline: PackedVector2Array, x0: float, x1: float, color: String) -> MeshInstance3D:
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var centre := Vector2.ZERO
+	for point in outline:
+		centre += point / outline.size()
+	var middle := Vector3((x0 + x1) * 0.5, centre.y, centre.x)
+	var faces: Array[PackedVector3Array] = []
+	for x: float in [x0, x1]:
+		var cap := PackedVector3Array()
+		for point in outline:
+			cap.append(Vector3(x, point.y, point.x))
+		faces.append(cap)
+	for i in outline.size():
+		var a := outline[i]
+		var b := outline[(i + 1) % outline.size()]
+		faces.append(PackedVector3Array([Vector3(x0, a.y, a.x), Vector3(x0, b.y, b.x),
+				Vector3(x1, b.y, b.x), Vector3(x1, a.y, a.x)]))
+	for face in faces:
+		var normal := (face[1] - face[0]).cross(face[2] - face[0]).normalized()
+		if normal.dot(face[0] - middle) < 0:
+			normal = -normal
+		for i in range(1, face.size() - 1):
+			var corners := [face[0], face[i], face[i + 1]]
+			# Godot's front faces wind clockwise.
+			if (corners[1] - corners[0]).cross(corners[2] - corners[0]).dot(normal) > 0:
+				corners = [face[0], face[i + 1], face[i]]
+			for point: Vector3 in corners:
+				surface.set_normal(normal)
+				surface.set_uv(Vector2(point.x + point.z, point.y) * 0.5)
+				surface.add_vertex(point)
+	return mesh_node(parent, surface.commit(), Vector3.ZERO, color, Vector3.ZERO, false)
 
 # Reserve actual curved silhouettes for close-up housings. Remap the six
 # vertices along each edge into two quarter rounds and a flat centre.
@@ -205,12 +247,16 @@ static func rounded_box(parent: Node3D, size: Vector3, pos: Vector3, color: Stri
 	return mesh_node(parent, _rounded_meshes[key], pos, color, Vector3.ZERO, false)
 
 static func drum(parent: Node3D, radius: float, length: float, pos: Vector3, color: String, rot := Vector3.ZERO, sides := 20, taper := 1.0) -> MeshInstance3D:
-	var mesh := CylinderMesh.new()
-	mesh.radial_segments = sides
-	mesh.rings = 0
-	mesh.top_radius = radius * taper
-	mesh.bottom_radius = radius
-	mesh.height = length
+	var key := Vector4(radius, length, sides, taper)
+	var mesh: CylinderMesh = _drums.get(key)
+	if not mesh:
+		mesh = CylinderMesh.new()
+		mesh.radial_segments = sides
+		mesh.rings = 0
+		mesh.top_radius = radius * taper
+		mesh.bottom_radius = radius
+		mesh.height = length
+		_drums[key] = mesh
 	return mesh_node(parent, mesh, pos, color, rot, false)
 
 static func label(parent: Node3D, caption: String, pos: Vector3, height: float, color := "ffffff", yaw := 0.0) -> Label3D:

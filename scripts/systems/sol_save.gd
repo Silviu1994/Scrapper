@@ -133,9 +133,11 @@ func _decode(data: Variant) -> bool:
 		return false
 	var ids: Array[String] = []
 	for id: Variant in owned:
-		if not id is String or not GameState.UPGRADES.has(id) or id in ids:
+		if not id is String or id in ids:
 			return false
-		ids.append(id)
+		# A tool from an older game is left out, not held against the save.
+		if GameState.UPGRADES.has(id):
+			ids.append(id)
 	upgrades = ids
 	credits = int(data.credits)
 	paid = int(data.paid)

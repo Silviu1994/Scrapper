@@ -18,9 +18,12 @@ func setup(normal: Font, bold: Font) -> void:
 	add_button(column, keep, "Keep going", bold, "294552", "f5f5ec", cancelled.emit)
 	hide()
 
-func ask(melted: int, minimum: int) -> void:
+# "spare" is the ingots the scrap in the tank would still make.
+func ask(melted: int, minimum: int, spare := 0) -> void:
 	heading.text = "End the contract?"
 	body.text = "%d / %d iron melted.\nYour ingots come with you. Everything else stays behind." % [melted, minimum]
+	if spare > 0:
+		body.text += "\nScrap for %d more ingot%s stays in the tank." % [spare, "" if spare == 1 else "s"]
 	show()
 
 # A full screen over the paused game with a centred column, as this and the booth's screen are built.
