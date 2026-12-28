@@ -1,7 +1,8 @@
 extends RefCounted
 
 const IVORY := "e8dfc7"
-const TEAL := "246361"
+const Washer := preload("res://scripts/salvage/washer_art.gd")
+const WasherChassis := preload("res://scripts/salvage/washer_chassis_art.gd")
 const OCHRE := "b95621"
 const Sol := preload("res://scripts/salvage/washer_casing.gd")
 const ALLOY := "b6b9ae"
@@ -14,10 +15,16 @@ const AXIS := Vector3(90, 0, 0)
 # should stay when all the covers are off belongs on the bottom frame.
 static func build(root: Node3D, spec: Dictionary) -> void:
 	var size: Vector3 = spec.size
-	if spec.map_symbol in ["washer", "dryer"]:
+	if spec.map_symbol == "washer":
+		if spec.key == "base":
+			WasherChassis.build(root, spec)
+		else:
+			Washer.build(root, spec)
+		return
+	if spec.map_symbol == "dryer":
 		match spec.key:
 			"base": _washer_frame(root, size, spec.cradle)
-			"rear": _washer_back(root, size, spec.map_symbol == "dryer")
+			"rear": _dryer_back(root, size)
 			_: Sol.build(root, spec)
 	else:
 		match spec.key:
@@ -50,6 +57,26 @@ static func drum_cradle(center: Vector3, size: Vector3, floor_y: float) -> Array
 			sections.append(AABB(Vector3(x, y, back + gauge), Vector3(gauge, gauge, front - back - gauge)))
 	return sections
 
+# Place the cradle uprights between the front pump and the rear motor.
+static func washer_drum_cradle(center: Vector3, size: Vector3, floor_y: float) -> Array[AABB]:
+	var sections: Array[AABB] = []
+	var gauge := 0.036
+	var half_span := size.x * 0.5 + 0.027
+	var low := floor_y + 0.019
+	# Raise the upper tie above the standing approach to the drum bolts.
+	var high := center.y + size.y * 0.5 + 0.066
+	var back := center.z - 0.093
+	var front := center.z + 0.364
+	for z: float in [back, front]:
+		for x: float in [-half_span - gauge, half_span]:
+			sections.append(AABB(Vector3(x, floor_y, z), Vector3(gauge, high + gauge - floor_y, gauge)))
+		for y: float in [low, high]:
+			sections.append(AABB(Vector3(-half_span, y, z), Vector3(half_span * 2.0, gauge, gauge)))
+	for x: float in [-half_span - gauge, half_span]:
+		for y: float in [low, high]:
+			sections.append(AABB(Vector3(x, y, back + gauge), Vector3(gauge, gauge, front - back - gauge)))
+	return sections
+
 static func _washer_frame(root: Node3D, size: Vector3, cradle: Array[AABB]) -> void:
 	Sol.base(root, size)
 	var half := size.y * 0.5
@@ -75,24 +102,17 @@ static func _washer_frame(root: Node3D, size: Vector3, cradle: Array[AABB]) -> v
 	for z: float in [-0.427, 0.418]:
 		Geo.box(root, Vector3(0.922, 0.035, 0.032), Vector3(0, 0.915 if z > 0 else 0.61, z), Sol.Finish.IRON)
 
-static func _washer_back(root: Node3D, size: Vector3, dryer: bool) -> void:
+static func _dryer_back(root: Node3D, size: Vector3) -> void:
 	var face := size.z * 0.5
 	Sol.Finish.plate(root, size, Vector3.ZERO, Sol.Finish.STEEL, 0.01)
 	Geo.box(root, Vector3(0.715, 0.565, 0.009), Vector3(0, -0.068, face), Geo.STEEL)
 	for j in 8:
 		Geo.box(root, Vector3(0.5, 0.017, 0.007), Vector3(0, 0.108 - j * 0.05, face + 0.005), Geo.RUBBER)
-	if dryer:
-		Geo.box(root, Vector3(0.32, 0.12, 0.01), Vector3(-0.19, 0.318, face), OCHRE)
-		for i in 10:
-			Geo.box(root, Vector3(0.015, 0.082, 0.006), Vector3(-0.325 + i * 0.03, 0.318, face + 0.005), INK)
-	else:
-		for i in 2:
-			var p := Vector3(-0.295 + i * 0.125, 0.318, face)
-			Geo.drum(root, 0.05, 0.016, p, TEAL if i == 0 else RED, AXIS, 8)
-			Geo.drum(root, 0.032, 0.024, p, Geo.RUBBER, AXIS)
-			Geo.drum(root, 0.02, 0.026, p, INK, AXIS)
+	Geo.box(root, Vector3(0.32, 0.12, 0.01), Vector3(-0.19, 0.318, face), OCHRE)
+	for i in 10:
+		Geo.box(root, Vector3(0.015, 0.082, 0.006), Vector3(-0.325 + i * 0.03, 0.318, face + 0.005), INK)
 	Geo.box(root, Vector3(0.329, 0.12, 0.006), Vector3(0.19, 0.318, face), IVORY)
-	Geo.label(root, "SURF   /   D16" if dryer else "SURF   /   16", Vector3(0.19, 0.34, face + 0.005), 0.035, INK)
+	Geo.label(root, "SURF   /   D16", Vector3(0.19, 0.34, face + 0.005), 0.035, INK)
 	for i in 16:
 		var width := 0.005 if i % 3 else 0.011
 		Geo.box(root, Vector3(width, 0.022, 0.004), Vector3(0.077 + i * 0.015, 0.294, face + 0.003), INK)

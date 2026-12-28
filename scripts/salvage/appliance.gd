@@ -86,11 +86,28 @@ func mount(catalog: Dictionary, instance_id: String, origin: Vector3, yaw: float
 		if entry.has("units"):
 			spec.module = entry.module
 			spec.art = ModuleArt
+			if map_symbol == "washer" and spec.module == "motor":
+				# Clock and flatten the mounting pattern to clear the tub and base sill.
+				var points: PackedVector2Array = spec.points.duplicate()
+				for i in points.size():
+					points[i] = points[i].rotated(deg_to_rad(40.0)) * Vector2(1.0, 0.72)
+				spec.points = points
+			if map_symbol == "washer" and spec.module == "generic_pump":
+				# The front cradle and tub flank the pump's narrow service slot.
+				var points: PackedVector2Array = spec.points.duplicate()
+				for i in points.size():
+					points[i] = Vector2(-0.024, points[i].x)
+				spec.points = points
 			# The bracket stays under the frame node when the load is packed.
 			var pose := frame_pose.affine_inverse() * Transform3D(spec.basis, spec.center)
 			var seat: float = -spec.size.z * 0.5
 			if spec.module == "drum":
-				frame.cradle = art.drum_cradle(pose.origin, spec.size, frame.size.y * 0.5)
+				if map_symbol == "washer":
+					frame.cradle = art.washer_drum_cradle(pose.origin, spec.size, frame.size.y * 0.5)
+					var motor: Dictionary = catalog[prefix + "motor"]
+					spec.drive_offset = spec.basis.inverse() * (motor.center - spec.center)
+				else:
+					frame.cradle = art.drum_cradle(pose.origin, spec.size, frame.size.y * 0.5)
 				seat = spec.size.z * 0.5 - ModuleArt.DRUM_EAR_DEPTH
 			frame.brackets.append({"module": spec.module, "pose": pose.translated_local(Vector3.BACK * seat),
 				"points": spec.points})

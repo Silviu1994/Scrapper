@@ -4,14 +4,18 @@ extends RefCounted
 # up with a point on the circular opening, including all four corners.
 const STEPS := 16
 
-static func _outline(size: Vector3, height: float) -> PackedVector2Array:
+static func _outline(size: Vector3, height: float, corner := 0.0) -> PackedVector2Array:
 	var points := PackedVector2Array()
 	var half := Vector2(size.x, size.y) * 0.5
+	var count := 48 if corner > 0 else STEPS
+	var core := half - Vector2.ONE * corner
 	var corners := [half, Vector2(-half.x, half.y), -half, Vector2(half.x, -half.y)]
 	for i in 4:
 		var start: Vector2 = corners[i]
-		for j in STEPS:
-			points.append(start.lerp(corners[(i + 1) % 4], float(j) / STEPS) - Vector2(0, height))
+		for j in count:
+			var p := start.lerp(corners[(i + 1) % 4], float(j) / count)
+			var closest := p.clamp(-core, core)
+			points.append(closest + (p - closest).normalized() * corner - Vector2(0, height))
 	return points
 
 # Join two loops in cross section. A zero radius denotes the outer rectangle.
@@ -34,9 +38,9 @@ static func _strip(surface: SurfaceTool, points: PackedVector2Array, r1: float, 
 			surface.set_uv(Vector2(vertex.x, vertex.y) * 0.5)
 			surface.add_vertex(vertex)
 
-static func build(root: Node3D, spec: Dictionary, paint: String) -> MeshInstance3D:
+static func build(root: Node3D, spec: Dictionary, paint: String, corner := 0.0) -> MeshInstance3D:
 	var hole: Dictionary = spec.porthole
-	var outline := _outline(spec.size, hole.height)
+	var outline := _outline(spec.size, hole.height, corner)
 	var center := Vector3(0, hole.height, 0)
 	var face: float = spec.size.z * 0.5
 	var seal: float = lerpf(hole.lip, hole.radius, 0.35)

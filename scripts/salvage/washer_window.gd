@@ -77,26 +77,30 @@ static func liner(root: Node3D, spec: Dictionary) -> void:
 		Vector3(0.198, -0.095, 0.087), Vector3(0.185, -0.126, 0.114)], Geo.STEEL, LINER)
 	inlet.position.y = spec.porthole.height
 
-static func drum(root: Node3D, face: float) -> void:
-	var shell := _surface(root, "shell", [
+static func drum(root: Node3D, face: float, mouth_offset := -0.086) -> void:
+	var profile := "_centred" if is_zero_approx(mouth_offset) else ""
+	var shell := _surface(root, "shell" + profile, [
 		Vector3(0.280, -face + 0.024, 0), Vector3(0.280, face - 0.035, 0),
 		Vector3(0.298, face - 0.035, 0), Vector3(0.300, face - 0.032, 0),
 		Vector3(0.300, face - 0.005, 0), Vector3(0.295, face, 0),
-		Vector3(0.195, face, -0.086), Vector3(0.185, face - 0.003, -0.086)], Geo.STEEL)
-	Finish.metal(shell, Finish.STEEL, 0.195, true, -0.086)
+		Vector3(0.195, face, mouth_offset), Vector3(0.185, face - 0.003, mouth_offset)], Geo.STEEL)
+	shell.name = "TubFace"
+	Finish.metal(shell, Finish.STEEL, 0.195, true, mouth_offset)
 	# Rolled bands reinforce the barrel, leaving the drum open at both seams.
 	for side in [-1, 1]:
 		var band := _surface(root, "barrel_band", [
 			Vector3(0.278, -0.02, 0), Vector3(0.29, -0.015, 0),
 			Vector3(0.29, 0.015, 0), Vector3(0.278, 0.02, 0)], Finish.IRON)
 		band.position.z = side * 0.19
-	_surface(root, "inlet_trim", [
-		Vector3(0.197, face - 0.001, -0.086), Vector3(0.195, face + 0.001, -0.086),
-		Vector3(0.187, face + 0.001, -0.086), Vector3(0.184, face - 0.004, -0.086)], "b85220")
-	_surface(root, "basket", [
-		Vector3(0.185, face, -0.086), Vector3(0.190, face - 0.026, -0.078),
+	var mouth := _surface(root, "inlet_trim" + profile, [
+		Vector3(0.197, face - 0.001, mouth_offset), Vector3(0.195, face + 0.001, mouth_offset),
+		Vector3(0.187, face + 0.001, mouth_offset), Vector3(0.184, face - 0.004, mouth_offset)], "b85220")
+	mouth.name = "DrumMouth"
+	var basket := _surface(root, "basket" + profile, [
+		Vector3(0.185, face, mouth_offset), Vector3(0.190, face - 0.026, mouth_offset * (0.078 / 0.086)),
 		Vector3(0.258, face - 0.129, 0), Vector3(0.258, -face + 0.064, 0),
 		Vector3(0.238, -face + 0.032, 0)], Geo.EDGE, LINER)
+	basket.name = "Basket"
 	for i in 3:
 		var paddle := Geo.rounded_box(root, Vector3(0.056, 0.045, 0.36), Vector3.ZERO, "9cb3b8", 0.009)
 		paddle.rotation.z = TAU * i / 3 + 0.36

@@ -105,6 +105,8 @@ is kept, move it to Done as one line.
   yard machines. The contract board starts the house again. [Open it directly](<../tools/Sol base.cmd>).
 - **Sol refrigerator.** Rounded cream doors, a stepped liner with two deep shelves and a shallow crisper, and visible power and logic wiring that stays supported through teardown.
 
+- **Sol washing machine.** Cream enamel, chrome and smoked glass surround a lowered, centered drum. The motor, pump and heater have fitted mounts, with accessible fasteners and the original teardown and recovery.
+
 ## Next
 
 **The development plan for the demo,** in order. Goal: [a neighborhood](requirements/neighborhood.md).

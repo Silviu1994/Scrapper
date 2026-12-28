@@ -100,6 +100,10 @@ func _washer_cradle(player: FirstPersonController, origin: Vector3) -> void:
 			_check(false, "stage washer " + key)
 			return
 		offset += 1.2
+		if key == "motor":
+			_check(not (drum.shell.get_node("DriveBelt") as Node3D).visible
+				and (drum.shell.get_node("SlackBelt") as Node3D).visible,
+				"Removing the motor leaves the belt loop supported by the drum pulley")
 		if key == "top":
 			# Stand close behind the machine to clear the rear upper rail.
 			player.global_position = frame.data.origin - frame.data.object_basis.z * 0.94 + Vector3.UP * 0.02
@@ -114,11 +118,12 @@ func _washer_cradle(player: FirstPersonController, origin: Vector3) -> void:
 		if key == "door":
 			var front := town.parts["device_1/front"]
 			_check(ScrapLine.scrap_for(front.data) == 5, "washer front with a door opening yields 5 scrap")
-			await _aim(player, front.to_global(Vector3(0, 0.115, 0)))
+			await _aim(player, front.to_global(Vector3(0, front.data.porthole.height, 0)))
 			_check(player.tool.target == drum and town.line.blocker(drum.id) != "",
 				"see the drum through the open door without bypassing the front panel")
 			await _capture("washer_open")
-			await _aim(player, front.to_global(Vector3(0.20, 0.215, 0)))
+			var rim: Vector2 = Vector2.ONE.normalized() * (front.data.porthole.radius + 0.017)
+			await _aim(player, front.to_global(Vector3(rim.x, front.data.porthole.height + rim.y, 0)))
 			_check(player.tool.target == front, "round opening keeps the diagonal rim solid")
 	await _aim(player, drum.global_position)
 	await _capture("washer_drum")
@@ -254,6 +259,42 @@ func _move_microwave(player: FirstPersonController, target: ScrapComponent, dest
 			and town.parts[lid.id] == lid and town.parts[transformer.id] == transformer and lid.packed and transformer.packed)
 	_check(placed, "E moves the incomplete microwave without replacing removed parts" if partial else "E puts the intact microwave back down")
 
+func _washer_details(town: ScrapTown, line: ScrapLine) -> void:
+	var loads := 0
+	var fasteners := 0
+	var intact: Array[String] = []
+	for id: String in line.catalog:
+		if id.begins_with("device_1/"):
+			loads += 1
+			fasteners += line.catalog[id].bolts
+			if line.is_valuable(id):
+				intact.append(id.get_file())
+	intact.sort()
+	_check(loads == 13 and fasteners == 38 and intact == ["board", "heating_element", "motor", "pump"],
+		"Washer retains thirteen loads, 38 fasteners and the four recoverable modules")
+	var details := {
+		"top": ["EnamelLid"], "door": ["ChromePorthole", "SmokedGlass", "Hinge0", "Hinge1"],
+		"front": ["EnamelFront", "DrumBellows", "HingeSocket0", "HingeSocket1"],
+		"console": ["DisplayGlass", "ConsoleSocket"],
+		"drum": ["StainlessTub", "RearPulley", "DriveBelt", "TubSumpPort"],
+		"motor": ["DrivePinion"], "heating_element": ["HeatTransferProbe"],
+		"base": ["DrumCradle", "BoardTray", "LogicRibbon", "PowerWire0", "PowerClip",
+			"ConsolePlug", "SumpHose", "DrainHose", "DrainBulkhead"],
+	}
+	for key: String in details:
+		var part := town.parts["device_1/" + key] as ScrapComponent
+		for detail: String in details[key]:
+			var node := part.shell.find_child(detail, true, false) as Node3D
+			_check(node != null and node.is_visible_in_tree(), detail + " travels on washer " + key)
+	var frame := town.parts["device_1/base"] as ScrapComponent
+	var board := town.parts["device_1/board"] as ScrapComponent
+	for i in board.data.points.size():
+		var p: Vector2 = board.data.points[i]
+		var point := board.to_global(Vector3(p.x, p.y, -board.data.size.z * 0.5))
+		var seat := frame.shell.find_child("BoardSeat%d" % i, true, false) as MeshInstance3D
+		_check(seat != null and seat.to_global(Vector3.UP * 0.004).distance_to(point) < 0.001,
+			"Board tray seat %d meets the library fastener" % i)
+
 func _laundry_scrap(line: ScrapLine, appliance: String) -> void:
 	var scrap := 0
 	for id: String in line.catalog:
@@ -379,6 +420,7 @@ func _devices(game: Node) -> void:
 	if not fascia or not pcb:
 		return
 	_laundry_scrap(line, "Washer")
+	_washer_details(game.town, line)
 	_heater(line, "top")
 	_check(line.is_valuable("device_1/pump") and line.catalog["device_1/pump"].module == "generic_pump"
 		and line.catalog["device_1/pump"].requires == ["device_1/front"],

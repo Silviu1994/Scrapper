@@ -91,6 +91,8 @@ func _take_apart(entry: Dictionary) -> void:
 	_check_holder_locked(entry)
 	await _whole(entry, "front", false)
 	await _whole(entry, "back", true)
+	if name == "washer":
+		_washer_alignment(entry)
 	var tool_shot := false
 	while left:
 		_check_order(name, left)
@@ -332,6 +334,61 @@ func _turn_over(entry: Dictionary, left: Array) -> bool:
 	check(done and line.held_device.is_empty() and line.device_flips.has(object) != flipped,
 			entry.name + " is turned over and set down")
 	return done
+
+func _washer_alignment(entry: Dictionary) -> void:
+	var prefix: String = entry.id + "/"
+	var door := parts[prefix + "door"] as ScrapComponent
+	var front := parts[prefix + "front"] as ScrapComponent
+	var drum := parts[prefix + "drum"] as ScrapComponent
+	var console := parts[prefix + "console"] as ScrapComponent
+	var axis := Vector2(door.global_position.x, door.global_position.y)
+	var opening := front.to_global(Vector3(0, front.data.porthole.height, 0))
+	check(absf(axis.y - door.data.origin.y - 0.415) < 0.0005
+		and Vector2(opening.x, opening.y).distance_to(axis) < 0.0005
+		and Vector2(drum.global_position.x, drum.global_position.y).distance_to(axis) < 0.0005,
+		"Washer front opening and drum mount share the door's 0.415 m axis")
+	var details := {
+		door: ["ChromePorthole", "SmokedGlass", "DoorSeal"],
+		front: ["DrumBellows"],
+		drum: ["DrumMouth", "Basket", "BasketBack", "PulleyRim"],
+	}
+	for part: ScrapComponent in details:
+		for label: String in details[part]:
+			var mesh := part.shell.find_child(label, true, false) as MeshInstance3D
+			var center := mesh.to_global(mesh.get_aabb().get_center()) if mesh else Vector3.INF
+			check(Vector2(center.x, center.y).distance_to(axis) < 0.0005,
+				"Washer %s is centered on the axis within 0.5 mm" % label)
+	var tub := drum.shell.get_node_or_null("TubFace") as MeshInstance3D
+	var finish: ShaderMaterial = tub.material_override as ShaderMaterial if tub else null
+	check(finish != null and is_zero_approx(finish.get_shader_parameter("opening_y")),
+		"Washer tub coating uses the centered opening")
+	var rim := door.shell.find_child("ChromePorthole", true, false) as MeshInstance3D
+	var rim_top := (rim.global_transform * rim.get_aabb()).end.y if rim else INF
+	check(console.global_position.y - console.data.size.y * 0.5 - rim_top >= 0.010,
+		"Washer chrome ring clears the control strip by at least 10 mm")
+	for i in door.bolts.size():
+		var receiver := front.shell.get_node_or_null("HingeSocket%d" % i) as Node3D
+		var bolt := door.bolts[i].global_position
+		check(receiver != null and Vector2(receiver.global_position.x, receiver.global_position.y)
+			.distance_to(Vector2(bolt.x, bolt.y)) < 0.0005, "Washer hinge %d meets the original front seat" % i)
+	_washer_clearances(prefix, drum)
+
+func _washer_clearances(prefix: String, drum: ScrapComponent) -> void:
+	var pose := Transform3D(drum.data.object_basis, drum.data.origin).affine_inverse()
+	var motor := parts[prefix + "motor"] as ScrapComponent
+	var pump := parts[prefix + "pump"] as ScrapComponent
+	for part: ScrapComponent in [motor, pump]:
+		var size: Vector3 = part.data.size
+		var bounds := pose * part.global_transform * AABB(-size * 0.5, size)
+		check(bounds.position.x > -0.461 and bounds.end.x < 0.461,
+			"Washer %s fits between the inner side-panel faces" % part.data.key)
+	var pinion := motor.shell.get_node_or_null("DrivePinion") as MeshInstance3D
+	var belt := drum.shell.get_node_or_null("DriveBelt") as MeshInstance3D
+	var travel: Vector3 = drum.data.drive_offset
+	var drop := Vector2(travel.x, travel.y).length()
+	var driven := belt.to_global(Vector3(0, -drop, -0.424)) if belt else Vector3.INF
+	check(pinion != null and pinion.global_position.distance_to(driven) < 0.001,
+		"Washer belt reaches the relocated motor pinion within 1 mm")
 
 # ---- Pictures ----
 

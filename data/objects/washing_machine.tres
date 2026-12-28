@@ -41,15 +41,15 @@ assembly = Array[Dictionary]([{
 }, {
 "key": "board", "module": "motherboard", "center": Vector3(0, 0.93, 0), "rotation": Vector3(-90, 0, 0), "requires": ["top"]
 }, {
-"key": "motor", "module": "motor", "center": Vector3(0, 0.185, -0.25),
+"key": "motor", "module": "motor", "center": Vector3(0.309, 0.167, -0.25),
 "rotation": Vector3(0, 180, 0), "requires": ["rear"]
 }, {
-"key": "drum", "module": "drum", "center": Vector3(0, 0.615, 0),
+"key": "drum", "module": "drum", "center": Vector3(0, 0.415, 0),
 "requires": ["front", "console"]
 }, {
-"key": "pump", "module": "generic_pump", "center": Vector3(-0.20, 0.16, 0.25), "requires": ["front"]
+"key": "pump", "module": "generic_pump", "center": Vector3(-0.359, 0.283, 0.25), "requires": ["front"]
 }, {
-"key": "heating_element", "module": "heating_element", "center": Vector3(0, 0.805, -0.385),
+"key": "heating_element", "module": "heating_element", "center": Vector3(0, 0.735, -0.385),
 "rotation": Vector3(-90, 0, 0), "requires": ["top"]
 }, {
 "key": "base", "title": "Washer frame", "kind": "part",

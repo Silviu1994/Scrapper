@@ -6,6 +6,7 @@ const INK := "172732"
 const ALLOY := "9cb3b8"
 const Drives := preload("res://scripts/salvage/sol_drive_art.gd")
 const Electronics := preload("res://scripts/salvage/sol_electronics.gd")
+const WasherDrive := preload("res://scripts/salvage/washer_drive_art.gd")
 const DRUM_EAR_DEPTH := 0.05
 
 # Steel angles standing on the frame posts, just inside the rim of a lid.
@@ -92,15 +93,23 @@ static func brackets(root: Node3D, spec: Dictionary) -> void:
 static func build(root: Node3D, spec: Dictionary) -> void:
 	var size: Vector3 = spec.size
 	var face := size.z * 0.5
+	var washer: bool = spec.get("map_symbol", "") == "washer"
 	match spec.module:
 		"motherboard", "transformer", "magnetron":
 			Electronics.build(root, spec)
 		"drum":
-			_drum(root, size, face, spec.get("map_symbol", "") in ["washer", "dryer"])
+			if washer:
+				WasherDrive.drum(root, size, spec.drive_offset)
+			else:
+				_drum(root, size, face, spec.get("map_symbol", "") == "dryer")
 		"motor", "pump", "generic_pump", "compressor", "heat_pump", "gas_burner":
 			Drives.build(root, spec)
+			if washer and spec.module == "motor":
+				WasherDrive.motor(root)
 		"heating_element":
 			_heating_element(root, size, face)
+			if washer:
+				WasherDrive.heater(root)
 	# The end collar replaces the standard 3 mm backing washer. The bore
 	# stays visible when the head comes off and the part goes on a shelf.
 	var board: bool = spec.kind == "board"
