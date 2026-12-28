@@ -8,7 +8,8 @@ func _initialize() -> void:
 	node_added.connect(func(node: Node):
 		if node.scene_file_path == PLOT.resource_path:
 			node.interactive = false
-			node.plot_path = slot)
+			node.plot_path = slot
+			node.save_path = folder + "/sol.json")
 	super()
 
 func run() -> void:
@@ -139,7 +140,7 @@ func _confirm_and_cancel() -> void:
 	var next: int
 	var screen: ContractScreen = game.contract_screen
 	check(screen.visible and paused and not game.hud.visible
-		and "Whatever is still here stays behind." in screen.body.text, "Pressing at 21 asks before ending")
+		and "Your ingots come with you. Everything else stays behind." in screen.body.text, "Pressing at 21 asks before ending")
 	press_escape()
 	check(not screen.visible and not paused and game.hud.visible and button.lit and line.melted == 21,
 		"Esc keeps the contract going")
@@ -205,6 +206,9 @@ func _end_and_restart() -> void:
 		"A double-click ends the contract once, in the Sol yard, with none running")
 	check("21 iron melted" in game.hud.message and "1 above" in game.hud.message,
 		"The yard says how it went: " + game.hud.message)
+	game.use_station(game.booth)
+	game.booth_screen.sell.pressed.emit()
+	game.booth_screen.close.pressed.emit()
 	old = game.get_instance_id()
 	var board := game.get_node("ContractBoard") as ContractBoard
 	player.global_position = board.to_global(Vector3(0, 0.02, 2.0))

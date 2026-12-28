@@ -135,6 +135,10 @@ func return_blocker() -> String:
 func iron_missing() -> int:
 	return maxi(0, contract.minimum_iron - melted)
 
+# Ingots that leave with the contract: on the rack, in the tray, in the hands and still melting.
+func iron_to_sell() -> int:
+	return state.refined.metal + int(melting)
+
 # Why the furnace button is dark.
 func furnace_blocker() -> String:
 	if melting:

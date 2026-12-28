@@ -9,6 +9,7 @@ const Platform := preload("res://scripts/sites/platform.gd")
 const Porch := preload("res://scripts/salvage/porch.gd")
 const SNAP := 0.1
 const CELL := BuildingModules.CELL
+const SafeFile := preload("res://scripts/systems/safe_file.gd")
 const PATH := "user://custom_plot.json"
 # The map the layout is made for: its size, and the cells kept for the factory.
 const STREET: MapPlan = preload("res://data/maps/street.tres")
@@ -186,15 +187,6 @@ func build_street() -> void:
 	Street.lay(self)
 	_history.clear()
 
-# Move an older plan out of the way without overwriting an earlier backup.
-func _set_aside(path: String) -> bool:
-	var backup := path + ".old"
-	var number := 2
-	while FileAccess.file_exists(backup):
-		backup = "%s.old%d" % [path, number]
-		number += 1
-	return DirAccess.rename_absolute(path, backup) == OK
-
 func erase(cell: Vector2i) -> bool:
 	for index in items.size():
 		if bounds(items[index]).has_point(cell):
@@ -354,7 +346,7 @@ func read(path: String) -> bool:
 		return true
 	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
 	if data is Dictionary and data.get("version") is float and data.version < VERSION:
-		if _set_aside(path):
+		if SafeFile.set_aside(path):
 			build_street()
 			read_error = "Old layout set aside. Starting on the street."
 			return false
@@ -451,15 +443,4 @@ func save(path: String) -> String:
 			row.append(item.fittings)
 		rows.append(row)
 	var json := JSON.stringify({"version": VERSION, "items": rows, "floor_devices": floor_devices, "storage": storage})
-	var temp := path + ".tmp"
-	var error := "Could not save your layout. Check local storage."
-	if path.is_empty():
-		return error
-	var file := FileAccess.open(temp, FileAccess.WRITE)
-	if not file:
-		return error
-	file.store_string(json)
-	file.close()
-	if FileAccess.get_file_as_string(temp) != json or DirAccess.rename_absolute(temp, path) != OK:
-		return error
-	return ""
+	return "" if SafeFile.write(path, json) else "Could not save your layout. Check local storage."

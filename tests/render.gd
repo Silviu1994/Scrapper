@@ -1148,13 +1148,30 @@ func _sol_yard() -> void:
 	game = preload("res://tools/sol_base_preview.tscn").instantiate()
 	game.interactive = false
 	game.plot_path = path
+	game.save_path = path + ".sol"
 	root.add_child(game)
 	var pilot: FirstPersonController = game.player
 	pilot.set_physics_process(false)
-	game.hud.notify("Contract complete   /   21 iron melted, 1 above", 60.0)
+	game.hud.notify("Contract complete   /   27 iron melted, 7 above   /   Sell your iron at the Sol booth", 60.0)
 	await _yard_shot(game, "yard_arrival")
 	game.hud.notify("")
 	var board: Node3D = game.get_node("ContractBoard")
+	pilot.global_position = board.to_global(Vector3(0, 0.02, 1.9))
+	await physics_frame
+	await physics_frame
+	_aim(pilot, board.global_position + Vector3.UP * 1.45)
+	await _yard_shot(game, "yard_board_dark")
+	var booth: Node3D = game.booth
+	pilot.global_position = booth.to_global(Vector3(0, 0.02, 2.6))
+	await physics_frame
+	await physics_frame
+	_aim(pilot, booth.global_position + Vector3.UP * 1.5)
+	await _yard_shot(game, "yard_booth_close")
+	game.use_station(booth)
+	await _yard_shot(game, "booth_screen_before")
+	game.booth_screen.sell.pressed.emit()
+	await _yard_shot(game, "booth_screen_after")
+	game.booth_screen.close.pressed.emit()
 	pilot.global_position = board.to_global(Vector3(0, 0.02, 1.9))
 	await physics_frame
 	await physics_frame
@@ -1171,7 +1188,8 @@ func _sol_yard() -> void:
 			["yard_other_corner", Vector3(5.5, 1.7, -81), Vector3(-3, 1.5, -93)],
 			["yard_up_the_ramp", Vector3(-3, 1.65, -90), Vector3(12, 1.9, -90)],
 			["yard_gate_south", Vector3(3.5, 1.65, -82.5), Vector3(7.2, 1.0, -86.5)],
-			["yard_gate_north", Vector3(3.5, 1.65, -95.5), Vector3(7.2, 1.0, -93)],
+			["yard_gate_north", Vector3(5.6, 1.65, -95.5), Vector3(7.2, 1.0, -93)],
+			["yard_booth_side", Vector3(-3, 1.7, -93), Vector3(3, 1.4, -95.5)],
 			["yard_gate_outside", Vector3(17, 3.0, -80.5), Vector3(8, 1.2, -90)],
 			["yard_fence", Vector3(-4, 1.65, -82.6), Vector3(-2, 1.6, -76)],
 			["yard_south", Vector3(0, 1.7, -87), Vector3(0, 3.5, -70)],
@@ -1184,6 +1202,7 @@ func _sol_yard() -> void:
 	game.set_paused(true)
 	await capture("yard_paused")
 	paused = false
+	DirAccess.remove_absolute(path + ".sol")
 	game.free()
 	await process_frame
 
@@ -1234,6 +1253,9 @@ func _contract() -> void:
 	_aim(pilot, button.global_position)
 	game.use_station(button)
 	await capture("contract_ask")
+	game._close_screen()
+	game.set_paused(true)
+	await capture("contract_paused")
 	paused = false
 	game.free()
 	await process_frame

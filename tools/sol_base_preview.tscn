@@ -5,3 +5,4 @@
 
 [node name="MyPlot" instance=ExtResource("1_plot")]
 opens_on = ExtResource("2_yard")
+preview_iron = 27

@@ -37,6 +37,9 @@ const ROOF := 4.5 # World height up to which its roof closes the gate.
 ## Where the contract board stands, and which way it faces in degrees. Zero: no board.
 @export var board := Vector3.ZERO
 @export var board_yaw := 0.0
+## Where Sol's booth stands, and which way it faces in degrees. Zero: no booth.
+@export var booth := Vector3.ZERO
+@export var booth_yaw := 0.0
 ## Buildings beyond the fence, never reached, as rows for the shapes of industrial_horizon.gd.
 ## Empty leaves the far ruins of the desert.
 @export var scenery: Array = []

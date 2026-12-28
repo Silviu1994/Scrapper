@@ -145,7 +145,9 @@ func _draw() -> void:
 		draw_rect(Rect2(mid - Vector2(206, 164), Vector2(412, 4)), ACCENT)
 		_text(mid - Vector2(300, 118), "SCRAP TOWN   /   " + place.title.to_upper(), 18, ACCENT, true, 600)
 		_text(mid - Vector2(300, 64), "Paused", 44, WHITE, true, 600)
-		_text(mid + Vector2(-325, 201), "Your layout is kept. Salvage resets each session.", 19, MUTED, true, 650)
+		var kept := ("Your credits are kept. Quitting now loses this contract's ingots." if state.line.contract
+				else "Your credits and your iron are kept.")
+		_text(mid + Vector2(-325, 201), kept, 19, MUTED, true, 650)
 		var walking := "WASD   Move     Shift   Sprint     Space   Jump     E   Interact"
 		if state.line.contract:
 			walking += " / Carry / Set down     G   Drop     Hold LMB   Salvage"
@@ -212,7 +214,9 @@ func _draw() -> void:
 	elif not carrying_device and target is FurnaceButton:
 		_furnace_card(mid)
 	elif target is ContractBoard:
-		_board_card(mid, target.terms)
+		_board_card(mid, target)
+	elif target is SolBooth:
+		_booth_card(mid, target)
 	elif not carrying_device and target is ContractButton:
 		_contract_card(mid)
 	elif not carrying_device and target is Station:
@@ -231,7 +235,9 @@ func _draw_idle(mid: Vector2) -> void:
 	elif target is Ladder or target is SalvageTool.Stand:
 		_ladder_card(mid)
 	elif target is ContractBoard:
-		_board_card(mid, target.terms)
+		_board_card(mid, target)
+	elif target is SolBooth:
+		_booth_card(mid, target)
 	_draw_messages(mid, "" if timer > 0 and not state.line.held_ladder else _line_hint())
 
 func _draw_messages(mid: Vector2, hint: String) -> void:
@@ -241,8 +247,10 @@ func _draw_messages(mid: Vector2, hint: String) -> void:
 		_text(Vector2(mid.x - 248, bottom - 18), hint, 20, WHITE, false, 496)
 	if timer > 0:
 		var y := bottom - 120 if hint else bottom - 51
-		draw_rect(Rect2(mid.x - 248, y, 496, 48), PANEL)
-		_text(Vector2(mid.x - 248, y + 31), message, 20, WHITE, true, 496)
+		# Wider for a long line, so none is cut off.
+		var width := maxf(496, heavy.get_string_size(message, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x + 32)
+		draw_rect(Rect2(mid.x - width / 2, y, width, 48), PANEL)
+		_text(Vector2(mid.x - width / 2, y + 31), message, 20, WHITE, true, width)
 	_crosshair(mid, ACCENT if target else WHITE)
 
 func _draw_fitting(mid: Vector2) -> void:
@@ -294,14 +302,22 @@ func _contract_count() -> void:
 	_text(pos + Vector2(19, 30), "Contract %d / %d iron" % [line.melted, line.contract.minimum_iron],
 			21, TEAL if line.iron_missing() == 0 else WHITE, true)
 
-func _board_card(mid: Vector2, terms: ContractTerms) -> void:
+func _board_card(mid: Vector2, board: ContractBoard) -> void:
+	var terms := board.terms
 	var pos := Vector2(mid.x - 204, size.y - 208)
 	_panel(Rect2(pos, Vector2(408, 76)))
 	_text(pos + Vector2(17, 30), terms.title, 21, WHITE, true)
 	_text(pos + Vector2(203, 30), "at least %d iron" % terms.minimum_iron, 17, TEAL, false, 190)
 	var held := state.line.held_ladder
-	_text(pos + Vector2(17, 58), "Put the ladder down first" if held else "[ E ]   Start the contract", 18,
-			ACCENT if held else WHITE)
+	_text(pos + Vector2(17, 58), "Put the ladder down first" if held else board.prompt(), 18,
+			ACCENT if held or not board.open else WHITE)
+
+func _booth_card(mid: Vector2, booth: SolBooth) -> void:
+	var pos := Vector2(mid.x - 204, size.y - 208)
+	_panel(Rect2(pos, Vector2(408, 76)))
+	_text(pos + Vector2(17, 30), booth.title, 21, WHITE, true)
+	_text(pos + Vector2(203, 30), "%d credits" % booth.save.credits, 17, TEAL, false, 190)
+	_text(pos + Vector2(17, 58), booth.prompt(), 18, WHITE)
 
 func _contract_card(mid: Vector2) -> void:
 	var line := state.line

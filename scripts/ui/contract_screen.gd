@@ -11,36 +11,41 @@ var confirm := Button.new()
 var keep := Button.new()
 
 func setup(normal: Font, bold: Font) -> void:
-	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var shade := ColorRect.new()
-	shade.color = Color("09151df2")
-	add_child(shade)
-	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var center := CenterContainer.new()
-	add_child(center)
-	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 22)
-	center.add_child(column)
-	_line(column, heading, bold, 44, Color("f5f5ec"))
-	_line(column, body, normal, 24, Color("bdd2d8"))
-	_button(column, confirm, "End contract", bold, "ff9c46", "132431", confirmed.emit)
-	_button(column, keep, "Keep going", bold, "294552", "f5f5ec", cancelled.emit)
+	var column := column_on(self, 22)
+	add_line(column, heading, bold, 44, Color("f5f5ec"))
+	add_line(column, body, normal, 24, Color("bdd2d8"))
+	add_button(column, confirm, "End contract", bold, "ff9c46", "132431", confirmed.emit)
+	add_button(column, keep, "Keep going", bold, "294552", "f5f5ec", cancelled.emit)
 	hide()
 
 func ask(melted: int, minimum: int) -> void:
 	heading.text = "End the contract?"
-	body.text = "%d / %d iron melted.\nWhatever is still here stays behind." % [melted, minimum]
+	body.text = "%d / %d iron melted.\nYour ingots come with you. Everything else stays behind." % [melted, minimum]
 	show()
 
-func _line(column: Container, label: Label, font: Font, px: int, color: Color) -> void:
+# A full screen over the paused game with a centred column, as this and the booth's screen are built.
+static func column_on(screen: Control, gap: int) -> VBoxContainer:
+	screen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var shade := ColorRect.new()
+	shade.color = Color("09151df2")
+	screen.add_child(shade)
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var center := CenterContainer.new()
+	screen.add_child(center)
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", gap)
+	center.add_child(column)
+	return column
+
+static func add_line(column: Container, label: Label, font: Font, px: int, color: Color) -> void:
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.add_theme_font_override("font", font)
 	label.add_theme_font_size_override("font_size", px)
 	label.add_theme_color_override("font_color", color)
 	column.add_child(label)
 
-func _button(column: Container, button: Button, caption: String, font: Font, fill: String, ink: String,
+static func add_button(column: Container, button: Button, caption: String, font: Font, fill: String, ink: String,
 		action: Callable) -> void:
 	button.text = caption
 	button.custom_minimum_size = Vector2(280, 52)
@@ -54,6 +59,11 @@ func _button(column: Container, button: Button, caption: String, font: Font, fil
 		style.set_corner_radius_all(4)
 		style.bg_color = Color(fill).lightened(0.2) if mode in ["hover", "pressed"] else Color(fill)
 		button.add_theme_stylebox_override(mode, style)
+	var off := StyleBoxFlat.new()
+	off.set_corner_radius_all(4)
+	off.bg_color = Color("152833")
+	button.add_theme_stylebox_override("disabled", off)
+	button.add_theme_color_override("font_disabled_color", Color("7fdfce"))
 	for key: String in ["font_color", "font_hover_color", "font_pressed_color"]:
 		button.add_theme_color_override(key, Color(ink))
 	button.pressed.connect(action)

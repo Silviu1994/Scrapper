@@ -12,8 +12,12 @@ const PlotEditor := preload("res://scripts/ui/plot_editor.gd")
 const FrameTool := preload("res://scripts/player/frame_tool.gd")
 const CONTRACTS := preload("res://data/contracts.tres")
 const SOL_YARD := preload("res://data/maps/sol_yard.tres")
+## The game itself. The previews in tools/ are scenes built on it.
+const GAME := "res://scenes/plot.tscn"
 ## A preview opens this map, with no contract running. Empty opens the game's first contract.
 @export var opens_on: MapPlan
+## Made-up ingots a preview brings to the booth.
+@export var preview_iron := 0
 # The map and the running contract, or null, of the next fresh scene. It reads them once.
 static var _next: Array = []
 static var _report := "" # How the last contract went, said on arriving.
@@ -24,7 +28,12 @@ var plot: PlotLayout
 var editor: PlotEditor
 var fitter: FrameTool
 var contract_screen: ContractScreen
+var booth_screen: BoothScreen
+var board: ContractBoard
+var booth: SolBooth
+var save: SolSave
 var plot_path := ""
+var save_path := ""
 
 @onready var player: FirstPersonController = $Player
 @onready var sites: SiteManager = $SiteManager
@@ -48,11 +57,24 @@ func _ready() -> void:
 	if interactive and DisplayServer.get_name() != "headless":
 		get_window().title = "Scrap Town"
 		plot_path = PlotLayout.PATH
+		save_path = SolSave.PATH if scene_file_path == GAME else SolSave.PREVIEW_PATH
 	# The one place that says where a scene opens and whether a contract runs there.
 	var here: Array = _next
 	_next = []
+	save = SolSave.new(save_path)
+	if here.is_empty() and preview_iron:
+		# Every launch of the preview starts over.
+		var opening := CONTRACTS.opening
+		save.finish(preview_iron, preview_iron, opening.minimum_iron, opening.iron_price)
+	else:
+		save.read()
 	if here.is_empty():
-		here = [opens_on, null] if opens_on else [CONTRACTS.opening.map, CONTRACTS.opening]
+		if opens_on:
+			here = [opens_on, null]
+		elif save.found and scene_file_path == GAME:
+			here = [SOL_YARD, null]
+		else:
+			here = [CONTRACTS.opening.map, CONTRACTS.opening]
 	map = here[0]
 	state.line.contract = here[1]
 	$Crawler.transform = map.workshop_pose()
@@ -73,11 +95,17 @@ func _ready() -> void:
 		player.position = map.arrival
 		player.rotation.y = deg_to_rad(map.arrival_yaw)
 	if map.board != Vector3.ZERO:
-		var board := ContractBoard.new()
+		board = ContractBoard.new()
 		add_child(board)
 		board.position = map.board
 		board.rotation.y = deg_to_rad(map.board_yaw)
-		board.setup(CONTRACTS.contracts[0], _there)
+		board.setup(CONTRACTS.contracts[0], _there, save.unsold() == 0)
+	if map.booth != Vector3.ZERO:
+		booth = SolBooth.new()
+		add_child(booth)
+		booth.position = map.booth
+		booth.rotation.y = deg_to_rad(map.booth_yaw)
+		booth.setup(save)
 	var recycler: ProcessingStation
 	if map.kit:
 		recycler = _processing_station("Recycler", Vector3(3.2, -0.03, -4.4), PI / 2)
@@ -119,8 +147,13 @@ func _ready() -> void:
 	contract_screen = ContractScreen.new()
 	add_child(contract_screen)
 	contract_screen.setup(hud.font, hud.heavy)
-	contract_screen.cancelled.connect(_close_contract)
+	contract_screen.cancelled.connect(_close_screen)
 	contract_screen.confirmed.connect(_end_contract)
+	booth_screen = BoothScreen.new()
+	add_child(booth_screen)
+	booth_screen.setup(hud.font, hud.heavy)
+	booth_screen.closed.connect(_close_screen)
+	booth_screen.sell_requested.connect(_sell)
 	if map.keeps_layout:
 		fitter = FrameTool.new()
 		fitter.process_mode = Node.PROCESS_MODE_PAUSABLE
@@ -134,6 +167,10 @@ func _ready() -> void:
 		sounds.attach_line(recycler)
 	state.upgrade_purchased.connect(func(_id: String): sounds.cue("upgrade"))
 	set_paused(false)
+	if booth and save.unsold():
+		_report += ("   /   " if _report else "") + "Sell your iron at the Sol booth"
+	if save.read_error:
+		_report = save.read_error
 	if _report:
 		hud.notify(_report, 8.0)
 		_report = ""
@@ -185,26 +222,56 @@ func _press_contract() -> void:
 	if missing:
 		hud.notify("Contract not met   /   %d more iron" % missing)
 		return
+	_hold_for_screen()
+	contract_screen.ask(state.line.melted, state.line.contract.minimum_iron)
+
+func _open_booth() -> void:
+	_hold_for_screen()
+	booth_screen.refresh(save)
+	booth_screen.show()
+
+# A screen of its own pauses the game and frees the mouse.
+func _hold_for_screen() -> void:
 	player.tool.stop()
 	sounds.cutter.stop()
 	sounds.cue("open", false, true)
 	get_tree().paused = true
 	hud.hide()
-	contract_screen.ask(state.line.melted, state.line.contract.minimum_iron)
 	if interactive:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
-func _close_contract() -> void:
+func _screen_open() -> bool:
+	return (contract_screen and contract_screen.visible) or (booth_screen and booth_screen.visible)
+
+func _close_screen() -> void:
 	contract_screen.hide()
+	booth_screen.hide()
 	hud.show()
 	set_paused(false)
 
+func _sell() -> void:
+	if not booth_screen.visible or not save.unsold():
+		return
+	var error := save.sell()
+	if error.is_empty():
+		sounds.cue("upgrade", false, true)
+		if board:
+			board.light_up()
+	booth_screen.refresh(save, error)
+
 func _end_contract() -> void:
-	if not contract_screen.visible:
+	if not contract_screen.visible or _leaving:
+		return
+	var line := state.line
+	# The ingot still melting was paid for in scrap, so it counts too.
+	var melted := line.melted + int(line.melting)
+	var error := save.finish(line.iron_to_sell(), melted, line.contract.minimum_iron, line.contract.iron_price)
+	if error:
+		_close_screen()
+		hud.notify(error + "   The contract is still open.", 8.0)
 		return
 	contract_screen.hide()
-	var melted := state.line.melted
-	_report = "Contract complete   /   %d iron melted, %d above" % [melted, melted - state.line.contract.minimum_iron]
+	_report = "Contract complete   /   %d iron melted, %d above" % [melted, melted - line.contract.minimum_iron]
 	if map.keeps_layout:
 		_there = plot.catalog().values().map(func(spec: Dictionary) -> String: return spec.title)
 	_leave(SOL_YARD, null)
@@ -246,7 +313,13 @@ func _apply_upgrades(_id := "") -> void:
 
 func use_station(station: Station) -> void:
 	if station is ContractBoard:
-		_leave(station.terms.map, station.terms)
+		if station.open:
+			_leave(station.terms.map, station.terms)
+		else:
+			hud.notify(station.prompt())
+		return
+	if station is SolBooth:
+		_open_booth()
 		return
 	# With no contract running the machines stand idle. The radio always plays.
 	if not state.line.contract and station != radio:
@@ -297,9 +370,10 @@ func _input(event: InputEvent) -> void:
 			_cancel_edit()
 			get_viewport().set_input_as_handled()
 		return
-	if contract_screen and contract_screen.visible:
-		if event.is_action_pressed("ui_cancel"):
-			_close_contract()
+	if _screen_open():
+		# E also closes the booth, as it opened it.
+		if event.is_action_pressed("ui_cancel") or (booth_screen.visible and _pressed_e(event)):
+			_close_screen()
 			get_viewport().set_input_as_handled()
 		return
 	if map.keeps_layout and not get_tree().paused and not hud.monitor_open:
@@ -316,19 +390,21 @@ func _input(event: InputEvent) -> void:
 		if radio.handle(event):
 			get_viewport().set_input_as_handled()
 			return
-	if hud.monitor_open and (event.is_action_pressed("ui_cancel") or
-			(event is InputEventKey and event.physical_keycode == KEY_E and event.pressed and not event.echo)):
+	if hud.monitor_open and (event.is_action_pressed("ui_cancel") or _pressed_e(event)):
 		show_station("")
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("ui_cancel"):
 		set_paused(not get_tree().paused)
 		get_viewport().set_input_as_handled()
 
+func _pressed_e(event: InputEvent) -> bool:
+	return event is InputEventKey and event.physical_keycode == KEY_E and event.pressed and not event.echo
+
 func _notification(what: int) -> void:
 	if not is_node_ready():
 		return
 	if (interactive and what == NOTIFICATION_APPLICATION_FOCUS_OUT and not (editor and editor.visible)
-			and not (contract_screen and contract_screen.visible)):
+			and not _screen_open()):
 		set_paused(true)
 
 func _quit() -> void:

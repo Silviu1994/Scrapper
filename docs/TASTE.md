@@ -71,6 +71,10 @@ in [ROUNDS](ROUNDS.md).
   "only the back of the workshop should be in the yard, also the rest of the devices should not be there, we dont need the
   scrapper or the bin". (27 Dec)
   Picked: the workshop is backed into the open gate and can be walked into; the bench and the ladder are not there. (27 Dec)
+- **The bill.** Picked: a price for each thing on it, paying extra with minus and plus to "pick the amount", and the full
+  minimum payment on the board with Sol's share beside it. (28 Dec)
+- **One contract at a time.** "you cannot take another contract untill you finish the current one", asked about unsold
+  ingots: handing in the iron at the booth is part of finishing. Reopening the game starts in the Sol yard. (27 Dec)
 - **Rank.** "lets add some kind of rank, the rank decides what type of contract can you take". It rises with all the iron
   sold to Sol, uses Sol job titles and opens different places, the cul-de-sac last. This replaces opening the cul-de-sac
   after the first contract. (27 Dec)

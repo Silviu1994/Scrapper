@@ -14,9 +14,11 @@ kit = false
 gate = 1
 wall = 9.0
 arrival = Vector3(-5.5, 0.02, -88)
-arrival_yaw = -96.5
+arrival_yaw = -89.0
 board = Vector3(5.9, 0, -83)
 board_yaw = -113.5
+booth = Vector3(2.8, 0, -95.35)
+booth_yaw = -30.0
 scenery = [
 ["hall", Vector3(3, 0, -62), 180.0, Vector3(24, 11, 10), false],
 ["hall", Vector3(33, 0, -68), -130.0, Vector3(20, 12, 10), true],

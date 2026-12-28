@@ -9,14 +9,14 @@ const PREVIEW := preload("res://tools/sol_base_preview.tscn")
 # Ground left clear for later: an appliance with room around it, and Sol's own Recycler by it.
 const APPLIANCE := Rect2(1, -84.4, 4, 4)
 const RECYCLER := Rect2(-3.5, -84.4, 4, 4)
-const BOOTH := Rect2(-6.5, -96.5, 3, 2.6)
 
 func _initialize() -> void:
 	# Each move builds its own scene. Give it the same isolated layout.
 	node_added.connect(func(node: Node):
 		if node.scene_file_path in [PLOT.resource_path, PREVIEW.resource_path]:
 			node.interactive = false
-			node.plot_path = slot)
+			node.plot_path = slot
+			node.save_path = folder + "/sol.json")
 	super()
 
 func run() -> void:
@@ -45,6 +45,7 @@ func run() -> void:
 		if round_number == 0:
 			_radio_on()
 		_radio_kept("in the yard")
+		_sell()
 		if not await _start_contract():
 			break
 		_radio_kept("on the street")
@@ -118,6 +119,13 @@ func _finish_contract() -> bool:
 	var old := game.get_instance_id()
 	game.contract_screen.confirm.pressed.emit()
 	return await _adopt(old)
+
+# The board takes no contract before the booth has the iron.
+func _sell() -> void:
+	game.use_station(game.booth)
+	game.booth_screen.sell.pressed.emit()
+	game.booth_screen.close.pressed.emit()
+	check((game.get_node("ContractBoard") as ContractBoard).open and not paused, "Selling the iron lights the board")
 
 func _start_contract() -> bool:
 	var board := game.get_node("ContractBoard") as ContractBoard
@@ -238,7 +246,11 @@ func _walk_out() -> void:
 		[Vector3(door - 3, 0, z + 3.5), Vector3(0.4, 0, -1)], [Vector3(door - 3, 0, z - 3.5), Vector3(0.4, 0, 1)],
 		[Vector3(door - 0.6, 1.0, z), Vector3(1, 0, 1)], [Vector3(door - 0.6, 1.0, z), Vector3(1, 0, -1)],
 		[Vector3(door + 2, 1.1, z), Vector3.RIGHT], [Vector3(door + 2, 1.1, z), Vector3.BACK],
-		[Vector3(door + 2, 1.1, z), Vector3.FORWARD], [Vector3(door + 8, 1.1, z), Vector3(1, 0, 0.7)]]
+		[Vector3(door + 2, 1.1, z), Vector3.FORWARD], [Vector3(door + 8, 1.1, z), Vector3(1, 0, 0.7)],
+		# At the booth, round its ends, and off its roof.
+		[Vector3(1, 0, -92), Vector3(0.4, 0, -1)], [Vector3(0, 0, -96.3), Vector3.RIGHT],
+		[Vector3(5.6, 0, -95.5), Vector3.LEFT], [YARD.booth + Vector3.UP * SolBooth.HEIGHT, Vector3.FORWARD],
+		[YARD.booth + Vector3.UP * SolBooth.HEIGHT, Vector3.RIGHT]]
 	var out := []
 	for way: Array in ways:
 		player.global_position = way[0] + Vector3.UP * 0.02
@@ -266,6 +278,11 @@ func _in_view() -> void:
 	var ramp: Vector3 = game.town.crawler.to_global(Vector3(0, -0.5, -1.5))
 	var rear: Vector3 = game.town.crawler.to_global(Vector3(0, 2.0, 0))
 	var free := APPLIANCE.get_center()
+	# A headless window is square. The booth stands where the game's wide screen shows it.
+	var window := root.size
+	root.size = Vector2i(1600, 900)
+	check(player.eyes.is_position_in_frustum(game.booth.global_position + Vector3.UP * 1.6), "The booth is in view on arrival")
+	root.size = window
 	check(player.eyes.is_position_in_frustum(board.global_position + Vector3.UP * 1.5)
 		and player.eyes.is_position_in_frustum(ramp) and player.eyes.is_position_in_frustum(rear)
 		and player.eyes.is_position_in_frustum(Vector3(free.x, 0.6, free.y)),
@@ -283,8 +300,7 @@ func _free(area: Rect2) -> bool:
 	return player.get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty()
 
 func _clear_ground() -> void:
-	check(_free(APPLIANCE) and _free(RECYCLER) and _free(BOOTH),
-		"Ground is left clear for an appliance, a Recycler and the booth")
+	check(_free(APPLIANCE) and _free(RECYCLER), "Ground is left clear for an appliance and a Recycler")
 	var parked: float = game.town.crawler.global_position.z
 	check(YARD.boards_z[YARD.gate] * 0.5 - 0.34 >= 3.65 and is_equal_approx(YARD.gate_middle(), parked),
 		"The open gate is in line with the workshop and wider than its tracks")
@@ -294,7 +310,8 @@ func _board_text() -> void:
 	var said := []
 	for label: Label3D in get_nodes_in_group("board_text"):
 		said.append(label.text)
-	var expected := [terms.title.to_upper(), "Deliver at least %d iron" % terms.minimum_iron, "FOUND THERE"]
+	var expected := [terms.title.to_upper(), "Deliver at least %d iron" % terms.minimum_iron,
+		"Minimum payment 200 credits", "FOUND THERE"]
 	for row: Array in terms.found:
 		expected.append(row[0])
 	check(said == expected, "The board says what the contract's data says: %s" % [said])
@@ -361,5 +378,6 @@ func _preview() -> void:
 	await physics_frame
 	check(game.map == YARD and game.state.line.contract == null and game.has_node("ContractBoard"),
 		"Sol base.cmd opens straight in the yard")
+	check(game.save.unsold() == 27 and game.save.credits == 0, "With made-up ingots to sell")
 	game.queue_free()
 	await process_frame

@@ -1,6 +1,6 @@
 # The Sol base: selling and buying between contracts
 
-**Status:** round 1 is built and kept (27 December). Round 2 is being built. The other rounds are drafts and wait.
+**Status:** rounds 1 and 2 are built and kept (28 December). Round 3 is being built. The other rounds are drafts and wait.
 
 **Goal:** after a contract the player walks up to a Sol booth, turns what they hauled into credits and better tools,
 pays off the workshop, rises in rank and picks the next place to work.
@@ -118,10 +118,6 @@ In order of how much they change the building. The defaults are suggestions.
 | 7 | Do sold parts pay Sol's share too | Yes |
 | 8 | When the debt starts, once the tutorial exists | When the workshop arrives. The tutorial's ingot is paid in full |
 | 9 | When the drone frame goes on sale, now that paying off ends the demo | Once half the debt is paid, so the drone is met before the end |
-| 10 | Where the game opens | At the base. Until the tutorial exists, the very first start goes to the street |
-| 11 | Unsold ingots when choosing a contract | The board stays dark until they are sold |
-| 12 | The minimum payment on the board: before or after the share | Before, with the share shown next to it |
-| 13 | How the player pays extra | Two buttons in the booth: "Pay 100" and "Pay all" |
 | 14 | The wording of the tutorial's tasks | As listed in round 6 |
 | 15 | The wording of the bill and the closing screen | Short, dry company language. Written when built |
 | 16 | How the tutorial is skipped | "Skip the job" in the Esc menu, which asks once |
@@ -192,6 +188,9 @@ bench and ladder are not in the yard. The contract board starts the house again.
 
 ### 2. The booth buys your iron
 
+**Built and kept** (28 December). The booth stands by the north fence, near the ramp. Until round 5, ingots spent at the
+Workbench are not sold, so a contract can pay less than the board's minimum.
+
 **The player gets:** a Sol booth in the yard. It shows how many ingots you brought and what they are worth. One button
 sells them, and your credits are still there tomorrow.
 
@@ -201,6 +200,9 @@ sells them, and your credits are still there tomorrow.
 - Scrap in the furnace short of 100, loads in the Recycler, loose scrap and carried loads are not paid and stay behind.
 - One ingot, one price, set in the contract's data. The board shows the minimum payment: the minimum times that price.
 - The booth also shows the last result: iron melted and iron above the contract.
+- A contract is finished only when its iron is sold at the booth. Until then the board stays dark, says so and gives no
+  new contract ("you cannot take another contract untill you finish the current one", 27 Dec).
+- With a save, the game opens in the Sol yard. With none, it opens at the house, until the tutorial exists.
 - Save file, written in one piece (a temporary file, then renamed): at FINISH, and after each sale or purchase.
 - FINISH saves before the yard loads. If saving fails, the contract stays open and says so.
 - A sale removes the ingots and adds the credits in the same write, so nothing is paid twice or lost.
@@ -234,13 +236,15 @@ workshop. The player can pay more.
 - The debt starts with a new save. The tutorial (round 6) later decides the exact moment (open choice 8).
 - The bill is made out to a name. Until the player can type one (round 8), it shows the same dry default as an empty
   name (open choice 25).
-- The bill lists the workshop, the ladder, the radio, the screwdriver and the wrench. All are already the player's to
+- The bill lists the workshop (600), the ladder (50), the radio (40), the screwdriver (30) and the wrench (30), 750 in all. All are already the player's to
   use: nothing on it is bought again or locked until paid.
 - Sale, share, payment and debt change in the same write.
 - The share is in whole credits, rounded up, and never more than is still owed.
+- Paying extra: minus and plus set the amount in steps of 10, up to what the player has and owes, then Pay.
 - The debt only goes down. No interest, no fees, no game over.
 - Iron counted for rank is all the iron sold, not what is left after the share.
-- The board shows the minimum payment with the share next to it (open choice 12).
+- The board shows "Minimum payment 200 credits" and under it "Sol keeps 50 for your debt". With the debt paid, the second
+  line goes.
 - Nothing is bought on credit.
 - At zero the bill says paid and Sol takes nothing more. The closing screen is round 17.
 - Needs a new save version: a save from round 2 is set aside.
