@@ -107,8 +107,13 @@ func _take_apart(entry: Dictionary) -> void:
 	var expected_total := 0
 	var total_before := _scrap_total()
 	_check_holder_locked(entry)
-	await _whole(entry, "front", false)
-	await _whole(entry, "back", true)
+	if name == "air_conditioner":
+		_air_conditioner_details(entry)
+		await _air_conditioner_view(entry, "front")
+		await _air_conditioner_view(entry, "rear_coil")
+	else:
+		await _whole(entry, "front", false)
+		await _whole(entry, "back", true)
 	if name in ["washer", "dryer"]:
 		_laundry_alignment(entry)
 	if name == "dryer":
@@ -155,7 +160,7 @@ func _take_apart(entry: Dictionary) -> void:
 				await _tool_shot(entry, id, low, "chest_freezer_low_bolt")
 		for i in part.bolts.size():
 			if _reach(id, i):
-				if pictures and not tool_shot:
+				if pictures and not tool_shot and name != "air_conditioner":
 					tool_shot = true
 					await _tool_shot(entry, id, i)
 				turn_bolt(10)
@@ -175,6 +180,12 @@ func _take_apart(entry: Dictionary) -> void:
 				"Dryer belt falls slack when the motor comes away")
 		if name == "chest_freezer":
 			await _freezer_step(entry, part.data.key, left)
+		elif name == "air_conditioner":
+			var views := {"top": "top_board", "grille": "grille_off", "fan": "motor", "cover": "right_compressor"}
+			if left == [entry.id + "/chassis"]:
+				await _air_conditioner_view(entry, "stripped")
+			elif views.has(part.data.key):
+				await _air_conditioner_view(entry, views[part.data.key])
 		else:
 			await _step(entry, String(part.data.title).to_snake_case())
 	check(_scrap_total() - total_before == expected_total,
@@ -813,6 +824,101 @@ func _countertop_oven_details(entry: Dictionary) -> void:
 		and rear_bay.has_node("HeaterTerminalUpper") and rear_bay.has_node("HeaterTerminalLower")
 		and rear_bay.has_node("MainsLead0") and board_bay.has_node("LogicRibbon"),
 		"Countertop service wiring meets the removable fascia and power inlet and reaches both heater terminals")
+
+func _air_conditioner_details(entry: Dictionary) -> void:
+	var prefix: String = entry.id + "/"
+	var fasteners := 0
+	var scrap := 0
+	var intact: Array[String] = []
+	for id: String in entry.ids:
+		var spec: Dictionary = line.catalog[id]
+		fasteners += spec.bolts
+		if line.is_valuable(id):
+			intact.append(spec.key)
+		else:
+			scrap += ScrapLine.scrap_for(spec)
+	intact.sort()
+	check(entry.ids.size() == 10 and fasteners == 29 and scrap == 55 and intact == ["board", "compressor", "motor"],
+		"Air conditioner has ten loads, 29 fasteners, 55 scrap and three intact components")
+	check(_bounds(entry.ids).size.is_equal_approx(Vector3(1, 0.76, 0.5))
+		and line.catalog[prefix + "chassis"].requires.size() == 9,
+		"Air conditioner retains its envelope and the frame comes off last")
+	for route: Array in [["grille", "fan"], ["top", "board"], ["cover", "compressor"]]:
+		check(line.catalog[prefix + route[0]].requires.is_empty()
+			and line.catalog[prefix + route[1]].requires == [prefix + route[0]],
+			"Air conditioner %s gives independent access to %s" % route)
+	check(line.catalog[prefix + "motor"].requires == [prefix + "fan"]
+		and line.catalog[prefix + "coil"].requires == [prefix + "top", prefix + "compressor"],
+		"The fan stays ahead of the motor and the coil comes out behind the lid and compressor")
+
+	var front: Node3D = parts[prefix + "grille"].shell
+	var skin := front.get_node_or_null("PressedEnamelFront") as MeshInstance3D
+	if skin:
+		var arrays := skin.mesh.surface_get_arrays(0)
+		var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+		check(_oven_door_depth(vertices, indices, Vector2(-0.21, 0.008)) == -INF
+			and _oven_door_depth(vertices, indices, Vector2(0.30, 0.13)) > 0.013
+			and front.has_node("WireGuard/ConcentricWire") and front.has_node("SolBadge"),
+			"The one-piece enamel pressing has an open round throat behind the wire guard and Sol badge")
+	else:
+		check(false, "The front has a one-piece enamel pressing")
+	var fan: Node3D = parts[prefix + "fan"].shell
+	var motor: Node3D = parts[prefix + "motor"].shell
+	var coil: Node3D = parts[prefix + "coil"].shell
+	var board: Node3D = parts[prefix + "board"].shell
+	var compressor: Node3D = parts[prefix + "compressor"].shell
+	var frame: Node3D = parts[prefix + "chassis"].shell.get_node("SteelChassis")
+	var first_blade := fan.get_node_or_null("CamberedBlade") as MeshInstance3D
+	var blade_count := 0
+	for child: Node in fan.get_children():
+		var blade := child as MeshInstance3D
+		if blade and first_blade and blade.mesh == first_blade.mesh:
+			blade_count += 1
+	check(blade_count == 4 and _oven_mesh_contact(fan.get_node("ImpellerHub"), motor.get_node("DriveShaft"))
+		and frame.has_node("MotorUpright") and frame.has_node("MotorBore"),
+		"The four cambered blades seat on the removable motor shaft and the threaded seats stay on the frame")
+	check(frame.has_node("ControlTray") and frame.has_node("BoardStandoff") and frame.has_node("VibrationMount")
+		and _oven_mesh_contact(frame.get_node("ControlEdgePlug"), board.get_node("ControlSocket"))
+		and _oven_mesh_contact(frame.get_node("MotorPlug"), motor.get_node("MotorSocket"))
+		and _oven_mesh_contact(frame.get_node("CompressorPlug"), compressor.get_node("CompressorSocket")),
+		"The supported modules meet the clipped harness at detachable keyed plugs")
+	check(coil.has_node("FinPack") and coil.has_node("SerpentineCopper")
+		and _oven_mesh_contact(frame.get_node("CondenserLineCoupling"), coil.get_node("CoilUnion"))
+		and frame.has_node("CompressorUnionBore") and frame.has_node("PipeSaddle")
+		and frame.has_node("ValveBody") and frame.has_node("MainsInlet"),
+		"The rear condenser and the fixed service lines meet at unions, with supported copper and a mains inlet")
+
+func _air_conditioner_view(entry: Dictionary, view: String) -> void:
+	if not pictures:
+		return
+	var spec: Dictionary = line.catalog[entry.id + "/chassis"]
+	var pose := Transform3D(spec.object_basis, spec.origin)
+	var target: Vector3
+	var eye: Vector3
+	match view:
+		"front":
+			target = Vector3(0, 0.38, 0.02)
+			eye = Vector3(0.66, 0.91, 1.66)
+		"rear_coil":
+			target = Vector3(0, 0.41, -0.22)
+			eye = Vector3(0.58, 0.83, -1.87)
+		"grille_off":
+			target = Vector3(-0.21, 0.413, 0.17)
+			eye = target + Vector3(0.10, 0.19, 1.03)
+		"motor":
+			target = Vector3(-0.20, 0.41, 0)
+			eye = target + Vector3(-0.39, 0.29, 0.93)
+		"right_compressor":
+			target = Vector3(0.34, 0.32, 0.01)
+			eye = target + Vector3(0.83, 0.18, 0.14)
+		"top_board":
+			target = Vector3(0.24, 0.64, 0)
+			eye = target + Vector3(0.14, 0.74, 0.27)
+		"stripped":
+			target = Vector3(0, 0.38, 0)
+			eye = target + Vector3(1.13, 0.77, 1.33)
+	await _view(entry.name + "_" + view, pose * eye, pose * target)
 
 func _freezer_details(entry: Dictionary) -> void:
 	var prefix: String = entry.id + "/"

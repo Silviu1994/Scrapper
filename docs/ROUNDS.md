@@ -130,6 +130,8 @@ is kept, move it to Done as one line.
 
 - **Sol chest freezer.** Rounded cream enamel, a chrome grip and a seamless stepped liner with a removable wire basket. The front thermostat and rear compressor have independent service access. Dismantling yields 40 scrap and two intact parts across seven loads and 14 fasteners.
 
+- **Sol outdoor air conditioner.** Rounded cream enamel surrounds a recessed wire grille and shaft-mounted fan. The rear condenser connects to a vibration-mounted compressor and service ports, with clipped wiring to the upper control board. Independent service routes preserve ten loads, 29 fasteners, 55 scrap and three intact components.
+
 ## Next
 
 **The development plan for the demo,** in order. Goal: [a neighborhood](requirements/neighborhood.md).
