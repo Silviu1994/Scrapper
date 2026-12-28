@@ -105,6 +105,8 @@ is kept, move it to Done as one line.
   yard machines. The contract board starts the house again. [Open it directly](<../tools/Sol base.cmd>).
 - **The Sol booth.** It buys all ingots after a contract, 10 credits each. The board stays dark until they are sold. Credits
   are kept after closing the game, which then opens in the yard.
+- **The bill.** The player owes Sol 750 credits for the workshop, ladder, radio and two tools. Sol keeps a quarter of every
+  sale, and the booth takes extra payments. Not judged yet: whether the share and the debt feel fair.
 - **Sol refrigerator.** Rounded cream doors, a stepped liner with two deep shelves and a shallow crisper, and visible power and logic wiring that stays supported through teardown.
 
 - **Sol washing machine.** Cream enamel, chrome and smoked glass surround a lowered, centered drum. The motor, pump and heater have fitted mounts, with accessible fasteners and the original teardown and recovery.
@@ -125,8 +127,7 @@ is kept, move it to Done as one line.
 
 1. **Sol yard and contract board:** done.
 2. **The booth buys iron:** done.
-3. **The bill** (being built, worktree `bill`): you owe Sol for the workshop; a share of every sale pays it, and you can pay more.
-   [Requirements](requirements/sol-base.md#3-the-bill)
+3. **The bill:** done.
 4. **Slow hand tools and the tool shop** (draft): buy the electric screwdriver, electric wrench and cutter. The ratchet
    and the free tools go, the radio stays. [Requirements](requirements/sol-base.md#4-slow-hand-tools-and-the-tool-shop)
 5. **Recycler upgrades at the booth** (draft). [Requirements](requirements/sol-base.md#5-recycler-upgrades-at-the-booth)

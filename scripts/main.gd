@@ -99,7 +99,7 @@ func _ready() -> void:
 		add_child(board)
 		board.position = map.board
 		board.rotation.y = deg_to_rad(map.board_yaw)
-		board.setup(CONTRACTS.contracts[0], _there, save.unsold() == 0)
+		board.setup(CONTRACTS.contracts[0], _there, save.unsold() == 0, _board_share(CONTRACTS.contracts[0]))
 	if map.booth != Vector3.ZERO:
 		booth = SolBooth.new()
 		add_child(booth)
@@ -154,6 +154,7 @@ func _ready() -> void:
 	booth_screen.setup(hud.font, hud.heavy)
 	booth_screen.closed.connect(_close_screen)
 	booth_screen.sell_requested.connect(_sell)
+	booth_screen.pay_requested.connect(_pay)
 	if map.keeps_layout:
 		fitter = FrameTool.new()
 		fitter.process_mode = Node.PROCESS_MODE_PAUSABLE
@@ -227,8 +228,7 @@ func _press_contract() -> void:
 
 func _open_booth() -> void:
 	_hold_for_screen()
-	booth_screen.refresh(save)
-	booth_screen.show()
+	booth_screen.open(save)
 
 # A screen of its own pauses the game and frees the mouse.
 func _hold_for_screen() -> void:
@@ -252,12 +252,22 @@ func _close_screen() -> void:
 func _sell() -> void:
 	if not booth_screen.visible or not save.unsold():
 		return
-	var error := save.sell()
+	_booth_done(save.sell())
+
+func _pay(amount: int) -> void:
+	if booth_screen.visible:
+		_booth_done(save.pay(amount))
+
+# After a sale or a payment, or why it did not happen.
+func _booth_done(error: String) -> void:
 	if error.is_empty():
 		sounds.cue("upgrade", false, true)
 		if board:
-			board.light_up()
+			board.update(save.unsold() == 0, _board_share(board.terms))
 	booth_screen.refresh(save, error)
+
+func _board_share(terms: ContractTerms) -> int:
+	return save.share_of(terms.minimum_iron * terms.iron_price)
 
 func _end_contract() -> void:
 	if not contract_screen.visible or _leaving:

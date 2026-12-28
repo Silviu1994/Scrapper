@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="SolBill" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/factory/sol_bill.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+seller = "Sol Corporation"
+customer = "Contractor"
+lines = [
+["Mobile workshop", 600],
+["Ladder", 50],
+["Radio", 40],
+["Screwdriver", 30],
+["Wrench", 30]
+]
+share_percent = 25

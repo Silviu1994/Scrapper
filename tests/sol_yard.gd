@@ -311,7 +311,7 @@ func _board_text() -> void:
 	for label: Label3D in get_nodes_in_group("board_text"):
 		said.append(label.text)
 	var expected := [terms.title.to_upper(), "Deliver at least %d iron" % terms.minimum_iron,
-		"Minimum payment 200 credits", "FOUND THERE"]
+		"Minimum payment 200 credits", "Sol keeps 50 for your debt", "FOUND THERE"]
 	for row: Array in terms.found:
 		expected.append(row[0])
 	check(said == expected, "The board says what the contract's data says: %s" % [said])
@@ -378,6 +378,7 @@ func _preview() -> void:
 	await physics_frame
 	check(game.map == YARD and game.state.line.contract == null and game.has_node("ContractBoard"),
 		"Sol base.cmd opens straight in the yard")
-	check(game.save.unsold() == 27 and game.save.credits == 0, "With made-up ingots to sell")
+	check(game.save.unsold() == 27 and game.save.credits == 0 and game.save.owed() == 750,
+		"With made-up ingots to sell and the whole debt")
 	game.queue_free()
 	await process_frame

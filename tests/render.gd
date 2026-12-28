@@ -1171,6 +1171,13 @@ func _sol_yard() -> void:
 	await _yard_shot(game, "booth_screen_before")
 	game.booth_screen.sell.pressed.emit()
 	await _yard_shot(game, "booth_screen_after")
+	game.booth_screen.see_bill.pressed.emit()
+	await _yard_shot(game, "bill")
+	var page: BillPage = game.booth_screen.bill_page
+	for i in 6:
+		page.plus.pressed.emit()
+		page.plus.button_up.emit()
+	await _yard_shot(game, "bill_paying")
 	game.booth_screen.close.pressed.emit()
 	pilot.global_position = board.to_global(Vector3(0, 0.02, 1.9))
 	await physics_frame
@@ -1197,8 +1204,23 @@ func _sol_yard() -> void:
 			["yard_overhead", Vector3(-8, 21, -69), Vector3(7, 0, -90)]]:
 		camera.look_at_from_position(shot[1], shot[2])
 		await _yard_shot(game, shot[0])
+	# The last payment, then the bill and the board with nothing owed.
 	game.hud.show()
 	pilot.eyes.make_current()
+	game.save.credits = 1000
+	game.use_station(booth)
+	game.booth_screen.see_bill.pressed.emit()
+	while not page.plus.disabled:
+		page.plus.pressed.emit()
+		page.plus.button_up.emit()
+	page.pay.pressed.emit()
+	await _yard_shot(game, "bill_paid")
+	game.booth_screen.close.pressed.emit()
+	pilot.global_position = board.to_global(Vector3(0, 0.02, 1.9))
+	await physics_frame
+	await physics_frame
+	_aim(pilot, board.global_position + Vector3.UP * 1.45)
+	await _yard_shot(game, "yard_board_paid")
 	game.set_paused(true)
 	await capture("yard_paused")
 	paused = false

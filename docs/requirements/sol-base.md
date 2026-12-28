@@ -1,6 +1,6 @@
 # The Sol base: selling and buying between contracts
 
-**Status:** rounds 1 and 2 are built and kept (28 December). Round 3 is being built. The other rounds are drafts and wait.
+**Status:** rounds 1 to 3 are built and kept (28 December). The other rounds are drafts and wait.
 
 **Goal:** after a contract the player walks up to a Sol booth, turns what they hauled into credits and better tools,
 pays off the workshop, rises in rank and picks the next place to work.
@@ -227,6 +227,9 @@ sells them, and your credits are still there tomorrow.
 **Playtest:** was it worth melting more than 20?
 
 ### 3. The bill
+
+**Built and kept** (28 December). The bill is a second page of the booth's screen; prices and share are in
+`data/sol_bill.tres`.
 
 **The player gets:** a bill from Sol. Each sale shows what was sold, Sol's share and what is still owed for the
 workshop. The player can pay more.

@@ -115,8 +115,8 @@ function Get-Suites([string] $File) {
         '^scripts/main\.gd$' { 'empty_plot', 'contract', 'sol_yard', 'sol_booth'; break }
         '^scenes/plot\.tscn$|^scripts/factory/waste_station\.gd$' { 'empty_plot'; break }
 
-        # The booth, its screen and what it saves.
-        '^scripts/factory/sol_booth\.gd$|^scripts/ui/booth_screen\.gd$|^scripts/systems/sol_save\.gd$' { 'sol_booth', 'sol_yard'; break }
+        # The booth, its screen, the bill and what it saves.
+        '^scripts/factory/(sol_booth|sol_bill)\.gd$|^scripts/ui/(booth_screen|bill_page)\.gd$|^scripts/systems/sol_save\.gd$|^data/sol_bill\.tres$' { 'sol_booth', 'sol_yard'; break }
 
         # The Sol yard: maps as data, the contract list, the board, the gate and the way there and back.
         '^data/maps/street\.tres$' { 'empty_plot', 'sol_yard'; break }

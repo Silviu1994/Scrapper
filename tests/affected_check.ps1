@@ -47,6 +47,7 @@ $cases = @(
     @('contract sol_yard sol_booth', 'data/contracts.tres', 'scripts/ui/contract_screen.gd', 'scripts/factory/contract_button.gd', 'tests/contract.gd'),
     @('sol_yard sol_booth', 'data/maps/sol_yard.tres', 'scripts/salvage/map_plan.gd', 'scripts/factory/contract_board.gd', 'scripts/sites/yard_gate.gd', 'scripts/sites/steel_fence.gd', 'tests/sol_yard.gd'),
     @('sol_booth sol_yard', 'scripts/factory/sol_booth.gd', 'scripts/ui/booth_screen.gd', 'scripts/systems/sol_save.gd', 'tests/sol_booth.gd'),
+    @('sol_booth sol_yard', 'scripts/factory/sol_bill.gd', 'scripts/ui/bill_page.gd', 'data/sol_bill.tres'),
     @('empty_plot sol_yard', 'data/maps/street.tres', 'scripts/sites/plot_yard.gd'),
     @('shredder_feed contract', 'scripts/factory/push_button.gd'),
     @('ladder', 'scripts/ladder/ladder.gd', 'tests/ladder.gd'),
