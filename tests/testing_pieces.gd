@@ -109,6 +109,7 @@ static func _pieces_of(path: String, base: String) -> Array:
 	if path.begins_with("data/vehicles/") or path.begins_with("scripts/vehicles/") or base == "vehicle_paint":
 		return Devices.VEHICLES
 	match base:
+		"microwave_cavity_art", "microwave_screen": return ["microwave"]
 		"decor", "decor_art": return Decor.KINDS
 		"wall_paper_art": return ["clock", "calendar"]
 		"coat_rack": return ["coats"]

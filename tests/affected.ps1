@@ -44,7 +44,7 @@ function Get-Suites([string] $File) {
         '\.(uid|import)$' { , @(); break }
         '^(docs|\.claude|\.codex|\.agents|output|tools)/|\.md$|^\.git|^Play\.cmd$' { , @(); break }
         '^tests/(verify|affected|affected_check)\.ps1$|^tests/(render|render_car|profile|grid_render)\.gd$' { , @(); break }
-        '^tests/testing_(mode|stage|pieces)\.gd$' { 'testing:toy_box', 'testing:mirror', 'testing:kettle', 'testing:washer', 'testing:dryer', 'testing:dishwasher', 'testing:oven', 'testing:countertop_oven'; break }
+        '^tests/testing_(mode|stage|pieces)\.gd$' { 'testing:toy_box', 'testing:mirror', 'testing:kettle', 'testing:washer', 'testing:dryer', 'testing:dishwasher', 'testing:oven', 'testing:countertop_oven', 'testing:microwave'; break }
         '^tests/play_fixture\.gd$' { $shared; break }
         '^tests/smoke_base\.gd$' { 'plot_smoke', 'appliance_smoke'; break }
         '^tests/(audio|empty_plot|furniture|stacking|lids|bench|family_house|pipes|street|plot_smoke|appliance_smoke|crafting_smoke|panel_library|countertop_clearance|shredder_feed|car|ladder|contract|mechanic_view|sol_yard)\.gd$' { $Matches[1]; break }
@@ -63,7 +63,8 @@ function Get-Suites([string] $File) {
             if ($users) { $users } else { $shared }
             break
         }
-        '^scripts/salvage/oven_art\.gd$' { $appliance; 'testing:oven', 'testing:countertop_oven'; break }
+        '^(scripts/salvage/microwave(_cavity)?_art\.gd|scripts/salvage/microwave_screen\.gdshader|data/objects/microwave\.tres)$' { $appliance; 'testing:microwave'; break }
+        '^scripts/salvage/oven_art\.gd$' { $appliance; 'testing:oven', 'testing:countertop_oven', 'testing:microwave'; break }
         '^(scripts/salvage/countertop_oven(_cavity)?_art\.gd|data/objects/countertop_oven\.tres)$' { $appliance; 'testing:countertop_oven'; break }
         '^(scripts/salvage/oven_cavity_art\.gd|data/objects/electric_oven\.tres)$' { $appliance; 'testing:oven'; break }
         '^data/objects/[^/]+\.tres$' {

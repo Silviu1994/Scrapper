@@ -115,6 +115,8 @@ is kept, move it to Done as one line.
 
 - **Sol countertop oven.** Flush cream controls and a continuous glazed door surround sit above a steel frame. The shallow oven has one wire rack, a guarded fan and two connected heating loops. Independent top and rear access preserve nine loads, 24 fasteners, 50 scrap and two intact parts.
 
+- **Sol microwave.** A continuous cream enamel door with perforated smoked glass sits flush with the controls. The rounded cavity has a driven glass turntable, and a waveguide connects the magnetron to the cavity. Independent service routes preserve ten loads, 28 fasteners, 40 scrap and three intact components.
+
 ## Next
 
 **The development plan for the demo,** in order. Goal: [a neighborhood](requirements/neighborhood.md).
