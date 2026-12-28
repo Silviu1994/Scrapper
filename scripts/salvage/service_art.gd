@@ -1,49 +1,70 @@
 extends RefCounted
 
+const Fridge := preload("res://scripts/salvage/fridge_art.gd")
 const Sol := preload("res://scripts/salvage/washer_casing.gd")
 const Finish := Sol.Finish
 const Modules := preload("res://scripts/salvage/device_module_art.gd")
 const IVORY := "e8dfc7"
 const INK := "34332f"
-const COOL := "99babb"
 const ALLOY := "c7cabe"
 
 static func _box(center: Vector3, size: Vector3) -> AABB:
 	return AABB(center - size * 0.5, size)
 
-# Frame members and microwave cavity use identical visual and collision sections.
-static func frame_sections(symbol: String) -> Array[AABB]:
-	var fridge := symbol == "refrigerator"
-	var height := 1.91 if fridge else 0.42
-	var base := 0.03 if fridge else 0.025
-	var sections: Array[AABB] = []
+# Match the main steel sections in fridge_chassis_art.gd. Its dimensions
+# start at the floor, while the shell body is centred 30 mm above it.
+static func _fridge_frame_sections() -> Array[AABB]:
+	var sections: Array[AABB] = [
+		_box(Vector3(0, 0.063, -0.024), Vector3(0.934, 0.05, 0.888)),
+		_box(Vector3(0, 0.09, -0.021), Vector3(0.85, 0.008, 0.78)),
+		_box(Vector3(0, 0.109, -0.44), Vector3(0.932, 0.049, 0.057)),
+		_box(Vector3(0, 0.086, 0.399), Vector3(0.938, 0.094, 0.055)),
+		_box(Vector3(0, 0.0895, 0.459), Vector3(0.993, 0.101, 0.074)),
+		_box(Vector3(0, 1.36, 0.389), Vector3(0.936, 0.077, 0.056)),
+	]
 	for side: int in [-1, 1]:
-		for z: float in ([-0.45,0.39] if fridge else [-0.20,0.16]):
-			sections.append(_box(Vector3(side * 0.452, base + height / 2, z), Vector3(0.03,height,0.03)))
-		sections.append(_box(Vector3(side * 0.452, base + height - 0.014,-0.025),
-			Vector3(0.03,0.028,0.84 if fridge else 0.36)))
-	if fridge:
-		for y: float in [0.07,1.22,1.435,1.92]:
-			sections.append(_box(Vector3(0,y,0.378),Vector3(0.90,0.022,0.024)))
-	else:
-		for x: float in [-0.43,0.13]:
-			sections.append(_box(Vector3(x,0.235,-0.006),Vector3(0.016,0.33,0.36)))
-		for y: float in [0.077,0.393]:
-			sections.append(_box(Vector3(-0.15,y,-0.006),Vector3(0.555,0.016,0.36)))
-		sections.append(_box(Vector3(-0.15,0.235,-0.19),Vector3(0.55,0.31,0.015)))
+		sections.append(_box(Vector3(side * 0.44, 0.088, -0.018), Vector3(0.06, 0.091, 0.874)))
+		sections.append(_box(Vector3(side * 0.365, 0.116, 0.185), Vector3(0.038, 0.05, 0.39)))
+		for z: float in [0.354, -0.435]:
+			sections.append(_box(Vector3(side * 0.44, 1.05, z), Vector3(0.06, 1.84, 0.069)))
+		sections.append(_box(Vector3(side * 0.445, 1.05, 0.393), Vector3(0.049, 1.84, 0.039)))
+	for y: float in [1.36, 1.935]:
+		sections.append(_box(Vector3(0, y, -0.44), Vector3(0.838, 0.07, 0.05)))
+		sections.append(_box(Vector3(0, y, 0.344), Vector3(0.838, 0.07, 0.044)))
+		for side: int in [-1, 1]:
+			sections.append(_box(Vector3(side * 0.448, y, -0.04), Vector3(0.041, 0.068, 0.764)))
+	for i in sections.size():
+		sections[i].position.y -= 0.03
 	return sections
 
-static func _frame(root: Node3D, spec: Dictionary) -> void:
-	var fridge: bool = spec.map_symbol == "refrigerator"
+# The microwave also uses its collision sections to draw the cavity.
+static func frame_sections(symbol: String) -> Array[AABB]:
+	if symbol == "refrigerator":
+		return _fridge_frame_sections()
+	var height := 0.42
+	var base := 0.025
+	var sections: Array[AABB] = []
+	for side: int in [-1, 1]:
+		for z: float in [-0.20,0.16]:
+			sections.append(_box(Vector3(side * 0.452, base + height / 2, z), Vector3(0.03,height,0.03)))
+		sections.append(_box(Vector3(side * 0.452, base + height - 0.014,-0.025),
+			Vector3(0.03,0.028,0.36)))
+	for x: float in [-0.43,0.13]:
+		sections.append(_box(Vector3(x,0.235,-0.006),Vector3(0.016,0.33,0.36)))
+	for y: float in [0.077,0.393]:
+		sections.append(_box(Vector3(-0.15,y,-0.006),Vector3(0.555,0.016,0.36)))
+	sections.append(_box(Vector3(-0.15,0.235,-0.19),Vector3(0.55,0.31,0.015)))
+	return sections
+
+static func _microwave_frame(root: Node3D, spec: Dictionary) -> void:
 	Sol.plinth(root, spec.size)
 	Modules.lid_tabs(root, spec)
 	for section in frame_sections(spec.map_symbol):
 		Geo.box(root,section.size,section.get_center(),ALLOY)
-	if not fridge:
-		Geo.drum(root,0.145,0.012,Vector3(-0.15,0.093,0),Geo.STEEL,Vector3.ZERO,32)
-		Geo.drum(root,0.15,0.009,Vector3(-0.15,0.104,0),IVORY,Vector3.ZERO,32)
-		for i in 12:
-			Geo.box(root,Vector3(0.009,0.09,0.004),Vector3(-0.255+i*0.019,0.245,-0.181),INK)
+	Geo.drum(root,0.145,0.012,Vector3(-0.15,0.093,0),Geo.STEEL,Vector3.ZERO,32)
+	Geo.drum(root,0.15,0.009,Vector3(-0.15,0.104,0),IVORY,Vector3.ZERO,32)
+	for i in 12:
+		Geo.box(root,Vector3(0.009,0.09,0.004),Vector3(-0.255+i*0.019,0.245,-0.181),INK)
 	# Support rails stay with the chassis. Bolt seats follow the actual service axes.
 	for mount: Dictionary in spec.brackets:
 		var pose: Transform3D = mount.pose
@@ -67,9 +88,9 @@ static func _frame(root: Node3D, spec: Dictionary) -> void:
 			if up:
 				Geo.box(root,Vector3(0.32,0.018,0.035),Vector3(0.294,mid.y,mid.z),Geo.STEEL)
 				break
-			var anchor := signf(mid.x)*0.45 if fridge else 0.45
+			var anchor := 0.45
 			Geo.box(root,Vector3(absf(anchor-mid.x)+0.02,0.028,0.02),Vector3((mid.x+anchor)/2,mid.y,mid.z),Geo.STEEL)
-			var z := (0.39 if mid.z > 0.25 else -0.45) if fridge else 0.16
+			var z := 0.16
 			Geo.box(root,Vector3(0.03,0.028,absf(z-mid.z)),Vector3(anchor,mid.y,(z+mid.z)/2),Geo.STEEL)
 
 # ModularObject supplies four boxes around the real opening. Their coating
@@ -117,88 +138,33 @@ static func _microwave_door(root: Node3D, spec: Dictionary) -> void:
 		Geo.box(root, Vector3(0.46, 0.002, 0.002), Vector3(-0.01, (i - 7) * 0.015, 0.014), "203033")
 	_handle(root, Vector3(0.285, 0, face), 0.263, 0.043)
 
-static func _fridge_door(root: Node3D, spec: Dictionary) -> void:
-	var size: Vector3 = spec.size
-	var face := size.z * 0.5
-	Finish.plate(root, size, Vector3.ZERO, Finish.CREAM, 0.011)
-	for pt: Vector2 in spec.points:
-		Finish.plate(root, Vector3(0.106, 0.096, 0.024), Vector3(0.44, pt.y, face - 0.01), Finish.IRON, 0.01)
-		Geo.drum(root, 0.015, 0.095, Vector3(0.489, pt.y, face), Finish.STEEL)
-	if spec.key == "freezer":
-		_handle(root, Vector3(-0.39, -0.085, face), 0.25, 0.058)
-		Sol.badge(root, Vector3(-0.35, 0.145, face + 0.002), 0.164)
-	else:
-		_handle(root, Vector3(-0.39, 0.305, face), 0.44, 0.058)
-		Finish.plate(root, Vector3(0.73, 0.134, 0.013), Vector3(0, -0.502, face), Finish.STEEL, 0.006)
-		for i in 4:
-			Geo.box(root, Vector3(0.686, 0.013, 0.006), Vector3(0, -0.54 + 0.025 * i, face + 0.005), INK)
-
-static func _console(root: Node3D, size: Vector3) -> void:
-	# The strip is recessed between the two doors. Extend the buttons
-	# past the door seals and leave both screw heads clear at the ends.
-	var face := size.z * 0.5
-	Finish.plate(root, size, Vector3.ZERO, Finish.IRON, 0.011)
-	Finish.plate(root, Vector3(0.795, 0.096, 0.028), Vector3(0, 0, face), Finish.CREAM, 0.009)
-	Geo.rounded_box(root, Vector3(0.348, 0.071, 0.018), Vector3(-0.133, 0, face + 0.009), INK, 0.008)
-	Geo.label(root, "-18°   /   04°", Vector3(-0.133, 0, face + 0.021), 0.045, "a6e2ce")
-	Sol.buttons(root, Vector3(0.214, 0, face + 0.014), 0.82)
-
-static func _top(root: Node3D, size: Vector3, fridge: bool) -> void:
+static func _top(root: Node3D, size: Vector3) -> void:
 	Finish.plate(root, size, Vector3.ZERO, Finish.STEEL, 0.012)
 	for x in [-1, 1]:
 		for y in [-1, 1]:
 			var corner := Vector3(x * 0.454, y * (size.y * 0.5 - 0.046), 0)
 			Finish.plate(root, Vector3(0.092, 0.092, 0.033), corner, Finish.IRON, 0.01)
-	if not fridge:
-		for i in 15:
-			Geo.box(root, Vector3(0.014, 0.144, 0.004), Vector3((i - 7) * 0.035, 0.091, 0.015), INK)
-
-static func _liner(root: Node3D, spec: Dictionary) -> void:
-	var s: Vector3 = spec.size
-	var h := s.y*0.5
-	var d := s.z*0.5
-	Geo.box(root,Vector3(s.x,s.y,0.024),Vector3(0,0,-d+0.012),COOL)
-	for side: int in [-1,1]:
-		Geo.box(root,Vector3(0.026,s.y,s.z),Vector3(side*0.412,0,0),IVORY)
-		Geo.box(root,Vector3(s.x,0.026,s.z),Vector3(0,side*(h-0.013),0),IVORY)
-	for pt: Vector2 in spec.points:
-		Geo.box(root,Vector3(0.064,0.068,0.02),Vector3(pt.x,pt.y,d-0.01),ALLOY)
-	var count := 1 if spec.key == "freezer_liner" else 3
-	for i in count:
-		var y := (i+1)*s.y/(count+1)-h
-		Geo.box(root,Vector3(0.8,0.018,s.z-0.06),Vector3(0,y,0),COOL)
-		Geo.box(root,Vector3(0.8,0.032,0.027),Vector3(0,y,d-0.04),IVORY)
-		for j in 10:
-			Geo.box(root,Vector3(0.009,0.009,s.z-0.08),Vector3((j-4.5)*0.078,y+0.012,0),ALLOY)
+	for i in 15:
+		Geo.box(root, Vector3(0.014, 0.144, 0.004), Vector3((i - 7) * 0.035, 0.091, 0.015), INK)
 
 static func build(root: Node3D, spec: Dictionary) -> void:
+	if spec.map_symbol == "refrigerator":
+		Fridge.build(root, spec)
+		return
 	var s: Vector3 = spec.size
 	var face := s.z * 0.5
-	var fridge: bool = spec.map_symbol == "refrigerator"
 	match spec.key:
 		"shell":
-			_frame(root, spec)
+			_microwave_frame(root, spec)
 			return
-		"freezer_liner", "fridge_liner":
-			_liner(root, spec)
-			return
-		"console":
-			_console(root, s)
-		"door", "freezer":
-			if fridge:
-				_fridge_door(root, spec)
-			else:
-				_microwave_door(root, spec)
+		"door":
+			_microwave_door(root, spec)
 		"top":
-			_top(root, s, fridge)
+			_top(root, s)
 		_:
 			var rear: bool = spec.key == "rear"
 			Finish.plate(root, s, Vector3.ZERO, Finish.STEEL if rear else Finish.CREAM, 0.012)
-			if fridge and not rear:
-				for end in [-1, 1]:
-					var guard := Vector3(end * (s.x * 0.5 - 0.044), s.y * 0.5 - 0.08, -0.003)
-					Finish.plate(root, Vector3(0.09, 0.16, 0.037), guard, Finish.IRON, 0.011)
-			var rows := 17 if fridge and rear else 5
+			var rows := 5
 			for i in rows:
 				var y := s.y * 0.32 - i * (s.y * 0.64 / (rows - 1))
 				if not rear:

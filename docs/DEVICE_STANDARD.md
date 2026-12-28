@@ -24,6 +24,33 @@ Give the player a choice of what to recover first. The same green motherboard si
 
 In **My Plot**, press **F → 6**. Cycle devices with **Q / E** or the wheel, rotate with **R** and click a clear floor position. Press **F** to return to salvage. Try **0** for automatic tool selection, **4** for a screwdriver and **1** for a wrench. The illustrations below use the game models at three stages of disassembly.
 
+## How every appliance fits together
+
+Design the frame, panels and internal parts as one assembly. With a cover
+off, the player should be able to see what holds each part up and where it
+connects.
+
+- **Frame.** Run supports back to the base or rails. Give heavy parts a
+  cradle or bracket that follows their shape. Leave room for tools and removal.
+- **Panels.** Seat edges against a lip, gasket, rail or flange. Align seams,
+  hinges and fasteners with the surfaces they join.
+- **Components.** Shape the surrounding space around the working parts.
+  Run visible pipes, wires and ducts between real fittings. Keep long runs
+  against a support and clear of moving parts.
+- **Dismantling.** Give each fitting one owner. Removing a part should reveal
+  a seat, socket or empty fixing hole. Nothing left behind should float.
+  Use the existing parts for these details without adding salvage, simulated
+  connections or extra removal steps.
+
+**Fridge example.** The 79 cm food compartment holds two full-depth
+shelves. The liner steps forward above the compressor to form a 42 cm
+crisper compartment. The compressor sits behind the drawer on rubber mounts in a steel cradle.
+Copper lines and the logic ribbon stay supported by the frame when the
+compressor comes out.
+
+Use the same testing session to inspect the assembled appliance, the open
+compartment and the stripped frame. Trace each visible connection at both ends.
+
 ## Sol appliances
 
 The assembled models share chipped cream enamel, steel trim, charcoal guards and orange controls. Cross-head screws and hexagon bolts show which tool to use. The teardown illustrations below show the same mount locations with earlier finishes.

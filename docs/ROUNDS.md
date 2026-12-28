@@ -103,6 +103,7 @@ is kept, move it to Done as one line.
   A short result follows, then the same map again until selling and the second map exist.
 - **The Sol yard.** FINISH leads to a fenced yard at the Sol base, with the workshop backed into its gate and none of the
   yard machines. The contract board starts the house again. [Open it directly](<../tools/Sol base.cmd>).
+- **Sol refrigerator.** Rounded cream doors, a stepped liner with two deep shelves and a shallow crisper, and visible power and logic wiring that stays supported through teardown.
 
 ## Next
 

@@ -20,6 +20,7 @@ $cases = @(
     @('', 'data/materials/quarry.png.import', 'scripts/salvage/room.gd.uid'),
     @('empty_plot furniture panel_library', 'data/objects/bed.tres', 'scripts/salvage/device_catalog.gd', 'data/objects/standard_components.tres'),
     @($appliance, 'data/objects/microwave.tres'),
+    @($appliance, 'scripts/salvage/fridge_art.gd', 'scripts/salvage/fridge_interior_art.gd', 'scripts/salvage/fridge_chassis_art.gd'),
     @($appliance, 'data/objects/panels/full_sheet.tres', 'scripts/salvage/oven_art.gd'),
     @('stacking', 'scripts/salvage/kitchenware.gd', 'data/objects/kettle.tres'),
     @('family_house', 'scripts/salvage/radiators.gd'),

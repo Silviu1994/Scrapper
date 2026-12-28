@@ -586,7 +586,135 @@ func _placement() -> void:
 		and restored.catalog().has("device_1/door") and restored.catalog().has("device_2/door"),
 		"reload adjacent appliances with 10 cm coordinates and stable IDs")
 
+# Attachments must leave with their owner, even after the game's static batching.
+func _fridge() -> void:
+	var state := GameState.new()
+	root.add_child(state)
+	var line := state.line
+	PlayFixture.Devices.recipe("fridge").mount(line.catalog, "fridge", Vector3.ZERO, 0)
+	var details := {
+		"top": ["EnamelLid"], "rear": ["ServiceCover"], "left": ["EnamelSide"], "right": ["EnamelSide"],
+		"freezer": ["SolBadge", "EnamelDoor", "Pinstripe", "BowHandle", "MagneticSeal"],
+		"door": ["EnamelDoor", "Pinstripe", "BowHandle", "MagneticSeal"],
+		"console": ["DisplayGlass", "Temperature", "Rocker"],
+		"freezer_liner": ["LinerBasin", "DoorSeal", "CoolingLine", "WiringLoom", "FreezerRack"],
+		"fridge_liner": ["LinerBasin", "DoorSeal", "CoolingLine", "WiringLoom", "LampGlass",
+				"GlassShelf1", "GlassShelf2", "Crisper", "CrisperCover"],
+		"shell": ["VentGrille", "FramePost1", "LinerTab1", "BoardTray", "PowerConnector",
+				"PowerSleeve", "RearPowerSocket", "LogicConnector", "LogicRibbon", "LogicJunction",
+				"ControlRibbon", "ControlPlug", "CompressorRibbon", "CompressorPlug"],
+	}
+	var total_scrap := 0
+	var joints := 0
+	for id: String in line.catalog:
+		var spec: Dictionary = line.catalog[id]
+		joints += spec.bolts
+		if line.is_valuable(id):
+			continue
+		total_scrap += ScrapLine.scrap_for(spec)
+		var part := ScrapTown.COMPONENT.instantiate() as ScrapComponent
+		state.add_child(part)
+		part.build(id, spec, line)
+		for detail: String in details.get(spec.key, []):
+			var node := part.shell.find_child(detail, true, false) as Node3D
+			_check(node != null and node.is_visible_in_tree(), detail + " travels on " + id)
+		if spec.key in ["freezer", "door"]:
+			var aligned: bool = spec.connections == ["bolt", "bolt"] and line.blocker(id).is_empty()
+			for i in part.bolts.size():
+				var hinge := part.shell.find_child("Hinge%d" % i, true, false) as MeshInstance3D
+				var seat := part.bolts[i].position
+				seat.z = ScrapComponent.seat_plane(spec)
+				aligned = aligned and hinge != null and seat.x > 0 and (
+					hinge.transform * hinge.get_aabb()).grow(0.001).has_point(seat)
+			_check(aligned, id + " has two accessible bolts seated on its right hinges")
+		if spec.key == "fridge_liner":
+			_fridge_food_liner(part)
+		if spec.key == "shell":
+			_fridge_board_bay(part, line.catalog["fridge/board"], line.catalog["fridge/top"],
+				line.catalog["fridge/rear"], line.catalog["fridge/left"])
+			# The division between the two cavities is level with the controls.
+			var middle: Vector3 = line.catalog["fridge/console"].center - spec.center
+			middle.z = 0.39
+			for offset: float in [-0.10, 0.0, 0.10]:
+				var point := middle + Vector3.UP * offset
+				var solid := part.wall_sections.any(func(section: CollisionShape3D) -> bool:
+					var size := (section.shape as BoxShape3D).size
+					return not section.disabled and AABB(section.position - size / 2, size).has_point(point))
+				_check(solid == (offset == 0), "Front rail collision matches the divider at %.2f m" % point.y)
+	_check(total_scrap == 115 and joints == 36 and line.catalog.size() == 12,
+			"Fridge retains its twelve loads, 36 fasteners and 115 scrap")
+	var covers := {"board": "top", "compressor": "rear", "freezer_liner": "freezer", "fridge_liner": "door"}
+	for key: String in covers:
+		var id := "fridge/" + key
+		_check(line.catalog.has(id) and line.catalog[id].requires == ["fridge/" + covers[key]]
+				and line.is_valuable(id) == (key in ["board", "compressor"]), id + " retains its cover and destination")
+	var frame: Dictionary = line.catalog.get("fridge/shell", {})
+	_check(frame.get("requires", []).size() == 11 and not line.blocker("fridge/shell").is_empty(),
+			"All other fridge loads hold the frame")
+	state.free()
+
+func _fridge_food_liner(part: ScrapComponent) -> void:
+	_check(is_equal_approx(part.data.size.z, 0.79) and part.shape.disabled and part.rim_sections.size() == 2,
+		"Stepped liner uses two fitted collision sections")
+	for probe: Vector3 in [Vector3(0, 0.30, 0.18), Vector3(0, 0.30, -0.25), Vector3(0, 0.60, -0.25)]:
+		var solid := part.rim_sections.any(func(section: CollisionShape3D) -> bool:
+			var size := (section.shape as BoxShape3D).size
+			return not section.disabled and AABB(-size * 0.5, size).has_point(section.to_local(probe)))
+		_check(solid == (probe.y > 0.45 or probe.z > 0), "Liner collision follows the compressor step at %s" % probe)
+	for i in 2:
+		var shelf := part.shell.find_child("GlassShelf%d" % (i + 1), true, false) as MeshInstance3D
+		_check(shelf != null and (shelf.global_transform * shelf.get_aabb()).position.z < -0.30,
+			"Glass shelf %d reaches the back of the food liner" % (i + 1))
+	var cover := part.shell.find_child("CrisperCover", true, false) as MeshInstance3D
+	_check(cover != null and (cover.global_transform * cover.get_aabb()).position.z > 0.05,
+		"Shallow crisper cover stays forward of the compressor step")
+	for i in part.bolts.size():
+		var y := 1.20 if i < 2 else 0.16
+		_check(absf(part.bolts[i].global_position.y - y) < 0.001,
+			"Food liner bolt %d is seated at its frame tab" % (i + 1))
+
+func _fridge_board_bay(frame: ScrapComponent, board: Dictionary, lid: Dictionary,
+		rear: Dictionary, left: Dictionary) -> void:
+	var bay := frame.shell.find_child("BoardBay", true, false) as Node3D
+	_check(bay != null, "Motherboard bay remains on the frame")
+	if bay == null:
+		return
+	var pose := Transform3D(board.basis, board.center)
+	for i in board.points.size():
+		var point: Vector2 = board.points[i]
+		var mount := pose * Vector3(point.x, point.y, -board.size.z * 0.5)
+		var seat := bay.get_node_or_null("BoardSeat%d" % i) as MeshInstance3D
+		_check(seat != null and seat.to_global(Vector3.UP * 0.005).distance_to(mount) < 0.001,
+			"Motherboard screw %d aligns with its empty seat" % (i + 1))
+	var lid_seam: float = lid.center.y - lid.size.z * 0.5 - 0.003
+	var clears_lid := bay.find_children("*", "GeometryInstance3D", true, false).all(
+		func(detail: GeometryInstance3D) -> bool:
+			return (detail.global_transform * detail.get_aabb()).end.y < lid_seam)
+	_check(clears_lid, "Motherboard tray and wiring clear the closed lid seam")
+	var rear_bounds := Transform3D(rear.basis, rear.center) * AABB(-rear.size * 0.5, rear.size)
+	var left_bounds := Transform3D(left.basis, left.center) * AABB(-left.size * 0.5, left.size)
+	var overlaps: Array[String] = []
+	for detail: GeometryInstance3D in bay.find_children("*", "GeometryInstance3D", true, false):
+		var bounds := detail.global_transform * detail.get_aabb()
+		if bounds.position.z <= rear_bounds.end.z:
+			overlaps.append("%s rear margin %.1f mm" % [bay.get_path_to(detail),
+				(bounds.position.z - rear_bounds.end.z) * 1000])
+		if bounds.position.x <= left_bounds.end.x:
+			overlaps.append("%s left margin %.1f mm" % [bay.get_path_to(detail),
+				(bounds.position.x - left_bounds.end.x) * 1000])
+	var cover_check := "Wiring clears the installed rear and side covers"
+	if not overlaps.is_empty():
+		cover_check += " (%s)" % ", ".join(overlaps)
+	_check(overlaps.is_empty(), cover_check)
+	var control := bay.find_child("ControlPlug", true, false) as MeshInstance3D
+	var compressor := bay.find_child("CompressorPlug", true, false) as MeshInstance3D
+	_check(control != null and (control.global_transform * control.get_aabb()).has_point(
+		Vector3(-0.307, 1.402, 0.419)), "Control ribbon seats against the control strip")
+	_check(compressor != null and (compressor.global_transform * compressor.get_aabb()).has_point(
+		Vector3(0, 0.280, -0.376)), "Compressor ribbon reaches the pressure vessel's rear face")
+
 func _run() -> void:
+	_fridge()
 	_placement()
 	_ready_load()
 	var file := FileAccess.open(path, FileAccess.WRITE)

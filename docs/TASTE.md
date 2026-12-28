@@ -6,6 +6,10 @@ in [ROUNDS](ROUNDS.md).
 
 ## Said: the game
 
+- **Fridge interior.** Two full-depth shelves above a rounded step. Fit a shallow crisper in front of the compressor. Keep the rear power socket and the logic ribbon to the controls and compressor. (27 Dec)
+
+- **Sol appliances.** The current finish “looks rough”. For the fridge, “make it look as close to this image as possible” in a separate sandbox. The reference shows rounded cream doors, metal handles, molded liners and a charcoal frame. (27 Dec)
+
 - **Seating trial.** Stylized realism with custom models for dismantlable objects and existing assets for decoration.
   The sofa and armchair trial got "this looks actually good". After the outdoor set, "integrate everything on master". (26 and 27 Dec)
 - **Beds.** Keep both sizes in the furniture sandbox. "Keep only the mattress" on each frame. (26 Dec)
