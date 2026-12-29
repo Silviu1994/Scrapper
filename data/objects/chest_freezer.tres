@@ -11,9 +11,14 @@ art = ExtResource("2")
 assembly = Array[Dictionary]([
 {"key":"lid", "kind":"part", "title":"Freezer lid", "center":Vector3(0,0.815,0), "size":Vector3(1.4,0.07,0.7), "rotation":Vector3(0,180,0), "connection":"bolt", "points":PackedVector2Array(0.5,0,-0.5,0), "scrap":2, "scrap_yield":10},
 {"key":"basket", "kind":"part", "title":"Wire basket", "center":Vector3(0.36,0.67,0), "size":Vector3(0.5,0.2,0.52), "freestanding":true, "requires":["lid"], "scrap":1, "scrap_yield":5},
-{"key":"control", "panel":"control_strip", "title":"Control panel", "center":Vector3(0.44,0.24,0.34), "size":Vector3(0.48,0.38,0.02), "connection":"screw", "points":PackedVector2Array(-0.215,0,0.215,0), "scrap":1, "scrap_yield":5},
+{"key":"front", "panel":"full_sheet", "title":"Front enamel sheet", "center":Vector3(0,0.4105,0.331), "size":Vector3(1.348,0.735,0.038), "opening":Vector2(0.462,0.384), "opening_x":0.408, "opening_y":-0.1705, "points":PackedVector2Array(-0.656,0.2895,0.656,0.2895,0.656,-0.3095,-0.656,-0.3095)},
+{"key":"rear", "panel":"full_sheet", "title":"Rear enamel sheet", "center":Vector3(0,0.4105,-0.331), "size":Vector3(1.348,0.735,0.038), "rotation":Vector3(0,180,0), "opening":Vector2(0.462,0.384), "opening_x":-0.408, "opening_y":-0.1705, "points":PackedVector2Array(-0.656,0.2895,0.656,0.2895,0.656,-0.3095,-0.656,-0.3095)},
+{"key":"left", "panel":"full_sheet", "title":"Left enamel sheet", "center":Vector3(-0.67,0.4105,0), "size":Vector3(0.7,0.735,0.06), "rotation":Vector3(0,-90,0), "points":PackedVector2Array(-0.296,0.2895,0.296,0.2895,0.296,-0.3095,-0.296,-0.3095)},
+{"key":"right", "panel":"full_sheet", "title":"Right enamel sheet", "center":Vector3(0.67,0.4105,0), "size":Vector3(0.7,0.735,0.06), "rotation":Vector3(0,90,0), "points":PackedVector2Array(-0.296,0.2895,0.296,0.2895,0.296,-0.3095,-0.296,-0.3095)},
+{"key":"liner", "kind":"part", "title":"Stepped freezer liner", "center":Vector3(0,0.435,0), "size":Vector3(1.35,0.65,0.69), "rotation":Vector3(-90,0,0), "connection":"bolt", "points":PackedVector2Array(-0.50,-0.307,0.50,-0.307,0.50,0.307,-0.50,0.307), "requires":["lid","basket"], "scrap":1, "scrap_yield":5},
+{"key":"control", "panel":"control_strip", "title":"Control panel", "center":Vector3(0.408,0.24,0.34), "size":Vector3(0.456,0.38,0.02), "connection":"screw", "points":PackedVector2Array(-0.205,0,0.205,0), "scrap":1, "scrap_yield":5},
 {"key":"board", "module":"motherboard", "title":"Thermostat board", "center":Vector3(0.44,0.24,0.28), "requires":["control"]},
-{"key":"cover", "panel":"small_sheet", "title":"Service cover", "center":Vector3(0.44,0.24,-0.34), "size":Vector3(0.48,0.38,0.02), "rotation":Vector3(0,180,0), "connection":"screw", "points":PackedVector2Array(-0.215,0.16,0.215,0.16,0.215,-0.16,-0.215,-0.16), "scrap":1, "scrap_yield":5},
-{"key":"compressor", "module":"compressor", "center":Vector3(0.44,0.22,-0.1), "rotation":Vector3(0,180,0), "requires":["cover"]},
-{"key":"cabinet", "kind":"part", "title":"Freezer cabinet", "center":Vector3(0,0.39,0), "size":Vector3(1.4,0.78,0.7), "freestanding":true, "scrap":4, "scrap_yield":15}
+{"key":"cover", "panel":"small_sheet", "title":"Service cover", "center":Vector3(0.408,0.24,-0.34), "size":Vector3(0.456,0.38,0.02), "rotation":Vector3(0,180,0), "connection":"screw", "points":PackedVector2Array(-0.205,0.16,0.205,0.16,0.205,-0.16,-0.205,-0.16), "scrap":1, "scrap_yield":5},
+{"key":"compressor", "module":"compressor", "center":Vector3(0.432,0.22,-0.1), "rotation":Vector3(0,180,0), "requires":["cover"]},
+{"key":"frame", "kind":"part", "title":"Freezer frame", "center":Vector3(0,0.39,0), "size":Vector3(1.4,0.78,0.7), "freestanding":true, "scrap":4, "scrap_yield":15}
 ])

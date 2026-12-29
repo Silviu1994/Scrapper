@@ -138,7 +138,7 @@ is kept, move it to Done as one line.
 
 - **Sol boiler.** The console, front door and rear panel give independent access to the board, burner and pump. The pipework and clipped wiring stay on the heat exchanger frame. Ten loads and 26 fasteners yield 65 scrap and three intact parts.
 
-- **Sol chest freezer.** Rounded cream enamel, a chrome grip and a seamless stepped liner with a removable wire basket. The front thermostat and rear compressor have independent service access. Dismantling yields 40 scrap and two intact parts across seven loads and 14 fasteners.
+- **Sol chest freezer.** Four rounded cream enamel sheets surround a welded steel frame. The chrome-handled lid opens to a lift-out wire basket and a removable stepped liner. The front thermostat and rear compressor have independent service access. Dismantling yields 85 scrap and two intact components across 12 loads and 34 fasteners.
 
 - **Sol outdoor air conditioner.** Rounded cream enamel surrounds a recessed wire grille and shaft-mounted fan. The rear condenser connects to a vibration-mounted compressor and service ports, with clipped wiring to the upper control board. Independent service routes preserve ten loads, 29 fasteners, 55 scrap and three intact components.
 

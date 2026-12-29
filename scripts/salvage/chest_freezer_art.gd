@@ -7,10 +7,6 @@ const Sol := preload("res://scripts/salvage/washer_casing.gd")
 
 const AXIS := Vector3(90, 0, 0)
 const CROSS := Vector3(0, 0, 90)
-const BAY_LEFT := 0.207
-const BAY_RIGHT := 0.673
-const BAY_FLOOR := 0.057
-const BAY_TOP := 0.423
 const RIM := 0.78
 const STEP := 0.492
 const FLOOR := 0.098
@@ -18,6 +14,25 @@ const STEP_EDGE := 0.158
 const WALL := 0.268
 const CORNER_STEPS := 8
 const WIRE := "cbd3d6"
+const SHEET_CENTER_Y := 0.4105
+const LINER_CENTER_Y := 0.435
+const SHEET_FIXING_Y := [0.101, 0.700]
+const LONG_FIXING_X := 0.656
+const END_FIXING_Z := 0.296
+const LINER_FIXING_Z := 0.307
+
+# Height, half-width, half-depth and plan-view corner radius of the pressings.
+const SHEET_PROFILE := [
+	Vector4(0.043, 0.685, 0.334, 0.026),
+	Vector4(0.048, 0.698, 0.347, 0.026),
+	Vector4(0.057, 0.700, 0.350, 0.026),
+	Vector4(0.432, 0.700, 0.350, 0.026),
+	Vector4(0.738, 0.700, 0.350, 0.026),
+	Vector4(0.752, 0.700, 0.350, 0.029),
+	Vector4(0.767, 0.697, 0.347, 0.031),
+	Vector4(0.775, 0.688, 0.338, 0.034),
+	Vector4(0.778, 0.675, 0.325, 0.034),
+]
 
 static var _enamel := Chassis.finish("e4caa7", 0.08, 0.27)
 static var _liner := Chassis.finish("f4f2e9", 0.03, 0.28)
@@ -33,33 +48,69 @@ static func build(root: Node3D, spec: Dictionary) -> void:
 		"basket": _basket(root, spec.size)
 		"control": _control(root, spec)
 		"cover": _cover(root, spec)
-		"cabinet": _cabinet(root, spec)
+		"left", "right": _sheet(root, spec, true)
+		"liner": _liner_part(root, spec)
+		"frame": _frame(root, spec)
+
+static func build_opening(root: Node3D, spec: Dictionary) -> void:
+	_sheet(root, spec, false)
 
 static func part_sections(spec: Dictionary) -> Array[AABB]:
 	var size: Vector3 = spec.size
-	if spec.key != "cabinet":
-		return [AABB(-size * 0.5, size)]
-	var sections: Array[AABB] = [
-		_span(-0.7, -0.62, 0, RIM, -0.35, 0.35),
-		_span(BAY_RIGHT, 0.7, 0, RIM, -0.35, 0.35),
-		_span(-0.62, STEP_EDGE, 0, FLOOR, -WALL, WALL),
-		_span(STEP_EDGE, BAY_RIGHT, BAY_TOP, STEP, -WALL, WALL),
-		_span(STEP_EDGE, BAY_RIGHT, 0, BAY_FLOOR, -0.35, 0.35),
-	]
+	match spec.key:
+		"front", "rear":
+			var sections := ModularObject.opening_sections(size, spec.opening, spec.opening_y, spec.opening_x)
+			for i in sections.size():
+				var section := sections[i]
+				# Keep the collision on the sheet rather than across its return depth.
+				sections[i] = AABB(Vector3(section.position.x, section.position.y, 0.014),
+						Vector3(section.size.x, section.size.y, 0.005))
+			return sections
+		"left", "right":
+			return [
+				_box_bounds(Vector3(0.64, size.y, 0.006), Vector3(0, 0, 0.027)),
+				_box_bounds(Vector3(0.026, size.y, 0.023), Vector3(-0.334, 0, 0.013)),
+				_box_bounds(Vector3(0.026, size.y, 0.023), Vector3(0.334, 0, 0.013)),
+			]
+		"liner":
+			return _liner_sections()
+		"frame":
+			var sections: Array[AABB] = []
+			for member: Array in _frame_members():
+				sections.append(_box_bounds(member[1], member[2] - Vector3.UP * RIM * 0.5))
+			for x: float in [-0.59, 0.59]:
+				for z: float in [-0.265, 0.265]:
+					sections.append(_box_bounds(Vector3(0.074, 0.03, 0.074),
+							Vector3(x, 0.015 - RIM * 0.5, z)))
+			return sections
+	return [AABB(-size * 0.5, size)]
+
+static func _box_bounds(size: Vector3, center: Vector3) -> AABB:
+	return AABB(center - size * 0.5, size)
+
+static func _liner_sections() -> Array[AABB]:
+	var sections: Array[AABB] = []
+	# These boxes follow the tub walls, rim and two floor levels. Its cavity
+	# and the compressor bay beneath its step are empty.
+	var to_local := Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3.FORWARD * LINER_CENTER_Y)
+	for piece: Array in [
+		[Vector3(0.76, 0.018, 0.408), Vector3(-0.241, 0.099, 0)],
+		[Vector3(0.448, 0.018, 0.49), Vector3(0.366, 0.492, 0)],
+		[Vector3(0.025, 0.40, 0.475), Vector3(STEP_EDGE, 0.299, 0)],
+		[Vector3(0.022, 0.63, 0.49), Vector3(-0.612, 0.443, 0)],
+		[Vector3(0.026, 0.285, 0.49), Vector3(0.611, 0.635, 0)],
+		[Vector3(0.069, 0.02, 0.56), Vector3(-0.641, 0.77, 0)],
+		[Vector3(0.069, 0.02, 0.56), Vector3(0.641, 0.77, 0)],
+	]:
+		sections.append(to_local * _box_bounds(piece[0], piece[1]))
 	for side: int in [-1, 1]:
-		var z0 := minf(side * WALL, side * 0.35)
-		var z1 := maxf(side * WALL, side * 0.35)
-		sections.append(_span(-0.62, BAY_LEFT, 0, RIM, z0, z1))
-		sections.append(_span(BAY_LEFT, BAY_RIGHT, BAY_TOP, RIM, z0, z1))
+		sections.append(to_local * _box_bounds(Vector3(1.28, 0.018, 0.048), Vector3(0, 0.771, side * 0.301)))
+		sections.append(to_local * _box_bounds(Vector3(1.224, 0.29, 0.022), Vector3(0, 0.627, side * 0.261)))
+		sections.append(to_local * _box_bounds(Vector3(0.755, 0.39, 0.022), Vector3(-0.233, 0.298, side * 0.238)))
 	return sections
 
-static func _span(x0: float, x1: float, y0: float, y1: float, z0: float, z1: float) -> AABB:
-	return AABB(Vector3(x0, y0 - RIM * 0.5, z0), Vector3(x1 - x0, y1 - y0, z1 - z0))
-
-# A rounded rectangle in the horizontal plane. The outer pressing inserts
-# two stations in each straight face so the service openings have clean jambs.
-static func _ring(x0: float, x1: float, z: float, y: float, radius: float,
-		service := false) -> PackedVector3Array:
+# A rounded rectangle in the horizontal plane.
+static func _ring(x0: float, x1: float, z: float, y: float, radius: float) -> PackedVector3Array:
 	var ring := PackedVector3Array()
 	for corner in 4:
 		var quadrant := Vector2.from_angle((corner + 0.5) * PI * 0.5).sign()
@@ -67,11 +118,6 @@ static func _ring(x0: float, x1: float, z: float, y: float, radius: float,
 		for i in CORNER_STEPS + 1:
 			var arc := Vector2.from_angle((corner + float(i) / CORNER_STEPS) * PI * 0.5)
 			ring.append(Vector3(x + arc.x * radius, y, quadrant.y * (z - radius) + arc.y * radius))
-		if service and corner % 2 == 0:
-			var a := BAY_RIGHT if corner == 0 else BAY_LEFT
-			var b := BAY_LEFT if corner == 0 else BAY_RIGHT
-			ring.append(Vector3(a, y, quadrant.y * z))
-			ring.append(Vector3(b, y, quadrant.y * z))
 	return ring
 
 static func _tri(mesh: SurfaceTool, a: int, b: int, c: int, points: PackedVector3Array) -> void:
@@ -83,7 +129,7 @@ static func _tri(mesh: SurfaceTool, a: int, b: int, c: int, points: PackedVector
 # Every section shares its adjacent row of vertices, including the roll
 # where the liner meets the rim, the compressor step and the deep floor.
 static func _loft(root: Node3D, title: String, rings: Array[PackedVector3Array], finish: Material,
-		cap := false, bay_row := -1, flipped := false) -> void:
+		cap := false, flipped := false) -> void:
 	var mesh := SurfaceTool.new()
 	mesh.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var points := PackedVector3Array()
@@ -96,9 +142,6 @@ static func _loft(root: Node3D, title: String, rings: Array[PackedVector3Array],
 		if row == 0:
 			continue
 		for i in count:
-			if row == bay_row and minf(ring[i].x, ring[(i + 1) % count].x) >= BAY_LEFT - 0.001 \
-					and maxf(ring[i].x, ring[(i + 1) % count].x) <= BAY_RIGHT + 0.001:
-				continue
 			var a := (row - 1) * count + i
 			var b := (row - 1) * count + (i + 1) % count
 			var c := a + count
@@ -119,32 +162,133 @@ static func _loft(root: Node3D, title: String, rings: Array[PackedVector3Array],
 	mesh.generate_normals()
 	Fridge._place(root, title, mesh.commit(), Vector3.ZERO, finish)
 
-static func _cabinet(root: Node3D, spec: Dictionary) -> void:
-	# Use floor coordinates so seams and hardware share their elevations.
-	var body := Geo.group(root, Vector3.DOWN * RIM * 0.5, "FreezerBody")
-	var shell: Array[PackedVector3Array] = [
-		_ring(-0.675, 0.675, 0.326, 0.047, 0.026, true),
-		_ring(-0.690, 0.690, 0.340, 0.051, 0.030, true),
-		_ring(-0.700, 0.700, 0.350, BAY_FLOOR, 0.026, true),
-		_ring(-0.700, 0.700, 0.350, BAY_TOP, 0.026, true),
-		_ring(-0.700, 0.700, 0.350, 0.752, 0.036, true),
-		_ring(-0.697, 0.697, 0.347, 0.767, 0.036, true),
-		_ring(-0.688, 0.688, 0.338, 0.777, 0.035, true),
-		_ring(-0.675, 0.675, 0.325, RIM, 0.034, true),
+static func _sheet(root: Node3D, spec: Dictionary, end_panel: bool) -> void:
+	var mesh := SurfaceTool.new()
+	mesh.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var size: Vector3 = spec.size
+	var points := PackedVector3Array()
+	var cutout: Vector2 = spec.get("opening", Vector2.ZERO)
+	var offset: float = spec.get("opening_x", 0.0)
+	var opening_y: float = spec.get("opening_y", 0.0)
+	var count := (CORNER_STEPS + 1) * 2 if end_panel else 4
+	for row in SHEET_PROFILE.size():
+		var profile: Vector4 = SHEET_PROFILE[row]
+		var y := profile.x - SHEET_CENTER_Y
+		var radius := profile.w
+		if end_panel:
+			for side: int in [-1, 1]:
+				for i in CORNER_STEPS + 1:
+					var arc := Vector2.from_angle((i if side < 0 else CORNER_STEPS - i) * PI * 0.5 / CORNER_STEPS)
+					points.append(Vector3(side * (profile.z - radius + arc.x * radius), y,
+							profile.y - radius + arc.y * radius - 0.670))
+		else:
+			var edge := profile.y - radius - 0.0015
+			for x: float in [-edge, clampf(offset - cutout.x * 0.5, -edge, edge),
+					clampf(offset + cutout.x * 0.5, -edge, edge), edge]:
+				points.append(Vector3(x, y, profile.z - 0.331))
+		for i in count:
+			mesh.add_vertex(points[points.size() - count + i])
+		if row == 0:
+			continue
+		var above_opening := y > opening_y + cutout.y * 0.5 + 0.0001
+		var below_opening: bool = SHEET_PROFILE[row - 1].x - SHEET_CENTER_Y < opening_y - cutout.y * 0.5 - 0.0001
+		for i in count - 1:
+			if not end_panel and i == 1 and not (above_opening or below_opening):
+				continue
+			var a := (row - 1) * count + i
+			var b := a + 1
+			var c := a + count
+			var d := b + count
+			_tri(mesh, a, c, d, points)
+			_tri(mesh, a, d, b, points)
+	mesh.generate_normals()
+	var finish := _enamel.duplicate() as StandardMaterial3D
+	finish.cull_mode = BaseMaterial3D.CULL_DISABLED
+	Fridge._place(root, "PressedEnamel", mesh.commit(), Vector3.ZERO, finish)
+	if not end_panel:
+		# Fold the edge into the opening. The control and rear cover lift
+		# independently through this reveal, which stays with the sheet.
+		var opening := Vector3(offset, opening_y, size.z * 0.5 - 0.008)
+		for side: int in [-1, 1]:
+			_box(root, "OpeningJamb", Vector3(0.004, cutout.y + 0.008, 0.014),
+					opening + Vector3(side * (cutout.x + 0.004) * 0.5, 0, 0), _enamel)
+			_box(root, "OpeningHem", Vector3(cutout.x, 0.004, 0.014),
+					opening + Vector3(0, side * (cutout.y + 0.004) * 0.5, 0), _enamel)
+	if spec.key == "front":
+		_mark_badge(root, Vector3(-0.51, 0.666 - SHEET_CENTER_Y, size.z * 0.5 + 0.001), 0.128)
+
+# The welded members carry the cabinet independent of the four pressings.
+# Collision uses these same rails and posts, leaving the openings usable.
+static func _frame_members() -> Array[Array]:
+	var members: Array[Array] = [
+		["BasePan", Vector3(1.364, 0.035, 0.66), Vector3(0, 0.032, 0)],
+		["LinerSaddle", Vector3(0.052, 0.046, 0.63), Vector3(-0.48, 0.075, 0)],
+		["EvaporatorBackplate", Vector3(0.47, 0.025, 0.65), Vector3(0.44, 0.44, 0)],
+		["BayBottomCrossmember", Vector3(0.046, 0.032, 0.665), Vector3(0.181, 0.061, 0)],
+		["BayTopCrossmember", Vector3(0.046, 0.045, 0.665), Vector3(0.181, 0.417, 0)],
+		["BayEndCrossmember", Vector3(0.042, 0.047, 0.665), Vector3(0.656, 0.414, 0)],
 	]
-	_loft(body, "PressedEnamel", shell, _enamel, false, 3)
-	_box(body, "Plinth", Vector3(1.364, 0.035, 0.66), Vector3(0, 0.032, 0), _steel, 0.014)
+	for face: int in [-1, 1]:
+		members.append(["UpperRimRail", Vector3(1.328, 0.032, 0.049), Vector3(0, 0.752, face * 0.320)])
+		members.append(["LowerRail", Vector3(1.328, 0.044, 0.045), Vector3(0, 0.055, face * 0.318)])
+		for jamb_x: float in [0.181, 0.652]:
+			members.append(["ServiceJamb", Vector3(0.041, 0.391, 0.027),
+					Vector3(jamb_x, 0.245, face * 0.326)])
+		for y: float in [0.065, 0.416]:
+			members.append(["CoverReturn", Vector3(0.49, 0.022, 0.027),
+					Vector3(0.417, y, face * 0.326)])
+		for side: int in [-1, 1]:
+			members.append(["CornerPost", Vector3(0.058, 0.688, 0.051), Vector3(side * LONG_FIXING_X, 0.395, face * 0.321)])
+			members.append(["CornerReturn", Vector3(0.051, 0.688, 0.05), Vector3(side * 0.67, 0.395, face * END_FIXING_Z)])
+	for side: int in [-1, 1]:
+		members.append(["UpperEndRail", Vector3(0.055, 0.032, 0.653), Vector3(side * 0.657, 0.752, 0)])
+		members.append(["LowerEndRail", Vector3(0.051, 0.044, 0.652), Vector3(side * 0.665, 0.055, 0)])
+	for x: float in [-0.50, 0.50]:
+		members.append(["HingeRail", Vector3(0.096, 0.103, 0.027), Vector3(x, 0.779, -0.329)])
+	return members
+
+static func _frame(root: Node3D, spec: Dictionary) -> void:
+	var steel := Geo.group(root, Vector3.DOWN * RIM * 0.5, "WeldedFrame")
+	for member: Array in _frame_members():
+		_box(steel, member[0], member[1], member[2], _steel, 0.005)
 	for x: float in [-0.59, 0.59]:
 		for z: float in [-0.265, 0.265]:
-			_drum(body, "LevelingFoot", 0.037, 0.03, Vector3(x, 0.015, z), _rubber, Vector3.ZERO)
-	_tub(body)
-	_mark_badge(body, Vector3(-0.51, 0.666, 0.351), 0.128)
+			_drum(steel, "LevelingFoot", 0.037, 0.03, Vector3(x, 0.015, z), _rubber, Vector3.ZERO)
 	for x: float in [-0.50, 0.50]:
-		_box(body, "HingePost", Vector3(0.096, 0.103, 0.027),
-				Vector3(x, 0.779, -0.334), _steel, 0.009)
-		_drum(body, "HingeKnuckle", 0.013, 0.11, Vector3(x, 0.783, -0.357), _nickel, CROSS)
-		_drum(body, "HingeBore", 0.008, 0.002, Vector3(x, 0.815, -0.348), _rubber)
-	_service(body, spec)
+		_drum(steel, "HingeKnuckle", 0.013, 0.11, Vector3(x, 0.783, -0.357), _nickel, CROSS)
+		_drum(steel, "HingeBore", 0.008, 0.004, Vector3(x, 0.815, -0.343), _rubber)
+		for side: int in [-1, 1]:
+			var seat := Vector3(x, 0.768, side * LINER_FIXING_Z)
+			_drum(steel, "LinerThreadedSeat", 0.022, 0.018, seat, _nickel, Vector3.ZERO)
+			var bore_name := "LinerBore_%d_%d" % [int(signf(x)), side]
+			_drum(steel, bore_name, 0.009, 0.002, seat + Vector3.UP * 0.01, _rubber, Vector3.ZERO)
+	for face: int in [-1, 1]:
+		for side: int in [-1, 1]:
+			for y: float in SHEET_FIXING_Y:
+				var suffix := "%d_%d_%d" % [face, side, roundi(y * 1000)]
+				_sheet_seat(steel, "Long_" + suffix, Vector3(side * LONG_FIXING_X, y, face * 0.347),
+						AXIS, Vector3.BACK * face)
+				_sheet_seat(steel, "End_" + suffix, Vector3(side * 0.696, y, face * END_FIXING_Z),
+						CROSS, Vector3.RIGHT * side)
+		for x: float in [0.203, 0.613]:
+			var heights := [0.08, 0.4] if face < 0 else [0.24]
+			for y: float in heights:
+				var jamb_x := 0.181 if x < 0.4 else 0.652
+				_box(steel, "ServiceMountTab", Vector3(absf(x - jamb_x) + 0.035, 0.033, 0.02),
+						Vector3((x + jamb_x) * 0.5, y, face * 0.329), _steel, 0.004)
+				_drum(steel, "ServiceThreadedSeat", 0.013, 0.012, Vector3(x, y, face * 0.337), _nickel)
+				_drum(steel, "ServiceBore", 0.006, 0.002, Vector3(x, y, face * 0.344), _rubber)
+	_service(steel, spec)
+
+static func _sheet_seat(root: Node3D, label: String, at: Vector3, axis: Vector3, normal: Vector3) -> void:
+	_drum(root, "SheetThreadedSeat_" + label, 0.016, 0.008, at - normal * 0.003, _nickel, axis)
+	_drum(root, "SheetBore_" + label, 0.0065, 0.002, at + normal * 0.002, _rubber, axis)
+
+static func _liner_part(root: Node3D, spec: Dictionary) -> void:
+	var body := Geo.group(root, Vector3.FORWARD * LINER_CENTER_Y, "LinerBody")
+	body.rotation.x = PI * 0.5
+	_tub(body)
+	Fridge._washers(root, spec)
 
 static func _tub(root: Node3D) -> void:
 	var profile: Array[PackedVector3Array] = [
@@ -164,7 +308,9 @@ static func _tub(root: Node3D) -> void:
 		_ring(-0.585, STEP_EDGE - 0.018, WALL - 0.048, FLOOR + 0.005, 0.038),
 		_ring(-0.569, STEP_EDGE - 0.034, WALL - 0.064, FLOOR, 0.038),
 	]
-	_loft(root, "MoldedLiner", profile, _liner, true)
+	var finish := _liner.duplicate() as StandardMaterial3D
+	finish.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_loft(root, "MoldedLiner", profile, finish, true)
 	for side: int in [-1, 1]:
 		_box(root, "BasketSeat", Vector3(0.53, 0.017, 0.033),
 				Vector3(0.363, 0.753, side * 0.26), _liner, 0.006)
@@ -184,7 +330,7 @@ static func _lid(root: Node3D, spec: Dictionary) -> void:
 		_ring(-0.650, 0.650, 0.298, -0.036, 0.034),
 		_ring(-0.642, 0.642, 0.290, -0.030, 0.034),
 	]
-	_loft(root, "MagneticGasket", seal, _rubber, false, -1, true)
+	_loft(root, "MagneticGasket", seal, _rubber, false, true)
 	_box(root, "InsulatedInnerPan", Vector3(1.28, 0.026, 0.576), Vector3.DOWN * 0.027, _liner, 0.012)
 	var grip := Geo.group(root, Vector3(0, -0.006, -0.342), "ChromeGrip")
 	grip.rotation_degrees = Vector3(0, 180, -90)
@@ -295,24 +441,6 @@ static func _drum(root: Node3D, title: String, radius: float, length: float, at:
 
 static func _service(root: Node3D, spec: Dictionary) -> void:
 	var bay := Geo.group(root, Vector3.ZERO, "ServiceBay")
-	_box(bay, "EvaporatorBackplate", Vector3(0.47, 0.025, 0.65),
-			Vector3(0.44, 0.44, 0), _steel, 0.007)
-	_box(bay, "CompartmentEndJamb", Vector3(0.026, 0.393, 0.663),
-			Vector3(0.668, 0.245, 0), _steel, 0.006)
-	_box(bay, "CompartmentTubWall", Vector3(0.030, 0.393, 0.65),
-			Vector3(0.184, 0.245, 0), _steel, 0.006)
-	for face: int in [-1, 1]:
-		var z := face * 0.329
-		for y: float in [0.065, 0.416]:
-			_box(bay, "CoverReturn", Vector3(0.46, 0.022, 0.028),
-					Vector3(0.44, y, z), _steel, 0.004)
-		for x: float in [0.225, 0.655]:
-			_box(bay, "JambReturn", Vector3(0.041, 0.35, 0.027),
-					Vector3(x, 0.24, z), _steel, 0.004)
-			var heights := [0.08, 0.4] if face < 0 else [0.24]
-			for y: float in heights:
-				_drum(bay, "PanelBore", 0.007, 0.002,
-						Vector3(x, y, z + face * 0.014), _rubber)
 	var mounts := spec.brackets as Array
 	for mount: Dictionary in mounts:
 		var pose: Transform3D = mount.pose
@@ -327,8 +455,8 @@ static func _cradle(bay: Node3D, pose: Transform3D, points: PackedVector2Array) 
 	var cradle := Geo.group(bay, Vector3.ZERO, "CompressorCradle")
 	for side: int in [-1, 1]:
 		var x := pose.origin.x + side * absf(points[0].x)
-		_box(cradle, "IsolatorSkid", Vector3(0.063, 0.017, 0.43),
-				Vector3(x, 0.063, -0.09), _steel, 0.006)
+		_box(cradle, "IsolatorSkid", Vector3(0.063, 0.025, 0.43),
+				Vector3(x, 0.061, -0.09), _steel, 0.006)
 		_box(cradle, "CradleUpright", Vector3(0.057, 0.292, 0.031),
 				Vector3(x, 0.215, pose.origin.z + 0.018), _steel, 0.005)
 		_box(cradle, "LoadBearingSaddle", Vector3(0.056, 0.024, 0.2),
@@ -356,7 +484,7 @@ static func _connections(bay: Node3D) -> void:
 	# The two stock C1 unions face back. The detachable stubs stay with the
 	# compressor, while the longer pipes stay clamped to the evaporator plate.
 	for side: int in [-1, 1]:
-		var port := Vector3(0.44 + side * 0.063, 0.278, -0.296)
+		var port := Vector3(0.432 + side * 0.063, 0.278, -0.296)
 		var top := Vector3(0.44 + side * 0.118, 0.429, -0.301)
 		var elbow := port + Vector3.FORWARD * 0.016
 		_drum(bay, "CopperUnion", 0.013, 0.017, elbow + Vector3.BACK * 0.009, _nickel)
@@ -372,18 +500,18 @@ static func _connections(bay: Node3D) -> void:
 	# in place when the board and compressor have gone to the rack.
 	var board := Vector3(0.44, 0.336, 0.293)
 	var relay := Vector3(0.51, 0.163, -0.255)
-	_box(bay, "BoardConnectorBridge", Vector3(0.174, 0.024, 0.048),
+	_box(bay, "BoardConnectorBridge", Vector3(0.226, 0.024, 0.048),
 			board + Vector3(0.105, 0.016, -0.028), _steel, 0.003)
 	_box(bay, "BoardRibbonPlug", Vector3(0.092, 0.018, 0.031), board, _rubber, 0.003)
 	_box(bay, "RibbonMouth", Vector3(0.071, 0.004, 0.003),
 			board + Vector3(0, -0.003, 0.016), _nickel)
 	var carrier := Geo.group(bay, relay, "RelayCarrier")
-	_box(bay, "RelayPost", Vector3(0.026, 0.091, 0.027),
-			Vector3(0.589, 0.111, -0.271), _steel, 0.004)
+	_box(bay, "RelayPost", Vector3(0.026, 0.109, 0.027),
+			Vector3(0.589, 0.103, -0.271), _steel, 0.004)
 	_box(carrier, "RelayBracket", Vector3(0.109, 0.035, 0.033), Vector3(0.039, -0.008, -0.02), _steel, 0.003)
 	_box(carrier, "RelayHousing", Vector3(0.053, 0.059, 0.032), Vector3.ZERO, _rubber, 0.005)
 	_box(carrier, "CompressorPlug", Vector3(0.018, 0.023, 0.026), Vector3(-0.028, 0, 0.009), _nickel, 0.003)
-	var rail := Vector3(0.642, 0.402, 0)
+	var rail := Vector3(0.642, 0.401, 0)
 	Interior._logic_ribbon(bay, "ClippedControlRibbon", [
 		board + Vector3.FORWARD * 0.016, Vector3(board.x, board.y, 0.227),
 		Vector3(rail.x, rail.y, 0.182), Vector3(rail.x, rail.y, -0.216),
@@ -391,7 +519,8 @@ static func _connections(bay: Node3D) -> void:
 	])
 	for z: float in [0.123, -0.125]:
 		_box(bay, "RibbonClip", Vector3(0.045, 0.016, 0.021), Vector3(rail.x + 0.007, rail.y, z), _steel, 0.004)
-	var socket := Vector3(0.137, 0.128, -0.347)
+	var socket := Vector3(0.157, 0.097, -0.323)
+	_box(bay, "SocketBracket", Vector3(0.11, 0.09, 0.032), socket + Vector3(0, -0.02, 0.019), _steel, 0.004)
 	_box(bay, "PowerSocket", Vector3(0.087, 0.062, 0.032), socket, _rubber, 0.009)
 	_box(bay, "SocketInset", Vector3(0.055, 0.035, 0.004), socket + Vector3.FORWARD * 0.017, _steel, 0.001)
 	for x: float in [-0.015, 0, 0.015]:
@@ -399,10 +528,12 @@ static func _connections(bay: Node3D) -> void:
 				socket + Vector3(x, 0, -0.02), _nickel)
 	_drum(bay, "PowerGrommet", 0.013, 0.016, Vector3(0.212, 0.093, -0.28), _nickel, CROSS)
 	Interior._tube(bay, "SocketHarness", [
-		socket + Vector3.BACK * 0.015, Vector3(0.137, 0.093, -0.28),
+		socket + Vector3.BACK * 0.015, Vector3(socket.x, 0.093, -0.28),
 		Vector3(0.274, 0.093, -0.28), Vector3(0.476, 0.093, -0.28),
 		relay + Vector3(0, -0.029, -0.007),
 	], 0.005, Vector3.UP, _rubber)
+	_box(bay, "HarnessRail", Vector3(0.405, 0.023, 0.035),
+			Vector3(0.374, 0.061, -0.28), _steel, 0.004)
 	for x: float in [0.30, 0.415]:
 		_box(bay, "PowerClip", Vector3(0.02, 0.036, 0.022),
 				Vector3(x, 0.081, -0.28), _steel, 0.004)

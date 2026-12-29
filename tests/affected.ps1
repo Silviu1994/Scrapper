@@ -68,7 +68,7 @@ function Get-Suites([string] $File) {
         '^scripts/salvage/oven_art\.gd$' { $appliance; 'testing:oven', 'testing:countertop_oven', 'testing:microwave'; break }
         '^(scripts/salvage/countertop_oven(_cavity)?_art\.gd|data/objects/countertop_oven\.tres)$' { $appliance; 'testing:countertop_oven'; break }
         '^(scripts/salvage/oven_cavity_art\.gd|data/objects/electric_oven\.tres)$' { $appliance; 'testing:oven'; break }
-        '^(scripts/salvage/chest_freezer_art\.gd|data/objects/chest_freezer\.tres)$' { $furniture; 'testing:chest_freezer'; break }
+        '^(scripts/salvage/chest_freezer_art\.gd|data/objects/chest_freezer\.tres)$' { $furniture; 'bench'; 'testing:chest_freezer'; break }
         '^(scripts/salvage/air_conditioner_art\.gd|data/objects/air_conditioner\.tres)$' { $furniture; 'testing:air_conditioner'; break }
         '^(scripts/salvage/television_art\.gd|data/objects/television\.tres)$' { $furniture; 'testing:television'; break }
         '^(scripts/salvage/home_battery_art\.gd|data/objects/home_battery(_[23])?\.tres)$' { $homeBattery; 'bench', 'lids'; break }

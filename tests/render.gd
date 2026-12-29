@@ -2165,7 +2165,7 @@ func _air_conditioner() -> void:
 	game.free()
 	await process_frame
 
-# The chest freezer from the front and back, then opened, then as a bare cabinet.
+# The chest freezer assembled, open, with the sheets off, and stripped to the welded frame.
 func _chest_freezer() -> void:
 	var layout := Fixture.PlotLayout.new()
 	layout.floor_devices["device_1"] = {"key": "chest_freezer", "x": 0, "z": -700, "turn": 0}
@@ -2187,7 +2187,13 @@ func _chest_freezer() -> void:
 	camera.look_at_from_position(middle + Vector3(-0.6, 0.9, -2.5), middle)
 	await capture("freezer_back")
 	var away := 0
-	for step: Array in [[["lid"], "basket"], [["control", "cover"], "half"], [["basket", "board", "compressor"], "bare"]]:
+	for step: Array in [
+		[["lid"], "basket"],
+		[["control", "cover"], "half"],
+		[["front", "rear", "left", "right"], "sheets_off"],
+		[["basket", "liner"], "liner_removed"],
+		[["board", "compressor"], "stripped"],
+	]:
 		for key: String in step[0]:
 			var part: ScrapComponent = town.parts["device_1/" + key]
 			for i in part.bolts.size():

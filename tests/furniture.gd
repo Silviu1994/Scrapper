@@ -815,10 +815,11 @@ func _chest_freezer() -> void:
 	await _stage_one("chest_freezer")
 	var lid := TABLE + "/lid"
 	var basket := TABLE + "/basket"
-	var cabinet := TABLE + "/cabinet"
+	var liner := TABLE + "/liner"
+	var frame := TABLE + "/frame"
 	check(line.blocker(basket) == "Remove Freezer lid first" and line.blocker(TABLE + "/board") == "Remove Control panel first"
-		and line.blocker(TABLE + "/compressor") == "Remove Service cover first" and not line.blocker(cabinet).is_empty(),
-		"Each part waits for its cover")
+		and line.blocker(TABLE + "/compressor") == "Remove Service cover first" and not line.blocker(frame).is_empty(),
+		"Each part waits for its cover and the frame waits for the remaining loads")
 	check(parts[lid].bolts.size() == 2 and parts[lid].bolts.all(func(bolt: Node3D) -> bool: return bolt.global_basis.z.z < -0.9),
 		"Two hinge bolts, both from behind")
 	for id: String in [TABLE + "/control", TABLE + "/cover"]:
@@ -827,11 +828,21 @@ func _chest_freezer() -> void:
 		_unfasten_reached(id)
 		check(game.town.pick_up(parts[id]) and line.held == id and ScrapLine.Slots.accepts(parts[id].data)
 			and game.town.drop_at(Vector3(-15 + line.dropped.size(), 0.3, -62)),
-			"The %s comes out whole" % parts[id].data.title.to_lower())
+			"The %s comes out whole with the outer sheets still on" % parts[id].data.title.to_lower())
 	_take_screwed(lid, 10)
+	check(line.blocker(liner) == "Remove Wire basket first", "The basket still rides on the liner")
 	_take_frame(basket, 5)
 	line.advance(30)
-	_take_frame(cabinet, 15)
+	check(parts[liner].bolts.size() == 4 and parts[liner].bolts.all(func(bolt: Node3D) -> bool:
+		return bolt.global_basis.z.y > 0.9), "Four upward-facing bolts secure the liner rim")
+	_take_screwed(liner, 5)
+	for key: String in ["front", "rear", "left", "right"]:
+		var id := TABLE + "/" + key
+		check(parts[id].bolts.size() == 4 and line.blocker(frame).begins_with("Remove"),
+			"The %s has four screws and still holds the frame" % parts[id].data.title.to_lower())
+		_take_screwed(id, 10)
+	check(line.blocker(frame).is_empty(), "All twelve loads leave the frame free last")
+	_take_frame(frame, 15)
 
 func _unfasten_reached(id: String) -> void:
 	for i in parts[id].bolts.size():

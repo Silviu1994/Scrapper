@@ -29,7 +29,7 @@ $cases = @(
     @('testing:toy_box testing:mirror testing:kettle testing:washer testing:dryer testing:dishwasher testing:oven testing:countertop_oven testing:microwave testing:chest_freezer testing:air_conditioner testing:television testing:indoor_ac testing:water_heater testing:boiler testing:home_battery testing:home_battery_2 testing:home_battery_3',
         'tests/testing_mode.gd', 'tests/testing_stage.gd', 'tests/testing_pieces.gd'),
     @("$appliance testing:chest_freezer", 'scripts/salvage/fridge_art.gd', 'scripts/salvage/fridge_interior_art.gd', 'scripts/salvage/fridge_chassis_art.gd'),
-    @('furniture testing:chest_freezer', 'data/objects/chest_freezer.tres', 'scripts/salvage/chest_freezer_art.gd'),
+    @('furniture bench testing:chest_freezer', 'data/objects/chest_freezer.tres', 'scripts/salvage/chest_freezer_art.gd'),
     @('furniture testing:air_conditioner', 'data/objects/air_conditioner.tres', 'scripts/salvage/air_conditioner_art.gd'),
     @('furniture testing:television', 'data/objects/television.tres', 'scripts/salvage/television_art.gd'),
     @('family_house testing:indoor_ac', 'data/objects/indoor_ac.tres', 'scripts/salvage/indoor_ac.gd', 'scripts/salvage/indoor_ac_art.gd'),

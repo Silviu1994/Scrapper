@@ -50,6 +50,9 @@ static func opening_sections(size: Vector3, opening: Vector2, height: float, off
 static func build_art(shell: Node3D, spec: Dictionary) -> Node3D:
 	var body := art_root(shell, spec)
 	if spec.kind == "panel" and spec.has("opening"):
+		if spec.art.has_method("build_opening"):
+			spec.art.build_opening(body, spec)
+			return body
 		for section in opening_sections(spec.size, spec.opening, spec.opening_y, spec.get("opening_x", 0.0)):
 			Geo.box(body, section.size, section.get_center(), spec.get("paint", Geo.STEEL))
 		if spec.art.has_method("opening_trim"):

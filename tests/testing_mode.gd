@@ -1263,21 +1263,43 @@ func _freezer_details(entry: Dictionary) -> void:
 		else:
 			scrap += ScrapLine.scrap_for(spec)
 	intact.sort()
-	check(entry.ids.size() == 7 and fasteners == 14 and scrap == 40
+	check(entry.ids.size() == 12 and fasteners == 34 and scrap == 85
 		and intact == ["board", "compressor"],
-		"Chest freezer retains seven loads, 14 fasteners, two intact components and 40 scrap")
+		"Chest freezer has twelve loads, 34 fasteners, two intact components and 85 scrap")
 	for route: Array in [["basket", "lid"], ["board", "control"], ["compressor", "cover"]]:
 		check(line.catalog[prefix + route[1]].requires.is_empty()
 			and line.catalog[prefix + route[0]].requires == [prefix + route[1]],
 			"Chest freezer %s independently opens the way to %s" % [route[1], route[0]])
-	check(line.catalog[prefix + "cabinet"].requires.size() == 6
+	check(line.catalog[prefix + "liner"].requires == [prefix + "lid", prefix + "basket"]
+		and line.catalog[prefix + "frame"].requires.size() == 11
 		and _bounds(entry.ids).size.is_equal_approx(Vector3(1.4, 0.85, 0.7)),
-		"Chest freezer retains the envelope and lifts the cabinet last")
+		"Chest freezer retains the envelope, frees the liner after the lid and basket, and lifts the steel frame last")
 
-	var cabinet := parts[prefix + "cabinet"] as ScrapComponent
+	var frame := parts[prefix + "frame"] as ScrapComponent
 	var lid := parts[prefix + "lid"] as ScrapComponent
 	var basket := parts[prefix + "basket"] as ScrapComponent
-	var body := cabinet.shell.get_node("FreezerBody")
+	var liner_part := parts[prefix + "liner"] as ScrapComponent
+	var body := liner_part.shell.get_node("LinerBody")
+	for route: Array in [["front", "control"], ["rear", "cover"]]:
+		var sheet := parts[prefix + route[0]] as ScrapComponent
+		var cover := parts[prefix + route[1]] as ScrapComponent
+		var center := sheet.to_local(cover.global_position)
+		var opening_center := Vector2(sheet.data.opening_x, sheet.data.opening_y)
+		var opening: Vector2 = sheet.data.opening
+		var sections: Array[AABB] = sheet.data.art.part_sections(sheet.data)
+		var pressing := sheet.shell.get_node("PressedEnamel") as MeshInstance3D
+		var surface := pressing.mesh.surface_get_arrays(0)
+		var vertices: PackedVector3Array = surface[Mesh.ARRAY_VERTEX]
+		var indices: PackedInt32Array = surface[Mesh.ARRAY_INDEX]
+		check(Vector2(center.x, center.y).is_equal_approx(opening_center)
+			and opening.x > cover.data.size.x and opening.y > cover.data.size.y
+			and sections.all(func(section: AABB) -> bool:
+				return not section.has_point(Vector3(center.x, center.y, 0.016)))
+			and _oven_door_depth(vertices, indices, opening_center) == -INF
+			and is_finite(_oven_door_depth(vertices, indices, Vector2(0, 0.20)))
+			and sheet.bolts.size() == 4
+			and sheet.data.requires.is_empty() and cover.data.requires.is_empty(),
+			"The %s sheet and its independent cover fit a cutout in the mesh and collision" % route[0])
 	var liner := body.get_node("MoldedLiner") as MeshInstance3D
 	var vertices: PackedVector3Array = liner.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
 	var left_floor := false
@@ -1292,7 +1314,13 @@ func _freezer_details(entry: Dictionary) -> void:
 	check(_oven_mesh_contact(body.get_node("BasketSeat"), basket.shell.get_node("RolledRim"))
 		and lid.shell.has_node("MagneticGasket") and lid.shell.has_node("ChromeGrip/BowHandle"),
 		"The basket rides on the liner rim, and the lid owns its gasket and centered handle")
-	var bay := body.get_node("ServiceBay")
+	var steel := frame.shell.get_node("WeldedFrame")
+	check(steel.has_node("BasePan") and steel.has_node("UpperRimRail") and steel.has_node("CornerPost")
+		and steel.has_node("HingeRail") and steel.has_node("BayTopCrossmember")
+		and steel.find_children("SheetBore*", "MeshInstance3D", true, false).size() == 16
+		and steel.find_children("LinerBore*", "MeshInstance3D", true, false).size() == 4,
+		"The welded base and rails own all sheet and liner seats after the pressings come off")
+	var bay := steel.get_node("ServiceBay")
 	check(_oven_mesh_contact(bay.get_node("EvaporatorLine-1"), bay.get_node("EvaporatorGland"))
 		and bay.has_node("EvaporatorLine1") and bay.has_node("PowerSocket")
 		and bay.has_node("SocketHarness") and bay.has_node("ClippedControlRibbon")
@@ -1303,7 +1331,7 @@ func _freezer_details(entry: Dictionary) -> void:
 func _freezer_step(entry: Dictionary, key: String, left: Array) -> void:
 	if not pictures:
 		return
-	var spec: Dictionary = line.catalog[entry.id + "/cabinet"]
+	var spec: Dictionary = line.catalog[entry.id + "/frame"]
 	var pose := Transform3D(spec.object_basis, spec.origin)
 	var target: Vector3
 	var eye: Vector3
@@ -1313,6 +1341,14 @@ func _freezer_step(entry: Dictionary, key: String, left: Array) -> void:
 			view = "basket" if key == "lid" else "empty_liner"
 			target = Vector3(0, 0.52, 0)
 			eye = Vector3(0.52, 2.34, 1.16)
+		"right":
+			view = "sheets_off"
+			target = Vector3(0, 0.42, 0)
+			eye = target + Vector3(0.90, 0.74, 1.58)
+		"liner":
+			view = "liner_removed"
+			target = Vector3(0.12, 0.32, 0)
+			eye = target + Vector3(0.72, 1.24, -1.61)
 		"control":
 			view = "front_board"
 			target = Vector3(0.43, 0.245, 0.29)
@@ -1322,7 +1358,7 @@ func _freezer_step(entry: Dictionary, key: String, left: Array) -> void:
 			target = Vector3(0.43, 0.237, -0.29)
 			eye = target + Vector3(0.20, 0.23, -0.88)
 		_:
-			if left != [entry.id + "/cabinet"]:
+			if left != [entry.id + "/frame"]:
 				return
 			view = "stripped"
 			target = Vector3(0.29, 0.34, -0.16)
