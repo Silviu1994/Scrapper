@@ -158,6 +158,7 @@ in [ROUNDS](ROUNDS.md).
   built again. (29 Dec)
 - **The end of the game.** "the game ends when the house is done, a short outro with the player in the house and we hear a knock". It replaces the paid debt as the ending. When is the house done? "add minimum req for each room". Living room, bathroom, parents' bedroom,
   children's room, and four chairs at the table: "Yes, all four". (29 Dec)
+- **Toys in the truck.** "i want in the truck a teddy bear and a small car". (29 Dec)
 - **The demo.** A free demo is planned. "i have the entire game in the demo, there is nothing to add except the drone": where should it stop?
   "Yes, end there": when the one room of your own is finished. The drone, the cul-de-sac and paying off the debt move to the full game. "the game changes in my mind as we develop :D". (29 Dec)
 

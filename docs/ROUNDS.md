@@ -237,6 +237,8 @@ Build only what a requirements file asks for. If its status is still waiting or 
 - **The scrapper's family picture** (agreed 29 December, not started): a picture in the truck's cab, near the radio, that can be taken in hand.
   Silhouettes of a man, a woman holding a girl by the hand, and a boy in her arms. It is the scrapper's own family; the game never explains it.
   It is also in the [trailer](TRAILER.md).
+- **A teddy bear and a small car in the truck** (asked for on 29 December, done): the bear on the bunk, the toy car on the dashboard. The game never
+  explains them.
 - **A house of your own** (the developer's idea, 29 December, [requirements](requirements/own-house.md) in draft): the scrapper builds a house of their own. It begins as a
   bare steel frame. Every piece is put in by hand, the reverse of taking it apart. Every part of it, appliances and furniture too, is bought
   new from Sol with what the old houses earn. The appliances in the old houses are rusted. It starts as one room for living, and the frame is that big. It stands on its own land, a map of its own, not at the
