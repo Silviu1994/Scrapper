@@ -18,6 +18,9 @@ Round 3 is Part 4 of the [plan](../ROUNDS.md#next), the end of the demo. The oth
 - "A bare steel frame" stands there from the start.
 - It starts as "One room", "One room for living": sleeping, cooking and eating in the same room. The frame is that size.
 - The appliances in the old houses are rusted.
+- The end of the game: "the game ends when the house is done, a short outro with the player in the house and we hear a knock".
+- "add minimum req for each room": a room is done when its minimum is met, and the house when all four are.
+  The rooms and their minimums below: "Yes, all four".
 - Full game only: building the room, the welding torch for more steel, the drone, the cul-de-sac and the paid-off debt.
 
 ## Choices
@@ -30,8 +33,7 @@ Suggestions, not agreed. The first five shape the work most.
 | 2 | How bought things arrive | They wait on your land, stacked beside the frame. Nothing is hauled in the truck | 4 |
 | 3 | How the player gets the free land | Sol gives a plot to everyone who reaches the rank, to bring settlers here. They sign for it at the booth. The debt may be any size | 3 |
 | 16 | Which rank gives the land | The rank after the family house is emptied, so that the player has seen a whole home come down first | 3 |
-| 4 | When the room is finished | All walls with their three layers, the roof closed, one door, at least one window, a bed, something to cook on, a table and a lamp. Which ones and where is free | 7 |
-| 5 | The ending | The player brings the radio and the family picture in and switches the lamp on. It turns evening | 7 |
+| 5 | How the outro starts | The player brings the radio and the family picture in and switches the lamp on. It turns evening. Then the knock, and black before the door opens: the game never shows who it is | 7 |
 | 6 | Size of the frame | 6 x 6 m, 3 m high: one bay of today's steel frame, the size of a bedroom in the family house | 1 |
 | 7 | Layers of a wall, from outside in | Steel sheet with 4 bolts, insulation, wood panel with 4 screws | 1 |
 | 8 | Wood siding outside | Not needed to finish. Without it the outside is a steel box, and [DIRECTION](../DIRECTION.md) wants homes, not iron-sheet warehouses. The new colony should not look like the old one, so the manager suggests siding in a colour the player picks. Decide on a picture after round 2 | After 2 |
@@ -44,6 +46,25 @@ Suggestions, not agreed. The first five shape the work most.
 | 15 | How far the rust goes | The outside is rusted. Motors, boards and other whole parts inside still work and pay as now | 6 |
 
 **Needs a yes as something new:** putting parts in (1), a second place on the board and a third map (3), building parts and furniture for sale, and a new save version (4, 6), evening light (7).
+
+## Minimum for each room
+
+Agreed on 29 December. Everything on it is already in the library, and the player picks which one and where it goes. More is always welcome.
+
+**Every room:** all outer walls with their three layers, the roof closed, a floor, a door and at least one window.
+
+| Room | Needs at least | When |
+| --- | --- | --- |
+| **Living room** (the first room) | Something to cook on, a fridge, a counter with a sink, a table, a chair, a lamp. A bed, until there is a bedroom | First |
+| **Bathroom** | Toilet, sink, shower | With the torch |
+| **Parents' bedroom** | A double bed or two beds, a wardrobe or chest of drawers, a lamp | With the torch |
+| **Children's room** | Two beds, a wardrobe or chest of drawers, a toy box, a lamp | With the torch |
+
+**The house is done** when all four rooms are, and four chairs stand at the table, one for each of the family.
+
+- A list by the frame shows what each room still misses. Nothing says who the rooms are for: the list only says "bedroom" and counts beds.
+- Taking something out again puts the room back on the list. The ending comes once and is never taken back.
+- The three later rooms get their own rounds with the welding torch. They need inner walls and doors, and a frame that can grow.
 
 ## Facts from the code
 
@@ -64,8 +85,8 @@ Suggestions, not agreed. The first five shape the work most.
 | Insulation | 1 or 2 x 2.8 | 12 |
 | Wood panel | 10 of 2 x 2.84, 1 of 1 m, 1 with a window | 12 |
 | Roof plate | 1 x 3 | 12 |
-| Bed, cooker, table, lamp | whole | 4 |
-| **Total** | | **63** |
+| Bed, cooker, fridge, sink counter, table, chair, lamp | whole | 7 |
+| **Total** | | **66** |
 
 Siding would add 8.
 
@@ -232,12 +253,12 @@ What they buy waits on their land, stacked beside the frame.
 
 ### 6. Move in
 
-**The player gets:** the Sol booth sells new, clean appliances and furniture. They buy a bed, a cooker, a table and a lamp, find them
-waiting on their land, and set them down in the room where they like.
+**The player gets:** the Sol booth sells new, clean appliances and furniture. They buy what the living room needs, find it
+waiting on their land, and set it down in the room where they like.
 
 **Rules**
 
-- Any bed, any oven (countertop one included), any table or desk, any lamp. More is welcome and not needed.
+- Any bed, any oven (countertop one included), any table or desk, any lamp, and the rest of the living room's minimum. More is welcome and not needed.
 - They are carried, turned and set down as now. Bought things are not taken apart and not sold back.
 - Buying is one save write: the credits go and the thing is in the pile on the land, once.
 
@@ -250,12 +271,19 @@ lights again.
 
 **Playtest:** did you choose where the bed goes, or just drop it? Was the next thing to buy worth another contract?
 
-### 7. The first evening
+### 7. The knock
 
-Waits for the playtests of 1 to 6 and choices 4 and 5. **The player gets:** the last thing done, the lamp on, evening outside, the radio
-playing and the picture in its place. **Rules:** shown once, and that is saved. Afterwards they may stay, and
-work on. **New:** evening light (the game has one time of day). **Done when:** a check reaches it with different
-doors, windows and furniture, and never without one of the needed things. **Playtest:** did it feel like an ending?
+The end of the game. Waits for the playtests of 1 to 6 and choice 5, and for the three later rooms.
+
+**The player gets:** the house is done. Evening, the lamp on, the radio playing low. The player is in their house, and somebody knocks at the door.
+
+**Rules:** short, and without words. Shown once, and that is saved. Afterwards the player may go on working and building.
+
+**New:** evening light (the game has one time of day), the knock, and the outro.
+
+**Done when:** a check reaches it with different doors, windows and furniture, and never without one of the needed things.
+
+**Playtest:** did you know who was at the door?
 
 ## Not in these rounds
 

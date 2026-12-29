@@ -156,6 +156,8 @@ in [ROUNDS](ROUNDS.md).
   the same as the old one it may fail again". The reason "this time it's ours, and it can live without Sol": "good". And so the land is not on the bill any more: "lets make the land free then". When? "player gets to a rank then will get the land and the demo ends": this
   replaces a demo that ends with the finished room. For later: "the plot house we build will be next to other housees that are build". Do they grow while the player works? "Yes, they grow". The street: "we could have a cul du sac". Picked: "A new place", over the old one
   built again. (29 Dec)
+- **The end of the game.** "the game ends when the house is done, a short outro with the player in the house and we hear a knock". It replaces the paid debt as the ending. When is the house done? "add minimum req for each room". Living room, bathroom, parents' bedroom,
+  children's room, and four chairs at the table: "Yes, all four". (29 Dec)
 - **The demo.** A free demo is planned. "i have the entire game in the demo, there is nothing to add except the drone": where should it stop?
   "Yes, end there": when the one room of your own is finished. The drone, the cul-de-sac and paying off the debt move to the full game. "the game changes in my mind as we develop :D". (29 Dec)
 

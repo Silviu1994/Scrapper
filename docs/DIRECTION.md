@@ -10,6 +10,7 @@ needs a yes before it is built.
   the colony failed. "the old colony was for mining only, this new one is for settling".
 - **Why the player builds here** (29 December): this time it is theirs, and it can live without Sol. In the old colony Sol owned everything
   and it lived only on the mine. The new one must look and work differently, or "it may fail again".
+- **The ending** (29 December): "the game ends when the house is done, a short outro with the player in the house and we hear a knock".
 - The goal is a neighborhood of family homes, emptied house by house.
 - The game needs more personality. That matters more than new appliances or systems.
 - The player should feel that the colony is gone and that real people lived here.

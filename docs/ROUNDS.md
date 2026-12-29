@@ -214,9 +214,12 @@ is kept, move it to Done as one line.
     [Requirements](requirements/neighborhood.md#drones)
 16. **The cul-de-sac** (started and paused): the last map, the top rank's contract.
     [Requirements](requirements/neighborhood.md#map-2-the-cul-de-sac)
-17. **The debt is paid: end of the full game** (draft): the workshop is yours, a short closing screen, and you may go on.
+17. **The debt is paid** (draft; no longer the ending, 29 December): the workshop is yours, and the game goes on.
     [Requirements](requirements/sol-base.md#17-the-debt-is-paid-end-of-the-demo)
 18. **The welding torch** (agreed, no requirements): joins new steel to your own house, so it can grow beyond the first room.
+19. **The end of the game: a knock** (agreed 29 December): "the game ends when the house is done, a short outro with the player in the house and we hear a knock".
+    Round 7 of [A house of your own](requirements/own-house.md). The house is done when its four rooms
+    each have [their minimum](requirements/own-house.md#minimum-for-each-room) (agreed).
 
 Build only what a requirements file asks for. If its status is still waiting or draft, get a yes on its choices first.
 
@@ -236,7 +239,7 @@ Build only what a requirements file asks for. If its status is still waiting or 
   bare steel frame. Every piece is put in by hand, the reverse of taking it apart. Every part of it, appliances and furniture too, is bought
   new from Sol with what the old houses earn. The appliances in the old houses are rusted. It starts as one room for living, and the frame is that big. It stands on its own land, a map of its own, not at the
   Sol yard. The land is free and comes with a rank; getting it ends the demo, and the building is in the full game. A bare steel frame stands
-  there from the start. A welding torch lets the player add more steel later. Open: which rank gives the land, and when the room counts as finished.
+  there from the start. A welding torch lets the player add more steel later. Open: which rank gives the land.
 - **Neighbours for your own house** (the developer's wish, 29 December, no requirements yet): the plot stands next to other houses that are
   being built, part of the new colony. They grow while the player works: each time the player comes home from a contract, something is further along.
   The street is a cul-de-sac ("we could have a cul du sac"), a new place and not the old one built again. The layout planned for the [old cul-de-sac](requirements/neighborhood.md#map-2-the-cul-de-sac),
