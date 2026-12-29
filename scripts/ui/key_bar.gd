@@ -18,8 +18,8 @@ const DARK := Color("65767f")
 
 static func entries(tool: SalvageTool) -> Array[Dictionary]:
 	var none: Array[Dictionary] = []
-	# In the Sol yard no tool is held and nothing is carried.
-	if tool.stowed():
+	# With no job running no tool is held. What is still carried keeps its keys.
+	if tool.stowed() and not tool.town.line.hands_full():
 		return none
 	return _carried(tool) if tool.town.line.hands_full() else _tools(tool)
 

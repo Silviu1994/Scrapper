@@ -54,7 +54,7 @@ func _test_yard() -> void:
 		if line.catalog[id].object_id == plant:
 			plant_id = id
 			break
-	check(game.hud.test_yard and game.editor == null and game.fitter == null and game.board == null and game.booth == null,
+	check(game.hud.test_yard and game.editor == null and game.fitter == null and game.booth == null,
 		"The yard has no layout or Sol interactions")
 	check(game.town.ladder != null and game.town.worktable != null and game.town.scrapper != null
 		and state.purchased == GameState.booth_tools() and not tool.stowed(),

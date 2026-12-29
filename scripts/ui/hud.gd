@@ -194,8 +194,6 @@ func _draw() -> void:
 		_text(pos + Vector2(17, 58), rack.prompt(), 18, WHITE)
 	elif not carrying_device and target is FurnaceButton:
 		_furnace_card(mid, target.slot)
-	elif target is ContractBoard:
-		_board_card(mid, target)
 	elif target is SolBooth:
 		_booth_card(mid, target)
 	elif not carrying_device and target is FoldButton:
@@ -203,6 +201,8 @@ func _draw() -> void:
 	elif target is SideDoor:
 		if not carrying_device:
 			_door_card(mid, target)
+	elif target is WheelSeat:
+		_seat_card(mid, target)
 	elif not carrying_device and target is ContractButton:
 		_contract_card(mid)
 	elif not carrying_device and target is Station:
@@ -219,10 +219,12 @@ func _draw_idle(mid: Vector2) -> void:
 	_stack_messages(hint)
 	if target is WorkshopRadio:
 		_radio_card(mid, target)
-	elif target is Gear or target is GearStand:
+	elif target is StandingGear or target is GearStand and target.gear is StandingGear:
 		_gear_card(mid, target if target is Gear else target.gear)
-	elif target is ContractBoard:
-		_board_card(mid, target)
+	elif target is WheelSeat:
+		_seat_card(mid, target)
+	elif target is FoldButton:
+		_fold_card(mid, target.fold)
 	elif target is SolBooth:
 		_booth_card(mid, target)
 	elif target is SideDoor:
@@ -323,16 +325,6 @@ func _contract_count() -> void:
 			21, WHITE if lacking.components else TEAL, true)
 	_text(pos + Vector2(19, 60), "Iron %d / %d" % [line.melted, job.minimum_iron], 21, WHITE if lacking.iron else TEAL, true)
 
-func _board_card(mid: Vector2, board: ContractBoard) -> void:
-	var terms := board.terms
-	var pos := Vector2(mid.x - 204, minf(size.y - 208, _top - 76))
-	_panel(Rect2(pos, Vector2(408, 76)))
-	_text(pos + Vector2(17, 30), terms.title, 21, WHITE, true)
-	_text(pos + Vector2(203, 30), "all components, %d iron" % board.job.minimum_iron, 17, TEAL, false, 190)
-	var held := state.line.held_gear
-	_text(pos + Vector2(17, 58), "Put the %s down first" % held if held else board.prompt(), 18,
-			ACCENT if held or not board.open else WHITE)
-
 func _booth_card(mid: Vector2, booth: SolBooth) -> void:
 	var pos := Vector2(mid.x - 204, minf(size.y - 208, _top - 76))
 	var text := booth_prompt(booth)
@@ -343,6 +335,18 @@ func _booth_card(mid: Vector2, booth: SolBooth) -> void:
 
 func booth_prompt(booth: SolBooth) -> String:
 	return _offer(booth.prompt())
+
+func _seat_card(mid: Vector2, seat: WheelSeat) -> void:
+	var pos := Vector2(mid.x - 204, minf(size.y - 204, _top - 76))
+	_panel(Rect2(pos, Vector2(408, 76)))
+	_text(pos + Vector2(17, 30), seat.title, 21, WHITE, true)
+	_text(pos + Vector2(17, 58), seat_prompt(), 18, ACCENT if state.line.hands_full() else WHITE)
+
+func seat_prompt() -> String:
+	if not state.line.hands_full():
+		return "[ E ]   Sit down"
+	var held := state.line.held_gear
+	return "Put the %s down first" % held if held else "Put it down first"
 
 func _contract_card(mid: Vector2) -> void:
 	var line := state.line
@@ -390,6 +394,9 @@ func _cart_card(mid: Vector2, cart: Cart) -> void:
 func _line_hint() -> String:
 	var line := state.line
 	if line.held_gear == Cart.ID:
+		return ""
+	# With the job closed nothing is to be taken anywhere.
+	if not line.contract and not line.hands_full() and not player.ladder:
 		return ""
 	if line.held_gear:
 		var issue: String = tool.town.held_gear().spot.get("problem", "")

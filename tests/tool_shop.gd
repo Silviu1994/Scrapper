@@ -156,15 +156,14 @@ func _failed_write() -> void:
 	check(game.town.crawler.tool_wall.hung == ["screwdriver", "electric wrench", "cutter"],
 		"What is bought hangs on the tool wall at once")
 	check(game.save.credits == 250 and game.save.upgrades == ["electric_wrench", "powered"] and page.status.text.is_empty()
-		and game.save.unsold() == 20 and not game.board.open, "With the iron still unsold, both are bought")
+		and game.save.unsold() == 20, "With the iron still unsold, both are bought")
 
 func _next_contract() -> void:
 	game.booth_screen.back.pressed.emit()
 	game.booth_screen.sell.pressed.emit()
 	game.booth_screen.close.pressed.emit()
 	var old := game.get_instance_id()
-	game.use_station(game.board)
-	check(await _arrived(old), "The board starts the next contract")
+	check(await drive("One house") and await _arrived(old), "The next contract starts from the seat")
 	check(line.contract != null and tool.wrench.get_script() == ElectricWrench
 		and tool.screwdriver.get_script() != ElectricScrewdriver, "The electric wrench is in the hand, the screwdriver by hand")
 	check(_takes("bolt", 0.5), "A bolt now takes 0.5 s")
@@ -232,9 +231,8 @@ func _previews() -> void:
 	screen.sell.pressed.emit()
 	screen.close.pressed.emit()
 	var old := game.get_instance_id()
-	game.use_station(game.board)
-	check(await _arrived(old) and line.contract != null and tool.wrench.get_script() == ElectricWrench
-		and tool.screwdriver.get_script() == ElectricScrewdriver, "and its board leads to a contract with them")
+	check(await drive("One house") and await _arrived(old) and line.contract != null and tool.wrench.get_script() == ElectricWrench
+		and tool.screwdriver.get_script() == ElectricScrewdriver, "and the seat leads to a contract with them")
 	await _launch(PREVIEW)
 	check(game.save.credits == 650 and game.save.upgrades.is_empty(), "The next launch starts over")
 	await _launch(SINGLE)

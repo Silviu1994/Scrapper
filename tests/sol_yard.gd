@@ -1,6 +1,6 @@
 extends "res://tests/play_fixture.gd"
 
-# The Sol yard: FINISH leads there, its board leads back to a fresh street, and with no
+# The Sol yard: the seat leads there once FINISH closed the job, and leads back to a fresh street, and with no
 # contract running nothing in it can be left, bought, edited or taken apart.
 const CONTRACTS := preload("res://data/contracts.tres")
 const YARD := preload("res://data/maps/sol_yard.tres")
@@ -41,7 +41,7 @@ func run() -> void:
 			_no_kit()
 			_clear_ground()
 			await _fenced()
-			_board_text()
+			_travel_text()
 		if round_number == 0:
 			_radio_on()
 		_radio_kept("in the yard")
@@ -81,7 +81,8 @@ func _data() -> void:
 	check(pose.basis.is_equal_approx(STREET.workshop_pose().basis) and not YARD.kit
 		and is_equal_approx(pose.origin.x + MapPlan.REAR, YARD.boards().end.x)
 		and is_equal_approx(pose.origin.z, YARD.gate_middle()), "In the yard the workshop's rear wall is in line with the fence")
-	check(CONTRACTS.opening.map == STREET and CONTRACTS.contracts[0].map == STREET, "The game opens on the street")
+	check(CONTRACTS.opening.map == STREET and CONTRACTS.places.map(func(place: TravelPlace) -> String: return place.title())
+		== ["One house", "Sol yard"], "The game opens on the street, and the truck goes to the house and the yard")
 
 func _adopt(old: int) -> bool:
 	for i in 6:
@@ -117,31 +118,27 @@ func _finish_contract() -> bool:
 	look(button.global_position)
 	press_e()
 	check(game.contract_screen.visible, "FINISH asks first")
-	var old := game.get_instance_id()
 	game.contract_screen.confirm.pressed.emit()
-	return await _adopt(old)
+	await physics_frame
+	check(current_scene == game and line.contract == null and tool.stowed(), "FINISH closes the job on the street")
+	check("45 iron melted" in game.hud.message and "0 above" in game.hud.message, "The result is said: " + game.hud.message)
+	var old := game.get_instance_id()
+	return await drive("Sol yard") and await _adopt(old)
 
-# The board takes no contract before the booth has the iron.
+# The seat takes no contract before the booth has the iron.
 func _sell() -> void:
+	check(not travel_open("One house"), "With iron unsold the job is dark")
 	game.use_station(game.booth)
 	game.booth_screen.sell.pressed.emit()
 	game.booth_screen.close.pressed.emit()
-	check((game.get_node("ContractBoard") as ContractBoard).open and not paused, "Selling the iron lights the board")
+	check(travel_open("One house") and not paused, "Selling the iron lights the job")
 
 func _start_contract() -> bool:
-	var board := game.get_node("ContractBoard") as ContractBoard
-	player.global_position = board.to_global(Vector3(0, 0.02, 2.0))
-	await physics_frame
-	await physics_frame
-	look(board.global_position + Vector3.UP * 1.4)
-	check(tool.target == board, "The board is aimed at from a few steps")
 	var old := game.get_instance_id()
-	press_e()
-	press_e()
-	if not await _adopt(old):
+	if not await drive("One house") or not await _adopt(old):
 		return false
-	check(game.map == STREET and line.contract == CONTRACTS.contracts[0] and not tool.stowed()
-		and not paused and not game.has_node("ContractBoard"), "E on the board starts the contract on the street")
+	check(game.map == STREET and line.contract == CONTRACTS.opening and not tool.stowed() and not paused,
+		"The seat starts the contract on the street")
 	return true
 
 func _arrival() -> void:
@@ -149,7 +146,7 @@ func _arrival() -> void:
 	check(player.global_position.distance_to(YARD.arrival) < 0.1, "The player stands beside the ramp")
 	check(not line.hands_full() and tool.stowed() and not tool.wrench.visible and not tool.screwdriver.visible
 		and not tool.cutter.visible, "Hands are empty")
-	check("45 iron melted" in game.hud.message and "0 above" in game.hud.message, "The result is said: " + game.hud.message)
+	check("Sell your iron at the Sol booth" in game.hud.message, "Arriving points at the booth: " + game.hud.message)
 	check(game.editor == null and game.fitter == null, "There is nothing to edit or fit with")
 	check(line.catalog.is_empty() and parts.is_empty(), "Nothing stands there to take apart")
 	check(state.refined.metal == 0 and line.melted == 0, "No ingots come along")
@@ -321,12 +318,11 @@ func _walk_out() -> void:
 			out.append([way, at])
 	check(out.is_empty(), "Sprinting and jumping never leads out: %s" % [out.slice(0, 3)])
 
-# From the arrival, the board, the workshop's ramp and the free ground are all on screen.
+# From the arrival, the workshop's ramp and the free ground are all on screen.
 func _in_view() -> void:
 	player.global_position = YARD.arrival
 	player.rotation.y = deg_to_rad(YARD.arrival_yaw)
 	player.eyes.rotation.x = 0
-	var board := game.get_node("ContractBoard") as Node3D
 	var ramp: Vector3 = game.town.crawler.to_global(Vector3(0, -0.5, -1.5))
 	var rear: Vector3 = game.town.crawler.to_global(Vector3(0, 2.0, 0))
 	var free := APPLIANCE.get_center()
@@ -335,10 +331,9 @@ func _in_view() -> void:
 	root.size = Vector2i(1600, 900)
 	check(player.eyes.is_position_in_frustum(game.booth.global_position + Vector3.UP * 1.6), "The booth is in view on arrival")
 	root.size = window
-	check(player.eyes.is_position_in_frustum(board.global_position + Vector3.UP * 1.5)
-		and player.eyes.is_position_in_frustum(ramp) and player.eyes.is_position_in_frustum(rear)
+	check(player.eyes.is_position_in_frustum(ramp) and player.eyes.is_position_in_frustum(rear)
 		and player.eyes.is_position_in_frustum(Vector3(free.x, 0.6, free.y)),
-		"The board, the workshop's rear and ramp and the free ground are in view on arrival")
+		"The workshop's rear and ramp and the free ground are in view on arrival")
 
 # Whether nothing but the ground is over this piece of the yard.
 func _free(area: Rect2) -> bool:
@@ -357,16 +352,14 @@ func _clear_ground() -> void:
 	check(YARD.boards_z[YARD.gate] * 0.5 - 0.34 >= 3.65 and is_equal_approx(YARD.gate_middle(), parked),
 		"The open gate is in line with the workshop and wider than its tracks")
 
-func _board_text() -> void:
-	var terms: ContractTerms = CONTRACTS.contracts[0]
-	var said := []
-	for label: Label3D in get_nodes_in_group("board_text"):
-		said.append(label.text)
-	var expected := [terms.title.to_upper(), "Bring all components and 45 iron", "Minimum payment 450 credits",
-		"Sol keeps 113 for your debt", "FOUND THERE: 37 COMPONENTS, 91 IRON", "12 motherboards", "6 heating elements",
-		"4 electric motors", "3 pumps", "3 battery packs", "2 compressors", "1 transformer", "1 magnetron",
-		"1 gas burner", "1 charger", "1 drive unit", "1 cooling fan", "1 driving computer"]
-	check(said == expected, "The board lists what stands on the street and what is needed: %s" % [said])
+func _travel_text() -> void:
+	var said := travel_says()
+	var expected := ["ONE HOUSE", "Sell your iron at the booth first", "Bring all components and 45 iron",
+		"Pays at least 450 credits   /   Sol keeps 113 for your debt", "Found there: 37 components, 91 iron",
+		"12 motherboards", "6 heating elements", "4 electric motors", "3 pumps", "3 battery packs", "2 compressors",
+		"1 transformer", "1 magnetron", "1 gas burner", "1 charger", "1 drive unit", "1 cooling fan",
+		"1 driving computer", "SOL YARD", "You are here"]
+	check(said == expected, "The travel page lists what stands on the street and what is needed: %s" % [said])
 
 # Switched on, tuned on and turned up.
 func _radio_on() -> void:
@@ -394,11 +387,9 @@ func _without_the_car() -> void:
 	check(game.plot.save(slot).is_empty() and line.job.components == 37, "The car leaves the plot, the job keeps its numbers")
 	if not await _finish_contract():
 		return
-	var said := []
-	for label: Label3D in get_nodes_in_group("board_text"):
-		said.append(label.text)
-	check("12 motherboards" in said and "4 electric motors" in said and "3 battery packs" not in said and "1 drive unit" not in said,
-		"Without the car the board lists none of its parts: %s" % [said])
+	var said := travel_says()
+	check("12 motherboards" in said and "4 electric motors" in said and "3 battery packs" not in said
+		and "1 drive unit" not in said, "Without the car the travel page lists none of its parts: %s" % [said])
 
 # A contract may have the yard as its place. The machines then work there.
 func _contract_in_the_yard() -> void:
@@ -423,7 +414,7 @@ func _preview() -> void:
 	root.add_child(game)
 	current_scene = game
 	await physics_frame
-	check(game.map == YARD and game.state.line.contract == null and game.has_node("ContractBoard"),
+	check(game.map == YARD and game.state.line.contract == null,
 		"Sol base.cmd opens straight in the yard")
 	check(game.save.unsold() == 27 and game.save.credits == 650 and game.save.owed() == 750,
 		"With made-up ingots to sell and the whole debt")

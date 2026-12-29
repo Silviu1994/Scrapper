@@ -1,7 +1,7 @@
 class_name ContractTerms
 extends Resource
 
-# One contract is a place: what the board says about it, its map and what it asks for.
+# One contract is a place: what the travel page says about it, its map and what it asks for.
 # It always asks for every component there.
 @export var title := ""
 @export var map: MapPlan

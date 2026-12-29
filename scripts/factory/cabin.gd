@@ -5,6 +5,7 @@ const Finish := Sol.Finish
 const CabShell := preload("res://scripts/factory/cab_shell.gd")
 const Toys := preload("res://scripts/salvage/toy_box_art.gd")
 const DriverSeat := preload("res://scripts/vehicles/driver_seat_art.gd")
+const PLACE_LABEL := "PlaceName" # On the dash's screen: where the truck stands.
 const BEAR := Vector3(0.2, 0.42, 0.18) # The toy box's own bear.
 const CAR := Vector3(0.14, 0.09, 0.082)
 const AMBER := "ffbf72"
@@ -27,7 +28,8 @@ static func build(cab: Node3D) -> void:
 	_lining(cab)
 	_helm(cab)
 	# In front of the wheel, swung a little to the aisle as it was left.
-	DriverSeat.place(cab, Vector3(0.74, 0, DASH - 0.8), -8.0)
+	DriverSeat.place(cab, WheelSeat.SEAT, -8.0)
+	cab.add_child(WheelSeat.new())
 	_berth(cab)
 	_house_side(cab)
 	_entry(cab)
@@ -117,7 +119,7 @@ static func _helm(cab: Node3D) -> void:
 	Geo.box(helm, Vector3(0.86, 0.045, 0.25), Vector3(0, 0.42, 0.34), Sol.ORANGE)
 	Geo.box(helm, Vector3(0.74, 0.27, 0.03), Vector3(0, 0.23, 0.25), "0a2730", false, Vector3.ZERO, true)
 	Geo.label(helm, "P A R K E D", Vector3(0, 0.27, 0.233), 0.095, Geo.LIGHT, 180)
-	Geo.label(helm, "MY PLOT", Vector3(0, 0.155, 0.233), 0.056, AMBER, 180)
+	Geo.label(helm, "MY PLOT", Vector3(0, 0.155, 0.233), 0.056, AMBER, 180).name = PLACE_LABEL
 	# A pressure dial on each side, and the slats below.
 	for side: int in [-1, 1]:
 		var x: float = side * 0.75

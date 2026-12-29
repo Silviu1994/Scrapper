@@ -602,6 +602,7 @@ func _finished() -> void:
 	var old := game.get_instance_id()
 	game.contract_screen.show()
 	game._end_contract()
+	await drive("Sol yard")
 	for i in 8:
 		await physics_frame
 	game = current_scene

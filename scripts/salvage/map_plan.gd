@@ -34,9 +34,6 @@ const ROOF := 4.5 # World height up to which its roof closes the gate.
 ## Where the player stands on arriving, and which way they face in degrees. For maps with no saved layout.
 @export var arrival := Vector3.ZERO
 @export var arrival_yaw := 0.0
-## Where the contract board stands, and which way it faces in degrees. Zero: no board.
-@export var board := Vector3.ZERO
-@export var board_yaw := 0.0
 ## Where Sol's booth stands, and which way it faces in degrees. Zero: no booth.
 @export var booth := Vector3.ZERO
 @export var booth_yaw := 0.0

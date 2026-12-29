@@ -12,6 +12,7 @@ const PlotEditor := preload("res://scripts/ui/plot_editor.gd")
 const FrameTool := preload("res://scripts/player/frame_tool.gd")
 const CONTRACTS := preload("res://data/contracts.tres")
 const SOL_YARD := preload("res://data/maps/sol_yard.tres")
+const Travel := preload("res://scripts/factory/travel.gd")
 const MobileFactory := preload("res://scripts/factory/mobile_factory.gd")
 const TESTING_STAGE_PATH := "res://tests/testing_stage.gd"
 const TEST_YARD_FINISHES := ["clean", "weathered"]
@@ -25,7 +26,8 @@ const GAME := "res://scenes/plot.tscn"
 @export var preview_credits := 0
 # The map and the running contract, or null, of the next fresh scene. It reads them once.
 static var _next: Array = []
-static var _report := "" # How the last contract went, said on arriving.
+static var _report := "" # What to say on arriving.
+static var _by_road := false # The next scene is driven to, and comes out of the dark.
 var map: MapPlan
 var _leaving := false
 var plot: PlotLayout
@@ -33,9 +35,12 @@ var editor: PlotEditor
 var fitter: FrameTool
 var contract_screen: ContractScreen
 var booth_screen: BoothScreen
-var board: ContractBoard
 var booth: SolBooth
 var save: SolSave
+var sitting := Sitting.new()
+var truck_screen := TruckScreen.new()
+var shade := RoadShade.new()
+var _counted := {} # What each job's place holds, counted once for each time the player sits down.
 ## Tools a preview or a test starts with, on top of the bought ones.
 var spare_tools: Array[String] = []
 var plot_path := ""
@@ -141,14 +146,6 @@ func _ready() -> void:
 	else:
 		player.position = map.arrival
 		player.rotation.y = deg_to_rad(map.arrival_yaw)
-	if map.board != Vector3.ZERO:
-		board = ContractBoard.new()
-		add_child(board)
-		board.position = map.board
-		board.rotation.y = deg_to_rad(map.board_yaw)
-		var offered := CONTRACTS.contracts[0]
-		var job := _job_at(offered)
-		board.setup(offered, job, save.unsold() == 0, _board_share(offered, job))
 	if map.booth != Vector3.ZERO:
 		booth = SolBooth.new()
 		add_child(booth)
@@ -165,6 +162,7 @@ func _ready() -> void:
 	scrapper.held_up.connect(hud.notify)
 	# The ramp closes the back. In the Sol yard it has no buttons and stays down.
 	$Crawler.ramp.held_up.connect(hud.notify)
+	$Crawler.name_place(map.title)
 	# The cab's side doors stay locked without the kit, as that cab stands outside the fence.
 	for door: SideDoor in $Crawler.side_doors:
 		door.held_up.connect(hud.notify)
@@ -235,6 +233,13 @@ func _ready() -> void:
 	booth_screen.sell_requested.connect(_sell)
 	booth_screen.pay_requested.connect(_pay)
 	booth_screen.buy_requested.connect(_buy)
+	add_child(sitting)
+	sitting.setup(player)
+	add_child(truck_screen)
+	truck_screen.setup(hud.font, hud.heavy)
+	truck_screen.stand_requested.connect(_stand_up)
+	truck_screen.travel_requested.connect(_drive)
+	state.inventory_changed.connect(_show_travel)
 	if map.keeps_layout:
 		fitter = FrameTool.new()
 		fitter.process_mode = Node.PROCESS_MODE_PAUSABLE
@@ -243,6 +248,10 @@ func _ready() -> void:
 		fitter.ground_changed.connect(_rebuild_floors)
 	town.notice.connect(hud.notify)
 	town.cue.connect(sounds.cue)
+	add_child(shade)
+	if _by_road:
+		_by_road = false
+		shade.lift()
 	if map.kit:
 		sounds.attach_line(scrapper, smelter)
 	set_paused(false)
@@ -280,6 +289,55 @@ func _job_at(terms: ContractTerms) -> Dictionary:
 	if terms.map.keeps_layout and not there.read(plot_path):
 		_report = there.read_error
 	return JobRule.tally(there.catalog(), terms.iron_share)
+
+func _sit_down(seat: WheelSeat) -> void:
+	if state.line.hands_full():
+		hud.notify(hud.seat_prompt())
+		return
+	if player.tool.mechanic.on:
+		player.tool.mechanic.toggle()
+	player.tool.stop()
+	sounds.cutter.stop()
+	sounds.cue("open")
+	sitting.sit(seat)
+	hud.hide()
+	_counted.clear()
+	truck_screen.open()
+	_show_travel()
+	if interactive:
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+func _stand_up() -> void:
+	if not sitting.seat or _leaving or shade.falling:
+		return
+	sitting.stand()
+	truck_screen.hide()
+	hud.show()
+	set_paused(false)
+
+# Again whenever an ingot comes out of the smelter while the player sits.
+func _show_travel() -> void:
+	if not sitting.seat:
+		return
+	var running := state.line.contract
+	var count := func(terms: ContractTerms) -> Dictionary:
+		if terms == running:
+			return state.line.job
+		if terms not in _counted:
+			_counted[terms] = _job_at(terms)
+		return _counted[terms]
+	truck_screen.travel.show_entries(Travel.entries(CONTRACTS.places, map, running, save, count),
+			state.line.still_missing() if running else {})
+
+# A short dark moment, then the truck is there.
+func _drive(place: TravelPlace) -> void:
+	if _test_yard or _leaving or shade.falling or not sitting.seat or state.line.contract:
+		return
+	if Travel.blocker(place, map, save, _job_at(place.contract) if place.contract else {}):
+		return
+	await shade.fall()
+	_by_road = true
+	_leave(place.destination(), place.contract)
 
 func _rebuild_floors() -> void:
 	var old := $RoomFloors
@@ -374,12 +432,7 @@ func _booth_done(error: String) -> void:
 	if error.is_empty():
 		sounds.cue("upgrade", false, true)
 		_apply_upgrades()
-		if board:
-			board.update(save.unsold() == 0, _board_share(board.terms, board.job))
 	booth_screen.refresh(save, error)
-
-func _board_share(terms: ContractTerms, job: Dictionary) -> int:
-	return save.share_of(job.minimum_iron * terms.iron_price)
 
 func _end_contract() -> void:
 	if _test_yard or not contract_screen.visible or _leaving:
@@ -392,9 +445,31 @@ func _end_contract() -> void:
 		_close_screen()
 		hud.notify(error + "   The contract is still open.", 8.0)
 		return
-	contract_screen.hide()
-	_report = "Contract complete   /   %d iron melted, %d above" % [melted, melted - line.job.minimum_iron]
-	_leave(SOL_YARD, null)
+	var report := "Contract complete   /   %d iron melted, %d above" % [melted, melted - line.job.minimum_iron]
+	_close_screen()
+	_close_job()
+	hud.notify(report, 8.0)
+
+# The job is over where the truck stands: the tools are put away and the workshop's own things go
+# back to it. The player leaves from the seat.
+func _close_job() -> void:
+	if fitter and fitter.active:
+		fitter.set_active(false)
+	if player.tool.mechanic.on:
+		player.tool.mechanic.toggle()
+	player.tool.stop()
+	sounds.cutter.stop()
+	# It was counted with the rest. The rack takes it, or else a tray.
+	if state.line.held_iron and not state.line.put_iron(true):
+		state.line.put_iron(false)
+	for gear: Gear in [town.ladder, town.worktable, town.radio, town.picture]:
+		if gear:
+			gear.fetch()
+	for gear: StandingGear in [town.radio, town.picture]:
+		gear.portable = false
+	state.line.contract = null
+	player.tool._equip()
+	state.inventory_changed.emit()
 
 # A fresh scene holds nothing of this one. The saved layout is only read.
 func _leave(to: MapPlan, contract: ContractTerms) -> void:
@@ -432,17 +507,18 @@ func _press_fold(fold: Folding) -> void:
 		sounds.cue("open")
 
 func use_station(station: Station) -> void:
-	if station is ContractBoard:
-		if station.open:
-			_leave(station.terms.map, station.terms)
-		else:
-			hud.notify(station.prompt())
-		return
 	if station is SolBooth:
 		_open_booth()
 		return
 	if station is SideDoor:
 		_press_fold(station)
+		return
+	if station is WheelSeat:
+		_sit_down(station)
+		return
+	# The ramp is the way back in, also with the job closed.
+	if station is FoldButton and station.fold == $Crawler.ramp:
+		_press_fold(station.fold)
 		return
 	# With no contract running the machines stand idle. The radio always plays.
 	if not state.line.contract and station != radio:
@@ -474,7 +550,7 @@ func use_station(station: Station) -> void:
 		town.use_machine(station.title, (station as SmelterTray).slot if station is SmelterTray else -1)
 
 func _input(event: InputEvent) -> void:
-	if _leaving:
+	if _leaving or shade.falling:
 		return
 	if editor and editor.visible:
 		if event.is_action_pressed("ui_cancel"):
@@ -487,7 +563,12 @@ func _input(event: InputEvent) -> void:
 			_close_screen()
 			get_viewport().set_input_as_handled()
 		return
-	if map.keeps_layout and not get_tree().paused:
+	if sitting.seat:
+		if event.is_action_pressed("ui_cancel") or _pressed_e(event) or _pressed_walk(event):
+			_stand_up()
+			get_viewport().set_input_as_handled()
+		return
+	if map.keeps_layout and state.line.contract and not get_tree().paused:
 		if event.is_action_pressed("edit_plot"):
 			if fitter.active:
 				fitter.set_active(false)
@@ -508,11 +589,15 @@ func _input(event: InputEvent) -> void:
 func _pressed_e(event: InputEvent) -> bool:
 	return event is InputEventKey and event.physical_keycode == KEY_E and event.pressed and not event.echo
 
+func _pressed_walk(event: InputEvent) -> bool:
+	return (event is InputEventKey and event.physical_keycode in [KEY_W, KEY_A, KEY_S, KEY_D]
+			and event.pressed and not event.echo)
+
 func _notification(what: int) -> void:
 	if not is_node_ready():
 		return
 	if (interactive and what == NOTIFICATION_APPLICATION_FOCUS_OUT and not (editor and editor.visible)
-			and not _screen_open()):
+			and not _screen_open() and not sitting.seat):
 		set_paused(true)
 
 func _quit() -> void:

@@ -52,9 +52,18 @@ static func counted(title: String, count: int) -> String:
 
 # What FINISH says when pressed too early.
 static func still_to_bring(lacking: Dictionary) -> String:
+	return "Still to bring: " + listed(lacking)
+
+# "2 motherboards, 1 pump, 12 iron", or nothing.
+static func listed(lacking: Dictionary) -> String:
 	var rows := PackedStringArray()
 	for title: String in lacking.kinds:
 		rows.append(counted(title, lacking.kinds[title]))
 	if lacking.iron:
 		rows.append("%d iron" % lacking.iron)
-	return "Still to bring: " + ", ".join(rows)
+	return ", ".join(rows)
+
+# Why there is no room on the racks for this job, or nothing. There always is: what stays on the
+# racks from one job to the next isn't kept yet.
+static func room_blocker(_job: Dictionary) -> String:
+	return ""

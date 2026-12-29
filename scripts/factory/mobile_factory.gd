@@ -95,6 +95,10 @@ func front() -> float:
 func stand(thing: String) -> float:
 	return Layout.middle(maxi(0, Layout.panel_of(sections, thing)))
 
+# The dash's screen names where the truck stands.
+func name_place(title: String) -> void:
+	(find_child(Cabin.PLACE_LABEL, true, false) as Label3D).text = title.to_upper()
+
 # Where the radio's shelf is, on the cab's house side.
 func radio_spot() -> Vector3:
 	return Vector3(0, 0, Layout.cab_start(_panels)) + Cabin.RADIO
