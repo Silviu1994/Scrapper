@@ -62,9 +62,7 @@ static func build(root: Node3D, spec: Dictionary) -> void:
 		"hook_panel":
 			_hook_panel(_upright(root, Vector3(0, 180, 0)))
 		"drawer_unit":
-			var drawers := _upright(root, Vector3(0, 90, 0))
-			drawers.name = "Drawers"
-			_drawers(drawers)
+			_drawers(_upright(root, Vector3(0, 90, 0)))
 		"shelf":
 			_shelf(root, spec.size)
 		"top":
@@ -72,10 +70,10 @@ static func build(root: Node3D, spec: Dictionary) -> void:
 		"legs":
 			_frame(_upright(root, Vector3(90, 0, 0)), spec)
 
-# Off the bench, the drawer unit lies with its fronts up, so the player sees what is carried.
-static func loosen(shell: Node3D) -> void:
-	if shell.has_node("Drawers"):
-		(shell.get_node("Drawers") as Node3D).basis = Basis.IDENTITY
+# The side of a part the player is shown when they take it, in the part's own axes. A loose
+# load is otherwise held as it will lie in the world, which can leave the drawers facing away.
+static func front(spec: Dictionary) -> Vector3:
+	return Vector3.LEFT if spec.key == "drawer_unit" else Vector3.ZERO
 
 # Undo the recipe's turn, so the art reads along the bench's axes.
 static func _upright(root: Node3D, turned: Vector3) -> Node3D:
@@ -137,15 +135,15 @@ static func _hook_panel(root: Node3D) -> void:
 # Two shallow drawers in a steel case, with a lug at each bolt into the end rail.
 static func _drawers(root: Node3D) -> void:
 	var middle := -0.03
-	Sol.plate(root, Vector3(0.5, 0.3, 0.54), Vector3(middle, 0, -0.01), Sol.IRON, 0.008)
-	for level: float in [-0.072, 0.072]:
-		Sol.plate(root, Vector3(0.47, 0.132, 0.022), Vector3(middle, level, 0.269), Sol.CREAM, 0.006)
+	Sol.plate(root, Vector3(0.5, 0.27, 0.54), Vector3(middle, 0, -0.01), Sol.IRON, 0.008)
+	for level: float in [-0.065, 0.065]:
+		Sol.plate(root, Vector3(0.47, 0.118, 0.022), Vector3(middle, level, 0.269), Sol.CREAM, 0.006)
 		Geo.box(root, Vector3(0.2, 0.018, 0.018), Vector3(middle, level + 0.02, 0.292), Geo.DARK)
 		for side: int in [-1, 1]:
 			Geo.box(root, Vector3(0.016, 0.018, 0.016), Vector3(middle + side * 0.092, level + 0.02, 0.284), Geo.DARK)
 		Sol.plate(root, Vector3(0.07, 0.028, 0.004), Vector3(middle - 0.15, level - 0.026, 0.281), Sol.ORANGE, 0.001)
 	for z: float in [-0.14, 0.14]:
-		Sol.plate(root, Vector3(0.03, 0.06, 0.06), Vector3(0.235, 0, z), Sol.STEEL, 0.004)
+		Sol.plate(root, Vector3(0.03, 0.06, 0.06), Vector3(0.235, 0.015, z), Sol.STEEL, 0.004)
 
 static func _shelf(root: Node3D, size: Vector3) -> void:
 	Sol.plate(root, Vector3(size.x, 0.016, size.z), Vector3(0, -0.007, 0), Sol.IRON, 0.004)

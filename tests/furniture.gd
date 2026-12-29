@@ -1202,6 +1202,7 @@ func _garage() -> void:
 	await _nothing_hangs("workbench")
 	await _nothing_hangs("tool_cabinet")
 	await _on_the_bench()
+	await _drawer_unit()
 	await _garage_yard()
 
 # Each row: a part and its scrap, in an order that takes them apart. `locked` waits for others.
@@ -1301,6 +1302,37 @@ func _on_the_bench() -> void:
 		check(game.town.drop_at(goal[0]) == goal[1], "The cabinet %s %s" %
 				["is set down" if goal[1] else "is not set down", goal[2]])
 	await physics_frame
+
+# The drawer unit's case clears the frame it hangs on, and whichever way the player faces, it is
+# taken with its drawers towards them.
+func _drawer_unit() -> void:
+	var id := TABLE + "/drawer_unit"
+	await _stage_one("workbench")
+	var case: AABB = _drawn_sized(parts[id], Vector3(0.5, 0.27, 0.54))[0]
+	check(not _drawn(parts[TABLE + "/legs"]).any(func(steel: AABB) -> bool: return steel.intersects(case.grow(-0.001))),
+		"The drawer unit's case passes through nothing on the frame")
+	for heading: float in [0.0, PI / 2, PI, -PI / 2]:
+		await _stage_one("workbench")
+		check(strip(id), "Take the drawer unit")
+		player.rotation.y = heading
+		# Taken anew at this heading.
+		tool._shelf.sync("")
+		tool.scan(0)
+		var view: Transform3D = player.eyes.global_transform.affine_inverse()
+		var middle: Vector3 = view * _drawn_sized(parts[id], Vector3(0.5, 0.27, 0.54))[0].get_center()
+		var fronts := _drawn_sized(parts[id], Vector3(0.47, 0.118, 0.022))
+		check(fronts.size() == 2 and fronts.all(func(leaf: AABB) -> bool:
+				return ((view * leaf.get_center() - middle) * Vector3(1, 0, 1)).normalized().z > 0.6),
+			"The drawers face the player in the hands, heading %.0f" % rad_to_deg(heading))
+
+# The space taken by each drawn box of this size on a part, wherever the part is.
+func _drawn_sized(part: ScrapComponent, size: Vector3) -> Array[AABB]:
+	var boxes: Array[AABB] = []
+	for node: Node in (part.bundle if part.packed else part.shell).find_children("*", "MeshInstance3D", true, false):
+		var mesh := node as MeshInstance3D
+		if mesh.get_aabb().size.is_equal_approx(size):
+			boxes.append(mesh.global_transform * mesh.get_aabb())
+	return boxes
 
 # The preview yard holds both and reads and writes only its own layout.
 func _garage_yard() -> void:
