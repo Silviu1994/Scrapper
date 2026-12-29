@@ -43,6 +43,9 @@ function Get-Suites([string] $File) {
     $found = switch -Regex ($path) {
         # Godot writes these itself, also on a plain import. Whatever they belong to counts.
         '\.(uid|import)$' { , @(); break }
+        # The vehicle lift, its yard and what a vehicle tells it.
+        '^(scripts/vehicles/(vehicle_lift|lift_art)\.gd|tools/vehicle_lift_preview\.(gd|tscn)|tests/lift\.gd)$' { 'lift'; break }
+        '^(scripts/vehicles/vehicle\.gd|data/vehicles/sol_hatchback\.tres)$' { 'car', 'empty_plot', 'lift'; break }
         '^(docs|\.claude|\.codex|\.agents|output|tools)/|\.md$|^\.git|^Play\.cmd$|^export_presets\.cfg$' { , @(); break }
         '^tests/(verify|affected|affected_check)\.ps1$|^tests/(render|render_car|render_cart|render_truck|profile|grid_render)\.gd$' { , @(); break }
         '^Test Yard\.cmd$' { 'empty_plot'; break }

@@ -4,6 +4,13 @@ extends "res://scripts/salvage/appliance.gd"
 # and only its parts are carried.
 const Parts := preload("res://data/vehicles/vehicle_parts.tres")
 
+## What a lift's messages call it.
+@export var word := "car"
+## The height of its belly over the ground, wheels and feet aside. A lift raises it by what this is short of its clearance.
+@export var belly := 0.0
+## Where a lift's arms carry it, at the underside: two on the left (+X), two on the right.
+@export var lift_points := PackedVector3Array()
+
 func _library() -> Resource:
 	return Parts
 
