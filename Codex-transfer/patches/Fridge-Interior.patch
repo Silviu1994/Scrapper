@@ -1,0 +1,472 @@
+diff --git a/scripts/salvage/fridge_chassis_art.gd b/scripts/salvage/fridge_chassis_art.gd
+new file mode 100644
+index 0000000..fdf0aec
+--- /dev/null
++++ b/scripts/salvage/fridge_chassis_art.gd
+@@ -0,0 +1,124 @@
++extends RefCounted
++
++# A welded cage, service brackets and ventilated footplate come away together.
++# Dimensions below are measured up from the floor of the refrigerator.
++const STEEL := "49413b"
++const SATIN := "b4a28d"
++const AXIS := Vector3(90, 0, 0)
++const ACROSS := Vector3(0, 0, 90)
++static var _finishes: Dictionary[Array, StandardMaterial3D] = {}
++
++static func finish(tint: String, metallic: float, roughness: float) -> StandardMaterial3D:
++	var key := [tint, metallic, roughness]
++	if not _finishes.has(key):
++		var mat := StandardMaterial3D.new()
++		mat.albedo_color = Color(tint)
++		mat.metallic = metallic
++		mat.roughness = roughness
++		_finishes[key] = mat
++	return _finishes[key]
++
++static func _steel(root: Node3D, size: Vector3, pos: Vector3, radius := 0.006) -> MeshInstance3D:
++	var piece := Geo.rounded_box(root, size, pos, STEEL, radius)
++	piece.material_override = finish(STEEL, 0.46, 0.36)
++	return piece
++
++static func _hole(root: Node3D, at: Vector3, axis := AXIS, radius := 0.009) -> void:
++	var seat := Geo.drum(root, radius * 1.34, 0.002, at, SATIN, axis)
++	seat.material_override = finish("8a7969", 0.58, 0.33)
++	Geo.drum(root, radius, 0.003, at, Geo.RUBBER, axis).material_override = finish("181310", 0, 0.8)
++
++static func build(root: Node3D, spec: Dictionary) -> void:
++	var cage := Geo.group(root, Vector3.DOWN * spec.size.y * 0.5, "Chassis")
++	_base(cage)
++	_posts(cage)
++	_mounts(root, spec)
++	Geo.batch_static(cage)
++
++static func _base(root: Node3D) -> void:
++	# Leave the rear well clear under the pressure vessel, which reaches y = 0.10.
++	_steel(root, Vector3(0.934, 0.05, 0.888), Vector3(0, 0.063, -0.024), 0.013)
++	_steel(root, Vector3(0.85, 0.008, 0.78), Vector3(0, 0.09, -0.021), 0.004)
++	_steel(root, Vector3(0.932, 0.049, 0.057), Vector3(0, 0.109, -0.44))
++	for side: int in [-1, 1]:
++		_steel(root, Vector3(0.06, 0.091, 0.874), Vector3(side * 0.44, 0.088, -0.018), 0.009)
++		# Raised bearers under the lower liner.
++		_steel(root, Vector3(0.038, 0.05, 0.39), Vector3(side * 0.365, 0.116, 0.185))
++		for z: float in [-0.411, 0.422]:
++			var foot := Vector3(side * 0.412, 0.019, z)
++			Geo.drum(root, 0.044, 0.039, foot, Geo.RUBBER, Vector3.ZERO, 24, 1.08)
++			Geo.drum(root, 0.049, 0.013, foot + Vector3.UP * 0.014, STEEL).material_override = finish(STEEL, 0.46, 0.36)
++	# Behind the grille the casting drops away below the two low liner washers.
++	_steel(root, Vector3(0.938, 0.094, 0.055), Vector3(0, 0.086, 0.399), 0.008)
++	var grille := _steel(root, Vector3(0.993, 0.101, 0.074), Vector3(0, 0.0895, 0.459), 0.020)
++	grille.name = "VentGrille"
++	for row in 3:
++		for side: int in [-1, 1]:
++			var pos := Vector3(side * 0.196, 0.065 + row * 0.024, 0.495)
++			var lip := Geo.rounded_box(root, Vector3(0.375, 0.017, 0.009), pos, STEEL, 0.004)
++			lip.material_override = finish("72665a", 0.51, 0.4)
++			var vent := Geo.rounded_box(root, Vector3(0.37, 0.013, 0.012), pos + Vector3(0, 0.001, 0.001), STEEL, 0.0058)
++			vent.material_override = finish("130f0d", 0.0, 0.82)
++
++static func _posts(root: Node3D) -> void:
++	var index := 0
++	var tab_index := 0
++	for side: int in [-1, 1]:
++		var x := side * 0.44
++		for z: float in [0.354, -0.435]:
++			index += 1
++			var post := _steel(root, Vector3(0.06, 1.84, 0.069), Vector3(x, 1.05, z), 0.009)
++			post.name = "FramePost%d" % index
++			# Narrow folded return leaves a rebate for the rounded face of each liner.
++			if z > 0:
++				_steel(root, Vector3(0.049, 1.84, 0.039), Vector3(side * 0.445, 1.05, 0.393), 0.008)
++			for y: float in [0.10, 1.93]:
++				var side_z := 0.38 if z > 0 else -0.43
++				_hole(root, Vector3(side * 0.47, y, side_z), ACROSS, 0.006)
++				if z < 0:
++					_hole(root, Vector3(side * 0.46, y, -0.469), AXIS, 0.006)
++		# The two hinge bolts on each door go into the right front post.
++		if side > 0:
++			for y: float in [0.165, 1.205, 1.49, 1.89]:
++				var pivot := Vector3(0.45, y, 0.413)
++				Geo.drum(root, 0.019, 0.014, pivot, STEEL, AXIS).material_override = finish(STEEL, 0.46, 0.36)
++				_hole(root, pivot + Vector3.BACK * 0.007)
++		_hole(root, Vector3(side * 0.46, 1.36, 0.413), AXIS, 0.006)
++		# Tabs sit on the back of the rim, outside the two food openings.
++		for y: float in [0.16, 1.20, 1.517, 1.833]:
++			var tab := _steel(root, Vector3(0.071, 0.052, 0.018), Vector3(side * 0.398, y, 0.362))
++			tab_index += 1
++			tab.name = "LinerTab%d" % tab_index
++			_hole(root, Vector3(side * 0.39, y, 0.371))
++	for y: float in [1.36, 1.935]:
++		_steel(root, Vector3(0.838, 0.07, 0.05), Vector3(0, y, -0.44))
++		_steel(root, Vector3(0.838, 0.07, 0.044), Vector3(0, y, 0.344))
++		for side: int in [-1, 1]:
++			_steel(root, Vector3(0.041, 0.068, 0.764), Vector3(side * 0.448, y, -0.04))
++	_steel(root, Vector3(0.936, 0.077, 0.056), Vector3(0, 1.36, 0.389))
++
++# Lid and module seat positions are already in the frame's local coordinates.
++static func _mounts(root: Node3D, spec: Dictionary) -> void:
++	for tab: Dictionary in spec.lid_tabs:
++		var out: Vector3 = tab.out
++		var rim: Vector3 = tab.rim
++		_steel(root, Vector3(0.038, 0.024, 0.01), rim - out * 0.011, 0.003)
++		_steel(root, Vector3(0.038, 0.008, 0.121), rim - out * 0.071 + Vector3.DOWN * 0.014, 0.002)
++		_hole(root, rim - out * 0.006, AXIS, 0.006)
++	for mount: Dictionary in spec.brackets:
++		var pose: Transform3D = mount.pose
++		var board: bool = mount.module == "motherboard"
++		if board:
++			# One shallow tray under the board, between the top side rails.
++			_steel(root, Vector3(0.885, 0.016, 0.114), pose.origin + Vector3.DOWN * 0.008)
++		for point: Vector2 in mount.points:
++			var seat := pose * Vector3(point.x, point.y, 0)
++			if not board and point.y > 0:
++				# Upright channels take both bolt sleeves down to the floor pan.
++				var height := seat.y + 0.025 - 0.06
++				_steel(root, Vector3(0.046, height, 0.035),
++					Vector3(seat.x, 0.06 + height * 0.5, seat.z + 0.018))
++			var axis := Vector3.ZERO if board else AXIS
++			var boss := Geo.drum(root, 0.019, 0.009, seat - pose.basis.z * 0.003, STEEL, axis, 18)
++			boss.material_override = finish(STEEL, 0.46, 0.36)
++			_hole(root, seat + pose.basis.z * 0.0015, axis)
+diff --git a/scripts/salvage/fridge_chassis_art.gd.uid b/scripts/salvage/fridge_chassis_art.gd.uid
+new file mode 100644
+index 0000000..83a6cc3
+--- /dev/null
++++ b/scripts/salvage/fridge_chassis_art.gd.uid
+@@ -0,0 +1 @@
++uid://b0j3xt3v7ycc5
+diff --git a/scripts/salvage/fridge_interior_art.gd b/scripts/salvage/fridge_interior_art.gd
+new file mode 100644
+index 0000000..2b00c92
+--- /dev/null
++++ b/scripts/salvage/fridge_interior_art.gd
+@@ -0,0 +1,322 @@
++extends RefCounted
++
++const Chassis := preload("res://scripts/salvage/fridge_chassis_art.gd")
++const IVORY := "f5dfbe"
++const NICKEL := "d3c4af"
++const COPPER := "c76a37"
++const LAMP_LAYER := 1 << 19
++const AXIS := Vector3(90, 0, 0)
++const ACROSS := Vector3(0, 0, 90)
++static var _molds: Dictionary[String, ArrayMesh] = {}
++
++static func build(root: Node3D, spec: Dictionary) -> void:
++	if spec.key == "shell":
++		Chassis.build(root, spec)
++		return
++	var freezer: bool = spec.key == "freezer_liner"
++	# Use floor coordinates so the shelf tracks, pipe clips and gasket folds
++	# meet the same frame rails in both bays. Only the recipe moves the load.
++	var origin := Vector3(0, 1.675, 0.005) if freezer else Vector3(0, 0.68, 0.19)
++	var tub := Geo.group(root, -origin, "Liner")
++	_basin(tub, freezer)
++	_lines(tub, freezer)
++	if freezer:
++		_freezer(tub)
++	else:
++		_shelves(tub)
++		_lamp(tub)
++	Geo.batch_static(tub)
++
++static func _nickel() -> StandardMaterial3D:
++	return Chassis.finish(NICKEL, 0.66, 0.23)
++
++static func _ivory() -> StandardMaterial3D:
++	return Chassis.finish(IVORY, 0.03, 0.31)
++
++static func _piece(parent: Node3D, mesh: Mesh, label: String, mat: Material) -> MeshInstance3D:
++	var piece := MeshInstance3D.new()
++	piece.name = label
++	piece.mesh = mesh
++	piece.material_override = mat
++	parent.add_child(piece)
++	return piece
++
++# One rounded rectangle per depth station. Width is measured from the
++# centre line. The two heights vary independently at the freezer ceiling.
++static func _ring(p: Vector4, radius: float) -> PackedVector3Array:
++	var ring := PackedVector3Array()
++	for corner in 4:
++		var x := p.x - radius if corner in [0, 3] else -p.x + radius
++		var y := p.z - radius if corner < 2 else p.y + radius
++		for i in 9:
++			var arc := Vector2.from_angle(PI * (corner + i / 8.0) * 0.5) * radius
++			ring.append(Vector3(x + arc.x, y + arc.y, p.w))
++	return ring
++
++# Walk from the steel back, over the outer rim and into the food well.
++# Only the two back walls are capped. Every profile between them stays open.
++static func _mold(parent: Node3D, label: String, profile: Array[Vector4], radius: float,
++		mat: Material, cap := 0) -> MeshInstance3D:
++	var key := label + str(profile[0].y)
++	if not _molds.has(key):
++		var tool := SurfaceTool.new()
++		tool.begin(Mesh.PRIMITIVE_TRIANGLES)
++		var prev := PackedVector3Array()
++		for row in profile.size():
++			var p := profile[row]
++			var ring := _ring(p, radius)
++			for i in ring.size():
++				var j := (i + 1) % ring.size()
++				if row > 0:
++					for point: Vector3 in [prev[i], ring[i], ring[j], prev[i], ring[j], prev[j]]:
++						tool.add_vertex(point)
++				if (cap in [-1, 2] and row == 0) or (cap in [1, 2] and row == profile.size() - 1):
++					tool.add_vertex(Vector3(0, (p.y + p.z) * 0.5, p.w))
++					tool.add_vertex(ring[i] if row == 0 else ring[j])
++					tool.add_vertex(ring[j] if row == 0 else ring[i])
++			prev = ring
++		tool.generate_normals()
++		tool.index()
++		_molds[key] = tool.commit()
++	return _piece(parent, _molds[key], label, mat)
++
++static func _basin(root: Node3D, freezer: bool) -> void:
++	var bottom := 1.413 if freezer else 0.141
++	var top := 1.966 if freezer else 1.307
++	var roof := 1.896 if freezer else top
++	var back := -0.39 if freezer else -0.02
++	var joint := Vector4(0.399, bottom, roof, 0.37)
++	_mold(root, "InsulatedCase", [
++		Vector4(0.373, bottom + 0.026, roof - 0.026, back),
++		Vector4(0.39, bottom + 0.009, roof - 0.009, back + 0.004),
++		Vector4(0.399, bottom, roof, back + 0.025), joint
++	], 0.046, Chassis.finish("635446", 0.25, 0.4), -1)
++	var low := bottom + 0.055
++	var high := minf(roof - 0.022, top - 0.055)
++	var mouth := top - 0.055
++	var liner := _mold(root, "LinerBasin", [
++		joint, Vector4(0.412, bottom, top - 0.006, 0.371),
++		Vector4(0.419, bottom, top, 0.377), Vector4(0.419, bottom, top, 0.39),
++		Vector4(0.416, bottom + 0.003, top - 0.003, 0.397),
++		Vector4(0.409, bottom + 0.01, top - 0.01, 0.4),
++		Vector4(0.355, low - 0.017, mouth + 0.017, 0.4),
++		Vector4(0.345, low - 0.007, mouth + 0.007, 0.398),
++		Vector4(0.34, low - 0.002, mouth + 0.002, 0.392),
++		Vector4(0.338, low, mouth, 0.382),
++		Vector4(0.338, low, high, 0.369),
++		Vector4(0.338, low, high, back + 0.08),
++		Vector4(0.336, low + 0.002, high - 0.002, back + 0.065),
++		Vector4(0.329, low + 0.009, high - 0.009, back + 0.054),
++		Vector4(0.32, low + 0.018, high - 0.018, back + 0.047),
++		Vector4(0.306, low + 0.032, high - 0.032, back + 0.044)
++	], 0.046, _ivory(), 1)
++	if not freezer:
++		liner.layers |= LAMP_LAYER
++	# Separate rolled, double-lipped gasket set inside the four bolt seats.
++	var a := bottom + 0.028
++	var b := top - 0.028
++	_mold(root, "DoorSeal", [
++		Vector4(0.364, a, b, 0.399), Vector4(0.364, a, b, 0.405),
++		Vector4(0.361, a + 0.003, b - 0.003, 0.409),
++		Vector4(0.358, a + 0.006, b - 0.006, 0.409),
++		Vector4(0.356, a + 0.008, b - 0.008, 0.405),
++		Vector4(0.353, a + 0.011, b - 0.011, 0.408),
++		Vector4(0.349, a + 0.015, b - 0.015, 0.406),
++		Vector4(0.348, a + 0.016, b - 0.016, 0.397)
++	], 0.056, Chassis.finish("8a796c", 0.04, 0.46))
++	for i in range(-4, 5):
++		var rib := Geo.rounded_box(root, Vector3(0.023, high - low - 0.109, 0.018),
++			Vector3(i * 0.067, (low + high) * 0.5, back + 0.042), IVORY, 0.0085)
++		rib.material_override = _ivory()
++		if not freezer:
++			rib.layers |= LAMP_LAYER
++
++
++static func _tracks(root: Node3D, rear: float, rows: Array[float]) -> void:
++	for y: float in rows:
++		for side: int in [-1, 1]:
++			var rail := Geo.rounded_box(root, Vector3(0.026, 0.026, 0.349 - rear),
++				Vector3(side * 0.329, y, (0.349 + rear) * 0.5), IVORY, 0.011)
++			rail.material_override = _ivory()
++			if rear > 0:
++				rail.layers |= LAMP_LAYER
++
++static func _freezer(root: Node3D) -> void:
++	_tracks(root, -0.293, [1.553, 1.625, 1.697, 1.769])
++	# Weld the basket wires over full-width rolled end tubes.
++	for z: float in [-0.29, 0.035, 0.354]:
++		var bar := Geo.drum(root, 0.012, 0.664, Vector3(0, 1.65, z), NICKEL, ACROSS, 20)
++		bar.material_override = _nickel()
++		if z > 0.35:
++			bar.name = "FreezerRack"
++	for i in range(-8, 9):
++		var wire := Geo.drum(root, 0.0042, 0.657, Vector3(i * 0.04, 1.661, 0.032), NICKEL, AXIS, 10)
++		wire.material_override = _nickel()
++
++static func _glass(tint: String) -> StandardMaterial3D:
++	var mat := Chassis.finish(tint, 0.13, 0.16)
++	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
++	return mat
++
++static func _shelves(root: Node3D) -> void:
++	_tracks(root, 0.073, [0.399, 0.486, 0.577, 0.662, 0.747, 0.853, 0.938, 1.023, 1.108])
++	var levels := [0.6, 0.876, 0.422]
++	for i in levels.size():
++		var y: float = levels[i]
++		var glass := Geo.rounded_box(root, Vector3(0.651, 0.012, 0.286),
++			Vector3(0, y + 0.004, 0.206), "8daba4", 0.005)
++		glass.name = "GlassShelf%d" % (i + 1)
++		glass.material_override = _glass("85a29a66")
++		glass.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
++		glass.layers |= LAMP_LAYER
++		for z: float in [0.063, 0.351]:
++			var edge := Geo.rounded_box(root, Vector3(0.659, 0.021, 0.019),
++				Vector3(0, y, z), NICKEL, 0.006)
++			edge.material_override = _nickel()
++			edge.layers |= LAMP_LAYER
++		# Fine anti-slip flutes are visible through the top of each pane.
++		for k in range(-12, 13):
++			var flute := Geo.drum(root, 0.0014, 0.274, Vector3(k * 0.025, y + 0.0095, 0.207), IVORY, AXIS, 6)
++			flute.material_override = Chassis.finish("bcb7a3", 0.32, 0.36)
++			flute.layers |= LAMP_LAYER
++		for side: int in [-1, 1]:
++			var rail := Geo.box(root, Vector3(0.011, 0.02, 0.302), Vector3(side * 0.325, y, 0.206), NICKEL)
++			rail.material_override = _nickel()
++	_crisper(root)
++
++static func _crisper(root: Node3D) -> void:
++	# The drawer is a second open pressing. Turn its lip upwards under the lowest pane.
++	var tray := _mold(root, "Crisper", [
++		Vector4(0.277, -0.314, -0.09, 0.196),
++		Vector4(0.295, -0.332, -0.072, 0.2),
++		Vector4(0.302, -0.339, -0.065, 0.212),
++		Vector4(0.309, -0.346, -0.058, 0.398),
++		Vector4(0.311, -0.348, -0.056, 0.406),
++		Vector4(0.302, -0.339, -0.065, 0.406),
++		Vector4(0.296, -0.333, -0.071, 0.219),
++		Vector4(0.288, -0.325, -0.079, 0.208)
++	], 0.033, _glass("665e57a0"), 2)
++	tray.rotation_degrees.x = -90
++	tray.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
++	var lip := Geo.rounded_box(root, Vector3(0.609, 0.017, 0.021),
++		Vector3(0, 0.401, 0.343), NICKEL, 0.006)
++	lip.material_override = Chassis.finish(Chassis.SATIN, 0.68, 0.26)
++	var recess := Geo.rounded_box(root, Vector3(0.19, 0.042, 0.013), Vector3(0, 0.377, 0.345), IVORY, 0.006)
++	recess.material_override = _glass("372d23aa")
++	_tube(root, "DrawerPull", [
++		Vector3(-0.097, 0.399, 0.346), Vector3(-0.089, 0.351, 0.354),
++		Vector3(0.089, 0.351, 0.354), Vector3(0.097, 0.399, 0.346)
++	], 0.003, Vector3.BACK, _nickel())
++
++static func _lamp(root: Node3D) -> void:
++	var socket := Vector3(0.236, 1.247, 0.184)
++	var cap := Geo.drum(root, 0.069, 0.019, socket, NICKEL, Vector3.ZERO, 32, 1.04)
++	cap.material_override = _nickel()
++	var lens := SphereMesh.new()
++	lens.radius = 0.049
++	lens.height = 0.116
++	lens.radial_segments = 24
++	lens.rings = 12
++	var bulb := _piece(root, lens, "LampGlass", Geo.material("ffe5af", true))
++	bulb.position = socket + Vector3.DOWN * 0.028
++	bulb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
++	for i in 12:
++		var radial := Vector3.RIGHT.rotated(Vector3.UP, i * TAU / 12)
++		_tube(root, "Guard%d" % i, [
++			socket + radial * 0.055,
++			socket + radial * 0.055 + Vector3.DOWN * 0.059,
++			socket + radial * 0.041 + Vector3.DOWN * 0.089,
++			socket + Vector3.DOWN * 0.092
++		], 0.0026, radial.cross(Vector3.UP), Chassis.finish("d9a661", 0.5, 0.31))
++	# Keep the warm pool inside the liner even with the door still attached.
++	var light := OmniLight3D.new()
++	light.position = socket + Vector3.DOWN * 0.097
++	light.light_cull_mask = LAMP_LAYER
++	light.light_color = Color("ffc47a")
++	light.light_energy = 0.33
++	light.omni_range = 0.69
++	light.omni_attenuation = 0.82
++	light.light_specular = 0.24
++	root.add_child(light)
++
++
++# Smoothly bent round stock. A short quadratic elbow joins each pair of
++# straight runs, so highlights follow the curve without seams at the bend.
++static func _tube(root: Node3D, label: String, path: Array[Vector3], radius: float,
++		normal: Vector3, mat: Material) -> void:
++	var points := PackedVector3Array([path.front()])
++	for i in range(1, path.size() - 1):
++		var a := path[i - 1] - path[i]
++		var b := path[i + 1] - path[i]
++		var bend := minf(0.06, minf(a.length(), b.length()) * 0.45)
++		for j in 7:
++			var t := j / 6.0
++			points.append(path[i] + bend * (a.normalized() * (1.0 - t) * (1.0 - t) + b.normalized() * t * t))
++	points.append(path.back())
++	var tool := SurfaceTool.new()
++	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
++	const SIDES := 10
++	for row in points.size():
++		var axis := (points[mini(row + 1, points.size() - 1)] - points[maxi(row - 1, 0)]).normalized()
++		var arm := normal.slide(axis).normalized()
++		for i in SIDES:
++			var direction := arm.rotated(axis, TAU * i / SIDES)
++			tool.set_normal(direction)
++			tool.add_vertex(points[row] + direction * radius)
++		if row > 0:
++			for i in SIDES:
++				var p := (row - 1) * SIDES + i
++				var q := (row - 1) * SIDES + (i + 1) % SIDES
++				for idx: int in [p, p + SIDES, q + SIDES, p, q + SIDES, q]:
++					tool.add_index(idx)
++	_piece(root, tool.commit(), label, mat)
++
++static func _clip(root: Node3D, at: Vector3, axis: Vector3) -> void:
++	var pad := Geo.rounded_box(root, Vector3(0.031, 0.024, 0.032),
++		at - Vector3.RIGHT * signf(at.x) * 0.021, Chassis.STEEL, 0.004)
++	pad.material_override = Chassis.finish(Chassis.STEEL, 0.46, 0.36)
++	var collar := Geo.drum(root, 0.019, 0.023, at, NICKEL, axis, 18)
++	collar.material_override = Chassis.finish(Chassis.SATIN, 0.68, 0.26)
++
++static func _lines(root: Node3D, freezer: bool) -> void:
++	var copper := Chassis.finish(COPPER, 0.6, 0.27)
++	var rubber := Chassis.finish("211e1d", 0.04, 0.58)
++	var high := 1.72 if freezer else 1.218
++	var low := 1.448 if freezer else 0.197
++	# Each liner carries both its pipework and its own terminal blocks.
++	# Nothing bridges the join across the centre frame rail.
++	for side: int in [-1, 1]:
++		var x := side * 0.432
++		var feed := "CoolingLine" if side < 0 else "ReturnLine"
++		var loom := "WiringLoom" if side < 0 else "ReturnLoom"
++		var top := Vector3(x, high, 0.278)
++		var foot := Vector3(x, low, 0.248)
++		_tube(root, feed, [
++			top, Vector3(x, high, 0.049), Vector3(x, low + 0.12, 0.049),
++			Vector3(x, low + 0.064, 0.214), foot
++		], 0.013, Vector3.RIGHT, copper)
++		_clip(root, top, AXIS)
++		_clip(root, foot, Vector3.ZERO)
++		var start := Vector3(x, high - 0.061, 0.27)
++		var end := Vector3(x, low + 0.135, 0.27)
++		_tube(root, loom, [
++			start, Vector3(x, start.y, 0.15), Vector3(x, end.y, 0.15), end
++		], 0.012, Vector3.RIGHT, rubber)
++		_clip(root, start, AXIS)
++		_clip(root, end, AXIS)
++		for i in maxi(0, floori((start.y - end.y - 0.09) / 0.015)):
++			var rib := Geo.drum(root, 0.014, 0.006, Vector3(x, end.y + 0.05 + i * 0.015, 0.15),
++				Geo.RUBBER, Vector3.ZERO, 12)
++			rib.material_override = Chassis.finish("342f2b", 0.08, 0.47)
++		_clip(root, Vector3(x, (high + low) * 0.5 + 0.023, 0.049), Vector3.ZERO)
++		if freezer:
++			var inlet := Vector3(x, 1.835, 0.27)
++			var outlet := Vector3(x, 1.465, -0.035)
++			_tube(root, "Evaporator%d" % side, [
++				inlet, Vector3(x, 1.835, -0.285), Vector3(x, 1.465, -0.285), outlet
++			], 0.011, Vector3.RIGHT, rubber)
++			_clip(root, inlet, AXIS)
++			_clip(root, outlet, AXIS)
++		else:
++			_clip(root, Vector3(x, 1.07, 0.049), Vector3.ZERO)
++			_clip(root, Vector3(x, 0.695, 0.15), Vector3.ZERO)
+diff --git a/scripts/salvage/fridge_interior_art.gd.uid b/scripts/salvage/fridge_interior_art.gd.uid
+new file mode 100644
+index 0000000..4cb9781
+--- /dev/null
++++ b/scripts/salvage/fridge_interior_art.gd.uid
+@@ -0,0 +1 @@
++uid://c1vq42y6dtxl7

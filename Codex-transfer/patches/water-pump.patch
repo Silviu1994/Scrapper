@@ -1,0 +1,728 @@
+diff --git a/data/objects/components/centrifugal_pump.tres b/data/objects/components/centrifugal_pump.tres
+new file mode 100644
+index 0000000..274e3b2
+--- /dev/null
++++ b/data/objects/components/centrifugal_pump.tres
+@@ -0,0 +1,7 @@
++[gd_resource type="Resource" load_steps=2 format=3]
++
++[ext_resource type="Script" path="res://scripts/salvage/component_definition.gd" id="1"]
++
++[resource]
++script = ExtResource("1")
++definition = {"title": "Centrifugal pump body", "kind": "part", "recovery": "intact", "size": Vector3(0.7, 0.5, 0.9), "connection": "bolt", "points": PackedVector2Array(-0.02, -0.216, -0.02, 0.216, 0.17, -0.216, 0.17, 0.216), "scrap": 2}
+diff --git a/data/objects/standard_components.tres b/data/objects/standard_components.tres
+index a6428b2..a80d5c1 100644
+--- a/data/objects/standard_components.tres
++++ b/data/objects/standard_components.tres
+@@ -1,4 +1,4 @@
+-[gd_resource type="Resource" load_steps=29 format=3]
++[gd_resource type="Resource" load_steps=30 format=3]
+ 
+ [ext_resource type="Script" path="res://scripts/salvage/component_library.gd" id="1"]
+ [ext_resource type="Resource" path="res://data/objects/components/motherboard.tres" id="2"]
+@@ -29,6 +29,8 @@
+ [ext_resource type="Resource" path="res://data/objects/components/wire_grate.tres" id="wire_grate"]
+ [ext_resource type="Resource" path="res://data/objects/components/ground_post.tres" id="27"]
+ 
++[ext_resource type="Resource" path="res://data/objects/components/centrifugal_pump.tres" id="centrifugal_pump"]
++
+ [resource]
+ script = ExtResource("1")
+ hardware = {
+@@ -62,5 +64,6 @@ components = {
+ "cupboard_front": ExtResource("26"),
+ "ground_post": ExtResource("27"),
+ "steel_shell": ExtResource("steel_shell"),
+-"wire_grate": ExtResource("wire_grate")
++"wire_grate": ExtResource("wire_grate"),
++"centrifugal_pump": ExtResource("centrifugal_pump")
+ }
+diff --git a/data/objects/water_pump.tres b/data/objects/water_pump.tres
+new file mode 100644
+index 0000000..fb668ef
+--- /dev/null
++++ b/data/objects/water_pump.tres
+@@ -0,0 +1,30 @@
++[gd_resource type="Resource" load_steps=3 format=3]
++
++[ext_resource type="Script" path="res://scripts/salvage/appliance.gd" id="1"]
++[ext_resource type="Script" path="res://scripts/salvage/water_pump_art.gd" id="2"]
++
++[resource]
++script = ExtResource("1")
++title = "Sol water pump"
++map_symbol = "water_pump"
++art = ExtResource("2")
++assembly = Array[Dictionary]([{
++"key": "guard", "title": "Coupling guard", "kind": "part",
++"size": Vector3(0.25, 0.5, 0.55), "center": Vector3(0, 0.375, 0), "rotation": Vector3(-90, 0, 0),
++"seat_depth": 0.527, "scrap": 2, "connection": "bolt",
++"points": PackedVector2Array(-0.08, -0.217, -0.08, 0.217, 0.08, -0.217, 0.08, 0.217),
++"shell_metal": true
++}, {
++"key": "pump_body", "module": "centrifugal_pump",
++"center": Vector3(-0.4, 0.55, 0), "rotation": Vector3(-90, 0, 0),
++"seat_depth": 0.864, "requires": ["guard"]
++}, {
++"key": "motor", "module": "motor", "custom_mount": true,
++"size": Vector3(0.8, 0.5, 0.75), "center": Vector3(0.35, 0.475, 0), "rotation": Vector3(-90, 0, 0),
++"seat_depth": 0.713, "points": PackedVector2Array(-0.115, -0.216, -0.115, 0.216, 0.255, -0.216, 0.255, 0.216),
++"requires": ["guard"]
++}, {
++"key": "skid", "title": "Pump skid", "kind": "frame",
++"size": Vector3(1.5, 0.10, 0.5), "center": Vector3(0, 0.05, 0), "freestanding": true,
++"scrap": 10, "shell_metal": true
++}])
+diff --git a/scripts/factory/scrap_line.gd b/scripts/factory/scrap_line.gd
+index 0bb455f..fa97a0d 100644
+--- a/scripts/factory/scrap_line.gd
++++ b/scripts/factory/scrap_line.gd
+@@ -8,7 +8,7 @@ const SETTINGS: LineSettings = preload("res://data/line.tres")
+ const Slots := preload("res://scripts/factory/workshop_slots.gd")
+ const WASTE_STATIONS := {"Burner": ["wood", "fabric", "ceramic", "glass"]}
+ const APPLIANCE_SYMBOLS := ["washer", "dryer", "dishwasher", "oven", "countertop_oven", "microwave",
+-	"refrigerator", "television", "water_heater", "chest_freezer", "air_conditioner", "boiler", "home_battery"]
++	"refrigerator", "television", "water_heater", "chest_freezer", "air_conditioner", "boiler", "home_battery", "water_pump"]
+ static var SCRAP_PER_INGOT: int:
+ 	get: return SETTINGS.scrap_per_ingot
+ 
+diff --git a/scripts/salvage/appliance.gd b/scripts/salvage/appliance.gd
+index 5e98703..a351352 100644
+--- a/scripts/salvage/appliance.gd
++++ b/scripts/salvage/appliance.gd
+@@ -25,6 +25,12 @@ func _component(id: String) -> Dictionary:
+ 					part.scrap_yield = PanelLibrary.scrap_for(part)
+ 			if entry.has("module"):
+ 				part.merge(_component(entry.module), true)
++				# A purpose-built housing can keep the shared module's recovery and
++				# hardware while supplying its own size, feet and integral mounting seats.
++				if entry.get("custom_mount", false):
++					part.size = entry.size
++					part.points = entry.points
++					part.erase("units")
+ 			parts.append(part)
+ 		# The final entry is the supporting frame. A new component always
+ 		# locks it, even if a designer adds that component to an existing recipe.
+diff --git a/scripts/salvage/device_catalog.gd b/scripts/salvage/device_catalog.gd
+index d8bf1de..ebdd062 100644
+--- a/scripts/salvage/device_catalog.gd
++++ b/scripts/salvage/device_catalog.gd
+@@ -1,6 +1,6 @@
+ extends RefCounted
+ 
+-const KEYS := ["microwave", "washer", "fridge", "dryer", "dishwasher", "oven", "countertop_oven", "dining_table", "chair", "bed", "double_bed", "low_table", "sofa", "armchair", "toilet", "sink", "television", "shower", "wardrobe", "dressing", "chest_of_drawers", "counter", "sink_counter", "bookshelf", "shoe_rack", "desk", "bedside_table", "water_heater", "boiler", "air_conditioner", "chest_freezer", "tv_cabinet", "kitchen_base", "kitchen_drawers", "kitchen_sink", "kitchen_tall", "washing_line", "garden_table", "garden_chair", "grill", "porch_bench", "toy_box", "car", "home_battery", "home_battery_2", "home_battery_3"]
++const KEYS := ["microwave", "washer", "fridge", "dryer", "dishwasher", "oven", "countertop_oven", "dining_table", "chair", "bed", "double_bed", "low_table", "sofa", "armchair", "toilet", "sink", "television", "shower", "wardrobe", "dressing", "chest_of_drawers", "counter", "sink_counter", "bookshelf", "shoe_rack", "desk", "bedside_table", "water_heater", "boiler", "air_conditioner", "chest_freezer", "tv_cabinet", "kitchen_base", "kitchen_drawers", "kitchen_sink", "kitchen_tall", "washing_line", "garden_table", "garden_chair", "grill", "porch_bench", "toy_box", "car", "home_battery", "home_battery_2", "home_battery_3", "water_pump"]
+ const HOME_BATTERIES := ["home_battery", "home_battery_2", "home_battery_3"]
+ const VEHICLES := ["car"]
+ const FURNITURE := ["dining_table", "chair", "bed", "double_bed", "low_table", "sofa", "armchair", "toilet", "sink", "shower", "wardrobe", "dressing", "chest_of_drawers", "counter", "sink_counter", "bookshelf", "shoe_rack", "desk", "bedside_table", "tv_cabinet", "kitchen_base", "kitchen_drawers", "kitchen_sink", "kitchen_tall", "washing_line", "garden_table", "garden_chair", "grill", "porch_bench", "toy_box"]
+@@ -50,6 +50,7 @@ const FLOOR := {
+ 	"car": preload("res://data/vehicles/sol_hatchback.tres"),
+ 	"home_battery": preload("res://data/objects/home_battery.tres"),
+ 	"home_battery_2": preload("res://data/objects/home_battery_2.tres"),
++	"water_pump": preload("res://data/objects/water_pump.tres"),
+ 	"home_battery_3": preload("res://data/objects/home_battery_3.tres"),
+ }
+ 
+@@ -64,7 +65,7 @@ static func bounds(key: String) -> AABB:
+ 		var rotation: Vector3 = part.get("rotation", Vector3.ZERO)
+ 		var pose := Transform3D(Basis.from_euler(rotation * (PI / 180)), part.center)
+ 		box = box.merge(pose * AABB(-part.size * 0.5, part.size))
+-	if key in FURNITURE or key in VEHICLES or key in HOME_BATTERIES or key in ["water_heater", "boiler", "air_conditioner", "chest_freezer"]:
++	if key in FURNITURE or key in VEHICLES or key in HOME_BATTERIES or key in ["water_heater", "boiler", "air_conditioner", "chest_freezer", "water_pump"]:
+ 		return box
+ 	var depth: float = {"microwave": 0.5, "countertop_oven": 0.66, "television": 0.4}.get(key, 1.0)
+ 	box.position.x = -0.5
+diff --git a/scripts/salvage/modular_object.gd b/scripts/salvage/modular_object.gd
+index aa60b87..6f700a6 100644
+--- a/scripts/salvage/modular_object.gd
++++ b/scripts/salvage/modular_object.gd
+@@ -8,7 +8,7 @@ const WorkshopSlots := preload("res://scripts/factory/workshop_slots.gd")
+ @export var title: String
+ @export_enum("washer", "dryer", "dishwasher", "oven", "countertop_oven", "refrigerator", "microwave",
+ 		"building", "furniture", "television", "water_heater",
+-		"chest_freezer", "air_conditioner", "boiler", "vehicle", "home_battery") var map_symbol := "washer"
++		"chest_freezer", "air_conditioner", "boiler", "vehicle", "home_battery", "water_pump") var map_symbol := "washer"
+ @export var art: Script
+ ## Use the same cabinet and components with or without corrosion.
+ @export var weathered := true
+diff --git a/scripts/salvage/plot_layout.gd b/scripts/salvage/plot_layout.gd
+index 85625f3..1eba626 100644
+--- a/scripts/salvage/plot_layout.gd
++++ b/scripts/salvage/plot_layout.gd
+@@ -36,7 +36,7 @@ func _init() -> void:
+ 	_add("family_house", "Buildings", preload("res://data/houses/family_house.tres"))
+ 	_add("kitchen", "Buildings", preload("res://data/houses/kitchen.tres"))
+ 	_add("bathroom", "Buildings", preload("res://data/houses/bathroom.tres"))
+-	for key: String in ["washer", "dryer", "dishwasher", "oven", "countertop_oven", "fridge", "microwave", "television", "water_heater", "boiler", "air_conditioner", "chest_freezer"] + Devices.HOME_BATTERIES:
++	for key: String in ["washer", "dryer", "dishwasher", "oven", "countertop_oven", "fridge", "microwave", "television", "water_heater", "boiler", "air_conditioner", "chest_freezer", "water_pump"] + Devices.HOME_BATTERIES:
+ 		_add(key, "Appliances", Devices.recipe(key))
+ 	for key: String in Devices.FURNITURE:
+ 		_add(key, "Furniture", Devices.recipe(key))
+diff --git a/scripts/salvage/water_pump_art.gd b/scripts/salvage/water_pump_art.gd
+new file mode 100644
+index 0000000..80d480e
+--- /dev/null
++++ b/scripts/salvage/water_pump_art.gd
+@@ -0,0 +1,341 @@
++extends RefCounted
++
++const Sol := preload("res://scripts/salvage/washer_casing.gd")
++const CREAM := "dfc9aa"
++const CAST_IRON := "3c3935"
++const RIB := "55524b"
++const SKID := "4c4640"
++const STEEL := "77746c"
++const BRIGHT := "aca69a"
++const ORANGE := "e56712"
++const BORE := "25201c"
++const CABLE := "272424"
++const X_AXIS := Vector3(0, 0, 90)
++const PUMP_AXIS := Vector3(0, -0.125, 0)
++const MOTOR_AXIS := Vector3(0, -0.05, 0)
++const RAIL := 0.192
++const SERVICE_POSE := Transform3D(Basis(Vector3.RIGHT, PI / 2.0), Vector3.ZERO)
++
++static func build(root: Node3D, spec: Dictionary) -> void:
++	if spec.key == "skid":
++		_skid(root)
++		return
++	# The fastener plane is local +Z, pointing up at the feet when mounted.
++	var body := Geo.group(root, Vector3.ZERO, "Casting")
++	body.transform = SERVICE_POSE
++	match spec.key:
++		"guard":
++			_guard(body)
++		"pump_body":
++			_pump(body, spec.points)
++		"motor":
++			_motor(body, spec.points)
++
++static func _pump(root: Node3D, feet: PackedVector2Array) -> void:
++	# The scroll swells towards the discharge and rounds into the neck.
++	var casting := _turned(root, PUMP_AXIS, [
++		Vector3(-0.219, 0.096, 0), Vector3(-0.219, 0.133, 0),
++		Vector3(-0.209, 0.163, 0.015), Vector3(-0.185, 0.192, 0.038),
++		Vector3(-0.15, 0.222, 0.093), Vector3(-0.105, 0.239, 0.145),
++		Vector3(-0.049, 0.243, 0.164), Vector3(0.008, 0.239, 0.158),
++		Vector3(0.068, 0.218, 0.121), Vector3(0.102, 0.187, 0.06),
++		Vector3(0.116, 0.124, 0.01)], Geo.rust(CREAM))
++	casting.name = "Volute"
++	_turned(root, PUMP_AXIS, [
++		Vector3(0.028, 0.204, 0), Vector3(0.04, 0.229, 0), Vector3(0.059, 0.238, 0),
++		Vector3(0.079, 0.238, 0), Vector3(0.093, 0.228, 0), Vector3(0.108, 0.213, 0),
++		Vector3(0.145, 0.179, 0), Vector3(0.161, 0.152, 0), Vector3(0.173, 0.108, 0),
++		Vector3(0.173, 0.072, 0)], Geo.rust("c5b39a"))
++	for i in 8:
++		var angle := TAU * i / 8.0 + PI / 8.0
++		var point := PUMP_AXIS + Vector3(0.074, cos(angle) * 0.225, sin(angle) * 0.225)
++		Geo.drum(root, 0.024, 0.041, point, Geo.rust(CREAM), X_AXIS, 20)
++		_hex(root, point + Vector3.RIGHT * 0.027, X_AXIS, 0.014)
++	_inlet(root)
++	_outlet(root)
++	_feet(root, feet, -0.45, -0.414, CREAM, 0.124)
++	var badge := Geo.group(root, Vector3(-0.207, 0.079, 0.047), "SolBadge")
++	badge.rotation.y = -PI * 0.46
++	Sol.badge(badge, Vector3.ZERO, 0.091)
++	# Pump owns the driven shaft and the left coupling half.
++	_shaft(root, PUMP_AXIS, 0.16, 0.258, 0.042, BRIGHT)
++	_shaft(root, PUMP_AXIS, 0.156, 0.184, 0.075, STEEL)
++	_coupling(root, PUMP_AXIS, 0.252, 0.35, -1)
++
++static func _inlet(root: Node3D) -> void:
++	# Separate rolled lips, gasket and deep bore. No surface spans the mouth.
++	_turned(root, PUMP_AXIS, [
++		Vector3(-0.344, 0.119, 0), Vector3(-0.344, 0.151, 0),
++		Vector3(-0.339, 0.178, 0), Vector3(-0.327, 0.186, 0),
++		Vector3(-0.301, 0.186, 0), Vector3(-0.292, 0.175, 0),
++		Vector3(-0.29, 0.112, 0)], Geo.rust(STEEL, true)).name = "SuctionFlange"
++	_turned(root, PUMP_AXIS, [
++		Vector3(-0.305, 0.164, 0), Vector3(-0.305, 0.181, 0),
++		Vector3(-0.3, 0.187, 0), Vector3(-0.289, 0.187, 0),
++		Vector3(-0.284, 0.181, 0), Vector3(-0.284, 0.164, 0)], ORANGE)
++	_turned(root, PUMP_AXIS, [
++		Vector3(-0.287, 0.121, 0), Vector3(-0.287, 0.151, 0),
++		Vector3(-0.277, 0.154, 0), Vector3(-0.268, 0.151, 0),
++		Vector3(-0.266, 0.132, 0), Vector3(-0.222, 0.132, 0),
++		Vector3(-0.213, 0.149, 0), Vector3(-0.21, 0.108, 0)], Geo.rust(CREAM))
++	_turned(root, PUMP_AXIS, [
++		Vector3(-0.348, 0.111, 0), Vector3(-0.348, 0.119, 0),
++		Vector3(-0.343, 0.122, 0), Vector3(-0.34, 0.119, 0),
++		Vector3(-0.34, 0.111, 0)], ORANGE)
++	_turned(root, PUMP_AXIS, [
++		Vector3(-0.161, 0.006, 0), Vector3(-0.169, 0.069, 0),
++		Vector3(-0.195, 0.092, 0), Vector3(-0.23, 0.097, 0),
++		Vector3(-0.32, 0.102, 0), Vector3(-0.343, 0.108, 0),
++		Vector3(-0.348, 0.111, 0)], BORE).name = "SuctionBore"
++	for i in 8:
++		var angle := TAU * i / 8.0
++		var point := PUMP_AXIS + Vector3(-0.344, cos(angle) * 0.148, sin(angle) * 0.148)
++		Geo.drum(root, 0.013, 0.0015, point + Vector3.LEFT * 0.002, BRIGHT, X_AXIS, 20)
++		Geo.drum(root, 0.01, 0.0015, point + Vector3.LEFT * 0.003, BORE, X_AXIS, 20)
++
++static func _outlet(root: Node3D) -> void:
++	var neck := Geo.group(root, Vector3(-0.083, 0, 0.033), "Discharge")
++	neck.rotation.z = PI / 2.0
++	_turned(neck, Vector3.ZERO, [
++		Vector3(0.145, 0.153, 0), Vector3(0.195, 0.137, 0),
++		Vector3(0.247, 0.121, 0), Vector3(0.295, 0.113, 0),
++		Vector3(0.353, 0.107, 0), Vector3(0.392, 0.109, 0),
++		Vector3(0.415, 0.12, 0), Vector3(0.418, 0.081, 0)], Geo.rust(CREAM))
++	_turned(neck, Vector3.ZERO, [
++		Vector3(0.413, 0.08, 0), Vector3(0.413, 0.143, 0),
++		Vector3(0.419, 0.154, 0), Vector3(0.442, 0.154, 0),
++		Vector3(0.448, 0.144, 0), Vector3(0.448, 0.083, 0)], Geo.rust(STEEL, true))
++	_turned(neck, Vector3.ZERO, [
++		Vector3(0.419, 0.151, 0), Vector3(0.419, 0.154, 0), Vector3(0.429, 0.155, 0),
++		Vector3(0.431, 0.152, 0)], ORANGE)
++	_turned(neck, Vector3.ZERO, [
++		Vector3(0.448, 0.083, 0), Vector3(0.438, 0.076, 0),
++		Vector3(0.394, 0.071, 0), Vector3(0.371, 0.052, 0), Vector3(0.366, 0.004, 0)], BORE)
++	for i in 6:
++		var angle := TAU * i / 6.0
++		_hex(neck, Vector3(0.449, cos(angle) * 0.122, sin(angle) * 0.122), X_AXIS, 0.012)
++
++static func _motor(root: Node3D, feet: PackedVector2Array) -> void:
++	# Ringed cast bells bracket the long, radially ribbed motor body.
++	_turned(root, MOTOR_AXIS, [
++		Vector3(-0.243, 0.073, 0), Vector3(-0.239, 0.13, 0), Vector3(-0.224, 0.173, 0),
++		Vector3(-0.195, 0.202, 0), Vector3(-0.159, 0.215, 0), Vector3(-0.121, 0.215, 0),
++		Vector3(-0.105, 0.191, 0), Vector3(0.25, 0.191, 0), Vector3(0.27, 0.216, 0),
++		Vector3(0.309, 0.217, 0), Vector3(0.343, 0.211, 0), Vector3(0.368, 0.197, 0),
++		Vector3(0.382, 0.177, 0), Vector3(0.387, 0.143, 0), Vector3(0.387, 0.008, 0)],
++		Geo.rust(CAST_IRON, true)).name = "MotorHousing"
++	for i in 23:
++		var angle := TAU * i / 23.0
++		var radial := Vector3(0, cos(angle), sin(angle))
++		if radial.y < -0.86:
++			continue
++		var rib := Geo.rounded_box(root, Vector3(0.375, 0.035, 0.022), MOTOR_AXIS +
++				Vector3.RIGHT * 0.066 + radial * 0.203, Geo.rust(RIB, true), 0.008)
++		rib.rotation.x = angle
++	_shaft(root, MOTOR_AXIS, 0.248, 0.267, 0.219, ORANGE)
++	_shaft(root, MOTOR_AXIS, -0.261, -0.228, 0.071, STEEL)
++	_shaft(root, MOTOR_AXIS, -0.348, -0.248, 0.044, BRIGHT)
++	_coupling(root, MOTOR_AXIS, -0.397, -0.31, 1)
++	_shaft(root, MOTOR_AXIS, -0.401, -0.386, 0.07, Sol.ORANGE)
++	_feet(root, feet, -0.375, -0.338, CAST_IRON, 0.131)
++	_motor_switch(root)
++	var eye := Geo.group(root, Vector3(0.08, 0.295, 0), "LiftingEye")
++	eye.rotation.y = -PI / 2.0
++	_turned(eye, Vector3.ZERO, [
++		Vector3(-0.016, 0.024, 0), Vector3(-0.017, 0.031, 0), Vector3(-0.012, 0.039, 0),
++		Vector3(0, 0.043, 0), Vector3(0.012, 0.039, 0), Vector3(0.017, 0.031, 0),
++		Vector3(0.013, 0.024, 0), Vector3(0, 0.022, 0), Vector3(-0.016, 0.024, 0)], Geo.rust(STEEL, true))
++	Geo.rounded_box(root, Vector3(0.058, 0.098, 0.054), Vector3(0.08, 0.209, 0), Geo.rust(CAST_IRON, true), 0.012)
++
++static func _motor_switch(root: Node3D) -> void:
++	var box := Vector3(0.151, -0.09, 0.202)
++	Geo.rounded_box(root, Vector3(0.145, 0.123, 0.051), box, Geo.rust(CREAM), 0.012).name = "SwitchHousing"
++	Geo.rounded_box(root, Vector3(0.128, 0.106, 0.01), box + Vector3.BACK * 0.023, Geo.rust("ead5b4"), 0.004)
++	Geo.drum(root, 0.037, 0.011, box + Vector3.BACK * 0.029, CREAM, Vector3(90, 0, 0), 32)
++	Geo.drum(root, 0.029, 0.013, box + Vector3.BACK * 0.038, ORANGE, Vector3(90, 0, 0), 32)
++	Geo.rounded_box(root, Vector3(0.058, 0.015, 0.017), box + Vector3(0.01, 0, 0.048), ORANGE, 0.006)
++	for x: float in [-0.052, 0.052]:
++		for y: float in [-0.041, 0.041]:
++			Geo.drum(root, 0.004, 0.003, box + Vector3(x, y, 0.029), STEEL, Vector3(90, 0, 0), 10)
++	# Strain relief at the box, sweep along the casing, gland into the bell.
++	var route := PackedVector3Array([
++		box + Vector3(-0.045, -0.058, 0.007), Vector3(0.106, -0.163, 0.21),
++		Vector3(0.09, -0.175, 0.205), Vector3(0.065, -0.18, 0.195),
++		Vector3(-0.08, -0.176, 0.183), Vector3(-0.109, -0.162, 0.176),
++		Vector3(-0.131, -0.145, 0.171)])
++	for i in route.size() - 1:
++		_bar(root, route[i], route[i + 1], 0.009, CABLE)
++	_bar(root, route[0], route[0] + Vector3.UP * 0.021, 0.013, CABLE)
++	_bar(root, route[-1], Vector3(-0.151, -0.13, 0.151), 0.012, STEEL)
++	for x: float in [-0.078, 0.056]:
++		Geo.rounded_box(root, Vector3(0.019, 0.023, 0.021), Vector3(x, -0.176, 0.192),
++			Geo.rust(STEEL, true), 0.006)
++
++static func _coupling(root: Node3D, axis: Vector3, start: float, end: float, shoulder: int) -> void:
++	_turned(root, axis, [
++		Vector3(start, 0.048, 0), Vector3(start, 0.069, 0), Vector3(start + 0.009, 0.082, 0),
++		Vector3(end - 0.009, 0.082, 0), Vector3(end, 0.069, 0), Vector3(end, 0.045, 0)], Geo.rust(BRIGHT, true))
++	var face := start + 0.009 if shoulder < 0 else end - 0.009
++	for i in 6:
++		var angle := TAU * i / 6.0
++		_hex(root, axis + Vector3(face + shoulder * 0.009, cos(angle) * 0.061,
++			sin(angle) * 0.061), X_AXIS, 0.01)
++		var spline := Geo.rounded_box(root, Vector3(0.022, 0.01, 0.017),
++				axis + Vector3((start + end) * 0.5, cos(angle) * 0.078, sin(angle) * 0.078), CAST_IRON, 0.003)
++		spline.rotation.x = angle
++
++static func _feet(root: Node3D, feet: PackedVector2Array, rail_top: float, seat: float,
++		paint: String, rise: float) -> void:
++	for point in feet:
++		var z := -point.y
++		var side := signf(z)
++		var x := point.x
++		var outline := PackedVector2Array([
++			Vector2(z - side * 0.038, rail_top),
++			Vector2(z + side * 0.029, rail_top),
++			Vector2(z + side * 0.029, seat),
++			Vector2(z - side * 0.026, seat),
++			Vector2(z - side * 0.097, seat + rise),
++			Vector2(z - side * 0.154, seat + rise),
++			Vector2(z - side * 0.132, rail_top + 0.024)])
++		Geo.prism(root, outline, x - 0.051, x + 0.051, Geo.rust(paint, paint == CAST_IRON))
++		Geo.drum(root, 0.024, 0.003, Vector3(x, seat + 0.001, z), Geo.rust(STEEL, true), Vector3.ZERO, 20)
++		Geo.drum(root, 0.008, 0.002, Vector3(x, seat + 0.003, z), BORE, Vector3.ZERO, 16)
++
++static func _guard(root: Node3D) -> void:
++	# A bent steel sheet with free ends so the guard can lift off the shaft.
++	var profile := PackedVector2Array([Vector2(0.171, -0.253)])
++	for i in 33:
++		var theta := PI * i / 32.0
++		profile.append(Vector2(0.171 * cos(theta), 0.103 + 0.171 * sin(theta)))
++	profile.append(Vector2(-0.171, -0.253))
++	var surface := SurfaceTool.new()
++	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
++	for i in profile.size() - 1:
++		var a := profile[i]
++		var b := profile[i + 1]
++		var across := (b - a).normalized()
++		var outward := Vector2(across.y, -across.x)
++		var inner_a := a - outward * 0.009
++		var inner_b := b - outward * 0.009
++		var outer := Vector3(0, outward.y, outward.x)
++		var slab := PackedVector3Array([
++			Vector3(-0.101, a.y, a.x), Vector3(0.101, a.y, a.x),
++			Vector3(0.101, b.y, b.x), Vector3(-0.101, b.y, b.x),
++			Vector3(-0.101, inner_a.y, inner_a.x), Vector3(0.101, inner_a.y, inner_a.x),
++			Vector3(0.101, inner_b.y, inner_b.x), Vector3(-0.101, inner_b.y, inner_b.x)])
++		_quad(surface, slab[0], slab[1], slab[2], slab[3], outer)
++		_quad(surface, slab[4], slab[5], slab[6], slab[7], -outer)
++		_quad(surface, slab[0], slab[3], slab[7], slab[4], Vector3.LEFT)
++		_quad(surface, slab[1], slab[2], slab[6], slab[5], Vector3.RIGHT)
++	Geo.mesh_node(root, surface.commit(), Vector3.ZERO, Geo.rust(ORANGE), Vector3.ZERO, false).name = "ArchedShield"
++	for side: int in [-1, 1]:
++		Geo.rounded_box(root, Vector3(0.244, 0.022, 0.087), Vector3(0, -0.264, side * 0.202), Geo.rust(ORANGE), 0.008)
++		# A tight rolled edge catches the light along the open ends.
++		for x: float in [-0.102, 0.102]:
++			for i in profile.size() - 1:
++				_bar(root, Vector3(x, profile[i].y, profile[i].x),
++					Vector3(x, profile[i + 1].y, profile[i + 1].x), 0.004, ORANGE)
++
++static func _skid(root: Node3D) -> void:
++	for side: int in [-1, 1]:
++		var z := side * RAIL
++		Geo.rounded_box(root, Vector3(1.43, 0.083, 0.087), Vector3(0, 0.008, z), Geo.rust(SKID, true), 0.007)
++		for x: float in [-0.682, 0.682]:
++			Geo.rounded_box(root, Vector3(0.135, 0.024, 0.115), Vector3(x, -0.038, z),
++				Geo.rust(SKID, true), 0.007)
++			_hex(root, Vector3(x + signf(x) * 0.048, -0.024, z + side * 0.023), Vector3.ZERO, 0.017)
++		for x: float in [-0.42, -0.23, -0.08, 0.08, 0.235, 0.605]:
++			Geo.drum(root, 0.01, 0.001, Vector3(x, 0.05, side * (0.217 if absf(x) == 0.08 else 0.216)),
++				BORE, Vector3.ZERO, 20)
++	for x: float in [-0.34, 0.0, 0.42]:
++		Geo.rounded_box(root, Vector3(0.109, 0.048, 0.32), Vector3(x, -0.013, 0), Geo.rust(SKID, true), 0.005)
++
++static func _turned(root: Node3D, origin: Vector3, profile: Array[Vector3], color: String) -> MeshInstance3D:
++	# Ring profiles run along X. Each triple is axial position, radius and
++	# the extra lift of the volute towards its upper tangential discharge.
++	const SIDES := 64
++	var surface := SurfaceTool.new()
++	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
++	surface.set_smooth_group(0)
++	for j in profile.size() - 1:
++		for i in SIDES:
++			var first := TAU * i / SIDES
++			var second := TAU * ((i + 1) % SIDES) / SIDES
++			var a := _ring_point(profile[j], first)
++			var b := _ring_point(profile[j + 1], first)
++			var c := _ring_point(profile[j + 1], second)
++			var d := _ring_point(profile[j], second)
++			for vertex: Vector3 in [a, b, c, a, c, d]:
++				surface.add_vertex(vertex)
++	surface.index()
++	surface.generate_normals()
++	return Geo.mesh_node(root, surface.commit(), origin, color, Vector3.ZERO, false)
++
++static func _ring_point(profile: Vector3, angle: float) -> Vector3:
++	var up := cos(angle)
++	var around := sin(angle)
++	var throat := pow(maxf(0, up * 0.97 + around * 0.24), 2.8) * profile.z
++	return Vector3(profile.x, up * profile.y + throat, around * profile.y + throat * 0.19)
++
++static func _quad(surface: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3, normal: Vector3) -> void:
++	var points := [a, b, c, a, c, d]
++	if (b - a).cross(c - a).dot(normal) > 0:
++		points = [a, c, b, a, d, c]
++	for point: Vector3 in points:
++		surface.set_normal(normal)
++		surface.add_vertex(point)
++
++static func _shaft(root: Node3D, axis: Vector3, start: float, end: float, radius: float, color: String) -> void:
++	Geo.drum(root, radius, end - start, axis + Vector3.RIGHT * ((start + end) * 0.5),
++		Geo.rust(color, true) if color in [STEEL, BRIGHT] else color, X_AXIS, 48)
++
++static func _bar(root: Node3D, from: Vector3, to: Vector3, radius: float, color: String) -> void:
++	var delta := to - from
++	var segment := Geo.drum(root, radius, delta.length() + radius * 0.8, (from + to) * 0.5, color, Vector3.ZERO, 12)
++	segment.basis = Basis(Quaternion(Vector3.UP, delta.normalized()))
++
++static func _hex(root: Node3D, point: Vector3, axis: Vector3, radius: float) -> void:
++	var outward := Vector3.UP.rotated(Vector3.BACK, deg_to_rad(axis.z))
++	Geo.drum(root, radius * 1.16, 0.005, point, STEEL, axis, 20)
++	Geo.drum(root, radius, 0.011, point + outward * 0.004, BRIGHT, axis, 6)
++
++static func _section(center: Vector3, size: Vector3) -> AABB:
++	return AABB(center - size * 0.5, size)
++
++static func part_sections(spec: Dictionary) -> Array[AABB]:
++	var sections: Array[AABB] = []
++	match spec.key:
++		"skid":
++			for side: int in [-1, 1]:
++				sections.append(_section(Vector3(0, 0.008, side * RAIL), Vector3(1.43, 0.083, 0.087)))
++				for x: float in [-0.682, 0.682]:
++					sections.append(_section(Vector3(x, -0.038, side * RAIL), Vector3(0.135, 0.024, 0.115)))
++			for x: float in [-0.34, 0.0, 0.42]:
++				sections.append(_section(Vector3(x, -0.013, 0), Vector3(0.109, 0.048, 0.32)))
++			return sections
++		"guard":
++			for side: int in [-1, 1]:
++				sections.append(_section(Vector3(0, -0.065, side * 0.167), Vector3(0.204, 0.375, 0.017)))
++				sections.append(_section(Vector3(0, -0.264, side * 0.202), Vector3(0.244, 0.022, 0.087)))
++				sections.append(_section(Vector3(0, 0.177, side * 0.127), Vector3(0.204, 0.129, 0.074)))
++			sections.append(_section(Vector3(0, 0.245, 0), Vector3(0.204, 0.056, 0.189)))
++		"pump_body":
++			sections.append(_section(Vector3(-0.065, -0.124, 0), Vector3(0.293, 0.344, 0.40)))
++			sections.append(_section(Vector3(-0.078, -0.072, 0), Vector3(0.269, 0.467, 0.284)))
++			sections.append(_section(Vector3(-0.084, 0.305, 0.032), Vector3(0.209, 0.285, 0.212)))
++			for side: int in [-1, 1]:
++				sections.append(_section(Vector3(-0.28, -0.125, side * 0.132), Vector3(0.115, 0.272, 0.057)))
++				sections.append(_section(Vector3(-0.28, -0.125 + side * 0.134, 0), Vector3(0.115, 0.052, 0.215)))
++		"motor":
++			sections.append(_section(MOTOR_AXIS + Vector3(0.068, 0, 0), Vector3(0.63, 0.391, 0.323)))
++			sections.append(_section(MOTOR_AXIS + Vector3(0.068, 0.013, 0), Vector3(0.607, 0.303, 0.417)))
++			sections.append(_section(Vector3(0.15, -0.09, 0.213), Vector3(0.148, 0.132, 0.053)))
++	if spec.key in ["pump_body", "motor"]:
++		var seat := ScrapComponent.seat_plane(spec)
++		for point: Vector2 in spec.points:
++			sections.append(_section(Vector3(point.x, seat - 0.016, -point.y), Vector3(0.102, 0.032, 0.063)))
++	var local := SERVICE_POSE.affine_inverse()
++	for i in sections.size():
++		sections[i] = local * sections[i]
++	return sections
+diff --git a/scripts/salvage/water_pump_art.gd.uid b/scripts/salvage/water_pump_art.gd.uid
+new file mode 100644
+index 0000000..248ad34
+--- /dev/null
++++ b/scripts/salvage/water_pump_art.gd.uid
+@@ -0,0 +1 @@
++uid://ds74m4daxusff
+diff --git a/tests/affected.ps1 b/tests/affected.ps1
+index 79969b1..6d4403b 100644
+--- a/tests/affected.ps1
++++ b/tests/affected.ps1
+@@ -15,6 +15,7 @@ $hung = @('family_house')              # Decor, coat rack and radiators.
+ $ware = @('stacking')                  # Loose things on a worktop.
+ $processing = 'crafting_smoke', 'shredder_feed'
+ $shared = @('testing:toy_box')
++$waterPump = 'testing:water_pump'
+ $homeBattery = 'testing:home_battery', 'testing:home_battery_2', 'testing:home_battery_3'
+ 
+ # 'furniture', 'appliance' or nothing, from what the recipe says it is.
+@@ -46,7 +47,7 @@ function Get-Suites([string] $File) {
+         '^(docs|\.claude|\.codex|\.agents|output|tools)/|\.md$|^\.git|^Play\.cmd$|^export_presets\.cfg$' { , @(); break }
+         '^tests/(verify|affected|affected_check)\.ps1$|^tests/(render|render_car|render_cart|render_truck|profile|grid_render)\.gd$' { , @(); break }
+         '^Test Yard\.cmd$' { 'empty_plot'; break }
+-        '^tests/testing_(mode|stage|pieces)\.gd$' { 'testing:toy_box', 'testing:mirror', 'testing:kettle', 'testing:washer', 'testing:dryer', 'testing:dishwasher', 'testing:oven', 'testing:countertop_oven', 'testing:microwave', 'testing:fridge', 'testing:chest_freezer', 'testing:air_conditioner', 'testing:television', 'testing:indoor_ac', 'testing:water_heater', 'testing:boiler'; $homeBattery; if ($path -ne 'tests/testing_mode.gd') { 'empty_plot' }; break }
++        '^tests/testing_(mode|stage|pieces)\.gd$' { 'testing:toy_box', 'testing:mirror', 'testing:kettle', 'testing:washer', 'testing:dryer', 'testing:dishwasher', 'testing:oven', 'testing:countertop_oven', 'testing:microwave', 'testing:fridge', 'testing:chest_freezer', 'testing:air_conditioner', 'testing:television', 'testing:indoor_ac', 'testing:water_heater', 'testing:boiler'; $homeBattery; $waterPump; if ($path -ne 'tests/testing_mode.gd') { 'empty_plot' }; break }
+         '^tests/play_fixture\.gd$' { $shared; break }
+         '^tests/smoke_base\.gd$' { 'plot_smoke', 'appliance_smoke'; break }
+         '^tests/(audio|empty_plot|furniture|stacking|lids|bench|family_house|pipes|street|plot_smoke|appliance_smoke|crafting_smoke|panel_library|countertop_clearance|shredder_feed|car|ladder|contract|mechanic_view|sol_yard|sol_booth|tool_shop|key_bar|smelter|truck|ramp|radio|cart|throwing)\.gd$' { $Matches[1]; break }
+@@ -54,6 +55,7 @@ function Get-Suites([string] $File) {
+ 
+         # Recipes and the component library.
+         '^data/objects/building_modules\.tres$' { $frame; break }
++        '^(scripts/salvage/water_pump_art\.gd|data/objects/(water_pump|components/centrifugal_pump)\.tres)$' { $waterPump; break }
+         '^data/objects/standard_components\.tres$|^scripts/salvage/(component_definition|component_library|panel_library)\.gd$' { 'panel_library'; break }
+         '^data/objects/(standard_panels|panels/[^/]+)\.tres$' { $appliance; break }
+         # A component belongs to whatever is built from it.
+diff --git a/tests/affected_check.ps1 b/tests/affected_check.ps1
+index a5fbc41..1abc8ce 100644
+--- a/tests/affected_check.ps1
++++ b/tests/affected_check.ps1
+@@ -3,7 +3,7 @@ $ErrorActionPreference = 'Stop'
+ $root = Split-Path -Parent $PSScriptRoot
+ $affected = Join-Path $PSScriptRoot 'affected.ps1'
+ $appliance = 'appliance_smoke crafting_smoke panel_library countertop_clearance lids'
+-$testing = 'testing:toy_box testing:mirror testing:kettle testing:washer testing:dryer testing:dishwasher testing:oven testing:countertop_oven testing:microwave testing:fridge testing:chest_freezer testing:air_conditioner testing:television testing:indoor_ac testing:water_heater testing:boiler testing:home_battery testing:home_battery_2 testing:home_battery_3'
++$testing = 'testing:toy_box testing:mirror testing:kettle testing:washer testing:dryer testing:dishwasher testing:oven testing:countertop_oven testing:microwave testing:fridge testing:chest_freezer testing:air_conditioner testing:television testing:indoor_ac testing:water_heater testing:boiler testing:home_battery testing:home_battery_2 testing:home_battery_3 testing:water_pump'
+ $cases = @(
+     @('', 'docs/ROUNDS.md', 'CLAUDE.md', '.claude/skills/look/SKILL.md'),
+     @('furniture', 'data/objects/chair.tres', 'data/objects/components/seat_pad.tres'),
+@@ -36,6 +36,7 @@ $cases = @(
+     @('furniture testing:air_conditioner', 'data/objects/air_conditioner.tres', 'scripts/salvage/air_conditioner_art.gd'),
+     @('furniture testing:television', 'data/objects/television.tres', 'scripts/salvage/television_art.gd'),
+     @('family_house testing:indoor_ac', 'data/objects/indoor_ac.tres', 'scripts/salvage/indoor_ac.gd', 'scripts/salvage/indoor_ac_art.gd'),
++    @('testing:water_pump', 'data/objects/water_pump.tres', 'data/objects/components/centrifugal_pump.tres', 'scripts/salvage/water_pump_art.gd'),
+     @('furniture testing:water_heater', 'data/objects/water_heater.tres', 'scripts/salvage/water_heater_art.gd'),
+     @('furniture lids testing:boiler', 'data/objects/boiler.tres', 'scripts/salvage/boiler_art.gd'),
+     @('testing:home_battery testing:home_battery_2 testing:home_battery_3 bench lids',
+diff --git a/tests/empty_plot.gd b/tests/empty_plot.gd
+index b0710da..00b334b 100644
+--- a/tests/empty_plot.gd
++++ b/tests/empty_plot.gd
+@@ -1,7 +1,7 @@
+ extends "res://tests/play_fixture.gd"
+ 
+ # A cleared plot has nothing on it, and My Plot offers only what is built from the component library.
+-const CATALOG := ["frame", "family_house", "kitchen", "bathroom", "washer", "dryer", "dishwasher", "oven", "countertop_oven", "fridge", "microwave", "television", "water_heater", "boiler", "air_conditioner", "chest_freezer", "home_battery", "home_battery_2", "home_battery_3", "dining_table", "chair", "bed", "double_bed", "low_table", "sofa", "armchair", "toilet", "sink", "shower", "wardrobe", "dressing", "chest_of_drawers", "counter", "sink_counter", "bookshelf", "shoe_rack", "desk", "bedside_table", "tv_cabinet", "kitchen_base", "kitchen_drawers", "kitchen_sink", "kitchen_tall", "washing_line", "garden_table", "garden_chair", "grill", "porch_bench", "toy_box", "car", "road", "driveway"]
++const CATALOG := ["frame", "family_house", "kitchen", "bathroom", "washer", "dryer", "dishwasher", "oven", "countertop_oven", "fridge", "microwave", "television", "water_heater", "boiler", "air_conditioner", "chest_freezer", "home_battery", "home_battery_2", "home_battery_3", "dining_table", "chair", "bed", "double_bed", "low_table", "sofa", "armchair", "toilet", "sink", "shower", "wardrobe", "dressing", "chest_of_drawers", "counter", "sink_counter", "bookshelf", "shoe_rack", "desk", "bedside_table", "tv_cabinet", "kitchen_base", "kitchen_drawers", "kitchen_sink", "kitchen_tall", "washing_line", "garden_table", "garden_chair", "grill", "porch_bench", "toy_box", "car", "water_pump", "road", "driveway"]
+ const PANEL := "plot_000_wall_front_2"
+ const PLATE := "plot_000_roof_3_1"
+ const YARD_DOOR := "plot_000_door_front_2"
+@@ -299,7 +299,7 @@ func _menu() -> void:
+ 
+ func _catalog() -> void:
+ 	var layout := PlotLayout.new()
+-	var current := ["microwave", "washer", "fridge", "dryer", "dishwasher", "oven", "countertop_oven", "dining_table", "chair", "bed", "double_bed", "low_table", "sofa", "armchair", "toilet", "sink", "television", "shower", "wardrobe", "dressing", "chest_of_drawers", "counter", "sink_counter", "bookshelf", "shoe_rack", "desk", "bedside_table", "water_heater", "boiler", "air_conditioner", "chest_freezer", "tv_cabinet", "kitchen_base", "kitchen_drawers", "kitchen_sink", "kitchen_tall", "washing_line", "garden_table", "garden_chair", "grill", "porch_bench", "toy_box", "car", "home_battery", "home_battery_2", "home_battery_3"]
++	var current := ["microwave", "washer", "fridge", "dryer", "dishwasher", "oven", "countertop_oven", "dining_table", "chair", "bed", "double_bed", "low_table", "sofa", "armchair", "toilet", "sink", "television", "shower", "wardrobe", "dressing", "chest_of_drawers", "counter", "sink_counter", "bookshelf", "shoe_rack", "desk", "bedside_table", "water_heater", "boiler", "air_conditioner", "chest_freezer", "tv_cabinet", "kitchen_base", "kitchen_drawers", "kitchen_sink", "kitchen_tall", "washing_line", "garden_table", "garden_chair", "grill", "porch_bench", "toy_box", "car", "home_battery", "home_battery_2", "home_battery_3", "water_pump"]
+ 	check(layout.Devices.KEYS == current and layout.Devices.FLOOR.size() == current.size()
+ 		and layout.Devices.FLOOR.has_all(current), "F6 offers only the appliances, the furniture and the car")
+ 	check(layout.recipes.has_all(current), "B editor offers the same objects")
+diff --git a/tests/testing_mode.gd b/tests/testing_mode.gd
+index a35306d..d4cffab 100644
+--- a/tests/testing_mode.gd
++++ b/tests/testing_mode.gd
+@@ -79,13 +79,16 @@ func run() -> void:
+ 	if "--compare-finishes" in arguments:
+ 		for entry: Dictionary in stage.pieces:
+ 			await _compare_finishes(entry)
+-		pictures = false
+ 	for entry: Dictionary in stage.pieces:
++		var comparison_only: bool = "--compare-finishes" in arguments and entry.name != "water_pump"
++		var had_pictures := pictures
++		pictures = pictures and not comparison_only
+ 		_shot = 0
+ 		match entry.kind:
+ 			"road": await _road(entry)
+ 			"room": await _show_room(entry)
+ 			_: await _take_apart(entry)
++		pictures = had_pictures
+ 	finish()
+ 
+ func _names() -> Array:
+@@ -161,6 +164,9 @@ func _take_apart(entry: Dictionary) -> void:
+ 	elif name == "indoor_ac":
+ 		_indoor_ac_details(entry)
+ 		await _whole(entry, "exterior", false)
++	elif name == "water_pump":
++		_water_pump_details(entry)
++		await _water_pump_view(entry, "assembled")
+ 	elif name == "water_heater":
+ 		_water_heater_details(entry)
+ 		await _water_heater_view(entry, "exterior")
+@@ -206,6 +212,10 @@ func _take_apart(entry: Dictionary) -> void:
+ 						parts[id].data.key, floating])
+ 		var id: String = open[0]
+ 		var part: ScrapComponent = parts[id]
++		if name == "water_pump" and part.data.key == "skid":
++			expected_total += _recycle_pump_skid(part)
++			left.erase(id)
++			continue
+ 		if pictures and name == "chest_freezer" and part.data.key == "compressor":
+ 			var low := 0
+ 			for i in part.bolts.size():
+@@ -264,6 +274,11 @@ func _take_apart(entry: Dictionary) -> void:
+ 				await _indoor_ac_view(entry, "open")
+ 			elif left.size() == 1:
+ 				await _indoor_ac_view(entry, "stripped")
++		elif name == "water_pump":
++			if part.data.key == "guard":
++				await _water_pump_view(entry, "opened")
++			elif left == [entry.id + "/skid"]:
++				await _water_pump_view(entry, "stripped")
+ 		elif name == "water_heater":
+ 			if part.data.key == "cover":
+ 				_check_heater_cover(entry, false)
+@@ -281,7 +296,8 @@ func _compare_finishes(entry: Dictionary) -> void:
+ 	if ids.is_empty():
+ 		check(false, entry.name + " has no mounted parts to compare")
+ 		return
+-	await _whole(entry, "rusted_front", false)
++	if entry.name != "water_pump":
++		await _whole(entry, "rusted_front", false)
+ 	if entry.name == "countertop_oven":
+ 		await _countertop_oven_underside(entry, "rusted", parts)
+ 	var copies := Geo.group(game.town, Vector3.ZERO, "CleanComparison")
+@@ -305,7 +321,10 @@ func _compare_finishes(entry: Dictionary) -> void:
+ 		% [entry.name, rusted_parts, unexpected_rust])
+ 	check(changed_mounts.is_empty(), "%s keeps the same mounts, fasteners and collision: %s"
+ 		% [entry.name, changed_mounts])
+-	await _whole(entry, "clean_front", false)
++	if entry.name == "water_pump":
++		await _water_pump_view(entry, "clean")
++	else:
++		await _whole(entry, "clean_front", false)
+ 	if entry.name == "countertop_oven":
+ 		await _countertop_oven_underside(entry, "clean", clean_parts)
+ 	copies.free()
+@@ -609,7 +628,8 @@ func _dispose(entry: Dictionary, id: String) -> int:
+ 	if line.is_valuable(id):
+ 		check(not game.town.use_machine("Recycler") and line.held == id and _scrap_total() == before,
+ 				title + " is kept whole and the Recycler refuses it")
+-		if part.data.get("vehicle_part", "") == "battery_pack" and entry.name in Devices.HOME_BATTERIES:
++		if entry.name == "water_pump" or (part.data.get("vehicle_part", "") == "battery_pack"
++				and entry.name in Devices.HOME_BATTERIES):
+ 			var rack: WorkshopRack = game.town.component_rack
+ 			for row: float in WorkshopRack.Slots.HEIGHTS:
+ 				for x: float in [-0.5, 0.5]:
+@@ -1384,6 +1404,53 @@ func _television_view(entry: Dictionary, view: String) -> void:
+ 			eye = Vector3(-0.31, 0.68, -1.56)
+ 	await _view("television_" + view, pose * eye, pose * target)
+ 
++func _water_pump_details(entry: Dictionary) -> void:
++	var prefix: String = entry.id + "/"
++	var guard: ScrapComponent = parts[prefix + "guard"]
++	var pump: ScrapComponent = parts[prefix + "pump_body"]
++	var motor: ScrapComponent = parts[prefix + "motor"]
++	var skid: ScrapComponent = parts[prefix + "skid"]
++	var size := Devices.bounds("water_pump").size
++	check(size.is_equal_approx(Vector3(1.5, 1.0, 0.5)), "The pump stands within its 1.5 m skid")
++	check(line.blocker(guard.id).is_empty() and pump.data.requires == [guard.id]
++		and motor.data.requires == [guard.id] and skid.data.requires.size() == 3,
++		"The guard comes off first, either machine can come off next and the skid stays to the end")
++	for part: ScrapComponent in [pump, motor]:
++		check(line.is_valuable(part.id) and ScrapLine.Slots.fits(ScrapLine.Slots.size_of(part.data), 0),
++			part.data.title + " is recovered intact and fits the rack")
++	check(is_equal_approx(pump.global_position.y - 0.125, motor.global_position.y - 0.05)
++		and pump.shell.has_node("Casting/SuctionBore") and motor.shell.has_node("Casting/SwitchHousing"),
++		"The pump and motor share a shaft axis, with an open inlet and a side switch")
++
++
++func _water_pump_view(entry: Dictionary, label: String) -> void:
++	if not pictures:
++		return
++	var spec: Dictionary = line.catalog[entry.id + "/skid"]
++	var basis: Basis = spec.object_basis
++	var target: Vector3 = spec.origin + Vector3.UP * 0.48
++	var offset := basis * Vector3(-1.07, 0.53, 1.65)
++	await _view("water_pump_" + label, target + offset, target)
++
++
++func _recycle_pump_skid(part: ScrapComponent) -> int:
++	var wanted := ScrapLine.scrap_for(part.data)
++	var before := _scrap_total()
++	var lifted: bool = game.town.pick_up_device(part)
++	var shell := line.held_shell()
++	check(lifted and shell.blocker.is_empty() and shell.members == [part.id] and shell.scrap == wanted,
++		"The stripped skid is accepted as one steel shell")
++	game.town.scrapper.snap(true)
++	game.use_station(game.get_node("Crawler/Recycler"))
++	var loaded: bool = line.shredding == part.id and line.shredding_shell_scrap == wanted
++	line.advance(30)
++	line.advance(60)
++	check(loaded and line.shredding.is_empty() and _scrap_total() == before + wanted
++		and not line.can_lift_device(part.data.object_id) and not game.town.pick_up(part),
++		"The Recycler pays for the stripped pump skid once")
++	return wanted
++
++
+ func _water_heater_details(entry: Dictionary) -> void:
+ 	var prefix: String = entry.id + "/"
+ 	var fasteners := 0

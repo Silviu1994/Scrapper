@@ -1,0 +1,1694 @@
+diff --git a/Test Yard.cmd b/Test Yard.cmd
+index 8d7d286..2100f44 100644
+--- a/Test Yard.cmd	
++++ b/Test Yard.cmd	
+@@ -1,6 +1,8 @@
+ @echo off
+ setlocal
+ echo Click each fastener once with the matching tool, or select Auto with 0.
++echo Find the small house at the far end of the rows from the washer. Bring the ladder for the roof.
++echo To take off the front door, remove the porch roof panels and then the light above the door.
+ choice /C CW /N /M "[C] Clean  [W] Weathered: "
+ if errorlevel 255 exit /b 1
+ if errorlevel 2 (
+diff --git a/data/materials/washer.gdshader b/data/materials/washer.gdshader
+index 8540da9..5c5354f 100644
+--- a/data/materials/washer.gdshader
++++ b/data/materials/washer.gdshader
+@@ -1,71 +1,3 @@
+ shader_type spatial;
+ 
+-#include "res://data/materials/salvage_rust.gdshaderinc"
+-
+-uniform sampler2D wear : repeat_enable, filter_linear_mipmap_anisotropic;
+-uniform vec3 tint : source_color;
+-uniform vec3 half_size;
+-uniform vec3 center;
+-uniform bool steel;
+-uniform bool corroded;
+-uniform bool pressed;
+-uniform bool cylindrical;
+-uniform bool small_part;
+-uniform float opening_y;
+-uniform float opening;
+-varying vec3 local;
+-varying vec3 face_normal;
+-
+-void vertex() {
+-	local = VERTEX - center;
+-	face_normal = NORMAL;
+-}
+-
+-void fragment() {
+-	// Distance to the second nearest box plane gives a continuous scuffed rim.
+-	vec3 d = half_size - abs(local);
+-	float edge = min(max(d.x, d.y), max(d.z, min(d.x, d.y)));
+-	float radial = length(local.xy - vec2(0.0, opening_y));
+-	if (opening > 0.0) {
+-		edge = min(abs(radial - opening), abs(length(local.xy) - half_size.x + 0.004));
+-	}
+-	// Axial housings use a circular rim instead of the box silhouette.
+-	if (cylindrical) {
+-		edge = max(d.y, half_size.x - length(local.xz));
+-	}
+-	vec2 p = local.xy + local.z * vec2(0.61, 0.84) + half_size.xy;
+-	float grain = texture(wear, p * 2.4).r - 0.5;
+-	float stain = texture(wear, p * 0.8).r - 0.5;
+-	float brush = texture(wear, p * vec2(1.7, 16.0)).r - 0.5;
+-	float scale = steel ? 0.005 : 0.006;
+-	if (small_part) {
+-		scale = min(scale, max(0.00055, max(half_size.x, half_size.y) * 0.034));
+-	}
+-	float border = 1.0 - smoothstep(0.0, scale * 4.0, edge);
+-	vec3 base = tint * (1.0 + grain * 0.4 + stain * 0.49 + brush * (steel ? 0.25 : 0.08));
+-	base *= 1.0 - border * 0.17;
+-	// Three stamped channels with a dark upper edge and a rolled lower lip.
+-	if (pressed && face_normal.z > 0.9) {
+-		vec2 q = local.xy;
+-		q.x -= clamp(round(q.x / 0.19), -1.0, 1.0) * 0.19;
+-		q.y -= clamp(q.y, -0.126, 0.126);
+-		float groove = length(q) - 0.033;
+-		float slope = 1.0 - smoothstep(0.0, 0.009, abs(groove));
+-		base *= 1.0 - 0.1 * (1.0 - smoothstep(-0.006, 0.0, groove))
+-			- slope * (0.12 + 0.29 * dot(q / max(length(q), 0.001), vec2(-0.6, 0.8)));
+-	}
+-	float bevel = 1.0 - smoothstep(0.0, min(0.003, scale * 0.7), edge);
+-	ALBEDO = base + bevel * 0.095;
+-	METALLIC = steel ? 0.42 : 0.055;
+-	ROUGHNESS = clamp((steel ? 0.39 : 0.54) + stain * 0.45 - bevel * 0.1, 0.22, 0.92);
+-	if (corroded) {
+-		float pitting;
+-		float bare;
+-		float oxide;
+-		vec3 corrosion = rust_surface(wear, local, face_normal, border, pitting, bare, oxide);
+-		ALBEDO = mix(mix(ALBEDO, vec3(0.31, 0.28, 0.24), bare), corrosion, oxide);
+-		METALLIC = mix(mix(METALLIC, 0.66, bare), 0.08, oxide);
+-		ROUGHNESS = mix(mix(ROUGHNESS, 0.48, bare), 0.82 + pitting * 0.12, oxide);
+-	}
+-	SPECULAR = 0.4;
+-}
++#include "res://data/materials/washer_finish.gdshaderinc"
+diff --git a/data/materials/washer_finish.gdshaderinc b/data/materials/washer_finish.gdshaderinc
+new file mode 100644
+index 0000000..f69adea
+--- /dev/null
++++ b/data/materials/washer_finish.gdshaderinc
+@@ -0,0 +1,69 @@
++#include "res://data/materials/salvage_rust.gdshaderinc"
++
++uniform sampler2D wear : repeat_enable, filter_linear_mipmap_anisotropic;
++uniform vec3 tint : source_color;
++uniform vec3 half_size;
++uniform vec3 center;
++uniform bool steel;
++uniform bool corroded;
++uniform bool pressed;
++uniform bool cylindrical;
++uniform bool small_part;
++uniform float opening_y;
++uniform float opening;
++varying vec3 local;
++varying vec3 face_normal;
++
++void vertex() {
++	local = VERTEX - center;
++	face_normal = NORMAL;
++}
++
++void fragment() {
++	// Distance to the second nearest box plane gives a continuous scuffed rim.
++	vec3 d = half_size - abs(local);
++	float edge = min(max(d.x, d.y), max(d.z, min(d.x, d.y)));
++	float radial = length(local.xy - vec2(0.0, opening_y));
++	if (opening > 0.0) {
++		edge = min(abs(radial - opening), abs(length(local.xy) - half_size.x + 0.004));
++	}
++	// Axial housings use a circular rim instead of the box silhouette.
++	if (cylindrical) {
++		edge = max(d.y, half_size.x - length(local.xz));
++	}
++	vec2 p = local.xy + local.z * vec2(0.61, 0.84) + half_size.xy;
++	float grain = texture(wear, p * 2.4).r - 0.5;
++	float stain = texture(wear, p * 0.8).r - 0.5;
++	float brush = texture(wear, p * vec2(1.7, 16.0)).r - 0.5;
++	float scale = steel ? 0.005 : 0.006;
++	if (small_part) {
++		scale = min(scale, max(0.00055, max(half_size.x, half_size.y) * 0.034));
++	}
++	float border = 1.0 - smoothstep(0.0, scale * 4.0, edge);
++	vec3 base = tint * (1.0 + grain * 0.4 + stain * 0.49 + brush * (steel ? 0.25 : 0.08));
++	base *= 1.0 - border * 0.17;
++	// Three stamped channels with a dark upper edge and a rolled lower lip.
++	if (pressed && face_normal.z > 0.9) {
++		vec2 q = local.xy;
++		q.x -= clamp(round(q.x / 0.19), -1.0, 1.0) * 0.19;
++		q.y -= clamp(q.y, -0.126, 0.126);
++		float groove = length(q) - 0.033;
++		float slope = 1.0 - smoothstep(0.0, 0.009, abs(groove));
++		base *= 1.0 - 0.1 * (1.0 - smoothstep(-0.006, 0.0, groove))
++			- slope * (0.12 + 0.29 * dot(q / max(length(q), 0.001), vec2(-0.6, 0.8)));
++	}
++	float bevel = 1.0 - smoothstep(0.0, min(0.003, scale * 0.7), edge);
++	ALBEDO = base + bevel * 0.095;
++	METALLIC = steel ? 0.42 : 0.055;
++	ROUGHNESS = clamp((steel ? 0.39 : 0.54) + stain * 0.45 - bevel * 0.1, 0.22, 0.92);
++	if (corroded) {
++		float pitting;
++		float bare;
++		float oxide;
++		vec3 corrosion = rust_surface(wear, local, face_normal, border, pitting, bare, oxide);
++		ALBEDO = mix(mix(ALBEDO, vec3(0.31, 0.28, 0.24), bare), corrosion, oxide);
++		METALLIC = mix(mix(METALLIC, 0.66, bare), 0.08, oxide);
++		ROUGHNESS = mix(mix(ROUGHNESS, 0.48, bare), 0.82 + pitting * 0.12, oxide);
++	}
++	SPECULAR = 0.4;
++}
+diff --git a/data/materials/washer_finish.gdshaderinc.uid b/data/materials/washer_finish.gdshaderinc.uid
+new file mode 100644
+index 0000000..57293a8
+--- /dev/null
++++ b/data/materials/washer_finish.gdshaderinc.uid
+@@ -0,0 +1 @@
++uid://bsw1gn3yeaf7j
+diff --git a/data/materials/washer_two_sided.gdshader b/data/materials/washer_two_sided.gdshader
+new file mode 100644
+index 0000000..72cb93d
+--- /dev/null
++++ b/data/materials/washer_two_sided.gdshader
+@@ -0,0 +1,4 @@
++shader_type spatial;
++render_mode cull_disabled;
++
++#include "res://data/materials/washer_finish.gdshaderinc"
+diff --git a/data/materials/washer_two_sided.gdshader.uid b/data/materials/washer_two_sided.gdshader.uid
+new file mode 100644
+index 0000000..553e8ed
+--- /dev/null
++++ b/data/materials/washer_two_sided.gdshader.uid
+@@ -0,0 +1 @@
++uid://cgq6b8sqgk760
+diff --git a/data/objects/air_conditioner.tres b/data/objects/air_conditioner.tres
+index 1592f69..d2ca0d5 100644
+--- a/data/objects/air_conditioner.tres
++++ b/data/objects/air_conditioner.tres
+@@ -19,5 +19,5 @@ assembly = Array[Dictionary]([
+ {"key":"board", "module":"motherboard", "center":Vector3(0.24,0.66,0), "rotation":Vector3(-90,0,0), "requires":["top"]},
+ {"key":"compressor", "module":"compressor", "center":Vector3(0.24,0.23,0), "rotation":Vector3(0,90,0), "requires":["cover"]},
+ {"key":"coil", "kind":"part", "title":"Condenser coil", "center":Vector3(0,0.405,-0.225), "size":Vector3(1,0.65,0.05), "rotation":Vector3(0,180,0), "connection":"screw", "points":PackedVector2Array(-0.46,0.285,0.46,0.285,0.46,-0.285,-0.46,-0.285), "requires":["top","compressor"], "scrap":2, "scrap_yield":10},
+-{"key":"chassis", "kind":"part", "title":"Air conditioner frame", "center":Vector3(0,0.04,0), "size":Vector3(1,0.08,0.5), "freestanding":true, "scrap":4, "scrap_yield":15}
++{"key":"chassis", "shell_metal": true, "kind":"part", "title":"Air conditioner frame", "center":Vector3(0,0.04,0), "size":Vector3(1,0.08,0.5), "freestanding":true, "scrap":4, "scrap_yield":15}
+ ])
+diff --git a/data/objects/boiler.tres b/data/objects/boiler.tres
+index 7a76c0c..770c675 100644
+--- a/data/objects/boiler.tres
++++ b/data/objects/boiler.tres
+@@ -8,14 +8,14 @@ title = "Heating boiler"
+ map_symbol = "boiler"
+ art = ExtResource("1")
+ assembly = Array[Dictionary]([
+-{"key":"lid", "kind":"part", "title":"Top lid", "center":Vector3(0,1.485,0), "size":Vector3(0.7,0.6,0.03), "rotation":Vector3(-90,0,0), "connection":"screw", "edge_screws":true, "points":PackedVector2Array(-0.305,0.3,0.305,0.3,-0.305,-0.3,0.305,-0.3), "scrap":1, "scrap_yield":5},
+-{"key":"console", "kind":"part", "title":"Control panel", "center":Vector3(0,1.315,0.285), "size":Vector3(0.69,0.31,0.03), "connection":"screw", "points":PackedVector2Array(-0.305,0,0.305,0), "scrap":1, "scrap_yield":5},
++{"key":"lid", "shell_metal": true, "kind":"part", "title":"Top lid", "center":Vector3(0,1.485,0), "size":Vector3(0.7,0.6,0.03), "rotation":Vector3(-90,0,0), "connection":"screw", "edge_screws":true, "points":PackedVector2Array(-0.305,0.3,0.305,0.3,-0.305,-0.3,0.305,-0.3), "scrap":1, "scrap_yield":5},
++{"key":"console", "shell_metal": true, "kind":"part", "title":"Control panel", "center":Vector3(0,1.315,0.285), "size":Vector3(0.69,0.31,0.03), "connection":"screw", "points":PackedVector2Array(-0.305,0,0.305,0), "scrap":1, "scrap_yield":5},
+ {"key":"board", "module":"motherboard", "title":"Control board", "center":Vector3(0,1.315,0.23), "requires":["console"]},
+ {"key":"door", "kind":"part", "title":"Front door", "center":Vector3(0,0.6,0.285), "size":Vector3(0.69,1.104,0.03), "connection":"bolt", "points":PackedVector2Array(-0.305,0.4,-0.305,-0.4), "scrap":1, "scrap_yield":10},
+ {"key":"burner", "module":"gas_burner", "center":Vector3(0,0.56,0.155), "requires":["door"]},
+-{"key":"back", "kind":"part", "title":"Back panel", "center":Vector3(0,0.755,-0.285), "size":Vector3(0.68,1.43,0.03), "rotation":Vector3(0,180,0), "connection":"screw", "points":PackedVector2Array(-0.305,0.66,0.305,0.66,0.305,-0.66,-0.305,-0.66), "scrap":1, "scrap_yield":10},
++{"key":"back", "shell_metal": true, "kind":"part", "title":"Back panel", "center":Vector3(0,0.755,-0.285), "size":Vector3(0.68,1.43,0.03), "rotation":Vector3(0,180,0), "connection":"screw", "points":PackedVector2Array(-0.305,0.66,0.305,0.66,0.305,-0.66,-0.305,-0.66), "scrap":1, "scrap_yield":10},
+ {"key":"pump", "module":"generic_pump", "center":Vector3(0.1,0.19,-0.14), "rotation":Vector3(0,180,0), "requires":["back"]},
+-{"key":"left", "kind":"part", "title":"Left side", "center":Vector3(-0.335,0.755,0), "size":Vector3(0.54,1.43,0.03), "rotation":Vector3(0,-90,0), "connection":"screw", "points":PackedVector2Array(-0.245,0.66,0.245,0.66,0.245,-0.66,-0.245,-0.66), "scrap":1, "scrap_yield":10},
+-{"key":"right", "kind":"part", "title":"Right side", "center":Vector3(0.335,0.755,0), "size":Vector3(0.54,1.43,0.03), "rotation":Vector3(0,90,0), "connection":"screw", "points":PackedVector2Array(-0.245,0.66,0.245,0.66,0.245,-0.66,-0.245,-0.66), "scrap":1, "scrap_yield":10},
++{"key":"left", "shell_metal": true, "kind":"part", "title":"Left side", "center":Vector3(-0.335,0.755,0), "size":Vector3(0.54,1.43,0.03), "rotation":Vector3(0,-90,0), "connection":"screw", "points":PackedVector2Array(-0.245,0.66,0.245,0.66,0.245,-0.66,-0.245,-0.66), "scrap":1, "scrap_yield":10},
++{"key":"right", "shell_metal": true, "kind":"part", "title":"Right side", "center":Vector3(0.335,0.755,0), "size":Vector3(0.54,1.43,0.03), "rotation":Vector3(0,90,0), "connection":"screw", "points":PackedVector2Array(-0.245,0.66,0.245,0.66,0.245,-0.66,-0.245,-0.66), "scrap":1, "scrap_yield":10},
+ {"key":"frame", "kind":"part", "title":"Heat exchanger", "center":Vector3(0,0.735,0), "size":Vector3(0.7,1.47,0.6), "freestanding":true, "scrap":2, "scrap_yield":15}
+ ])
+diff --git a/data/objects/chest_freezer.tres b/data/objects/chest_freezer.tres
+index fb4a4da..de6dac2 100644
+--- a/data/objects/chest_freezer.tres
++++ b/data/objects/chest_freezer.tres
+@@ -20,5 +20,5 @@ assembly = Array[Dictionary]([
+ {"key":"board", "module":"motherboard", "title":"Thermostat board", "center":Vector3(0.44,0.24,0.28), "requires":["control"]},
+ {"key":"cover", "panel":"small_sheet", "title":"Service cover", "center":Vector3(0.408,0.24,-0.34), "size":Vector3(0.456,0.38,0.02), "rotation":Vector3(0,180,0), "connection":"screw", "points":PackedVector2Array(-0.205,0.16,0.205,0.16,0.205,-0.16,-0.205,-0.16), "scrap":1, "scrap_yield":5},
+ {"key":"compressor", "module":"compressor", "center":Vector3(0.432,0.22,-0.1), "rotation":Vector3(0,180,0), "requires":["cover"]},
+-{"key":"frame", "kind":"part", "title":"Freezer frame", "center":Vector3(0,0.39,0), "size":Vector3(1.4,0.78,0.7), "freestanding":true, "scrap":4, "scrap_yield":15}
++{"key":"frame", "shell_metal": true, "kind":"part", "title":"Freezer frame", "center":Vector3(0,0.39,0), "size":Vector3(1.4,0.78,0.7), "freestanding":true, "scrap":4, "scrap_yield":15}
+ ])
+diff --git a/data/objects/countertop_oven.tres b/data/objects/countertop_oven.tres
+index ae73971..5830188 100644
+--- a/data/objects/countertop_oven.tres
++++ b/data/objects/countertop_oven.tres
+@@ -19,5 +19,5 @@ assembly = Array[Dictionary]([
+ {"key":"console", "panel":"control_strip", "size":Vector3(0.95,0.136,0.03), "center":Vector3(0,0.555,0.235)},
+ {"key":"board", "module":"motherboard", "center":Vector3(0,0.60,0), "rotation":Vector3(-90,0,0), "requires":["top"]},
+ {"key":"heating_element", "module":"heating_element", "center":Vector3(0,0.46,-0.075), "rotation":Vector3(0,180,0), "requires":["rear"]},
+-{"key":"base", "kind":"part", "title":"Countertop oven frame", "center":Vector3(0,0.02,0), "size":Vector3(0.96,0.04,0.46), "freestanding":true, "scrap":7, "scrap_yield":15}
++{"key":"base", "shell_metal": true, "kind":"part", "title":"Countertop oven frame", "center":Vector3(0,0.02,0), "size":Vector3(0.96,0.04,0.46), "freestanding":true, "scrap":7, "scrap_yield":15}
+ ])
+diff --git a/data/objects/dishwasher.tres b/data/objects/dishwasher.tres
+index 310f49e..120caaf 100644
+--- a/data/objects/dishwasher.tres
++++ b/data/objects/dishwasher.tres
+@@ -14,7 +14,7 @@ screw_line = 0.435
+ variant = {
+ "template": ExtResource("3"),
+ "parts": {
+-"door": {"title": "Dishwasher door", "center": Vector3(0, 0.4, 0.455), "size": Vector3(0.95, 0.68, 0.09), "seat_depth": 0.034, "points": PackedVector2Array(-0.435, -0.28, 0.435, -0.28)},
++"door": {"shell_metal": true, "title": "Dishwasher door", "center": Vector3(0, 0.4, 0.455), "size": Vector3(0.95, 0.68, 0.09), "seat_depth": 0.034, "points": PackedVector2Array(-0.435, -0.28, 0.435, -0.28)},
+ "front": null,
+ "drum": null,
+ "console": {"center": Vector3(0, 0.85, 0.485)},
+diff --git a/data/objects/microwave.tres b/data/objects/microwave.tres
+index 86cd1e3..378b7ec 100644
+--- a/data/objects/microwave.tres
++++ b/data/objects/microwave.tres
+@@ -19,5 +19,5 @@ assembly = Array[Dictionary]([
+ {"key":"board", "module":"motherboard", "center":Vector3(-0.14,0.43,0), "rotation":Vector3(-90,0,0), "requires":["top"]},
+ {"key":"transformer", "module":"transformer", "center":Vector3(0.31,0.35,-0.029), "rotation":Vector3(-90,0,0), "requires":["top"]},
+ {"key":"magnetron", "module":"magnetron", "center":Vector3(0.31,0.14,-0.102), "rotation":Vector3(0,180,0), "requires":["rear"]},
+-{"key":"shell", "kind":"part", "title":"Microwave frame", "center":Vector3(0,0.025,0), "size":Vector3(1,0.05,0.5), "freestanding":true, "scrap":2, "scrap_yield":10}
++{"key":"shell", "shell_metal": true, "kind":"part", "title":"Microwave frame", "center":Vector3(0,0.025,0), "size":Vector3(1,0.05,0.5), "freestanding":true, "scrap":2, "scrap_yield":10}
+ ])
+diff --git a/data/objects/refrigerator.tres b/data/objects/refrigerator.tres
+index b27f2ee..cf86efa 100644
+--- a/data/objects/refrigerator.tres
++++ b/data/objects/refrigerator.tres
+@@ -22,5 +22,5 @@ assembly = Array[Dictionary]([
+ {"key":"compressor", "module":"compressor", "center":Vector3(0,0.25,-0.25), "rotation":Vector3(0,180,0), "requires":["rear"]},
+ {"key":"freezer_liner", "title":"Freezer liner", "kind":"part", "center":Vector3(0,1.675,0.005), "size":Vector3(0.85,0.39,0.79), "connection":"bolt", "points":PackedVector2Array(-0.39,0.158,0.39,0.158,-0.39,-0.158,0.39,-0.158), "requires":["freezer"], "scrap":1, "scrap_yield":5},
+ {"key":"fridge_liner", "title":"Fridge liner", "kind":"part", "center":Vector3(0,0.724,0.005), "size":Vector3(0.85,1.166,0.79), "connection":"bolt", "points":PackedVector2Array(-0.39,0.476,0.39,0.476,-0.39,-0.564,0.39,-0.564), "requires":["door"], "scrap":1, "scrap_yield":5},
+-{"key":"shell", "kind":"part", "title":"Refrigerator frame", "center":Vector3(0,0.03,0), "size":Vector3(1,0.06,1), "freestanding":true, "scrap":4, "scrap_yield":15}
++{"key":"shell", "shell_metal": true, "kind":"part", "title":"Refrigerator frame", "center":Vector3(0,0.03,0), "size":Vector3(1,0.06,1), "freestanding":true, "scrap":4, "scrap_yield":15}
+ ])
+diff --git a/data/objects/washing_machine.tres b/data/objects/washing_machine.tres
+index 00fde19..e989c70 100644
+--- a/data/objects/washing_machine.tres
++++ b/data/objects/washing_machine.tres
+@@ -34,7 +34,7 @@ assembly = Array[Dictionary]([{
+ "key": "front", "panel": "washer_front",
+ "center": Vector3(0, 0.4, 0.426), "requires": ["door"]
+ }, {
+-"key": "console", "title": "Control panel", "kind": "part",
++"key": "console", "shell_metal": true, "title": "Control panel", "kind": "part",
+ "scrap_yield": 5,
+ "center": Vector3(0, 0.85, 0.426), "size": Vector3(0.95, 0.21, 0.03),
+ "connection": "screw", "points": PackedVector2Array(-0.435, 0, 0.435, 0), "scrap": 1
+@@ -52,7 +52,7 @@ assembly = Array[Dictionary]([{
+ "key": "heating_element", "module": "heating_element", "center": Vector3(0, 0.735, -0.385),
+ "rotation": Vector3(-90, 0, 0), "requires": ["top"]
+ }, {
+-"key": "base", "title": "Washer frame", "kind": "part",
++"key": "base", "shell_metal": true, "title": "Washer frame", "kind": "part",
+ "scrap_yield": 15,
+ "center": Vector3(0, 0.0275, -0.025), "size": Vector3(0.96, 0.055, 0.94),
+ "freestanding": true,
+diff --git a/data/objects/water_heater.tres b/data/objects/water_heater.tres
+index 0a320f4..c8ab2a5 100644
+--- a/data/objects/water_heater.tres
++++ b/data/objects/water_heater.tres
+@@ -8,10 +8,10 @@ title = "Water heater"
+ map_symbol = "water_heater"
+ art = ExtResource("1")
+ assembly = Array[Dictionary]([
+-{"key":"cover", "kind":"part", "title":"Service cover", "center":Vector3(0,0.485,0.280), "size":Vector3(0.528,0.584,0.024), "connection":"screw", "points":PackedVector2Array(0,0.274,0,-0.274), "scrap":1, "scrap_yield":5},
++{"key":"cover", "shell_metal": true, "kind":"part", "title":"Service cover", "center":Vector3(0,0.485,0.280), "size":Vector3(0.528,0.584,0.024), "connection":"screw", "points":PackedVector2Array(0,0.274,0,-0.274), "scrap":1, "scrap_yield":5},
+ {"key":"board", "module":"motherboard", "title":"Thermostat board", "center":Vector3(0,0.625,0.238), "requires":["cover"]},
+ {"key":"element", "module":"heating_element", "center":Vector3(0,0.36,0.110), "requires":["cover"]},
+-{"key":"front", "kind":"part", "title":"Front jacket", "center":Vector3(0,0.855,0.15), "size":Vector3(0.6,1.51,0.3), "connection":"screw", "seat_depth":0.008, "points":PackedVector2Array(-0.24,0.665,0.24,0.665,0.24,-0.685,-0.24,-0.685), "requires":["cover","board","element"], "scrap":1, "scrap_yield":10},
+-{"key":"back", "kind":"part", "title":"Back jacket", "center":Vector3(0,0.855,-0.15), "size":Vector3(0.6,1.51,0.3), "rotation":Vector3(0,180,0), "connection":"screw", "seat_depth":0.008, "points":PackedVector2Array(-0.24,0.665,0.24,0.665,0.24,-0.685,-0.24,-0.685), "requires":["front"], "scrap":1, "scrap_yield":10},
++{"key":"front", "shell_metal": true, "kind":"part", "title":"Front jacket", "center":Vector3(0,0.855,0.15), "size":Vector3(0.6,1.51,0.3), "connection":"screw", "seat_depth":0.008, "points":PackedVector2Array(-0.24,0.665,0.24,0.665,0.24,-0.685,-0.24,-0.685), "requires":["cover","board","element"], "scrap":1, "scrap_yield":10},
++{"key":"back", "shell_metal": true, "kind":"part", "title":"Back jacket", "center":Vector3(0,0.855,-0.15), "size":Vector3(0.6,1.51,0.3), "rotation":Vector3(0,180,0), "connection":"screw", "seat_depth":0.008, "points":PackedVector2Array(-0.24,0.665,0.24,0.665,0.24,-0.685,-0.24,-0.685), "requires":["front"], "scrap":1, "scrap_yield":10},
+ {"key":"tank", "kind":"part", "title":"Water tank", "center":Vector3(0,0.85,0), "size":Vector3(0.6,1.7,0.6), "freestanding":true, "scrap":2, "scrap_yield":15}
+ ])
+diff --git a/scripts/cart/cart_art.gd b/scripts/cart/cart_art.gd
+index 61b87f8..87692e5 100644
+--- a/scripts/cart/cart_art.gd
++++ b/scripts/cart/cart_art.gd
+@@ -43,6 +43,7 @@ static func build(parent: Node3D, workshop: WorkshopSize) -> Dictionary:
+ 	_deck(body, workshop)
+ 	_bin(body, workshop)
+ 	Geo.batch_static(body)
++	Geo.clean_salvage_finish(body)
+ 	var wheels: Array[Node3D] = []
+ 	for z: float in axles(workshop):
+ 		for side: int in [-1, 1]:
+@@ -112,6 +113,7 @@ static func _stops(parent: Node3D, workshop: WorkshopSize) -> Node3D:
+ 	for side: int in [-1, 1]:
+ 		Finish.plate(stops, Vector3(0.032, 0.11, 0.13),
+ 				Vector3(side * (area.size.x * 0.5 - 0.006), DECK_TOP + 0.025, area.position.y + 0.085), Sol.ORANGE, 0.012)
++	Geo.clean_salvage_finish(stops)
+ 	return stops
+ 
+ # Two support arms in the frame, under the front of the deck, with a cross bar for the far end of a
+diff --git a/scripts/factory/radio_art.gd b/scripts/factory/radio_art.gd
+index eb6cc93..ddc0d5f 100644
+--- a/scripts/factory/radio_art.gd
++++ b/scripts/factory/radio_art.gd
+@@ -22,6 +22,7 @@ func build(root: Node3D) -> void:
+ 	_speaker(fixed)
+ 	_controls(fixed, root)
+ 	Geo.batch_static(fixed)
++	Geo.clean_salvage_finish(fixed)
+ 
+ # "dial" is the station's place on the scale: 0 for the first, 1 for the last.
+ func display(power: bool, level: int, station: String, dial: float) -> void:
+diff --git a/scripts/factory/scrap_line.gd b/scripts/factory/scrap_line.gd
+index 834772f..0bb455f 100644
+--- a/scripts/factory/scrap_line.gd
++++ b/scripts/factory/scrap_line.gd
+@@ -7,6 +7,8 @@ signal smelted(amount: int)
+ const SETTINGS: LineSettings = preload("res://data/line.tres")
+ const Slots := preload("res://scripts/factory/workshop_slots.gd")
+ const WASTE_STATIONS := {"Burner": ["wood", "fabric", "ceramic", "glass"]}
++const APPLIANCE_SYMBOLS := ["washer", "dryer", "dishwasher", "oven", "countertop_oven", "microwave",
++	"refrigerator", "television", "water_heater", "chest_freezer", "air_conditioner", "boiler", "home_battery"]
+ static var SCRAP_PER_INGOT: int:
+ 	get: return SETTINGS.scrap_per_ingot
+ 
+@@ -35,6 +37,7 @@ var device_turns: Dictionary = {}
+ # Objects standing upside down.
+ var device_flips: Dictionary = {}
+ var shredding := ""
++var shredding_shell_scrap := -1
+ var shred_fraction := 0.0
+ # One place in the smelter: what melts in it and whether its tray holds the ingot.
+ class Slot:
+@@ -111,8 +114,8 @@ static func portable(spec: Dictionary) -> bool:
+ static func device_part(spec: Dictionary) -> bool:
+ 	if spec.get("storage", false):
+ 		return false
+-	return spec.has("hardware") or spec.get("map_symbol", "") in ["washer", "dryer", "dishwasher", "oven", "countertop_oven", "microwave",
+-		"refrigerator", "furniture", "television", "water_heater", "chest_freezer", "air_conditioner", "boiler", "vehicle", "home_battery"]
++	var symbol: String = spec.get("map_symbol", "")
++	return spec.has("hardware") or symbol in APPLIANCE_SYMBOLS or symbol in ["furniture", "vehicle"]
+ 
+ # Applied to metal loads only. Intake still protects intact valuables.
+ static func scrap_for(spec: Dictionary) -> int:
+@@ -209,13 +212,65 @@ func press_furnace(slot := 0) -> bool:
+ 
+ # Why the tank has no room for this load. The one still being shredded counts too.
+ func storage_blocker(id: String) -> String:
+-	var load_scrap := scrap_for(catalog[id])
+-	var coming := scrap_for(catalog[shredding]) if shredding else 0
++	return storage_blocker_for(scrap_for(catalog[id]))
++
++func storage_blocker_for(load_scrap: int) -> String:
++	var coming := _pending_scrap() if shredding else 0
+ 	if load_scrap == 0 or scrap + coming + load_scrap <= workshop.storage:
+ 		return ""
+ 	return "Scrap tank %d / %d%s   /   This load brings %d" % [scrap, workshop.storage,
+ 		", %d coming" % coming if coming else "", load_scrap]
+ 
++func _pending_scrap() -> int:
++	return shredding_shell_scrap if shredding_shell_scrap >= 0 else scrap_for(catalog[shredding])
++
++func shredding_title() -> String:
++	var spec: Dictionary = catalog[shredding]
++	return spec.object_title + " shell" if shredding_shell_scrap >= 0 else spec.title
++
++# Unfastened parts still at their mounts count. Parts that were taken away never do.
++func held_shell() -> Dictionary:
++	var members: Array[String] = []
++	var load := {"members": members, "scrap": 0, "blocker": "Bring a stripped appliance shell"}
++	if held_device.is_empty():
++		return load
++	for id: String in catalog:
++		var spec: Dictionary = catalog[id]
++		if spec.get("object_id") != held_device or (detached(id) and id not in ready):
++			continue
++		if spec.get("map_symbol", "") not in APPLIANCE_SYMBOLS or spec.get("fixed", false):
++			return load
++		if spec.get("occupied", false):
++			load.blocker = load_blocker(id)
++			return load
++		if not spec.get("shell_metal", false) or is_valuable(id) or spec.get("material", "metal") != "metal":
++			load.blocker = "%s %s first" % ["Take" if id in ready else "Remove", spec.title]
++			return load
++		members.append(id)
++		load.scrap += scrap_for(spec)
++	if not members.is_empty():
++		load.blocker = ""
++	return load
++
++func deposit_shell() -> bool:
++	var load := held_shell()
++	if load.blocker or shredding or storage_blocker_for(load.scrap):
++		return false
++	for id: String in load.members:
++		var work := []
++		work.resize(catalog[id].bolts)
++		work.fill(1.0)
++		bolts[id] = work
++		ready.erase(id)
++	shredding = load.members[0]
++	shredding_shell_scrap = load.scrap
++	device_positions.erase(held_device)
++	device_turns.erase(held_device)
++	device_flips.erase(held_device)
++	held_device = ""
++	state.inventory_changed.emit()
++	return true
++
+ func can_lift_device(object_id: String) -> bool:
+ 	if object_id.is_empty() or hands_full() or object_id in carted_devices:
+ 		return false
+@@ -432,8 +487,9 @@ func advance(delta: float) -> void:
+ 		shred_fraction += delta * shred_rate
+ 		if shred_fraction >= 1.0 - 1e-9:
+ 			var id := shredding
++			scrap += _pending_scrap()
+ 			shredding = ""
++			shredding_shell_scrap = -1
+ 			shred_fraction = 0.0
+-			scrap += scrap_for(catalog[id])
+ 			state.inventory_changed.emit()
+ 			shredded.emit(id)
+diff --git a/scripts/player/salvage_tool.gd b/scripts/player/salvage_tool.gd
+index 1eaaf29..a43128e 100644
+--- a/scripts/player/salvage_tool.gd
++++ b/scripts/player/salvage_tool.gd
+@@ -272,7 +272,7 @@ func interact() -> void:
+ 		target.gear.fetch()
+ 	elif town.line.held_iron and not target is Station:
+ 		notice.emit("Store at the iron rack or return to Smelter")
+-	elif town.line.held_device:
++	elif town.line.held_device and not target is Scrapper:
+ 		drop()
+ 	elif target is Station and not (target is GearStand or target is Gear and not target.worked):
+ 		station_used.emit(target)
+diff --git a/scripts/salvage/appliance.gd b/scripts/salvage/appliance.gd
+index 48a55f7..5e98703 100644
+--- a/scripts/salvage/appliance.gd
++++ b/scripts/salvage/appliance.gd
+@@ -67,6 +67,8 @@ func mount(catalog: Dictionary, instance_id: String, origin: Vector3, yaw: float
+ 		frame.brackets = []
+ 	for entry: Dictionary in parts:
+ 		var spec: Dictionary = catalog[prefix + entry.key]
++		# Covers are panels by default. Frames and other metal casing pieces opt in.
++		spec.shell_metal = entry.get("shell_metal", spec.kind == "panel")
+ 		if spec.bolts > 0:
+ 			spec.hardware = _library().hardware[entry.connection]
+ 		# One part can be screwed from below on its own, marked "from_below".
+diff --git a/scripts/salvage/countertop_oven_art.gd b/scripts/salvage/countertop_oven_art.gd
+index 9aa2f2f..d2a4c81 100644
+--- a/scripts/salvage/countertop_oven_art.gd
++++ b/scripts/salvage/countertop_oven_art.gd
+@@ -29,7 +29,7 @@ static func frame_sections() -> Array[AABB]:
+ static func _top(root: Node3D, size: Vector3) -> void:
+ 	var vent := Vector4(0.327, 0.079, 0.169, 0.022)
+ 	Press._place(root, "EnameledLid", Oven._sheet_pressing(size, vent, Vector2(0.005, 0.009)),
+-		Vector3.ZERO, Washer._enamel)
++		Vector3.ZERO, Oven._enamel_sheet)
+ 	for i in 4:
+ 		Wash.plate(root, "LidLouvre%d" % i, Vector3(0.647, 0.011, 0.008),
+ 			Vector3(0, 0.091 + i * 0.022, 0.005), Wash.steel)
+@@ -120,7 +120,7 @@ static func _door(root: Node3D, spec: Dictionary) -> void:
+ 	var face := size.z * 0.5
+ 	var seat := ScrapComponent.seat_plane(spec)
+ 	var skin := Oven._sheet_pressing(size, WINDOW, Oven.WINDOW_ROLL, spec.points, seat, DOOR_FRONT_ROLL, true)
+-	Press._place(root, "EnamelDoor", skin, Vector3.ZERO, Washer._enamel)
++	Press._place(root, "EnamelDoor", skin, Vector3.ZERO, Oven._enamel_sheet)
+ 	for point: Vector2 in spec.points:
+ 		var suffix := "Left" if point.x < 0 else "Right"
+ 		Wash.plate(root, "HingeLeaf" + suffix, Vector3(0.060, 0.064, 0.045),
+@@ -130,7 +130,7 @@ static func _door(root: Node3D, spec: Dictionary) -> void:
+ 	Routing._mold(root, "DoorInnerLiner", [
+ 		Vector4(0.453, -0.200, 0.202, -face + 0.006), Vector4(0.453, -0.200, 0.202, -face),
+ 		Vector4(0.365, -0.114, 0.078, -face), Vector4(0.350, -0.103, 0.067, -face + 0.012)
+-	], 0.032, Wash.steel)
++	], 0.032, Wash.sheet_steel)
+ 	Routing._mold(root, "WindowGasket", [
+ 		Vector4(0.374, -0.123, 0.086, face - 0.017), Vector4(0.374, -0.123, 0.086, face - 0.011),
+ 		Vector4(0.369, -0.118, 0.081, face - 0.007), Vector4(0.344, -0.094, 0.057, face - 0.006),
+diff --git a/scripts/salvage/countertop_oven_cavity_art.gd b/scripts/salvage/countertop_oven_cavity_art.gd
+index 4d6a36b..afc1b32 100644
+--- a/scripts/salvage/countertop_oven_cavity_art.gd
++++ b/scripts/salvage/countertop_oven_cavity_art.gd
+@@ -14,9 +14,6 @@ const FASCIA_SOCKET := Vector3(0.024, 0.567, 0.165)
+ const RACK_LEVELS := [0.147, 0.212, 0.274]
+ const ELEMENT_LEVELS := [0.107, 0.330]
+ 
+-# Visible from both sides once the rear cover comes off.
+-static var _rear_enamel := Geo.rust_material(RangeCavity.ENAMEL, false, false, true)
+-
+ static func frame_sections() -> Array[AABB]:
+ 	var sections := _rails()
+ 	sections.append_array(_liner_sections())
+@@ -93,7 +90,7 @@ static func _cavity(cage: Node3D) -> void:
+ 		Wash.plate(cavity, "EnamelLiner", section.size, section.get_center(), RangeCavity._enamel)
+ 	var back := Oven._sheet_pressing(Vector3(0.822, 0.306, 0.022), Vector4(0.105, -0.101, 0.109, 0.104),
+ 		Vector2(0.008, 0.012))
+-	Oven.Fridge._place(cavity, "EnamelRearLiner", back, Vector3(0, 0.221, LINER_BACK), _rear_enamel)
++	Oven.Fridge._place(cavity, "EnamelRearLiner", back, Vector3(0, 0.221, LINER_BACK), RangeCavity._liner_enamel)
+ 	for y: float in [0.077, 0.361]:
+ 		for z: float in [-0.137, 0.165]:
+ 			Wash.plate(cavity, "LinerCrossmember", Vector3(0.910, 0.025, 0.030), Vector3(0, y, z), Wash.steel)
+@@ -104,7 +101,7 @@ static func _cavity(cage: Node3D) -> void:
+ 		Vector4(0.439, 0.061, 0.389, 0.167), Vector4(0.439, 0.061, 0.389, 0.176),
+ 		Vector4(0.428, 0.067, 0.383, 0.183), Vector4(0.395, 0.079, 0.361, 0.183),
+ 		Vector4(0.385, 0.088, 0.352, 0.175), Vector4(0.385, 0.088, 0.352, 0.167)
+-	], 0.028, RangeCavity._enamel)
++	], 0.028, RangeCavity._liner_enamel)
+ 	Routing._mold(cavity, "DoorGasket", [
+ 		Vector4(0.421, 0.082, 0.368, 0.180), Vector4(0.421, 0.082, 0.368, 0.187),
+ 		Vector4(0.415, 0.086, 0.364, 0.192), Vector4(0.409, 0.090, 0.360, 0.188),
+diff --git a/scripts/salvage/device_module_art.gd b/scripts/salvage/device_module_art.gd
+index b58eca9..b1b195b 100644
+--- a/scripts/salvage/device_module_art.gd
++++ b/scripts/salvage/device_module_art.gd
+@@ -112,13 +112,18 @@ static func build(root: Node3D, spec: Dictionary) -> void:
+ 	var board: bool = spec.kind == "board"
+ 	var depth := DRUM_EAR_DEPTH if spec.module == "drum" else size.z
+ 	var radius := 0.018 if board else 0.025
+-	for pt: Vector2 in spec.points:
++	for index in spec.points.size():
++		var pt: Vector2 = spec.points[index]
+ 		var p := Vector3(pt.x, pt.y, face)
+-		Geo.drum(root, radius * 0.84, depth, p - Vector3.BACK * depth * 0.5, Sol.IRON, AXIS, 24)
++		# The collars cover the sleeve ends. Recess the sleeve and keep the rear
++		# collar's face clear of the housing instead of drawing two caps in one plane.
++		var sleeve := Geo.drum(root, radius * 0.84, depth - 0.012, p - Vector3.BACK * depth * 0.5, Sol.IRON, AXIS, 24)
++		sleeve.name = "MountSleeve%d" % index
+ 		Geo.drum(root, radius, 0.012, p - Vector3.BACK * 0.004, Sol.BRASS if board else Sol.STEEL, AXIS, 24)
+ 		Geo.drum(root, radius * 0.46, 0.002, p + Vector3.BACK * 0.002, Sol.INK, AXIS, 24)
+ 		if depth > 0.08:
+-			Geo.drum(root, radius, 0.012, p - Vector3.BACK * (depth - 0.006), Sol.STEEL, AXIS, 24)
++			var collar := Geo.drum(root, radius, 0.012, p - Vector3.BACK * (depth - 0.004), Sol.STEEL, AXIS, 24)
++			collar.name = "RearMountCollar%d" % index
+ 			Geo.drum(root, radius * 0.9, 0.005, p - Vector3.BACK * 0.016, Sol.ORANGE, AXIS, 24)
+ 
+ static func _drum(root: Node3D, size: Vector3, face: float) -> void:
+@@ -143,18 +148,24 @@ static func _drum(root: Node3D, size: Vector3, face: float) -> void:
+ 
+ static func _heating_element(root: Node3D, size: Vector3, face: float) -> void:
+ 	var z := face - 0.022
+-	Sol.plate(root, Vector3(size.x, size.y, 0.024), Vector3(0, 0, -face + 0.012), Sol.IRON, 0.007)
++	var backplate := Sol.plate(root, Vector3(size.x, size.y, 0.024), Vector3(0, 0, -face + 0.012), Sol.IRON, 0.007)
++	backplate.name = "HeaterBackplate"
+ 	Sol.plate(root, Vector3(0.36, 0.131, 0.018), Vector3(0, 0, -face + 0.027), Sol.STEEL, 0.007)
+-	# Folded tray sides protect the coil. Flutes continue across the back.
+ 	for i in 15:
+ 		var x := (i - 7) * 0.021
+ 		Geo.box(root, Vector3(0.01, 0.114, 0.006), Vector3(x, 0, -face + 0.037), Geo.rust(ALLOY, true))
+-		Geo.box(root, Vector3(0.011, 0.095, 0.004), Vector3(x, 0, -face + 0.0025), Sol.INK)
++	# The folded rails and ceramic blocks seat against the inside of the
++	# backplate. Their forward ends stay in their original positions.
++	var seat := -face + 0.024
+ 	for side: int in [-1, 1]:
+ 		var y := 0.046 * side
+ 		var x := -side * 0.15
+-		Sol.plate(root, Vector3(0.49, 0.014, size.z - 0.02), Vector3(0, side * 0.068, -0.01), Sol.STEEL, 0.005)
+-		Sol.plate(root, Vector3(0.064, 0.135, size.z - 0.01), Vector3(side * 0.2, 0, -0.005), Sol.CREAM, 0.007)
++		var rail := Sol.plate(root, Vector3(0.49, 0.014, face - 0.02 - seat),
++			Vector3(0, side * 0.068, (seat + face - 0.02) * 0.5), Sol.STEEL, 0.005)
++		rail.name = "HeaterRail%d" % side
++		var insulator := Sol.plate(root, Vector3(0.064, 0.135, face - 0.01 - seat),
++			Vector3(side * 0.2, 0, (seat + face - 0.01) * 0.5), Sol.CREAM, 0.007)
++		insulator.name = "HeaterInsulator%d" % side
+ 		Geo.box(root, Vector3(0.064, 0.009, 0.004), Vector3(side * 0.2, -0.047, face - 0.009), Sol.ORANGE)
+ 		# A ceramic insulator with crimp collars leads into each copper pass.
+ 		Geo.drum(root, 0.013, size.z - 0.022, Vector3(x, y, -0.007), Sol.BRASS, AXIS, 24)
+diff --git a/scripts/salvage/dishwasher_wash_art.gd b/scripts/salvage/dishwasher_wash_art.gd
+index bbac2c8..7938e7b 100644
+--- a/scripts/salvage/dishwasher_wash_art.gd
++++ b/scripts/salvage/dishwasher_wash_art.gd
+@@ -13,9 +13,11 @@ const WASH_OUT := Vector3(0.196, 0.264, -0.178)
+ const HEATER_IN := Vector3(0.144, 0.440, -0.235)
+ const HEATER_OUT := Vector3(-0.144, 0.440, -0.235)
+ const WIRE_COLORS := ["a94c37", "b98449", "526779"]
++const STEEL := "616868"
+ 
+ static var satin := Geo.rust_material("a9b5b3", true)
+-static var steel := Geo.rust_material("616868", true)
++static var steel := Geo.rust_material(STEEL, true)
++static var sheet_steel := Geo.rust_material(STEEL, true, false, true)
+ static var dark := Finish.finish("282a27", 0.09, 0.55)
+ static var rubber := Finish.finish("386461", 0.05, 0.44)
+ static var brass := Finish.finish("a17b51", 0.69, 0.30)
+diff --git a/scripts/salvage/home_battery_art.gd b/scripts/salvage/home_battery_art.gd
+index b849290..3fcfa46 100644
+--- a/scripts/salvage/home_battery_art.gd
++++ b/scripts/salvage/home_battery_art.gd
+@@ -42,7 +42,7 @@ static var _black_wire := Finish.finish(BORE, 0.02, 0.49)
+ 				"center": Vector3(0, LOW_BAY + i * PACK_PITCH, PACK_DEPTH), "requires": ["cover"]})
+ 		entries.append({"key": "board", "module": "motherboard",
+ 			"center": Vector3(BOARD_X, height - 0.178, BOARD_DEPTH), "requires": ["cover"]})
+-		entries.append({"key": "frame", "kind": "part", "title": "Battery cabinet frame",
++		entries.append({"key": "frame", "kind": "part", "shell_metal": true, "title": "Battery cabinet frame",
+ 			"center": Vector3(0, height * 0.5, -0.01), "size": Vector3(WIDTH, height, 0.38),
+ 			"freestanding": true, "scrap": 4, "scrap_yield": 15})
+ 		assembly = entries
+diff --git a/scripts/salvage/microwave_art.gd b/scripts/salvage/microwave_art.gd
+index fab3075..eb85b41 100644
+--- a/scripts/salvage/microwave_art.gd
++++ b/scripts/salvage/microwave_art.gd
+@@ -113,11 +113,11 @@ static func _door(root: Node3D, spec: Dictionary) -> void:
+ 	var face := size.z * 0.5
+ 	var seat := ScrapComponent.seat_plane(spec)
+ 	var pressing := Oven._sheet_pressing(size, WINDOW, WINDOW_ROLL, spec.points, seat, Vector2(0.008, 0.014), true)
+-	Press._place(root, "EnamelDoor", pressing, Vector3.ZERO, Washer._enamel)
++	Press._place(root, "EnamelDoor", pressing, Vector3.ZERO, Oven._enamel_sheet)
+ 	Routing._mold(root, "DoorInnerLiner", [
+ 		Vector4(0.333, -0.185, 0.185, -0.014), Vector4(0.330, -0.182, 0.182, -0.020),
+ 		Vector4(0.220, -0.146, 0.128, -0.020), Vector4(0.208, -0.134, 0.116, -0.012)
+-	], 0.030, Wash.steel)
++	], 0.030, Wash.sheet_steel)
+ 	Routing._mold(root, "WindowGasket", [
+ 		Vector4(0.219, -0.146, 0.128, 0.008), Vector4(0.2175, -0.1445, 0.1265, 0.010),
+ 		Vector4(0.210, -0.137, 0.119, 0.010), Vector4(0.206, -0.133, 0.115, 0.003)
+diff --git a/scripts/salvage/oven_art.gd b/scripts/salvage/oven_art.gd
+index b4f0f2b..1a96691 100644
+--- a/scripts/salvage/oven_art.gd
++++ b/scripts/salvage/oven_art.gd
+@@ -17,6 +17,7 @@ const WINDOW_BOTTOM := -0.241
+ const WINDOW_TOP := 0.214
+ const WINDOW_ROLL := Vector2(0.015, 0.014)
+ static var _sheet_pressings: Dictionary = {}
++static var _enamel_sheet := Geo.rust_material(Washer.ENAMEL, false, false, true)
+ static var _range_glass := Routing._glass("75848f3b")
+ static var _brushed_chrome := Geo.rust_material("cbc8c0", true)
+ static var _cast_iron := Geo.rust_material("35332e", true)
+@@ -137,7 +138,7 @@ static func _range_door(root: Node3D, spec: Dictionary) -> void:
+ 	var seat := ScrapComponent.seat_plane(spec)
+ 	var points: PackedVector2Array = spec.points
+ 	Fridge._place(root, "EnamelDoor", _sheet_pressing(size, Vector4(WINDOW_HALF_WIDTH, WINDOW_BOTTOM, WINDOW_TOP, 0.055),
+-		WINDOW_ROLL, points, seat), Vector3.ZERO, Washer._enamel)
++		WINDOW_ROLL, points, seat), Vector3.ZERO, _enamel_sheet)
+ 	for side: int in [-1, 1]:
+ 		var suffix := "Left" if side < 0 else "Right"
+ 		var hinge_x := side * 0.435
+@@ -148,7 +149,7 @@ static func _range_door(root: Node3D, spec: Dictionary) -> void:
+ 	Routing._mold(root, "DoorInnerLiner", [
+ 		Vector4(0.453, -0.322, 0.317, -face + 0.006), Vector4(0.453, -0.322, 0.317, -face),
+ 		Vector4(0.366, -0.217, 0.188, -face), Vector4(0.351, -0.200, 0.172, -face + 0.012)
+-	], 0.039, Wash.steel)
++	], 0.039, Wash.sheet_steel)
+ 	# The glazing gasket seats on the rolled return behind the cream face.
+ 	Routing._mold(root, "WindowGasket", [
+ 		Vector4(0.374, -0.229, 0.202, face - 0.017), Vector4(0.374, -0.229, 0.202, face - 0.011),
+diff --git a/scripts/salvage/oven_cavity_art.gd b/scripts/salvage/oven_cavity_art.gd
+index 7e9ed11..41b948e 100644
+--- a/scripts/salvage/oven_cavity_art.gd
++++ b/scripts/salvage/oven_cavity_art.gd
+@@ -17,6 +17,7 @@ const WIRE_COLORS := ["a24937", "ba8b57", "476f78"]
+ 
+ const ENAMEL := "33322e"
+ static var _enamel := Geo.rust_material(ENAMEL)
++static var _liner_enamel := Geo.rust_material(ENAMEL, false, false, true)
+ static var _gasket := Finish.finish("302826", 0.02, 0.65)
+ static var _chrome := Geo.rust_material("b5b8b5", true)
+ static var _heater := Finish.finish("756f61", 0.65, 0.40)
+@@ -106,7 +107,7 @@ static func _cavity(cage: Node3D) -> void:
+ 		Vector4(0.440, 0.096, 0.735, 0.395), Vector4(0.440, 0.096, 0.735, 0.407),
+ 		Vector4(0.427, 0.106, 0.725, 0.411), Vector4(0.397, 0.124, 0.700, 0.411),
+ 		Vector4(0.386, 0.134, 0.691, 0.402), Vector4(0.386, 0.134, 0.691, 0.389)
+-	], 0.030, _enamel)
++	], 0.030, _liner_enamel)
+ 	Routing._mold(cavity, "DoorGasket", [
+ 		Vector4(0.421, 0.126, 0.706, 0.407), Vector4(0.421, 0.126, 0.706, 0.414),
+ 		Vector4(0.415, 0.132, 0.700, 0.418), Vector4(0.409, 0.138, 0.694, 0.414),
+diff --git a/scripts/salvage/scrap_town.gd b/scripts/salvage/scrap_town.gd
+index 2113ef0..80fd733 100644
+--- a/scripts/salvage/scrap_town.gd
++++ b/scripts/salvage/scrap_town.gd
+@@ -45,6 +45,8 @@ func setup(model: ScrapLine, base: Node3D, tool: Node3D, station: Scrapper, kit:
+ 	scrapper = station
+ 	inlet = station.inlet if station else null
+ 	_add_fittings(kit)
++	# The truck and its fittings are clean before any salvaged cargo is restored.
++	Geo.clean_salvage_finish(crawler)
+ 	for id: String in line.catalog:
+ 		_spawn(id)
+ 	# Loose things still where they were put lock what they stand on.
+@@ -142,7 +144,7 @@ func _spawn(id: String) -> void:
+ 		_stow(part)
+ 		if id == line.held:
+ 			_carry(part)
+-		elif id == line.shredding:
++		elif id == line.shredding and line.shredding_shell_scrap < 0:
+ 			_load_hopper(part)
+ 
+ func sync_storage(rows: Dictionary) -> void:
+@@ -460,16 +462,48 @@ func _load_hopper(part: ScrapComponent) -> void:
+ 	scrapper.stage_load(feed_load, fallback_bounds)
+ 
+ func _finish(id: String) -> void:
+-	var part := parts[id]
+ 	if is_instance_valid(feed_load):
+ 		inlet.remove_child(feed_load)
+ 		feed_load.queue_free()
+ 		feed_load = null
+-	part.bundle.reparent(part, false)
+-	part.bundle.show()
++	var part := parts.get(id) as ScrapComponent
++	if part and part.bundle and part.bundle.get_parent() == inlet:
++		part.bundle.reparent(part, false)
++		part.bundle.show()
+ 	cue.emit("pickup")
+ 	notice.emit("Scrap tank   /   %d / %d" % [line.scrap, line.workshop.storage])
+ 
++func shell_recycler_blocker(shell: Dictionary) -> String:
++	if shell.blocker:
++		return shell.blocker
++	if not scrapper.is_down():
++		return "Fold the rollers down first"
++	var no_room := line.storage_blocker_for(shell.scrap)
++	if no_room:
++		return no_room
++	return "Recycler busy   /   Keep holding the shell" if line.shredding else ""
++
++func _feed_shell() -> bool:
++	var blocker := shell_recycler_blocker(line.held_shell())
++	if blocker:
++		notice.emit(blocker)
++		return false
++	if not line.deposit_shell():
++		return false
++	feed_load = Geo.group(inlet, Vector3.ZERO, "FeedLoad")
++	for member in device.members:
++		var visual := member.shell.duplicate(0) as Node3D
++		feed_load.add_child(visual)
++		visual.transform = member.transform * visual.transform
++		member.reparent(self, false)
++		_stow(member)
++	device.preview(Vector3.INF, false)
++	device.forget()
++	scrapper.stage_load(feed_load, device.bounds)
++	notice.emit("Shredding   /   " + line.shredding_title())
++	cue.emit("deposit")
++	return true
++
+ func press_furnace(slot := 0) -> bool:
+ 	if not line.press_furnace(slot):
+ 		notice.emit(line.furnace_blocker(slot))
+@@ -484,7 +518,9 @@ func smelter_refusal() -> String:
+ 
+ # "tray" is the smelter tray aimed at, or -1 for the machine itself.
+ func use_machine(title: String, tray := -1) -> bool:
+-	if line.held_device or line.held_gear:
++	if line.held_device:
++		return _feed_shell() if title == "Recycler" and scrapper else false
++	if line.held_gear:
+ 		return false
+ 	var waste := line.waste_destination(line.held)
+ 	if ScrapLine.WASTE_STATIONS.has(title):
+diff --git a/scripts/salvage/sol_component.gd b/scripts/salvage/sol_component.gd
+index f19c718..1241d19 100644
+--- a/scripts/salvage/sol_component.gd
++++ b/scripts/salvage/sol_component.gd
+@@ -10,9 +10,10 @@ const BRASS := "d29a4a"
+ const INK := "242524"
+ 
+ static func plate(root: Node3D, size: Vector3, pos: Vector3, color: String, radius: float,
+-		corroded := true) -> void:
+-	Sol.Finish.metal(Geo.rounded_box(root, size, pos, color, radius), color,
+-			0.0, true, 0.0, corroded and color not in [BRASS, COPPER])
++		corroded := true) -> MeshInstance3D:
++	var mesh := Geo.rounded_box(root, size, pos, color, radius)
++	Sol.Finish.metal(mesh, color, 0.0, true, 0.0, corroded and color not in [BRASS, COPPER])
++	return mesh
+ 
+ static func cylinder(root: Node3D, radius: float, length: float, pos: Vector3, color: String,
+ 		rotation := Vector3(90, 0, 0), sides := 32, corroded := true) -> void:
+diff --git a/scripts/salvage/washer_finish.gd b/scripts/salvage/washer_finish.gd
+index b7066dd..9eeea5a 100644
+--- a/scripts/salvage/washer_finish.gd
++++ b/scripts/salvage/washer_finish.gd
+@@ -1,19 +1,18 @@
+ extends RefCounted
+ 
+-const COATING := preload("res://data/materials/washer.gdshader")
+ const CREAM := "c9ac89"
+ const IRON := "494641"
+ const STEEL := "99938a"
+ static var _finishes: Dictionary = {}
+ 
+ static func metal(mesh: MeshInstance3D, color: String, opening := 0.0, small_part := false,
+-		opening_y := 0.0, corroded := true) -> void:
++		opening_y := 0.0, corroded := true, two_sided := false) -> void:
+ 	var bounds := mesh.get_aabb()
+ 	var cylinder := mesh.mesh is CylinderMesh
+-	var key := [bounds, color, opening, cylinder, small_part, opening_y, corroded]
++	var key := [bounds, color, opening, cylinder, small_part, opening_y, corroded, two_sided]
+ 	if not _finishes.has(key):
+ 		var finish := ShaderMaterial.new()
+-		finish.shader = COATING
++		finish.shader = Geo.PRESSED_STEEL_TWO_SIDED if two_sided else Geo.PRESSED_STEEL
+ 		finish.set_shader_parameter("tint", Color(color))
+ 		finish.set_shader_parameter("wear", Geo.WEAR)
+ 		finish.set_shader_parameter("steel", color != CREAM)
+diff --git a/scripts/salvage/washer_window.gd b/scripts/salvage/washer_window.gd
+index babb2c3..17b8c27 100644
+--- a/scripts/salvage/washer_window.gd
++++ b/scripts/salvage/washer_window.gd
+@@ -85,7 +85,7 @@ static func drum(root: Node3D, face: float, mouth_offset := -0.086) -> void:
+ 		Vector3(0.300, face - 0.005, 0), Vector3(0.295, face, 0),
+ 		Vector3(0.195, face, mouth_offset), Vector3(0.185, face - 0.003, mouth_offset)], Geo.STEEL)
+ 	shell.name = "TubFace"
+-	Finish.metal(shell, Finish.STEEL, 0.195, true, mouth_offset)
++	Finish.metal(shell, Finish.STEEL, 0.195, true, mouth_offset, true, true)
+ 	# Rolled bands reinforce the barrel, leaving the drum open at both seams.
+ 	for side in [-1, 1]:
+ 		var band := _surface(root, "barrel_band", [
+diff --git a/scripts/salvage/water_heater_art.gd b/scripts/salvage/water_heater_art.gd
+index f7a4929..c94a0bb 100644
+--- a/scripts/salvage/water_heater_art.gd
++++ b/scripts/salvage/water_heater_art.gd
+@@ -121,7 +121,7 @@ static func _jacket(root: Node3D, front: bool) -> void:
+ 	mesh.generate_normals()
+ 	var skin := Geo.mesh_node(root, mesh.commit(), Vector3.ZERO, Sol.CREAM, Vector3.ZERO, false)
+ 	skin.name = "PressedJacket"
+-	Enamel.metal(skin, Sol.CREAM, 0.0, true)
++	Enamel.metal(skin, Sol.CREAM, 0.0, true, 0.0, true, true)
+ 	if front:
+ 		_rim(root)
+ 		Sol.tag(root, Vector3(0, 1.22, 0.301) - JACKET, 0.152, "H1")
+diff --git a/scripts/systems/geometry.gd b/scripts/systems/geometry.gd
+index 44c1698..fd3e6b9 100644
+--- a/scripts/systems/geometry.gd
++++ b/scripts/systems/geometry.gd
+@@ -10,6 +10,7 @@ const ORANGE := "d5832b"
+ const ENAMEL := preload("res://data/materials/paint.gdshader")
+ const ENAMEL_TWO_SIDED := preload("res://data/materials/salvage_clean_two_sided.gdshader")
+ const PRESSED_STEEL := preload("res://data/materials/washer.gdshader")
++const PRESSED_STEEL_TWO_SIDED := preload("res://data/materials/washer_two_sided.gdshader")
+ const CORROSION := preload("res://data/materials/salvage_rust.gdshader")
+ const CORROSION_TWO_SIDED := preload("res://data/materials/salvage_rust_two_sided.gdshader")
+ const WEAR := preload("res://data/materials/wear.png")
+@@ -155,7 +156,7 @@ static func _without_corrosion(source: Material) -> Material:
+ 			finish.shader = ENAMEL if shader_source.shader == CORROSION else ENAMEL_TWO_SIDED
+ 			for parameter: StringName in [&"wear", &"paint", &"box_face", &"use_instance_finish"]:
+ 				finish.set_shader_parameter(parameter, shader_source.get_shader_parameter(parameter))
+-		PRESSED_STEEL:
++		PRESSED_STEEL, PRESSED_STEEL_TWO_SIDED:
+ 			if not shader_source.get_shader_parameter("corroded"):
+ 				return source
+ 			finish = shader_source.duplicate() as ShaderMaterial
+diff --git a/scripts/ui/hud.gd b/scripts/ui/hud.gd
+index 920e5a8..0fc3071 100644
+--- a/scripts/ui/hud.gd
++++ b/scripts/ui/hud.gd
+@@ -398,7 +398,7 @@ func _line_hint() -> String:
+ 			return "The cutter is sold at the Sol booth"
+ 		return ""
+ 	if line.shredding:
+-		return "Shredding %s   /   %d%%" % [line.catalog[line.shredding].title, floori(100 * line.shred_fraction)]
++		return "Shredding %s   /   %d%%" % [line.shredding_title(), floori(100 * line.shred_fraction)]
+ 	if line.melting:
+ 		var count := "" if line.melting_count < 2 else " %d ingots" % line.melting_count
+ 		return "Melting%s   /   %d%%" % [count, floori(100 * line.melt_fraction)]
+@@ -577,7 +577,13 @@ func _machine_card(mid: Vector2, title: String) -> void:
+ 		progress = line.shred_fraction
+ 		status = "%d / %d scrap" % [line.scrap, line.workshop.storage]
+ 		action = "Bring a metal load"
+-		if line.is_valuable(line.held):
++		if line.held_device:
++			var shell := line.held_shell()
++			action = tool.town.shell_recycler_blocker(shell)
++			if action.is_empty():
++				action = "[ E ]   Deposit " + tool.town.carried_title() + " shell"
++				status = "+%d scrap" % shell.scrap
++		elif line.is_valuable(line.held):
+ 			action = "Keep intact   /   For the rack"
+ 		elif line.held and not scrapper.is_down():
+ 			action = "Fold the rollers down first"
+@@ -588,7 +594,7 @@ func _machine_card(mid: Vector2, title: String) -> void:
+ 			action = "[ E ]   Deposit " + line.catalog[line.held].title
+ 			status = "+%d scrap" % ScrapLine.scrap_for(line.catalog[line.held])
+ 		elif active:
+-			action = "Shredding " + line.catalog[line.shredding].title
++			action = "Shredding " + line.shredding_title()
+ 		elif not scrapper.is_down():
+ 			action = "Folded up   /   Use the button beside it"
+ 	var height := 94 if active else 76
+diff --git a/scripts/ui/key_bar.gd b/scripts/ui/key_bar.gd
+index 792bacf..d56c79a 100644
+--- a/scripts/ui/key_bar.gd
++++ b/scripts/ui/key_bar.gd
+@@ -72,7 +72,12 @@ static func _carried(tool: SalvageTool) -> Array[Dictionary]:
+ 		if gear.spot.get("form") != Ladder.Form.LEAN:
+ 			found.append(_row(["R"], "Turn"))
+ 	elif line.held_device:
+-		found.append(_row(["E", "G"], "Set down"))
++		if target is Scrapper:
++			if town.shell_recycler_blocker(line.held_shell()).is_empty():
++				found.append(_row(["E"], "Deposit"))
++			found.append(_row(["G"], "Set down"))
++		else:
++			found.append(_row(["E", "G"], "Set down"))
+ 		found.append(_row(["R"], "Rotate"))
+ 		if town.device.can_turn_over():
+ 			found.append(_row(["T"], "Turn over"))
+diff --git a/scripts/worktable/worktable_art.gd b/scripts/worktable/worktable_art.gd
+index fe27002..b611a90 100644
+--- a/scripts/worktable/worktable_art.gd
++++ b/scripts/worktable/worktable_art.gd
+@@ -31,6 +31,7 @@ static func open(parent: Node3D, body: CollisionObject3D) -> void:
+ 			for z: float in [-LEG_Z, LEG_Z]:
+ 				_solid(body, Vector3(0.08, UNDER, 0.08), Vector3(side * LEG_X, UNDER * 0.5, z))
+ 	Geo.batch_static(parent)
++	Geo.clean_salvage_finish(parent)
+ 	if body:
+ 		_solid(body, Vector3(SIZE.x, SLAB, SIZE.z), Vector3(0, SIZE.y - SLAB * 0.5, 0))
+ 
+@@ -44,6 +45,7 @@ static func folded(parent: Node3D, body: CollisionObject3D) -> void:
+ 			_bar(table, Vector3(side * 0.6, UNDER - 0.014, z), Vector3(side * 0.27, UNDER - 0.014, z))
+ 			Geo.drum(table, 0.022, 0.05, Vector3(side * 0.44, UNDER - 0.022, z), Sol.ORANGE, Vector3(90, 0, 0))
+ 	Geo.batch_static(table)
++	Geo.clean_salvage_finish(table)
+ 	if body:
+ 		_solid(body, Vector3(SIZE.x, SIZE.z, THICK), Vector3(0, SIZE.z * 0.5, THICK * 0.5))
+ 
+diff --git a/tests/affected.ps1 b/tests/affected.ps1
+index 9c63538..6e6f3dd 100644
+--- a/tests/affected.ps1
++++ b/tests/affected.ps1
+@@ -46,7 +46,7 @@ function Get-Suites([string] $File) {
+         '^(docs|\.claude|\.codex|\.agents|output|tools)/|\.md$|^\.git|^Play\.cmd$|^export_presets\.cfg$' { , @(); break }
+         '^tests/(verify|affected|affected_check)\.ps1$|^tests/(render|render_car|render_cart|render_truck|profile|grid_render)\.gd$' { , @(); break }
+         '^Test Yard\.cmd$' { 'empty_plot'; break }
+-        '^tests/testing_(mode|stage|pieces)\.gd$' { 'testing:toy_box', 'testing:mirror', 'testing:kettle', 'testing:washer', 'testing:dryer', 'testing:dishwasher', 'testing:oven', 'testing:countertop_oven', 'testing:microwave', 'testing:chest_freezer', 'testing:air_conditioner', 'testing:television', 'testing:indoor_ac', 'testing:water_heater', 'testing:boiler'; $homeBattery; if ($path -ne 'tests/testing_mode.gd') { 'empty_plot' }; break }
++        '^tests/testing_(mode|stage|pieces)\.gd$' { 'testing:toy_box', 'testing:mirror', 'testing:kettle', 'testing:washer', 'testing:dryer', 'testing:dishwasher', 'testing:oven', 'testing:countertop_oven', 'testing:microwave', 'testing:fridge', 'testing:chest_freezer', 'testing:air_conditioner', 'testing:television', 'testing:indoor_ac', 'testing:water_heater', 'testing:boiler'; $homeBattery; if ($path -ne 'tests/testing_mode.gd') { 'empty_plot' }; break }
+         '^tests/play_fixture\.gd$' { $shared; break }
+         '^tests/smoke_base\.gd$' { 'plot_smoke', 'appliance_smoke'; break }
+         '^tests/(audio|empty_plot|furniture|stacking|lids|bench|family_house|pipes|street|plot_smoke|appliance_smoke|crafting_smoke|panel_library|countertop_clearance|shredder_feed|car|ladder|contract|mechanic_view|sol_yard|sol_booth|tool_shop|key_bar|smelter|truck|ramp|radio|cart|throwing)\.gd$' { $Matches[1]; break }
+@@ -68,7 +68,8 @@ function Get-Suites([string] $File) {
+         '^(scripts/salvage/microwave(_cavity)?_art\.gd|scripts/salvage/microwave_screen\.gdshader|data/objects/microwave\.tres)$' { $appliance; 'testing:microwave'; break }
+         '^scripts/salvage/oven_art\.gd$' { $appliance; 'testing:oven', 'testing:countertop_oven', 'testing:microwave'; break }
+         '^(scripts/salvage/countertop_oven(_cavity)?_art\.gd|data/objects/countertop_oven\.tres)$' { $appliance; 'testing:countertop_oven'; break }
+-        '^(scripts/salvage/oven_cavity_art\.gd|data/objects/electric_oven\.tres)$' { $appliance; 'testing:oven'; break }
++        '^scripts/salvage/oven_cavity_art\.gd$' { $appliance; 'testing:oven', 'testing:countertop_oven'; break }
++        '^data/objects/electric_oven\.tres$' { $appliance; 'testing:oven'; break }
+         '^(scripts/salvage/chest_freezer_art\.gd|data/objects/chest_freezer\.tres)$' { $furniture; 'bench'; 'testing:chest_freezer'; break }
+         '^(scripts/salvage/air_conditioner_art\.gd|data/objects/air_conditioner\.tres)$' { $furniture; 'testing:air_conditioner'; break }
+         '^(scripts/salvage/television_art\.gd|data/objects/television\.tres)$' { $furniture; 'testing:television'; break }
+@@ -93,7 +94,10 @@ function Get-Suites([string] $File) {
+         '^scripts/salvage/boiler_art\.gd$' { 'furniture', 'lids', 'testing:boiler'; break }
+         '^scripts/salvage/kitchen_unit_art\.gd$' { 'furniture', 'street'; break }
+         '^scripts/salvage/fridge(_interior|_chassis)?_art\.gd$' { $appliance; 'testing:chest_freezer'; break }
+-        '^scripts/salvage/(appliance_art|kitchen_art|service_art|device_module_art|dishwasher_wash_art|dryer_air_art|sol_drive_art|sol_electronics|porthole_panel|washer_(art|chassis_art|drive_art|casing|finish|window))\.gd$|^scripts/salvage/washer_(glass|liner)\.gdshader$|^data/materials/(washer\.gdshader|sol_washer\.svg)$' { $appliance; break }
++        '^data/materials/washer(\.gdshader|_two_sided\.gdshader|_finish\.gdshaderinc)$' { $appliance; 'testing:washer', 'testing:dryer', 'testing:water_heater'; break }
++        '^scripts/salvage/washer_(finish|window)\.gd$' { $appliance; 'testing:washer', 'testing:dryer', 'testing:water_heater'; break }
++        '^scripts/salvage/dishwasher_wash_art\.gd$' { $appliance; 'testing:dishwasher', 'testing:oven', 'testing:countertop_oven', 'testing:microwave'; break }
++        '^scripts/salvage/(appliance_art|kitchen_art|service_art|device_module_art|dryer_air_art|sol_drive_art|sol_electronics|porthole_panel|washer_(art|chassis_art|drive_art|casing))\.gd$|^scripts/salvage/washer_(glass|liner)\.gdshader$|^data/materials/sol_washer\.svg$' { $appliance; break }
+         '^scripts/salvage/sol_component\.gd$' { 'testing:microwave'; break }
+ 
+         # Loose things, and what hangs in a house.
+@@ -167,13 +171,15 @@ function Get-Suites([string] $File) {
+ 
+         # Shared code with no suite of its own: the testing mode on one simple object.
+         # The HUD and the key bar at its foot.
+-        '^scripts/ui/key_bar\.gd$' { 'key_bar'; break }
+-        '^scripts/ui/hud\.gd$' { 'key_bar', 'empty_plot'; $shared; break }
++        '^scripts/ui/key_bar\.gd$' { 'key_bar', 'shredder_feed'; break }
++        '^scripts/ui/hud\.gd$' { 'key_bar', 'empty_plot', 'shredder_feed'; $shared; break }
+         '^scripts/player/wrench\.gd$' { 'testing:radiator'; break }
+-        '^scripts/salvage/connections\.gd$|^scripts/player/salvage_tool\.gd$' { 'tool_shop', 'testing:toy_box', 'empty_plot'; break }
++        '^scripts/player/salvage_tool\.gd$' { 'tool_shop', 'testing:toy_box', 'empty_plot', 'shredder_feed'; break }
++        '^scripts/salvage/connections\.gd$' { 'tool_shop', 'testing:toy_box', 'empty_plot'; break }
+         '^scripts/salvage/device_carry\.gd$' { 'testing:low_table'; break }
+-        '^scripts/player/screwdriver\.gd$|^scripts/salvage/(appliance|modular_object|scrap_component|scrap_town)\.gd$' { $shared; break }
+-        '^scripts/factory/(scrap_line|station)\.gd$|^scripts/systems/geometry\.gd$|^scenes/(salvage/scrap_component|ui/hud)\.tscn$' { $shared; break }
++        '^scripts/salvage/(appliance|scrap_town)\.gd$|^scripts/factory/scrap_line\.gd$' { 'shredder_feed'; $shared; break }
++        '^scripts/player/screwdriver\.gd$|^scripts/salvage/(modular_object|scrap_component)\.gd$' { $shared; break }
++        '^scripts/factory/station\.gd$|^scripts/systems/geometry\.gd$|^scenes/(salvage/scrap_component|ui/hud)\.tscn$' { $shared; break }
+         '^data/materials/salvage_clean_two_sided\.gdshader$' { 'testing:chest_freezer', 'testing:countertop_oven', 'shredder_feed'; break }
+         '^data/materials/salvage_rust(_two_sided)?\.gdshader(inc)?$' { 'testing:television', 'testing:chest_freezer', 'testing:sofa', 'testing:washer'; break }
+         '^data/materials/(paint\.gdshader|paint_finish\.gdshaderinc|wear\.png)$' { $shared; break }
+diff --git a/tests/affected_check.ps1 b/tests/affected_check.ps1
+index fa8a34c..a5fbc41 100644
+--- a/tests/affected_check.ps1
++++ b/tests/affected_check.ps1
+@@ -3,7 +3,7 @@ $ErrorActionPreference = 'Stop'
+ $root = Split-Path -Parent $PSScriptRoot
+ $affected = Join-Path $PSScriptRoot 'affected.ps1'
+ $appliance = 'appliance_smoke crafting_smoke panel_library countertop_clearance lids'
+-$testing = 'testing:toy_box testing:mirror testing:kettle testing:washer testing:dryer testing:dishwasher testing:oven testing:countertop_oven testing:microwave testing:chest_freezer testing:air_conditioner testing:television testing:indoor_ac testing:water_heater testing:boiler testing:home_battery testing:home_battery_2 testing:home_battery_3'
++$testing = 'testing:toy_box testing:mirror testing:kettle testing:washer testing:dryer testing:dishwasher testing:oven testing:countertop_oven testing:microwave testing:fridge testing:chest_freezer testing:air_conditioner testing:television testing:indoor_ac testing:water_heater testing:boiler testing:home_battery testing:home_battery_2 testing:home_battery_3'
+ $cases = @(
+     @('', 'docs/ROUNDS.md', 'CLAUDE.md', '.claude/skills/look/SKILL.md'),
+     @('furniture', 'data/objects/chair.tres', 'data/objects/components/seat_pad.tres'),
+@@ -24,7 +24,7 @@ $cases = @(
+     @("$appliance testing:microwave", 'scripts/salvage/microwave_art.gd', 'scripts/salvage/microwave_art.gd.uid',
+         'scripts/salvage/microwave_cavity_art.gd', 'scripts/salvage/microwave_cavity_art.gd.uid',
+         'scripts/salvage/microwave_screen.gdshader', 'scripts/salvage/microwave_screen.gdshader.uid'),
+-    @($appliance, 'scripts/salvage/dishwasher_wash_art.gd', 'data/objects/dishwasher.tres'),
++    @($appliance, 'data/objects/dishwasher.tres'),
+     @($appliance, 'data/objects/dryer.tres', 'scripts/salvage/dryer_air_art.gd', 'scripts/salvage/dryer_air_art.gd.uid'),
+     @($appliance, 'scripts/salvage/washer_art.gd', 'scripts/salvage/washer_chassis_art.gd', 'scripts/salvage/washer_drive_art.gd', 'scripts/salvage/washer_drive_art.gd.uid', 'scripts/salvage/washer_glass.gdshader'),
+     @('empty_plot', 'Test Yard.cmd', 'tests/empty_plot.gd'),
+@@ -46,8 +46,13 @@ $cases = @(
+     @('testing:home_battery testing:home_battery_2 testing:home_battery_3 car empty_plot',
+         'scripts/vehicles/car_parts_art.gd'),
+     @($appliance, 'data/objects/panels/full_sheet.tres'),
+-    @("$appliance testing:oven", 'data/objects/electric_oven.tres',
++    @("$appliance testing:oven", 'data/objects/electric_oven.tres'),
++    @("$appliance testing:oven testing:countertop_oven",
+         'scripts/salvage/oven_cavity_art.gd', 'scripts/salvage/oven_cavity_art.gd.uid'),
++    @("$appliance testing:washer testing:dryer testing:water_heater", 'scripts/salvage/washer_finish.gd',
++        'scripts/salvage/washer_window.gd', 'data/materials/washer.gdshader',
++        'data/materials/washer_two_sided.gdshader', 'data/materials/washer_finish.gdshaderinc'),
++    @("$appliance testing:dishwasher testing:oven testing:countertop_oven testing:microwave", 'scripts/salvage/dishwasher_wash_art.gd'),
+     @("$appliance testing:oven testing:countertop_oven testing:microwave", 'scripts/salvage/oven_art.gd'),
+     @("$appliance testing:countertop_oven", 'data/objects/countertop_oven.tres',
+         'scripts/salvage/countertop_oven_art.gd', 'scripts/salvage/countertop_oven_cavity_art.gd',
+diff --git a/tests/appliance_smoke.gd b/tests/appliance_smoke.gd
+index 61afee9..fbccfef 100644
+--- a/tests/appliance_smoke.gd
++++ b/tests/appliance_smoke.gd
+@@ -59,6 +59,58 @@ func _device_size(catalog: Dictionary) -> Vector3:
+ 			bounds = bounds.merge(pose * AABB(-spec.size * 0.5, spec.size))
+ 	return bounds.size
+ 
++func _mesh_depth(shell: Node3D, name: String) -> Vector2:
++	var mesh := shell.get_node_or_null(name) as MeshInstance3D
++	if mesh == null:
++		return Vector2(INF, -INF)
++	var bounds := mesh.transform * mesh.get_aabb()
++	return Vector2(bounds.position.z, bounds.end.z)
++
++func _component_faces(part: ScrapComponent) -> void:
++	var separated := true
++	var back: float = -part.data.size.z * 0.5
++	for index in part.data.points.size():
++		var sleeve := _mesh_depth(part.shell, "MountSleeve%d" % index)
++		var collar := _mesh_depth(part.shell, "RearMountCollar%d" % index)
++		separated = separated and collar.x < back - 0.001 and sleeve.x > back + 0.005 and sleeve.x < collar.y
++	_check(separated, part.data.title + " keeps the rear collar clear of the body and sleeve faces while carried")
++	if part.data.module != "heating_element":
++		return
++	var tray := _mesh_depth(part.shell, "HeaterBackplate")
++	var seated := is_equal_approx(tray.x, back)
++	for side in [-1, 1]:
++		var rail := _mesh_depth(part.shell, "HeaterRail%d" % side)
++		var block := _mesh_depth(part.shell, "HeaterInsulator%d" % side)
++		seated = seated and is_equal_approx(rail.x, tray.y) and is_equal_approx(block.x, tray.y)
++	_check(seated, "The carried heater rails and insulators meet the inside of the backplate")
++
++func _capture_held_heater(player: FirstPersonController, part: ScrapComponent) -> void:
++	if "--offscreen" not in OS.get_cmdline_user_args():
++		return
++	var player_pose := player.global_transform
++	var eyes_pose := player.eyes.transform
++	var load_pose := part.bundle.transform
++	player.global_position = Vector3(24, 0.02, -62)
++	await _aim(player, Vector3(28, 0.9, -57))
++	await _capture("held_heating_element")
++	var rotate_key := InputEventKey.new()
++	rotate_key.physical_keycode = KEY_R
++	rotate_key.pressed = true
++	for step in 2:
++		player.handle_control(rotate_key)
++	# R turns the placement preview. Match that quarter-turn sequence on
++	# the held model for the pictures, alongside two nearby viewing angles.
++	for angle: int in [166, 194]:
++		part.bundle.transform = load_pose * Transform3D(Basis(Vector3.UP, deg_to_rad(angle)), Vector3.ZERO)
++		await _capture("held_heating_element_back_%d" % angle)
++	part.bundle.transform = load_pose
++	for step in 2:
++		player.handle_control(rotate_key)
++	player.global_transform = player_pose
++	player.eyes.transform = eyes_pose
++	player.velocity = Vector3.ZERO
++	await physics_frame
++
+ func _take_and_drop(player: FirstPersonController, part: ScrapComponent, side: Vector3) -> bool:
+ 	var tool := player.tool
+ 	var line := tool.town.line
+@@ -72,6 +124,12 @@ func _take_and_drop(player: FirstPersonController, part: ScrapComponent, side: V
+ 	await _aim(player, player.global_position + side * 1.4)
+ 	if part.id == "device_1/board":
+ 		await _capture("held_board")
++	if part.data.get("module", "") in ["heating_element", "transformer"]:
++		_component_faces(part)
++		if part.data.module == "heating_element":
++			await _capture_held_heater(player, part)
++		else:
++			await _capture("held_transformer")
+ 	if not tool.drop():
+ 		return false
+ 	await physics_frame
+diff --git a/tests/empty_plot.gd b/tests/empty_plot.gd
+index 4355c09..b0710da 100644
+--- a/tests/empty_plot.gd
++++ b/tests/empty_plot.gd
+@@ -4,6 +4,8 @@ extends "res://tests/play_fixture.gd"
+ const CATALOG := ["frame", "family_house", "kitchen", "bathroom", "washer", "dryer", "dishwasher", "oven", "countertop_oven", "fridge", "microwave", "television", "water_heater", "boiler", "air_conditioner", "chest_freezer", "home_battery", "home_battery_2", "home_battery_3", "dining_table", "chair", "bed", "double_bed", "low_table", "sofa", "armchair", "toilet", "sink", "shower", "wardrobe", "dressing", "chest_of_drawers", "counter", "sink_counter", "bookshelf", "shoe_rack", "desk", "bedside_table", "tv_cabinet", "kitchen_base", "kitchen_drawers", "kitchen_sink", "kitchen_tall", "washing_line", "garden_table", "garden_chair", "grill", "porch_bench", "toy_box", "car", "road", "driveway"]
+ const PANEL := "plot_000_wall_front_2"
+ const PLATE := "plot_000_roof_3_1"
++const YARD_DOOR := "plot_000_door_front_2"
++const YARD_PORCH := "plot_000_porch_"
+ const TestingPieces := preload("res://tests/testing_pieces.gd")
+ const Main := preload("res://scripts/main.gd")
+ const WARE := preload("res://scripts/salvage/kitchenware.gd")
+@@ -94,6 +96,7 @@ func _test_yard() -> void:
+ 		player.handle_control(click)
+ 	check(next_screw and line.progress(rear, 1) == 1.0 and line.progress(rear, 2) == 0.0,
+ 		"Holding the button while aiming at another yard screw removes only the first")
++	await _test_yard_house()
+ 	var picked := false
+ 	if not plant_id.is_empty() and sight(plant_id):
+ 		press_e()
+@@ -103,11 +106,133 @@ func _test_yard() -> void:
+ 	await _open_test_yard(weathered, sol_path)
+ 	check(parts.keys() == clean_ids and line.catalog.get(rear, {}).get("weathered", false),
+ 		"Weathered loads the same mounts with the weathered finish")
++	check(line.catalog.get(YARD_DOOR, {}).get("weathered", false) and line.progress(YARD_DOOR, 0) == 0.0,
++		"The weathered house starts with its door mounted again")
+ 	check(line.progress(rear, 0) == 0.0 and line.held.is_empty() and not line.detached(plant_id),
+ 		"A fresh yard replaces removed items and restores all fasteners")
+ 	check(FileAccess.get_file_as_string(slot) == plot_before and FileAccess.get_file_as_string(sol_path) == sol_before,
+ 		"The separate plot and Sol saves are unchanged after both yard sessions")
+ 
++func _test_yard_house() -> void:
++	var window := "plot_000_wall_right_3"
++	var required := [YARD_DOOR, window, "plot_000_roof_0_0", "plot_000_rail_mid_0_0"]
++	var built: bool = game.plot.items.size() == 1 and parts.has_all(required) and game.has_node("RoomFloors")
++	check(built and line.catalog.get(window, {}).has("opening"),
++		"The yard house has a door, window, roof, floor and structural steel")
++	if not built:
++		return
++	var origin: Vector3 = game.plot.pose(0).origin
++	var house := Rect2(Vector2(origin.x, origin.z) - Vector2(3, 3), Vector2(6, 6)).grow(2.5)
++	var reserved: Rect2i = game.plot.reserved
++	var workshop := Rect2(game.plot.corner() + Vector2(reserved.position) * PlotLayout.CELL,
++		Vector2(reserved.size) * PlotLayout.CELL)
++	var clear: bool = game.map.boards().encloses(house) and not house.intersects(workshop)
++	for id: String in parts:
++		var spec: Dictionary = line.catalog[id]
++		if spec.object_id == "plot_000":
++			continue
++		var bounds := Transform3D(spec.basis, spec.center) * AABB(-spec.size * 0.5, spec.size)
++		clear = clear and not house.intersects(Rect2(Vector2(bounds.position.x, bounds.position.z),
++			Vector2(bounds.size.x, bounds.size.z)))
++	check(clear, "The house has room to walk and place the ladder around its walls")
++	var support := ""
++	for id: String in parts:
++		if line.catalog[id].kind == "rail" and YARD_DOOR in line.catalog[id].requires:
++			support = id
++			break
++	check(not support.is_empty() and not line.blocker(support).is_empty()
++		and not game.town.turn(parts[support], 0, STEP),
++		"The house frame cannot be cut before its attached loads come off")
++	select_key(KEY_0)
++	var door: ScrapComponent = parts[YARD_DOOR]
++	var light := YARD_PORCH + "head"
++	var roof_panels := [YARD_PORCH + "roof_0", YARD_PORCH + "roof_1"]
++	check(line.blocker(YARD_DOOR, 1) == "Remove Light over the front door first"
++		and line.blocker(light, 0) == "Remove Porch roof 1 first",
++		"The front door waits for its light and the light waits for the porch roof")
++	var loads := roof_panels + [light]
++	for index in loads.size():
++		if not await _remove_yard_porch_load(loads[index], origin + Vector3(6.5, 0.6, 3.0 + index * 2.0)):
++			return
++	check(line.blocker(YARD_DOOR, 1).is_empty(), "Taking off the porch roof and light unlocks the front door")
++	# Work from the ground first. Move the ladder in if the upper hinge needs it.
++	var ground := Vector3.ZERO
++	for index in [1, 0]:
++		var hinge := door.bolts[index].global_position
++		var reached := sight(YARD_DOOR, index) and tool.too_far.is_empty()
++		if index == 1:
++			ground = player.global_position
++		elif not reached:
++			# Put the feet on flat ground beside the doorstep, clear of the stair slope.
++			var stand: Vector3 = hinge + door.global_basis.z * 3.2 + door.global_basis.x * 1.2
++			stand.y = 0.02
++			var aim: Vector3 = hinge + door.global_basis.x * 0.85
++			aim.y = 0.75
++			if place_ladder(stand, aim):
++				await physics_frame
++				reached = mount_ladder() and climb_to(YARD_DOOR, index)
++			if not reached:
++				reached = ladder_sight(YARD_DOOR, index)
++		if reached:
++			turn_bolt(STEP)
++		check(reached and line.progress(YARD_DOOR, index) == 1.0,
++			"Remove house hinge %d (reached %s, target %s, joint %d, reach '%s', blocker '%s')" %
++			[index + 1, reached, tool.target, tool.bolt_index, tool.too_far, line.blocker(YARD_DOOR, index, tool.mode)])
++	put_ladder_back()
++	await physics_frame
++	var ready := YARD_DOOR in line.ready
++	var removed := false
++	if ready:
++		player.global_position = ground
++		look(door.global_position)
++		if tool.target != door:
++			sight(YARD_DOOR)
++		press_e()
++		removed = line.held == YARD_DOOR and game.town.drop_at(origin + Vector3(4.5, 0.6, 0))
++	check(removed, "Take the released house door with E (ready %s, target %s, held '%s')" %
++		[ready, tool.target, line.held])
++
++func _remove_yard_porch_load(id: String, drop_point: Vector3) -> bool:
++	var part := parts.get(id) as ScrapComponent
++	if not part:
++		check(false, "The yard house is missing " + id)
++		return false
++	for index in part.bolts.size():
++		var reached := sight(id, index) and tool.too_far.is_empty()
++		if not reached and id.begins_with(YARD_PORCH + "roof_"):
++			# The inner screw along the front beam is beside a porch post.
++			# A step ladder inside the porch reaches it from the clear side of the post.
++			var frame: Transform3D = game.plot.pose(0)
++			var bay_x := 2.0 if id.ends_with("_1") else 0.0
++			put_ladder_back()
++			if place_ladder(frame * Vector3(bay_x, 0.02, 3.65), frame * Vector3(bay_x, 0, 4.45)):
++				await physics_frame
++				reached = mount_ladder() and climb_to(id, index)
++		if reached:
++			turn_bolt(STEP)
++		if line.progress(id, index) < 1.0:
++			check(false, "Remove %s screw %d (reached %s, target %s, joint %d, reach '%s', blocker '%s')" %
++				[part.data.title, index + 1, reached, tool.target, tool.bolt_index, tool.too_far, line.blocker(id, index)])
++			put_ladder_back()
++			return false
++	put_ladder_back()
++	await physics_frame
++	var ready := id in line.ready
++	var targeted := ready and sight(id)
++	if ready and not targeted and id.begins_with(YARD_PORCH + "roof_"):
++		# Aim directly at the roof's underside from the porch floor.
++		var under := part.global_position
++		under.y = game.plot.Platform.height_at(game.plot, under) + 0.06
++		player.global_position = under
++		look(part.global_position)
++		targeted = tool.target == part
++	if targeted:
++		press_e()
++	var removed: bool = line.held == id and game.town.drop_at(drop_point)
++	check(removed, "Take %s (ready %s, aimed %s, held '%s')" % [part.data.title, ready, targeted, line.held])
++	await physics_frame
++	return removed
++
+ func _open_test_yard(finish_name: String, sol_path: String) -> void:
+ 	game.queue_free()
+ 	await process_frame
+diff --git a/tests/shredder_feed.gd b/tests/shredder_feed.gd
+index 1818adb..ed81dd3 100644
+--- a/tests/shredder_feed.gd
++++ b/tests/shredder_feed.gd
+@@ -3,7 +3,10 @@ extends "res://tests/play_fixture.gd"
+ # The Recycler folded out of the workshop's side and the smelter behind it: folding both ways and
+ # every refusal, a 3 m sheet through the rollers at its real size, and one ingot to the rack.
+ const FeedClip := preload("res://scripts/factory/feed_clip.gd")
++const KeyBar := preload("res://scripts/ui/key_bar.gd")
+ const WALL := "plot_000_wall_front_2"
++const WASHER := "device_2"
++const CHAIR := "device_9"
+ const GROUND := -1.07 # Of the yard, under the workshop's own origin.
+ 
+ var town: ScrapTown
+@@ -23,8 +26,11 @@ func run() -> void:
+ 		finish()
+ 		return
+ 	layout.items[0].fittings["front:2:0"] = "panel"
++	layout.floor_devices[WASHER] = {"key": "washer", "x": -200, "z": -760, "turn": 2}
++	layout.floor_devices[CHAIR] = {"key": "chair", "x": -150, "z": -760, "turn": 2}
+ 	var model := layout.catalog()
+-	check(model.has(WALL) and layout.save(slot).is_empty(), "Save the isolated fitted wall fixture")
++	check(model.has(WALL) and model.has(WASHER + "/base") and layout.save(slot).is_empty(),
++		"Save the fitted wall and washer fixtures")
+ 	if failures:
+ 		finish()
+ 		return
+@@ -44,8 +50,95 @@ func run() -> void:
+ 	await _refusals()
+ 	await _feed()
+ 	await _furnace()
++	await _appliance_shell()
+ 	finish()
+ 
++func _unfasten(key: String) -> bool:
++	var part: ScrapComponent = parts[WASHER + "/" + key]
++	for index in part.bolts.size():
++		if not town.turn(part, index, 10.0):
++			return false
++	return part.id in line.ready
++
++func _take_off(key: String) -> bool:
++	var part: ScrapComponent = parts[WASHER + "/" + key]
++	return ((part.id in line.ready or _unfasten(key)) and town.pick_up(part)
++		and town.drop_at(part.global_position + Vector3.RIGHT * 3))
++
++func _appliance_shell() -> void:
++	var base: ScrapComponent = parts[WASHER + "/base"]
++	var left: ScrapComponent = parts[WASHER + "/left"]
++	var right: ScrapComponent = parts[WASHER + "/right"]
++	var board := WASHER + "/board"
++	check(town.pick_up_device(base), "Lift the washer whole")
++	await _stand(machine_approach(scrapper))
++	look(machine_target(scrapper))
++	said.clear()
++	press_e()
++	check(tool.target == scrapper and line.held_device == WASHER and line.shredding.is_empty()
++		and "Remove Washer door first" in said, "The Recycler names the mixed door and leaves the washer in hand")
++	town.drop_at(base.data.origin, Worktable.ID)
++	for key in ["top", "rear", "door", "front", "console"]:
++		check(_take_off(key), "Remove the washer's " + key)
++	check(_unfasten("board") and town.pick_up_device(base), "Carry with a disconnected board still at its mount")
++	look(machine_target(scrapper))
++	said.clear()
++	press_e()
++	check(line.held_device == WASHER and board in line.ready and "Take Motherboard first" in said,
++		"The board must be taken away before the shell is eligible")
++	town.drop_at(base.data.origin, Worktable.ID)
++	for key in ["board", "motor", "drum", "pump", "heating_element"]:
++		check(_take_off(key), "Remove the washer's " + key)
++	check(_unfasten("left") and town.pick_up_device(base), "The two side panels and base stay together")
++	look(machine_target(scrapper))
++	var wanted := ScrapLine.scrap_for(base.data) + ScrapLine.scrap_for(left.data) + ScrapLine.scrap_for(right.data)
++	var shell := line.held_shell()
++	check(shell.blocker.is_empty() and shell.members.size() == 3 and shell.scrap == wanted,
++		"An unfastened metal panel still in place counts toward the shell")
++	right.data.material = "glass"
++	check(line.held_shell().blocker == "Remove Right panel first" and not line.deposit_shell(),
++		"An attached non-metal load is refused even if it is a panel")
++	right.data.erase("material")
++	left.data.occupied = true
++	check(line.held_shell().blocker == "Take the load off the top first" and not line.deposit_shell(),
++		"A load on the shell blocks recycling")
++	left.data.erase("occupied")
++	line.scrap = line.workshop.storage - wanted + 1
++	press_e()
++	check(line.held_device == WASHER and line.shredding.is_empty() and not said.is_empty()
++		and said[-1].contains("This load brings %d" % wanted),
++		"The Recycler refuses the shell when its total will not fit")
++	line.scrap = 0
++	var top := WASHER + "/top"
++	check(line.feed_dropped(top), "A removed panel can still start an individual feed")
++	press_e()
++	check(line.held_device == WASHER and line.shredding == top and not said.is_empty()
++		and said[-1].begins_with("Recycler busy"),
++		"An active feed keeps the shell in hand")
++	line.advance(10.0)
++	line.scrap = line.workshop.storage - wanted
++	check(KeyBar.entries(tool).any(func(entry: Dictionary) -> bool:
++		return entry.text == "Deposit" and entry.caps == ["E"]), "The key bar offers E to deposit the eligible shell")
++	press_e()
++	var visual := scrapper.inlet.get_node_or_null("FeedLoad") as Node3D
++	check(line.held_device.is_empty() and not line.shredding.is_empty() and line.shredding_title() == "Washing machine shell"
++		and visual != null and visual.get_child_count() == 3 and uses_roller_cut(visual),
++		"E feeds the assembled steel pieces through the same cutting rolls")
++	check(line.scrap == line.workshop.storage - wanted and line.storage_blocker(top).contains("%d coming" % wanted),
++		"The shell reserves all its scrap before crediting any of it")
++	check(not line.pick_up(left.id) and not line.can_lift_device(WASHER) and left.id not in line.ready
++		and not base.visible and not left.visible and not right.visible,
++		"The accepted shell is gone from the yard and its parts cannot be taken back")
++	line.advance(10.0)
++	await process_frame
++	line.advance(10.0)
++	check(line.scrap == line.workshop.storage and line.shredding.is_empty() and not is_instance_valid(visual)
++		and not line.deposit_shell() and line.dropped.has(board) and line.is_valuable(board),
++		"The complete shell pays once and the removed board stays intact")
++	var chair: ScrapComponent = parts[CHAIR + "/chair_frame"]
++	check(town.pick_up_device(chair) and not line.deposit_shell() and line.held_device == CHAIR,
++		"Carried furniture cannot enter the Recycler whole")
++
+ func _check_rust_clip() -> void:
+ 	var disposable := Node3D.new()
+ 	for i in 2:
+diff --git a/tests/testing_mode.gd b/tests/testing_mode.gd
+index 0512d71..a35306d 100644
+--- a/tests/testing_mode.gd
++++ b/tests/testing_mode.gd
+@@ -24,6 +24,33 @@ const APPLIANCE_FRONTS := {
+ 	"countertop_oven": [["door", "console", 0.0, "EnamelDoor", "EnamelFascia"]],
+ 	"microwave": [["door", "front", 0.040, "EnamelDoor", "BackingSheet0"]],
+ }
++# Part key and mesh name. These sheet profiles have an exposed reverse face.
++const APPLIANCE_SHEETS := {
++	"washer": [["drum", "TubFace"]],
++	"dryer": [["drum", "TubFace"]],
++	"oven": [["door", "EnamelDoor"], ["door", "DoorInnerLiner"], ["base", "LinerMouth"]],
++	"countertop_oven": [["top", "EnameledLid"], ["door", "EnamelDoor"], ["door", "DoorInnerLiner"],
++		["base", "LinerMouth"], ["base", "EnamelRearLiner"]],
++	"microwave": [["door", "EnamelDoor"], ["door", "DoorInnerLiner"], ["shell", "RoundedEnamelLiner"]],
++	"chest_freezer": [["front", "PressedEnamel"], ["rear", "PressedEnamel"],
++		["left", "PressedEnamel"], ["right", "PressedEnamel"]],
++	"water_heater": [["front", "PressedJacket"], ["back", "PressedJacket"]],
++}
++# Control samples on closed covers, in each mesh's local XY plane.
++const CLOSED_APPLIANCE_COVERS := {
++	"washer": ["top", "EnamelLid", Vector2.ZERO],
++	"dryer": ["top", "EnamelLid", Vector2.ZERO],
++	"dishwasher": ["door", "EnamelDoor", Vector2.ZERO],
++	"oven": ["top", "EnameledCooktop", Vector2.ZERO],
++	"microwave": ["top", "EnamelLid", Vector2.ZERO],
++	"fridge": ["top", "EnamelLid", Vector2.ZERO],
++	"chest_freezer": ["lid", "EnamelLid", Vector2.ZERO],
++	"air_conditioner": ["grille", "PressedEnamelFront", Vector2(0.30, 0.05)],
++	"television": ["back", "RolledRearCover", Vector2(0.42, 0.10)],
++	"indoor_ac": ["cover", "EnamelFascia", Vector2.ZERO],
++	"boiler": ["lid", "RolledEnamelLid", Vector2.ZERO],
++	"home_battery": ["cover", "RolledEnamelCover", Vector2.ZERO],
++}
+ 
+ var stage := Stage.new()
+ var camera: Camera3D
+@@ -116,6 +143,7 @@ func _take_apart(entry: Dictionary) -> void:
+ 	var total_before := _scrap_total()
+ 	_check_holder_locked(entry)
+ 	_check_rust(entry)
++	_check_appliance_sheets(entry)
+ 	var battery := name in Devices.HOME_BATTERIES
+ 	if battery:
+ 		_home_battery_details(entry)
+@@ -254,13 +282,17 @@ func _compare_finishes(entry: Dictionary) -> void:
+ 		check(false, entry.name + " has no mounted parts to compare")
+ 		return
+ 	await _whole(entry, "rusted_front", false)
++	if entry.name == "countertop_oven":
++		await _countertop_oven_underside(entry, "rusted", parts)
+ 	var copies := Geo.group(game.town, Vector3.ZERO, "CleanComparison")
++	var clean_parts := {}
+ 	var rusted_parts := 0
+ 	var unexpected_rust: Array[String] = []
+ 	var changed_mounts: Array[String] = []
+ 	for id: String in ids:
+ 		var original: ScrapComponent = parts[id]
+ 		var clean := Stage.clean_copy(copies, line, id)
++		clean_parts[id] = clean
+ 		if _has_rust(original.shell):
+ 			rusted_parts += 1
+ 		if _has_rust(clean.shell):
+@@ -274,6 +306,8 @@ func _compare_finishes(entry: Dictionary) -> void:
+ 	check(changed_mounts.is_empty(), "%s keeps the same mounts, fasteners and collision: %s"
+ 		% [entry.name, changed_mounts])
+ 	await _whole(entry, "clean_front", false)
++	if entry.name == "countertop_oven":
++		await _countertop_oven_underside(entry, "clean", clean_parts)
+ 	copies.free()
+ 	for id: String in ids:
+ 		parts[id].show()
+@@ -312,7 +346,7 @@ func _is_rusted(material: Material) -> bool:
+ 		return false
+ 	if material.shader in [Geo.CORROSION, Geo.CORROSION_TWO_SIDED]:
+ 		return true
+-	return material.shader == preload("res://data/materials/washer.gdshader") and material.get_shader_parameter("corroded")
++	return material.shader in [Geo.PRESSED_STEEL, Geo.PRESSED_STEEL_TWO_SIDED] and material.get_shader_parameter("corroded")
+ 
+ func _check_rust_mesh(root: Node3D, path: String, expected: bool) -> bool:
+ 	var mesh := root.get_node_or_null(path) as MeshInstance3D
+@@ -1028,6 +1062,7 @@ func _countertop_oven_details(entry: Dictionary) -> void:
+ 	var door := parts[prefix + "door"] as ScrapComponent
+ 	var console := parts[prefix + "console"] as ScrapComponent
+ 	var lid := parts[prefix + "top"] as ScrapComponent
++	_countertop_oven_lid(lid)
+ 	var rear := parts[prefix + "rear"] as ScrapComponent
+ 	var frame := parts[prefix + "base"] as ScrapComponent
+ 	var chassis := frame.shell.get_node("Chassis") as Node3D
+@@ -1091,6 +1126,82 @@ func _countertop_oven_details(entry: Dictionary) -> void:
+ 		and rear_bay.has_node("MainsLead0") and board_bay.has_node("LogicRibbon"),
+ 		"Countertop service wiring meets the removable fascia and power inlet and reaches both heater terminals")
+ 
++func _countertop_oven_lid(lid: ScrapComponent) -> void:
++	var skin := lid.shell.get_node("EnameledLid") as MeshInstance3D
++	var arrays := skin.mesh.surface_get_arrays(0)
++	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
++	var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
++	var face := skin.get_aabb().end.z
++	check(is_equal_approx(_oven_door_depth(vertices, indices, Vector2(0, -0.10)), face)
++		and is_equal_approx(_oven_door_depth(vertices, indices, Vector2(0.36, 0.12)), face)
++		and _oven_door_depth(vertices, indices, Vector2(0, 0.12)) == -INF,
++		"Countertop lid covers the service bay around its open vent")
++
++func _check_appliance_sheets(entry: Dictionary) -> void:
++	var key: String = entry.name
++	var prefix: String = entry.id + "/"
++	if APPLIANCE_SHEETS.has(key):
++		var copies := Geo.group(game.town, Vector3.ZERO, "CleanSheetCheck")
++		var clean_parts := {}
++		for sheet: Array in APPLIANCE_SHEETS[key]:
++			var id: String = prefix + sheet[0]
++			if not clean_parts.has(id):
++				clean_parts[id] = Stage.clean_copy(copies, line, id)
++			var weathered := _sheet_finish(parts[id], sheet[1])
++			var clean := _sheet_finish(clean_parts[id], sheet[1])
++			check(weathered != null and clean != null and _is_rusted(weathered) and not _is_rusted(clean)
++				and ((weathered.shader == Geo.CORROSION_TWO_SIDED and clean.shader == Geo.ENAMEL_TWO_SIDED)
++					or (weathered.shader == Geo.PRESSED_STEEL_TWO_SIDED and clean.shader == Geo.PRESSED_STEEL_TWO_SIDED)),
++				"%s %s renders on both sides in clean and weathered finishes" % [key, sheet[1]])
++		copies.free()
++	if key in Devices.HOME_BATTERIES:
++		key = "home_battery"
++	if CLOSED_APPLIANCE_COVERS.has(key):
++		var cover: Array = CLOSED_APPLIANCE_COVERS[key]
++		var id: String = entry.ids.front() if key == "indoor_ac" else prefix + cover[0]
++		var part := parts[id] as ScrapComponent
++		var skin := part.shell.find_child(cover[1], true, false) as MeshInstance3D
++		check(skin != null and _has_closed_faces(skin.mesh, cover[2]),
++			"%s %s has separate outward-facing surfaces on both sides" % [entry.name, cover[1]])
++
++func _sheet_finish(part: ScrapComponent, label: String) -> ShaderMaterial:
++	var sheet := part.shell.find_child(label, true, false) as MeshInstance3D
++	return sheet.get_active_material(0) as ShaderMaterial if sheet != null else null
++
++func _has_closed_faces(mesh: Mesh, sample: Vector2) -> bool:
++	var faces := mesh.get_faces()
++	var front := -INF
++	var back := INF
++	var from := Vector3(sample.x, sample.y, mesh.get_aabb().end.z + 1.0)
++	for i in range(0, faces.size(), 3):
++		var a := faces[i]
++		var b := faces[i + 1]
++		var c := faces[i + 2]
++		var hit: Variant = Geometry3D.ray_intersects_triangle(from, Vector3.FORWARD, a, b, c)
++		if hit is Vector3:
++			# Clockwise triangles face the camera in Godot.
++			if (b - a).cross(c - a).z < 0.0:
++				front = maxf(front, hit.z)
++			else:
++				back = minf(back, hit.z)
++	return front > back + 0.001
++
++func _countertop_oven_underside(entry: Dictionary, finish: String, mounted: Dictionary) -> void:
++	if not pictures:
++		return
++	var prefix: String = entry.id + "/"
++	var lid := mounted[prefix + "top"] as ScrapComponent
++	var door := mounted[prefix + "door"] as ScrapComponent
++	var console := mounted[prefix + "console"] as ScrapComponent
++	# Show the same access as after removing the door and fascia, with the lid still attached.
++	door.hide()
++	console.hide()
++	var at := lid.global_position
++	await _view("countertop_oven_00_" + finish + "_lid_underside",
++		at + Vector3(-0.10, -0.26, -0.91), at + Vector3(0, -0.08, -0.025))
++	door.show()
++	console.show()
++
+ func _air_conditioner_details(entry: Dictionary) -> void:
+ 	var prefix: String = entry.id + "/"
+ 	var fasteners := 0
+diff --git a/tests/testing_stage.gd b/tests/testing_stage.gd
+index b6ad6eb..d368292 100644
+--- a/tests/testing_stage.gd
++++ b/tests/testing_stage.gd
+@@ -1,7 +1,7 @@
+ extends RefCounted
+ 
+ # Sets the named pieces out on the bare yard: objects in a row by the workshop, a short piece of
+-# wall behind what hangs, a kitchen unit under what stands on one. Nothing else is placed.
++# wall behind what hangs, a kitchen unit under what stands on one, and the requested buildings.
+ const PlotLayout := preload("res://scripts/salvage/plot_layout.gd")
+ const Devices := preload("res://scripts/salvage/device_catalog.gd")
+ const Decor := preload("res://scripts/salvage/decor.gd")
+@@ -27,6 +27,7 @@ const BAY := Vector2i.ONE # Hung things are built on the rear wall of one bay.
+ const MANUAL_START := Vector2(-22.0, -81.0)
+ const ARRIVAL := Vector3(-21.5, 0.02, -85.0)
+ const ROW_SPACING := 5.0
++const MANUAL_HOUSE_CELL := Vector2i(18, 6) # East of the rows, with space to circle the house.
+ const MANUAL_ROWS := [
+ 	["washer", "dryer", "dishwasher", "fridge", "chest_freezer", "oven", "countertop_oven", "microwave"],
+ 	["television", "air_conditioner", "water_heater", "boiler"],
+@@ -65,6 +66,13 @@ func set_out_manual() -> PackedStringArray:
+ 			var problem := add(Pieces.piece(key))
+ 			if not problem.is_empty():
+ 				errors.append(problem)
++	_room_cell = MANUAL_HOUSE_CELL
++	var house := Pieces.piece("house:bathroom")
++	house.bare = true # The same shell without a second copy of the appliances and fixtures.
++	house.turn = 2 # The door faces the workshop end of the yard.
++	var problem := add(house)
++	if not problem.is_empty():
++		errors.append(problem)
+ 	return errors
+ 
+ # Returns what could not be set out, or nothing.
+@@ -183,7 +191,7 @@ func _room(entry: Dictionary) -> String:
+ 		plan = _one_room(source, entry.bare)
+ 	if not plan:
+ 		return entry.name
+-	var item := {"key": "frame", "cell": _room_cell, "turn": 0, "size": Vector2i(plan.width, plan.depth),
++	var item := {"key": "frame", "cell": _room_cell, "turn": entry.get("turn", 0), "size": Vector2i(plan.width, plan.depth),
+ 			"fittings": plan.fittings.duplicate()}
+ 	if not layout.place(item):
+ 		return "%s (no space for it)" % entry.name
+@@ -258,7 +266,9 @@ func finish(game: Node, clean := false) -> void:
+ 	if rooms:
+ 		for entry: Dictionary in rooms:
+ 			game.plot.recipes["testing_" + entry.name] = {"source": entry.plan}
+-		game.get_node("RoomFloors").free()
++		var floors := game.get_node_or_null("RoomFloors")
++		if floors:
++			floors.free()
+ 		RoomFloor.build(game, game.plot)
+ 	for entry: Dictionary in pieces:
+ 		if entry.kind == "object":
+diff --git a/tests/truck.gd b/tests/truck.gd
+index 67a9f68..3d924d3 100644
+--- a/tests/truck.gd
++++ b/tests/truck.gd
+@@ -3,6 +3,7 @@ extends "res://tests/play_fixture.gd"
+ # The truck itself: from the ramp through the trailer and the passage into the cab and back, closed all
+ # round, with what stands in it where it belongs. Then the same walk with longer trailers.
+ const Layout := preload("res://scripts/factory/truck_layout.gd")
++const PRESSED_STEEL := preload("res://data/materials/washer.gdshader")
+ 
+ var crawler: Node3D
+ 
+@@ -14,6 +15,7 @@ func run() -> void:
+ 	await restore()
+ 	crawler = game.town.crawler
+ 	_fittings()
++	_clean_workshop()
+ 	await _walk("The small truck")
+ 	_closed("The small truck")
+ 	_shared_meshes()
+@@ -24,6 +26,29 @@ func run() -> void:
+ 		await _longer(panels)
+ 	finish()
+ 
++func _clean_workshop() -> void:
++	for equipment: Node3D in [crawler, game.town.radio, game.town.worktable, game.town.cart]:
++		check(not _has_corrosion(equipment), "%s has no salvage corrosion" % equipment.name)
++	check(_has_corrosion(parts["device_1/top"]), "The washer still uses its weathered finish")
++
++func _has_corrosion(item: Node3D) -> bool:
++	for geometry: GeometryInstance3D in item.find_children("*", "GeometryInstance3D", true, false):
++		if geometry.material_override:
++			if _is_corroded(geometry.material_override):
++				return true
++		elif geometry is MeshInstance3D and geometry.mesh:
++			for surface in geometry.mesh.get_surface_count():
++				if _is_corroded(geometry.get_active_material(surface)):
++					return true
++	return false
++
++func _is_corroded(material: Material) -> bool:
++	var finish := material as ShaderMaterial
++	if not finish:
++		return false
++	return finish.shader in [Geo.CORROSION, Geo.CORROSION_TWO_SIDED] or (
++		finish.shader == PRESSED_STEEL and finish.get_shader_parameter("corroded"))
++
+ # A graphics card holds only so many meshes, and a street has thousands of boxes of a few sizes.
+ func _shared_meshes() -> void:
+ 	var holder := Node3D.new()
+@@ -163,6 +188,7 @@ func _set_down() -> void:
+ 		check(top.get_parent() == crawler and local.y > 0 and local.y < 0.7
+ 			and local.z > places[where][1] - 0.5 and local.z < places[where][2] + 0.5,
+ 			"It lies aboard in %s: %s" % [where, local])
++		check(_has_corrosion(top), "The washer part keeps its weathered finish aboard " + where)
+ 		look(top.global_position)
+ 		press_e()
+ 		check(line.held == top.id, "E picks it up again in " + where)

@@ -1,0 +1,179 @@
+diff --git a/scripts/salvage/dryer_air_art.gd b/scripts/salvage/dryer_air_art.gd
+index 7711350..6689fb9 100644
+--- a/scripts/salvage/dryer_air_art.gd
++++ b/scripts/salvage/dryer_air_art.gd
+@@ -9,6 +9,8 @@ const HEATER_OUT := Vector3(0, 0.680, -0.385)
+ const DRUM_IN := Vector3(0, 0.654, -0.299)
+ const DRUM_OUT := Vector3(0, 0.157, 0.306)
+ const FILTER_IN := Vector3(0, 0.157, 0.411)
++const FLANGE_DEPTH := 0.009
++const FLANGE_HALF := FLANGE_DEPTH * 0.5
+ static var _steel := Geo.rust_material(STEEL, true)
+ static var _zinc := Geo.rust_material(ZINC, true)
+ static var _gasket := Finish.finish(GASKET, 0.04, 0.65)
+@@ -17,12 +19,14 @@ static func chassis(root: Node3D) -> void:
+ 	var air := Geo.group(root, Vector3.ZERO, "AirDucts")
+ 	# The supply elbow hangs below the heater between its two seat rails.
+ 	var hot := Geo.group(air, Vector3.ZERO, "SupplyElbow")
+-	_duct(hot, [HEATER_OUT, Vector3(0, 0.659, -0.374),
+-		Vector3(0, 0.654, -0.346), DRUM_IN],
++	var heater_dock := HEATER_OUT + Vector3.DOWN * FLANGE_DEPTH
++	var supply_dock := DRUM_IN + Vector3.FORWARD * FLANGE_HALF
++	_duct(hot, [heater_dock, Vector3(0, 0.659, -0.374),
++		Vector3(0, 0.654, -0.346), supply_dock],
+ 		[Vector3(0.083, 0, 0.031), Vector3(0.083, 0.010, 0.022),
+ 		Vector3(0.076, 0.016, 0.004), Vector3(0.067, 0.015, 0)])
+-	_flange(hot, "HeaterDock", HEATER_OUT, Vector2(0.178, 0.070), true)
+-	_flange(hot, "DrumSupplyDock", DRUM_IN, Vector2(0.146, 0.041))
++	_flange(hot, "HeaterDock", heater_dock, Vector2(0.178, 0.070), true)
++	_flange(hot, "DrumSupplyDock", supply_dock, Vector2(0.146, 0.041))
+ 	for side: int in [-1, 1]:
+ 		var stay := Vector3(side * 0.128, 0.666, -0.387)
+ 		_plate(hot, "SupplyStay", Vector3(0.105, 0.009, 0.038), stay, _zinc)
+@@ -30,10 +34,12 @@ static func chassis(root: Node3D) -> void:
+ 		_rivet(hot, stay + Vector3(-side * 0.039, 0.005, 0), true)
+ 	# The front transfer shoe stands on the kick rail and stays with the frame.
+ 	var exhaust := Geo.group(air, Vector3.ZERO, "ExhaustShoe")
+-	_duct(exhaust, [DRUM_OUT, Vector3(0, 0.154, 0.354), FILTER_IN],
++	var exhaust_dock := DRUM_OUT + Vector3.BACK * FLANGE_HALF
++	var filter_dock := FILTER_IN + Vector3.FORWARD * FLANGE_HALF
++	_duct(exhaust, [exhaust_dock, Vector3(0, 0.154, 0.354), filter_dock],
+ 		[Vector3(0.071, 0.017, 0), Vector3(0.084, 0.022, 0), Vector3(0.087, 0.020, 0)])
+-	_flange(exhaust, "DrumExhaustDock", DRUM_OUT, Vector2(0.153, 0.045))
+-	_flange(exhaust, "FilterDock", FILTER_IN, Vector2(0.187, 0.049))
++	_flange(exhaust, "DrumExhaustDock", exhaust_dock, Vector2(0.153, 0.045))
++	_flange(exhaust, "FilterDock", filter_dock, Vector2(0.187, 0.049))
+ 	for side: int in [-1, 1]:
+ 		var x := side * 0.071
+ 		_plate(exhaust, "ExhaustShoeStay", Vector3(0.028, 0.060, 0.046), Vector3(x, 0.102, 0.376), _steel)
+@@ -42,10 +48,10 @@ static func chassis(root: Node3D) -> void:
+ 
+ static func drum(root: Node3D) -> void:
+ 	var air := Geo.group(root, Vector3(0, -0.415, 0), "DrumAirPorts")
+-	_flange(air, "DrumSupplyPort", DRUM_IN, Vector2(0.149, 0.045))
+-	_flange(air, "DrumExhaustPort", DRUM_OUT, Vector2(0.155, 0.051))
++	_flange(air, "DrumSupplyPort", DRUM_IN + Vector3.BACK * FLANGE_HALF, Vector2(0.149, 0.045))
++	_flange(air, "DrumExhaustPort", DRUM_OUT + Vector3.FORWARD * FLANGE_HALF, Vector2(0.155, 0.051))
+ 	# Fixed intake diffuser at the back of the basket and return screen at its lip.
+-	_screen(air, "HotAirDiffuser", Vector3(0, 0.647, -0.239), Vector2(0.143, 0.038))
++	_screen(air, "HotAirDiffuser", Vector3(0, 0.647, -0.246), Vector2(0.143, 0.038))
+ 	_screen(air, "DrumReturnScreen", Vector3(0, 0.158, 0.303), Vector2(0.142, 0.037))
+ 
+ static func heater(root: Node3D, size: Vector3) -> void:
+@@ -59,9 +65,10 @@ static func heater(root: Node3D, size: Vector3) -> void:
+ 
+ static func front(root: Node3D) -> void:
+ 	var filter := Geo.group(root, Vector3(0, -0.400, -0.426), "LintFilter")
+-	_duct(filter, [FILTER_IN, Vector3(0.13, 0.127, 0.423), Vector3(0.29, 0.125, 0.443)],
++	var inlet := FILTER_IN + Vector3.BACK * FLANGE_HALF
++	_duct(filter, [inlet, Vector3(0.13, 0.127, 0.423), Vector3(0.29, 0.125, 0.443)],
+ 		[Vector3(0.087, 0.020, 0), Vector3(0.100, 0.014, 0), Vector3(0.106, 0.011, 0)])
+-	_flange(filter, "FilterInlet", FILTER_IN, Vector2(0.187, 0.050))
++	_flange(filter, "FilterInlet", inlet, Vector2(0.187, 0.050))
+ 	# The pull tab sits into the lower return of the porthole, exposed with the door off.
+ 	_plate(filter, "FilterHousing", Vector3(0.161, 0.071, 0.038), Vector3(0, 0.178, 0.412), _steel)
+ 	_screen(filter, "RecessedLintFilter", Vector3(0, 0.200, 0.429), Vector2(0.148, 0.027))
+@@ -105,9 +112,9 @@ static func _flange(root: Node3D, title: String, at: Vector3, size: Vector2,
+ 		collar.rotation_degrees.x = 90.0
+ 	var material := finish if finish else _gasket
+ 	for side: int in [-1, 1]:
+-		_plate(collar, "", Vector3(size.x, 0.006, 0.009),
++		_plate(collar, "", Vector3(size.x, 0.006, FLANGE_DEPTH),
+ 			Vector3(0, side * (size.y - 0.006) * 0.5, 0), material)
+-		_plate(collar, "", Vector3(0.006, size.y - 0.012, 0.009),
++		_plate(collar, "", Vector3(0.006, size.y - 0.012, FLANGE_DEPTH),
+ 			Vector3(side * (size.x - 0.006) * 0.5, 0, 0), material)
+ 
+ static func _screen(root: Node3D, title: String, at: Vector3, size: Vector2) -> void:
+diff --git a/scripts/salvage/microwave_cavity_art.gd b/scripts/salvage/microwave_cavity_art.gd
+index ea33615..fe09acc 100644
+--- a/scripts/salvage/microwave_cavity_art.gd
++++ b/scripts/salvage/microwave_cavity_art.gd
+@@ -94,6 +94,8 @@ static func _cavity(root: Node3D) -> void:
+ 	for z: float in [-0.163, 0.133]:
+ 		Wash.plate(root, "LinerCrossmember", Vector3(0.918, 0.026, 0.036),
+ 			Vector3(0, 0.094, z), Wash.steel)
++	Wash.plate(root, "TurntableMountRail", Vector3(0.080, 0.016, 0.312),
++		Vector3(LINER_X, 0.080, -0.015), Wash.steel)
+ 	var drive := Geo.group(cavity, Vector3(0, 0, -0.005), "TurntableDrive")
+ 	Wash._disc(drive, 0.041, 0.029, Vector3(0, 0.090, 0), Vector3.ZERO, Wash.steel).name = "DriveMotor"
+ 	Wash._disc(drive, 0.018, 0.024, Vector3(0, 0.114, 0), Vector3.ZERO, Wash.dark).name = "DriveCoupling"
+@@ -154,11 +156,13 @@ static func _service(root: Node3D, brackets: Array) -> void:
+ static func _board_tray(bay: Node3D, pose: Transform3D) -> void:
+ 	var at := pose.origin
+ 	Wash.plate(bay, "BoardTray", Vector3(0.322, 0.012, 0.227), at + Vector3.DOWN * 0.008, Wash.satin)
+-	for x: float in [-0.447, 0.176]:
+-		Wash.plate(bay, "BoardTrayHanger", Vector3(0.056, 0.036, 0.123),
+-			Vector3(x, at.y - 0.014, 0.012), Wash.steel)
+-		Wash.plate(bay, "TraySupport", Vector3(0.034, 0.022, 0.227),
+-			Vector3(x * 0.88, at.y - 0.009, 0.017), Wash.steel)
++	# A folded crossmember carries the tray from both upper side rails.
++	# Its front position leaves the transformer and its extraction path clear.
++	Wash.plate(bay, "TrayCrossmember", Vector3(0.918, 0.014, 0.044),
++		Vector3(0, at.y - 0.018, 0.112), Wash.steel)
++	for side: int in [-1, 1]:
++		Wash.plate(bay, "BoardTrayHangerLeft" if side < 0 else "BoardTrayHangerRight",
++			Vector3(0.036, 0.057, 0.046), Vector3(side * 0.456, at.y + 0.012, 0.112), Wash.steel)
+ 	Wash.plate(bay, "FrontHarnessRail", Vector3(0.910, 0.018, 0.029),
+ 		Vector3(0, 0.395, 0.151), Wash.steel)
+ 
+diff --git a/tests/affected.ps1 b/tests/affected.ps1
+index 79969b1..f9c9f34 100644
+--- a/tests/affected.ps1
++++ b/tests/affected.ps1
+@@ -97,7 +97,8 @@ function Get-Suites([string] $File) {
+         '^data/materials/washer(\.gdshader|_two_sided\.gdshader|_finish\.gdshaderinc)$' { $appliance; 'testing:washer', 'testing:dryer', 'testing:water_heater'; break }
+         '^scripts/salvage/washer_(finish|window)\.gd$' { $appliance; 'testing:washer', 'testing:dryer', 'testing:water_heater'; break }
+         '^scripts/salvage/dishwasher_wash_art\.gd$' { $appliance; 'testing:dishwasher', 'testing:oven', 'testing:countertop_oven', 'testing:microwave'; break }
+-        '^scripts/salvage/(appliance_art|kitchen_art|service_art|device_module_art|dryer_air_art|sol_drive_art|sol_electronics|porthole_panel|washer_(art|chassis_art|drive_art|casing))\.gd$|^scripts/salvage/washer_(glass|liner)\.gdshader$|^data/materials/sol_washer\.svg$' { $appliance; break }
++        '^scripts/salvage/dryer_air_art\.gd$' { $appliance; 'testing:dryer'; break }
++        '^scripts/salvage/(appliance_art|kitchen_art|service_art|device_module_art|sol_drive_art|sol_electronics|porthole_panel|washer_(art|chassis_art|drive_art|casing))\.gd$|^scripts/salvage/washer_(glass|liner)\.gdshader$|^data/materials/sol_washer\.svg$' { $appliance; break }
+         '^scripts/salvage/sol_component\.gd$' { 'testing:microwave'; break }
+ 
+         # Loose things, and what hangs in a house.
+diff --git a/tests/testing_mode.gd b/tests/testing_mode.gd
+index a35306d..f8f9168 100644
+--- a/tests/testing_mode.gd
++++ b/tests/testing_mode.gd
+@@ -820,16 +820,20 @@ func _dryer_details(entry: Dictionary) -> void:
+ 				"Dryer %s stays attached to %s" % [detail, key])
+ 	var frame := parts[prefix + "base"] as ScrapComponent
+ 	for joint: Array in [
+-		["heating_element", "HeaterOutlet", "HeaterDock"],
+-		["drum", "DrumSupplyPort", "DrumSupplyDock"],
+-		["drum", "DrumExhaustPort", "DrumExhaustDock"],
+-		["front", "FilterInlet", "FilterDock"],
++		["heating_element", "OutletCollar", "HeaterDock", Vector3.UP],
++		["drum", "DrumSupplyPort", "DrumSupplyDock", Vector3.BACK],
++		["drum", "DrumExhaustPort", "DrumExhaustDock", Vector3.FORWARD],
++		["front", "FilterInlet", "FilterDock", Vector3.BACK],
+ 	]:
+ 		var part := parts[prefix + joint[0]] as ScrapComponent
+ 		var port := part.shell.find_child(joint[1], true, false) as Node3D
+ 		var dock := frame.shell.find_child(joint[2], true, false) as Node3D
+-		check(port != null and dock != null and port.global_position.distance_to(dock.global_position) < 0.001,
+-			"Dryer %s meets %s within 1 mm" % [joint[1], joint[2]])
++		var direction: Vector3 = joint[3]
++		# The two 9 mm flanges meet at their faces instead of sharing a center.
++		check(port != null and dock != null
++			and (frame.to_local(port.global_position) - frame.to_local(dock.global_position))
++				.distance_to(direction * 0.009) < 0.001,
++			"Dryer %s meets %s face to face" % [joint[1], joint[2]])
+ 	check(line.catalog[prefix + "heating_element"].requires == [prefix + "top"]
+ 		and line.catalog[prefix + "motor"].requires == [prefix + "rear"],
+ 		"Dryer heater comes out through the top and the motor through the rear")
+@@ -1694,7 +1698,14 @@ func _microwave_details(entry: Dictionary) -> void:
+ 	for i in 3:
+ 		supported_glass = supported_glass and _oven_mesh_contact(drive.get_node("GlassTurntable"), drive.get_node("Roller%d" % i))
+ 	check(supported_glass, "Microwave glass turntable sits over its drive and on all three rollers")
++	check(_oven_mesh_contact(drive.get_node("DriveMotor"), frame.shell.get_node("Chassis/TurntableMountRail")),
++		"Microwave turntable motor sits on its chassis mount")
+ 	var bay := frame.shell.get_node("Chassis/ServiceBay")
++	var tray_rail := bay.get_node("TrayCrossmember")
++	check(_oven_mesh_contact(bay.get_node("BoardTray"), tray_rail)
++		and _oven_mesh_contact(tray_rail, bay.get_node("BoardTrayHangerLeft"))
++		and _oven_mesh_contact(tray_rail, bay.get_node("BoardTrayHangerRight")),
++		"Microwave motherboard tray seats on its chassis crossmember")
+ 	check(_oven_mesh_contact(bay.get_node("RearSocketDock"), rear.shell.get_node("PowerInletMatingPlug"))
+ 		and _oven_mesh_contact(bay.get_node("FasciaLogicPlug"), front.shell.get_node("FasciaSocket"))
+ 		and _oven_mesh_contact(bay.get_node("WaveguideFlange"), bay.get_node("WaveguideElbow"))

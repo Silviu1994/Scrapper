@@ -1,0 +1,150 @@
+diff --git a/scripts/salvage/device_module_art.gd b/scripts/salvage/device_module_art.gd
+index b58eca9..b1b195b 100644
+--- a/scripts/salvage/device_module_art.gd
++++ b/scripts/salvage/device_module_art.gd
+@@ -112,13 +112,18 @@ static func build(root: Node3D, spec: Dictionary) -> void:
+ 	var board: bool = spec.kind == "board"
+ 	var depth := DRUM_EAR_DEPTH if spec.module == "drum" else size.z
+ 	var radius := 0.018 if board else 0.025
+-	for pt: Vector2 in spec.points:
++	for index in spec.points.size():
++		var pt: Vector2 = spec.points[index]
+ 		var p := Vector3(pt.x, pt.y, face)
+-		Geo.drum(root, radius * 0.84, depth, p - Vector3.BACK * depth * 0.5, Sol.IRON, AXIS, 24)
++		# The collars cover the sleeve ends. Recess the sleeve and keep the rear
++		# collar's face clear of the housing instead of drawing two caps in one plane.
++		var sleeve := Geo.drum(root, radius * 0.84, depth - 0.012, p - Vector3.BACK * depth * 0.5, Sol.IRON, AXIS, 24)
++		sleeve.name = "MountSleeve%d" % index
+ 		Geo.drum(root, radius, 0.012, p - Vector3.BACK * 0.004, Sol.BRASS if board else Sol.STEEL, AXIS, 24)
+ 		Geo.drum(root, radius * 0.46, 0.002, p + Vector3.BACK * 0.002, Sol.INK, AXIS, 24)
+ 		if depth > 0.08:
+-			Geo.drum(root, radius, 0.012, p - Vector3.BACK * (depth - 0.006), Sol.STEEL, AXIS, 24)
++			var collar := Geo.drum(root, radius, 0.012, p - Vector3.BACK * (depth - 0.004), Sol.STEEL, AXIS, 24)
++			collar.name = "RearMountCollar%d" % index
+ 			Geo.drum(root, radius * 0.9, 0.005, p - Vector3.BACK * 0.016, Sol.ORANGE, AXIS, 24)
+ 
+ static func _drum(root: Node3D, size: Vector3, face: float) -> void:
+@@ -143,18 +148,24 @@ static func _drum(root: Node3D, size: Vector3, face: float) -> void:
+ 
+ static func _heating_element(root: Node3D, size: Vector3, face: float) -> void:
+ 	var z := face - 0.022
+-	Sol.plate(root, Vector3(size.x, size.y, 0.024), Vector3(0, 0, -face + 0.012), Sol.IRON, 0.007)
++	var backplate := Sol.plate(root, Vector3(size.x, size.y, 0.024), Vector3(0, 0, -face + 0.012), Sol.IRON, 0.007)
++	backplate.name = "HeaterBackplate"
+ 	Sol.plate(root, Vector3(0.36, 0.131, 0.018), Vector3(0, 0, -face + 0.027), Sol.STEEL, 0.007)
+-	# Folded tray sides protect the coil. Flutes continue across the back.
+ 	for i in 15:
+ 		var x := (i - 7) * 0.021
+ 		Geo.box(root, Vector3(0.01, 0.114, 0.006), Vector3(x, 0, -face + 0.037), Geo.rust(ALLOY, true))
+-		Geo.box(root, Vector3(0.011, 0.095, 0.004), Vector3(x, 0, -face + 0.0025), Sol.INK)
++	# The folded rails and ceramic blocks seat against the inside of the
++	# backplate. Their forward ends stay in their original positions.
++	var seat := -face + 0.024
+ 	for side: int in [-1, 1]:
+ 		var y := 0.046 * side
+ 		var x := -side * 0.15
+-		Sol.plate(root, Vector3(0.49, 0.014, size.z - 0.02), Vector3(0, side * 0.068, -0.01), Sol.STEEL, 0.005)
+-		Sol.plate(root, Vector3(0.064, 0.135, size.z - 0.01), Vector3(side * 0.2, 0, -0.005), Sol.CREAM, 0.007)
++		var rail := Sol.plate(root, Vector3(0.49, 0.014, face - 0.02 - seat),
++			Vector3(0, side * 0.068, (seat + face - 0.02) * 0.5), Sol.STEEL, 0.005)
++		rail.name = "HeaterRail%d" % side
++		var insulator := Sol.plate(root, Vector3(0.064, 0.135, face - 0.01 - seat),
++			Vector3(side * 0.2, 0, (seat + face - 0.01) * 0.5), Sol.CREAM, 0.007)
++		insulator.name = "HeaterInsulator%d" % side
+ 		Geo.box(root, Vector3(0.064, 0.009, 0.004), Vector3(side * 0.2, -0.047, face - 0.009), Sol.ORANGE)
+ 		# A ceramic insulator with crimp collars leads into each copper pass.
+ 		Geo.drum(root, 0.013, size.z - 0.022, Vector3(x, y, -0.007), Sol.BRASS, AXIS, 24)
+diff --git a/scripts/salvage/sol_component.gd b/scripts/salvage/sol_component.gd
+index f19c718..1241d19 100644
+--- a/scripts/salvage/sol_component.gd
++++ b/scripts/salvage/sol_component.gd
+@@ -10,9 +10,10 @@ const BRASS := "d29a4a"
+ const INK := "242524"
+ 
+ static func plate(root: Node3D, size: Vector3, pos: Vector3, color: String, radius: float,
+-		corroded := true) -> void:
+-	Sol.Finish.metal(Geo.rounded_box(root, size, pos, color, radius), color,
+-			0.0, true, 0.0, corroded and color not in [BRASS, COPPER])
++		corroded := true) -> MeshInstance3D:
++	var mesh := Geo.rounded_box(root, size, pos, color, radius)
++	Sol.Finish.metal(mesh, color, 0.0, true, 0.0, corroded and color not in [BRASS, COPPER])
++	return mesh
+ 
+ static func cylinder(root: Node3D, radius: float, length: float, pos: Vector3, color: String,
+ 		rotation := Vector3(90, 0, 0), sides := 32, corroded := true) -> void:
+diff --git a/tests/appliance_smoke.gd b/tests/appliance_smoke.gd
+index 61afee9..fbccfef 100644
+--- a/tests/appliance_smoke.gd
++++ b/tests/appliance_smoke.gd
+@@ -59,6 +59,58 @@ func _device_size(catalog: Dictionary) -> Vector3:
+ 			bounds = bounds.merge(pose * AABB(-spec.size * 0.5, spec.size))
+ 	return bounds.size
+ 
++func _mesh_depth(shell: Node3D, name: String) -> Vector2:
++	var mesh := shell.get_node_or_null(name) as MeshInstance3D
++	if mesh == null:
++		return Vector2(INF, -INF)
++	var bounds := mesh.transform * mesh.get_aabb()
++	return Vector2(bounds.position.z, bounds.end.z)
++
++func _component_faces(part: ScrapComponent) -> void:
++	var separated := true
++	var back: float = -part.data.size.z * 0.5
++	for index in part.data.points.size():
++		var sleeve := _mesh_depth(part.shell, "MountSleeve%d" % index)
++		var collar := _mesh_depth(part.shell, "RearMountCollar%d" % index)
++		separated = separated and collar.x < back - 0.001 and sleeve.x > back + 0.005 and sleeve.x < collar.y
++	_check(separated, part.data.title + " keeps the rear collar clear of the body and sleeve faces while carried")
++	if part.data.module != "heating_element":
++		return
++	var tray := _mesh_depth(part.shell, "HeaterBackplate")
++	var seated := is_equal_approx(tray.x, back)
++	for side in [-1, 1]:
++		var rail := _mesh_depth(part.shell, "HeaterRail%d" % side)
++		var block := _mesh_depth(part.shell, "HeaterInsulator%d" % side)
++		seated = seated and is_equal_approx(rail.x, tray.y) and is_equal_approx(block.x, tray.y)
++	_check(seated, "The carried heater rails and insulators meet the inside of the backplate")
++
++func _capture_held_heater(player: FirstPersonController, part: ScrapComponent) -> void:
++	if "--offscreen" not in OS.get_cmdline_user_args():
++		return
++	var player_pose := player.global_transform
++	var eyes_pose := player.eyes.transform
++	var load_pose := part.bundle.transform
++	player.global_position = Vector3(24, 0.02, -62)
++	await _aim(player, Vector3(28, 0.9, -57))
++	await _capture("held_heating_element")
++	var rotate_key := InputEventKey.new()
++	rotate_key.physical_keycode = KEY_R
++	rotate_key.pressed = true
++	for step in 2:
++		player.handle_control(rotate_key)
++	# R turns the placement preview. Match that quarter-turn sequence on
++	# the held model for the pictures, alongside two nearby viewing angles.
++	for angle: int in [166, 194]:
++		part.bundle.transform = load_pose * Transform3D(Basis(Vector3.UP, deg_to_rad(angle)), Vector3.ZERO)
++		await _capture("held_heating_element_back_%d" % angle)
++	part.bundle.transform = load_pose
++	for step in 2:
++		player.handle_control(rotate_key)
++	player.global_transform = player_pose
++	player.eyes.transform = eyes_pose
++	player.velocity = Vector3.ZERO
++	await physics_frame
++
+ func _take_and_drop(player: FirstPersonController, part: ScrapComponent, side: Vector3) -> bool:
+ 	var tool := player.tool
+ 	var line := tool.town.line
+@@ -72,6 +124,12 @@ func _take_and_drop(player: FirstPersonController, part: ScrapComponent, side: V
+ 	await _aim(player, player.global_position + side * 1.4)
+ 	if part.id == "device_1/board":
+ 		await _capture("held_board")
++	if part.data.get("module", "") in ["heating_element", "transformer"]:
++		_component_faces(part)
++		if part.data.module == "heating_element":
++			await _capture_held_heater(player, part)
++		else:
++			await _capture("held_transformer")
+ 	if not tool.drop():
+ 		return false
+ 	await physics_frame

@@ -1,0 +1,926 @@
+diff --git a/data/objects/air_compressor.tres b/data/objects/air_compressor.tres
+new file mode 100644
+index 0000000..6da7012
+--- /dev/null
++++ b/data/objects/air_compressor.tres
+@@ -0,0 +1,16 @@
++[gd_resource type="Resource" load_steps=2 format=3]
++
++[ext_resource type="Script" path="res://scripts/salvage/air_compressor_art.gd" id="1"]
++
++[resource]
++script = ExtResource("1")
++title = "SOL air compressor"
++map_symbol = "air_compressor"
++art = ExtResource("1")
++assembly = Array[Dictionary]([
++{"key":"guard", "kind":"part", "title":"Perforated belt guard", "center":Vector3(-0.06,0.685,0.207), "size":Vector3(0.85,0.35,0.068), "seat_depth":0.003, "connection":"bolt", "points":PackedVector2Array(-0.362,-0.146,-0.089,-0.146,0.359,-0.146), "shell_metal":true, "scrap":1, "scrap_yield":5},
++{"key":"motor", "module":"motor", "center":Vector3(-0.35,0.699,0), "rotation":Vector3(-90,0,0), "seat_depth":0.288, "requires":["guard"]},
++{"key":"head", "module":"piston_compressor_head", "center":Vector3(0.198,0.775,0), "rotation":Vector3(-90,0,0), "requires":["guard"]},
++{"key":"receiver", "kind":"part", "title":"Enamel receiver and controls", "center":Vector3(0,0.307,0), "size":Vector3(1.5,0.574,0.48), "seat_depth":0.009, "connection":"bolt", "points":PackedVector2Array(-0.445,-0.133,0.445,-0.133), "requires":["guard","motor","head"], "shell_metal":true, "scrap":2, "scrap_yield":15},
++{"key":"frame", "kind":"part", "title":"Steel saddle frame", "center":Vector3(0,0.1,0), "size":Vector3(1.05,0.2,0.5), "freestanding":true, "shell_metal":true, "scrap":2, "scrap_yield":10}
++])
+diff --git a/data/objects/components/piston_compressor_head.tres b/data/objects/components/piston_compressor_head.tres
+new file mode 100644
+index 0000000..c13c289
+--- /dev/null
++++ b/data/objects/components/piston_compressor_head.tres
+@@ -0,0 +1,7 @@
++[gd_resource type="Resource" load_steps=2 format=3]
++
++[ext_resource type="Script" path="res://scripts/salvage/component_definition.gd" id="1"]
++
++[resource]
++script = ExtResource("1")
++definition = {"title": "Piston compressor head", "kind": "part", "recovery": "intact", "units": Vector3i(7, 9, 9), "connection": "bolt", "spacing": Vector2(0.216, 0.192), "seat_depth": 0.42, "scrap": 2}
+diff --git a/data/objects/standard_components.tres b/data/objects/standard_components.tres
+index a6428b2..1b8c073 100644
+--- a/data/objects/standard_components.tres
++++ b/data/objects/standard_components.tres
+@@ -1,4 +1,4 @@
+-[gd_resource type="Resource" load_steps=29 format=3]
++[gd_resource type="Resource" load_steps=30 format=3]
+ 
+ [ext_resource type="Script" path="res://scripts/salvage/component_library.gd" id="1"]
+ [ext_resource type="Resource" path="res://data/objects/components/motherboard.tres" id="2"]
+@@ -29,6 +29,8 @@
+ [ext_resource type="Resource" path="res://data/objects/components/wire_grate.tres" id="wire_grate"]
+ [ext_resource type="Resource" path="res://data/objects/components/ground_post.tres" id="27"]
+ 
++[ext_resource type="Resource" path="res://data/objects/components/piston_compressor_head.tres" id="piston"]
++
+ [resource]
+ script = ExtResource("1")
+ hardware = {
+@@ -46,6 +48,7 @@ components = {
+ "magnetron": ExtResource("9"),
+ "generic_pump": ExtResource("10"),
+ "compressor": ExtResource("11"),
++"piston_compressor_head": ExtResource("piston"),
+ "leg_frame": ExtResource("12"),
+ "wood_top": ExtResource("13"),
+ "cushion": ExtResource("14"),
+diff --git a/scripts/factory/scrap_line.gd b/scripts/factory/scrap_line.gd
+index 0bb455f..851e42e 100644
+--- a/scripts/factory/scrap_line.gd
++++ b/scripts/factory/scrap_line.gd
+@@ -8,7 +8,7 @@ const SETTINGS: LineSettings = preload("res://data/line.tres")
+ const Slots := preload("res://scripts/factory/workshop_slots.gd")
+ const WASTE_STATIONS := {"Burner": ["wood", "fabric", "ceramic", "glass"]}
+ const APPLIANCE_SYMBOLS := ["washer", "dryer", "dishwasher", "oven", "countertop_oven", "microwave",
+-	"refrigerator", "television", "water_heater", "chest_freezer", "air_conditioner", "boiler", "home_battery"]
++	"refrigerator", "television", "water_heater", "chest_freezer", "air_conditioner", "boiler", "home_battery", "air_compressor"]
+ static var SCRAP_PER_INGOT: int:
+ 	get: return SETTINGS.scrap_per_ingot
+ 
+diff --git a/scripts/salvage/air_compressor_art.gd b/scripts/salvage/air_compressor_art.gd
+new file mode 100644
+index 0000000..49823f9
+--- /dev/null
++++ b/scripts/salvage/air_compressor_art.gd
+@@ -0,0 +1,288 @@
++extends "res://scripts/salvage/appliance.gd"
++
++const Piston := preload("res://scripts/salvage/piston_compressor_head_art.gd")
++const BeltCase := preload("res://scripts/salvage/air_compressor_guard_art.gd")
++const Finish := preload("res://scripts/salvage/fridge_chassis_art.gd")
++const Tubes := preload("res://scripts/salvage/fridge_interior_art.gd")
++const Badge := preload("res://scripts/salvage/washer_casing.gd")
++const ENAMEL := "ead9ba"
++const STEEL := "45423d"
++const DARK := "292824"
++const ORANGE := "d86416"
++const BRASS := "ba853d"
++const COPPER := "bc7049"
++const ZINC := "aaa696"
++const AXIS := Vector3(90, 0, 0)
++const CROSS := Vector3(0, 0, -90)
++const TANK_RADIUS := 0.222
++const TANK_BODY := 0.594
++const DOME_DEPTH := 0.151
++const TANK_Y := 0.307
++const RAIL_TOP := 0.551
++const MOTOR_PULLEY := Vector2(-0.350, 0.699)
++const HEAD_PULLEY := Vector2(0.198, 0.718)
++const MOTOR_RADIUS := 0.065
++const DRIVE_Z := 0.175
++const HEAD_CENTER := Vector3(0.198, 0.775, 0)
++const GAUGE := Vector3(0.502, 0.661, 0.083)
++const REGULATOR := Vector3(0.629, 0.574, 0.015)
++
++func mount(catalog: Dictionary, instance_id: String, origin: Vector3, yaw: float) -> void:
++	super.mount(catalog, instance_id, origin, yaw)
++	var prefix := _prefix(instance_id)
++	catalog[prefix + "motor"].art = art
++	catalog[prefix + "head"].art = art
++	var receiver: Dictionary = catalog[prefix + "receiver"]
++	var receiver_pose := Transform3D(receiver.basis, receiver.center)
++	receiver.drive_mounts = []
++	for key: String in ["motor", "head"]:
++		var part: Dictionary = catalog[prefix + key]
++		var local := receiver_pose.affine_inverse() * Transform3D(part.basis, part.center)
++		for point: Vector2 in part.points:
++			receiver.drive_mounts.append(local * Vector3(point.x, point.y, ScrapComponent.seat_plane(part)))
++
++static func build(root: Node3D, spec: Dictionary) -> void:
++	match spec.key:
++		"guard":
++			var service := Geo.group(root, Vector3(0.06, -0.685, -0.207), "GuardService")
++			BeltCase.build(service, MOTOR_PULLEY, HEAD_PULLEY)
++		"motor":
++			_motor(root, spec)
++		"head":
++			Piston.build(root, spec)
++		"receiver":
++			_receiver(root, spec)
++		"frame":
++			_frame(root)
++
++static func part_sections(spec: Dictionary) -> Array[AABB]:
++	var pose := Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3.ZERO)
++	match spec.key:
++		"guard":
++			return [
++				_box(Vector3(0.65, 0.137, 0.030), Vector3(-0.019, 0.022, 0.013)),
++				_box(Vector3(0.288, 0.211, 0.042), Vector3(0.240, 0.047, 0.004)),
++				_box(Vector3(0.79, 0.032, 0.036), Vector3(-0.031, -0.141, 0.004)),
++			]
++		"motor":
++			return [
++				pose * _box(Vector3(0.275, 0.23, 0.255), Vector3(0, 0.008, -0.023)),
++				pose * _box(Vector3(0.275, 0.024, 0.235), Vector3(0, -0.142, 0)),
++				pose * _box(Vector3(0.13, 0.13, 0.043), Vector3(0, 0, 0.174)),
++			]
++		"head":
++			return [
++				pose * _box(Vector3(0.214, 0.20, 0.160), Vector3(0, -0.107, -0.007)),
++				pose * _box(Vector3(0.265, 0.245, 0.208), Vector3(0, 0.084, -0.008)),
++				pose * _box(Vector3(0.235, 0.235, 0.043), Piston.DRIVE_CENTER),
++			]
++		"receiver":
++			return [
++				_box(Vector3(1.206, 0.410, 0.426), Vector3.ZERO),
++				_box(Vector3(1.41, 0.31, 0.312), Vector3.ZERO),
++				_box(Vector3(1.48, 0.18, 0.190), Vector3.ZERO),
++				_box(Vector3(0.958, 0.040, 0.313), Vector3(-0.064, RAIL_TOP - TANK_Y - 0.021, 0)),
++			]
++		"frame":
++			return [
++				_box(Vector3(0.166, 0.028, 0.48), Vector3(-0.445, -0.086, 0)),
++				_box(Vector3(0.166, 0.028, 0.48), Vector3(0.445, -0.086, 0)),
++				_box(Vector3(0.143, 0.156, 0.401), Vector3(-0.445, -0.006, 0)),
++				_box(Vector3(0.143, 0.156, 0.401), Vector3(0.445, -0.006, 0)),
++				_box(Vector3(0.88, 0.030, 0.093), Vector3(0, -0.077, 0)),
++			]
++	return []
++
++# The receiver owns the non-recoverable dressings. The belt disappears
++# when its two wheels part, and the clipped power lead unplugs at the motor.
++static func sync_assembly(part: ScrapComponent, line: ScrapLine) -> void:
++	if part.data.key != "receiver":
++		return
++	var body := part.shell.get_node("ReceiverAssembly")
++	var belt := body.get_node("DriveBelt") as Node3D
++	var lead := body.get_node("PowerLead") as Node3D
++	var prefix: String = part.data.object_id + "/"
++	var motor := not line.detached(prefix + "motor") or prefix + "motor" in line.ready
++	var head := not line.detached(prefix + "head") or prefix + "head" in line.ready
++	var mounted := not line.detached(part.id) or part.id in line.ready
++	belt.visible = mounted and motor and head
++	lead.visible = mounted and motor
++
++static func _box(size: Vector3, at: Vector3) -> AABB:
++	return AABB(at - size * 0.5, size)
++
++static func _plate(root: Node3D, size: Vector3, at: Vector3, color: String, radius: float,
++		weathered := true) -> MeshInstance3D:
++	var mesh := Geo.rounded_box(root, size, at, color, radius)
++	if weathered:
++		mesh.material_override = Geo.rust_material(color, true)
++	return mesh
++
++static func _metal(root: Node3D, radius: float, length: float, at: Vector3,
++		color: String, axis := Vector3.ZERO, sides := 40, taper := 1.0) -> MeshInstance3D:
++	var mesh := Geo.drum(root, radius, length, at, color, axis, sides, taper)
++	mesh.material_override = Finish.finish(color, 0.65, 0.34)
++	return mesh
++
++static func _motor(root: Node3D, spec: Dictionary) -> void:
++	var motor := Geo.group(root, Vector3.ZERO, "FootMountedMotor")
++	motor.rotation_degrees.x = 90
++	# Both cast end bells support the bearing shaft, which meets the small sheave.
++	_metal(motor, 0.111, 0.194, Vector3(0, 0, -0.019), DARK, AXIS)
++	for i in 22:
++		var angle := TAU * i / 22
++		var fin := _plate(motor, Vector3(0.010, 0.035, 0.176),
++			Vector3.UP.rotated(Vector3.BACK, angle) * 0.113 + Vector3(0, 0, -0.022), ZINC, 0.004)
++		fin.rotation.z = angle
++	for side: int in [-1, 1]:
++		var z := side * 0.109 - 0.022
++		_metal(motor, 0.134, 0.031, Vector3(0, 0, z), STEEL, AXIS)
++		_metal(motor, 0.130, 0.013, Vector3(0, 0, z + side * 0.018), STEEL, AXIS, 40, 0.91 if side > 0 else 1.085)
++	_metal(motor, 0.135, 0.010, Vector3(0, 0, -0.109), ORANGE, AXIS)
++	_metal(motor, 0.128, 0.019, Vector3(0, 0, 0.066), ZINC, AXIS)
++	_metal(motor, 0.096, 0.012, Vector3(0, 0, 0.112), DARK, AXIS)
++	_metal(motor, 0.035, 0.028, Vector3(0, 0, 0.125), STEEL, AXIS)
++	_metal(motor, 0.023, 0.047, Vector3(0, 0, 0.144), ZINC, AXIS)
++	_metal(motor, MOTOR_RADIUS - 0.007, 0.040, Vector3(0, 0, DRIVE_Z), DARK, AXIS)
++	for z: float in [DRIVE_Z - 0.017, DRIVE_Z + 0.017]:
++		_metal(motor, MOTOR_RADIUS, 0.009, Vector3(0, 0, z), ZINC, AXIS, 40, 0.96)
++	_metal(motor, 0.036, 0.008, Vector3(0, 0, 0.198), ZINC, AXIS)
++	_metal(motor, 0.018, 0.013, Vector3(0, 0, 0.207), ZINC, AXIS, 6)
++	_plate(motor, Vector3(0.153, 0.025, 0.086), Vector3(0, 0.132, -0.018), STEEL, 0.007)
++	_plate(motor, Vector3(0.166, 0.015, 0.096), Vector3(0, 0.15, -0.018), DARK, 0.005)
++	_metal(motor, 0.018, 0.022, Vector3(0, 0.129, -0.071), DARK, AXIS, 16)
++	for point: Vector2 in spec.points:
++		var foot := Vector3(point.x, -0.142, -point.y)
++		_plate(motor, Vector3(0.078, 0.014, 0.066), foot, STEEL, 0.005)
++		_plate(motor, Vector3(0.037, 0.054, 0.047), foot + Vector3(-signf(point.x) * 0.02, 0.030, 0), STEEL, 0.008)
++		_metal(motor, 0.024, 0.004, foot + Vector3.UP * 0.008, ZINC)
++
++static func _receiver(root: Node3D, spec: Dictionary) -> void:
++	var body := Geo.group(root, Vector3.DOWN * TANK_Y, "ReceiverAssembly")
++	_receiver_tank(body)
++	var badge := Geo.group(body, Vector3(0.001, TANK_Y + 0.012, TANK_RADIUS + 0.002), "SOLBadge")
++	Badge.badge(badge, Vector3.ZERO, 0.128)
++	# The rail deck sits on two brackets welded over the receiver's curved crown.
++	for x: float in [-0.413, 0.193]:
++		_plate(body, Vector3(0.106, 0.075, 0.240), Vector3(x, 0.512, 0), STEEL, 0.008)
++	for z: float in [-0.114, 0.114]:
++		_plate(body, Vector3(0.973, 0.037, 0.092), Vector3(-0.064, RAIL_TOP - 0.0185, z), STEEL, 0.008)
++	_plate(body, Vector3(0.973, 0.031, 0.059), Vector3(-0.064, 0.519, 0.167), STEEL, 0.008)
++	for at: Vector3 in spec.drive_mounts:
++		var seat := at + Vector3.UP * TANK_Y
++		var plate := seat - Vector3.UP * ((seat.y - RAIL_TOP) * 0.5 + 0.010)
++		_plate(body, Vector3(0.069, seat.y - RAIL_TOP + 0.001, 0.060), plate, DARK, 0.004)
++		_metal(body, 0.019, 0.008, seat - Vector3.UP * 0.021, ZINC, Vector3.ZERO, 20)
++		Geo.drum(body, 0.009, 0.0015, seat - Vector3.UP * 0.0168, DARK, Vector3.ZERO, 16)
++	for x: float in [-0.422, -0.149, 0.299]:
++		_plate(body, Vector3(0.053, 0.053, 0.042), Vector3(x, 0.539, 0.199), STEEL, 0.008)
++		Geo.drum(body, 0.009, 0.002, Vector3(x, 0.539, 0.221), DARK, AXIS, 18)
++	for x: float in [-0.445, 0.445]:
++		# Receiver lugs overlap the steel cheeks and carry the two front bolts.
++		_plate(body, Vector3(0.128, 0.071, 0.060), Vector3(x, 0.174, 0.197), ENAMEL, 0.011)
++	_receiver_controls(body)
++	var belt := Geo.group(body, Vector3.ZERO, "DriveBelt")
++	BeltCase.belt(belt, MOTOR_PULLEY, HEAD_PULLEY, MOTOR_RADIUS, Piston.DRIVE_RADIUS, DRIVE_Z)
++	var lead := Geo.group(body, Vector3.ZERO, "PowerLead")
++	Tubes._tube(lead, "MotorCable", [Vector3(-0.350, 0.834, -0.081), Vector3(-0.350, 0.834, -0.182),
++		Vector3(-0.371, 0.576, -0.182), Vector3(0.497, 0.557, -0.155),
++		Vector3(0.594, 0.546, -0.067)], 0.008, Vector3.FORWARD, Finish.finish(DARK, 0.02, 0.49))
++	for x: float in [-0.28, 0.014, 0.306]:
++		_plate(body, Vector3(0.019, 0.026, 0.032), Vector3(x, 0.561, -0.153), STEEL, 0.004)
++	_plate(body, Vector3(0.077, 0.050, 0.064), Vector3(0.596, 0.534, -0.067), DARK, 0.009)
++
++static func _receiver_tank(root: Node3D) -> void:
++	var tool := SurfaceTool.new()
++	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
++	const SIDES := 64
++	const STEPS := 14
++	for row in (STEPS + 1) * 2:
++		var side := -1.0 if row <= STEPS else 1.0
++		var step := row if side < 0 else 2 * STEPS + 1 - row
++		var angle := (1.0 - step / float(STEPS)) * PI / 2.0
++		var rad := TANK_RADIUS * maxf(cos(angle), 0.001)
++		var x := side * (TANK_BODY + DOME_DEPTH * sin(angle))
++		for i in SIDES:
++			var spin := TAU * i / SIDES
++			var normal := Vector3(side * sin(angle) / DOME_DEPTH,
++				cos(spin) * cos(angle) / TANK_RADIUS, sin(spin) * cos(angle) / TANK_RADIUS)
++			tool.set_normal(normal.normalized())
++			tool.set_uv(Vector2(row / float(2 * STEPS + 1), i / float(SIDES)))
++			tool.add_vertex(Vector3(x, TANK_Y + cos(spin) * rad, sin(spin) * rad))
++			if row > 0:
++				var p := (row - 1) * SIDES + i
++				var q := (row - 1) * SIDES + (i + 1) % SIDES
++				for index: int in [p, p + SIDES, q + SIDES, p, q + SIDES, q]:
++					tool.add_index(index)
++	var tank := Geo.mesh_node(root, tool.commit(), Vector3.ZERO, ENAMEL, Vector3.ZERO, false)
++	tank.name = "DomedEnamelReceiver"
++	tank.material_override = Geo.rust_material(ENAMEL)
++	for side: int in [-1, 1]:
++		for offset: float in [-0.012, 0.010]:
++			_metal(root, TANK_RADIUS + 0.002, 0.006 if offset > 0 else 0.009,
++				Vector3(side * (TANK_BODY + offset), TANK_Y, 0), ORANGE, CROSS, SIDES)
++		_metal(root, 0.025, 0.014, Vector3(side * 0.739, TANK_Y, 0), ZINC, CROSS)
++		_metal(root, 0.017, 0.016, Vector3(side * 0.746, TANK_Y, 0), ZINC, CROSS, 6)
++
++static func _receiver_controls(root: Node3D) -> void:
++	var flange := Vector3(0.399, 0.561, -0.018)
++	_metal(root, 0.026, 0.038, flange - Vector3.UP * 0.016, BRASS, Vector3.ZERO, 6)
++	_metal(root, 0.023, 0.016, flange + Vector3.UP * 0.009, BRASS, Vector3.ZERO, 6)
++	var discharge := HEAD_CENTER + Piston.DISCHARGE + Vector3.RIGHT * 0.006
++	Tubes._tube(root, "BentCopperDischarge", [discharge, Vector3(0.479, discharge.y, flange.z),
++		Vector3(0.479, 0.738, flange.z), Vector3(flange.x, 0.654, flange.z), flange],
++		0.013, Vector3.BACK, Finish.finish(COPPER, 0.67, 0.29))
++	_metal(root, 0.022, 0.025, Vector3(GAUGE.x, 0.523, GAUGE.z), BRASS, Vector3.ZERO, 6)
++	_metal(root, 0.014, 0.091, GAUGE - Vector3.UP * 0.098, BRASS)
++	_metal(root, 0.016, 0.019, GAUGE - Vector3.UP * 0.073, BRASS, Vector3.ZERO, 6)
++	_metal(root, 0.066, 0.037, GAUGE, STEEL, AXIS)
++	_metal(root, 0.063, 0.013, GAUGE + Vector3.BACK * 0.019, ZINC, AXIS)
++	Geo.drum(root, 0.054, 0.006, GAUGE + Vector3.BACK * 0.027, "e0d4b8", AXIS, 40)
++	for i in 13:
++		var theta := deg_to_rad(126 - i * 21)
++		var radial := Vector3.UP.rotated(Vector3.BACK, theta)
++		var big := i % 3 == 0
++		Geo.box(root, Vector3(0.0018, 0.010 if big else 0.005, 0.001),
++			GAUGE + radial * 0.046 + Vector3.BACK * 0.0305, DARK, false, Vector3(0, 0, rad_to_deg(theta)))
++		if big:
++			Geo.label(root, str(i / 3), GAUGE + radial * 0.033 + Vector3.BACK * 0.031, 0.007, DARK)
++	Geo.label(root, "bar", GAUGE + Vector3(0, -0.022, 0.032), 0.007, DARK)
++	Geo.box(root, Vector3(0.0025, 0.047, 0.0012), GAUGE + Vector3(0.008, 0.009, 0.0315),
++		DARK, false, Vector3(0, 0, -43))
++	_metal(root, 0.005, 0.003, GAUGE + Vector3.BACK * 0.033, BRASS, AXIS, 16)
++	_metal(root, 0.025, 0.048, REGULATOR - Vector3.UP * 0.048, BRASS, Vector3.ZERO, 6)
++	_metal(root, 0.030, 0.070, REGULATOR, BRASS, CROSS, 16)
++	_metal(root, 0.023, 0.022, REGULATOR + Vector3.RIGHT * 0.041, BRASS, CROSS, 6)
++	_metal(root, 0.013, 0.001, REGULATOR + Vector3.RIGHT * 0.053, DARK, CROSS, 20)
++	_metal(root, 0.042, 0.012, REGULATOR + Vector3.UP * 0.027, DARK)
++	_metal(root, 0.046, 0.014, REGULATOR + Vector3.UP * 0.037, ORANGE)
++	_metal(root, 0.042, 0.067, REGULATOR + Vector3.UP * 0.074, ORANGE, Vector3.ZERO, 40, 0.83)
++	for i in 21:
++		var angle := TAU * i / 21
++		var pad := Geo.rounded_box(root, Vector3(0.008, 0.060, 0.006),
++			REGULATOR + Vector3(0.039 * sin(angle), 0.075, 0.039 * cos(angle)), ORANGE, 0.0025)
++		pad.rotation.y = angle
++		pad.rotation.z = deg_to_rad(5.0) * sin(angle)
++	var drain := Vector3(0.017, 0.076, 0.066)
++	_metal(root, 0.023, 0.036, drain, BRASS, Vector3.ZERO, 6)
++	_metal(root, 0.017, 0.025, drain - Vector3.UP * 0.022, BRASS, Vector3.ZERO, 6)
++	_metal(root, 0.010, 0.050, drain + Vector3(0.019, -0.003, 0), BRASS, CROSS, 16)
++	_plate(root, Vector3(0.077, 0.012, 0.015), drain + Vector3(0.065, -0.003, 0), ORANGE, 0.006, false)
++
++static func _frame(root: Node3D) -> void:
++	var floor := Geo.group(root, Vector3.DOWN * 0.1, "WeldedSaddle")
++	_plate(floor, Vector3(0.904, 0.029, 0.099), Vector3(0, 0.023, 0), STEEL, 0.008)
++	for x: float in [-0.445, 0.445]:
++		_plate(floor, Vector3(0.170, 0.021, 0.488), Vector3(x, 0.0105, 0), STEEL, 0.008)
++		_plate(floor, Vector3(0.160, 0.010, 0.469), Vector3(x, 0.014, 0), "634730", 0.004)
++		_plate(floor, Vector3(0.158, 0.017, 0.463), Vector3(x, 0.025, 0), STEEL, 0.005)
++		_plate(floor, Vector3(0.132, 0.058, 0.257), Vector3(x, 0.059, 0), STEEL, 0.008)
++		# The tapered cheeks run from the skid to the receiver bosses.
++		for side: int in [-1, 1]:
++			var cheek := _plate(floor, Vector3(0.143, 0.174, 0.061),
++				Vector3(x, 0.102, side * 0.165), STEEL, 0.009)
++			cheek.rotation.x = side * 0.30
++			_plate(floor, Vector3(0.145, 0.047, 0.050), Vector3(x, 0.175, side * 0.187), STEEL, 0.009)
++			_metal(floor, 0.024, 0.007, Vector3(x, 0.035, side * 0.203), ZINC)
++			_metal(floor, 0.019, 0.017, Vector3(x, 0.043, side * 0.203), ZINC, Vector3.ZERO, 6)
++		Geo.drum(floor, 0.012, 0.002, Vector3(x, 0.174, 0.213), DARK, AXIS, 20)
+diff --git a/scripts/salvage/air_compressor_art.gd.uid b/scripts/salvage/air_compressor_art.gd.uid
+new file mode 100644
+index 0000000..5ae61dd
+--- /dev/null
++++ b/scripts/salvage/air_compressor_art.gd.uid
+@@ -0,0 +1 @@
++uid://4pm0i203ks83
+diff --git a/scripts/salvage/air_compressor_guard_art.gd b/scripts/salvage/air_compressor_guard_art.gd
+new file mode 100644
+index 0000000..bf31017
+--- /dev/null
++++ b/scripts/salvage/air_compressor_guard_art.gd
+@@ -0,0 +1,123 @@
++extends RefCounted
++
++const Finish := preload("res://scripts/salvage/fridge_chassis_art.gd")
++const STEEL := "47433d"
++const RIM := "79614a"
++const RUBBER := "272420"
++const FACE := 0.238
++const BACK := 0.193
++const PITCH := 0.025
++
++static func build(root: Node3D, motor: Vector2, head: Vector2) -> void:
++	var outer := _outline(motor + Vector2(-0.005, -0.041), head + Vector2(0, -0.013), 0.114, 0.158)
++	var middle := Vector2(-0.041, 0.682)
++	var face := _inset(outer, middle, 0.967)
++	var lip := _inset(outer, middle, 0.979)
++	var edge := SurfaceTool.new()
++	edge.begin(Mesh.PRIMITIVE_TRIANGLES)
++	_band(edge, lip, outer, BACK, BACK + 0.006)
++	_band(edge, outer, outer, BACK + 0.006, FACE - 0.008)
++	_band(edge, outer, face, FACE - 0.008, FACE)
++	_band(edge, face, lip, FACE, FACE - 0.005)
++	_mesh(root, edge, "RolledGuardShell", Geo.rust_material(STEEL, true))
++	var trim := SurfaceTool.new()
++	trim.begin(Mesh.PRIMITIVE_TRIANGLES)
++	var seam := _inset(outer, middle, 1.003)
++	_band(trim, seam, seam, FACE - 0.011, FACE - 0.008)
++	_mesh(root, trim, "SeamBead", Finish.finish(RIM, 0.37, 0.52))
++	var screen := SurfaceTool.new()
++	screen.begin(Mesh.PRIMITIVE_TRIANGLES)
++	for row in range(21, 36):
++		for column in range(-20, 15):
++			var center := Vector2((column + 0.5 * (row % 2)) * PITCH, row * PITCH)
++			_cell(screen, face, center)
++	_mesh(root, screen, "OpenPunchings", Geo.rust_material(STEEL, true))
++	for x: float in [-0.422, -0.149, 0.299]:
++		var tab := Geo.rounded_box(root, Vector3(0.054, 0.062, 0.022),
++			Vector3(x, 0.555, 0.223), STEEL, 0.009)
++		tab.material_override = Geo.rust_material(STEEL, true)
++
++# Convex hull of the sheaves gives the straight tangent spans and the two arcs.
++static func _outline(left: Vector2, right: Vector2, small: float, large: float) -> PackedVector2Array:
++	var points := PackedVector2Array()
++	for i in 64:
++		var arm := Vector2.from_angle(i * TAU / 64)
++		points.append(left + arm * small)
++		points.append(right + arm * large)
++	var hull := Geometry2D.convex_hull(points)
++	hull.resize(hull.size() - 1)
++	return hull
++
++static func _inset(outline: PackedVector2Array, center: Vector2, factor: float) -> PackedVector2Array:
++	var result := PackedVector2Array()
++	for point: Vector2 in outline:
++		result.append(center.lerp(point, factor))
++	return result
++
++static func _cell(tool: SurfaceTool, boundary: PackedVector2Array, center: Vector2) -> void:
++	var corners := PackedVector2Array()
++	var half := PITCH * 0.5
++	for point: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
++		corners.append(center + half * point)
++	var full := corners.duplicate()
++	for i in corners.size():
++		if not Geometry2D.is_point_in_polygon(corners[i], boundary):
++			full.clear()
++			break
++	if full.is_empty():
++		for patch: PackedVector2Array in Geometry2D.intersect_polygons(boundary, corners):
++			for i in range(1, patch.size() - 1):
++				_face(tool, patch[0], patch[i], patch[i + 1])
++		return
++	var edge := PackedVector2Array()
++	var hole := PackedVector2Array()
++	for i in 12:
++		var ray := Vector2.from_angle(PI / 4.0 + i * TAU / 12)
++		edge.append(center + ray * (half / maxf(absf(ray.x), absf(ray.y))))
++		hole.append(center + ray * 0.0074)
++	for i in hole.size():
++		var j := (i + 1) % hole.size()
++		_face(tool, edge[i], edge[j], hole[j])
++		_face(tool, edge[i], hole[j], hole[i])
++	_band(tool, hole, hole, FACE, FACE - 0.006)
++
++static func _face(tool: SurfaceTool, a: Vector2, b: Vector2, c: Vector2) -> void:
++	if (b - a).cross(c - a) > 0.0:
++		_tri(tool, _point(a, FACE), _point(c, FACE), _point(b, FACE))
++	else:
++		_tri(tool, _point(a, FACE), _point(b, FACE), _point(c, FACE))
++
++static func belt(root: Node3D, motor: Vector2, head: Vector2, small: float, large: float, z: float) -> void:
++	var inner := _outline(motor, head, small - 0.005, large - 0.005)
++	var outer := _outline(motor, head, small + 0.001, large + 0.001)
++	# Uniform radial increase leaves tangent order and hull indexing intact.
++	var tool := SurfaceTool.new()
++	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
++	_band(tool, inner, outer, z - 0.012, z - 0.012)
++	_band(tool, outer, outer, z - 0.012, z + 0.012)
++	_band(tool, outer, inner, z + 0.012, z + 0.012)
++	_band(tool, inner, inner, z + 0.012, z - 0.012)
++	_mesh(root, tool, "TautVeeBelt", Finish.finish(RUBBER, 0.0, 0.78))
++
++static func _band(tool: SurfaceTool, from: PackedVector2Array, to: PackedVector2Array, a: float, b: float) -> void:
++	for i in from.size():
++		var j := (i + 1) % from.size()
++		_tri(tool, _point(from[i], a), _point(to[i], b), _point(to[j], b))
++		_tri(tool, _point(from[i], a), _point(to[j], b), _point(from[j], a))
++
++static func _point(point: Vector2, z: float) -> Vector3:
++	return Vector3(point.x, point.y, z)
++
++static func _tri(tool: SurfaceTool, a: Vector3, b: Vector3, c: Vector3) -> void:
++	var normal := (c - a).cross(b - a).normalized()
++	if normal.is_zero_approx():
++		return
++	for point: Vector3 in [a, b, c]:
++		tool.set_normal(normal)
++		tool.set_uv(Vector2(point.x, point.y))
++		tool.add_vertex(point)
++
++static func _mesh(root: Node3D, tool: SurfaceTool, title: String, mat: Material) -> void:
++	var mesh := Geo.mesh_node(root, tool.commit(), Vector3.ZERO, STEEL, Vector3.ZERO, false)
++	mesh.name = title
++	mesh.material_override = mat
+diff --git a/scripts/salvage/air_compressor_guard_art.gd.uid b/scripts/salvage/air_compressor_guard_art.gd.uid
+new file mode 100644
+index 0000000..2ed18af
+--- /dev/null
++++ b/scripts/salvage/air_compressor_guard_art.gd.uid
+@@ -0,0 +1 @@
++uid://cnm3s32t5pa25
+diff --git a/scripts/salvage/device_catalog.gd b/scripts/salvage/device_catalog.gd
+index d8bf1de..c142650 100644
+--- a/scripts/salvage/device_catalog.gd
++++ b/scripts/salvage/device_catalog.gd
+@@ -1,6 +1,6 @@
+ extends RefCounted
+ 
+-const KEYS := ["microwave", "washer", "fridge", "dryer", "dishwasher", "oven", "countertop_oven", "dining_table", "chair", "bed", "double_bed", "low_table", "sofa", "armchair", "toilet", "sink", "television", "shower", "wardrobe", "dressing", "chest_of_drawers", "counter", "sink_counter", "bookshelf", "shoe_rack", "desk", "bedside_table", "water_heater", "boiler", "air_conditioner", "chest_freezer", "tv_cabinet", "kitchen_base", "kitchen_drawers", "kitchen_sink", "kitchen_tall", "washing_line", "garden_table", "garden_chair", "grill", "porch_bench", "toy_box", "car", "home_battery", "home_battery_2", "home_battery_3"]
++const KEYS := ["microwave", "washer", "fridge", "dryer", "dishwasher", "oven", "countertop_oven", "dining_table", "chair", "bed", "double_bed", "low_table", "sofa", "armchair", "toilet", "sink", "television", "shower", "wardrobe", "dressing", "chest_of_drawers", "counter", "sink_counter", "bookshelf", "shoe_rack", "desk", "bedside_table", "water_heater", "boiler", "air_conditioner", "chest_freezer", "tv_cabinet", "kitchen_base", "kitchen_drawers", "kitchen_sink", "kitchen_tall", "washing_line", "garden_table", "garden_chair", "grill", "porch_bench", "toy_box", "car", "home_battery", "home_battery_2", "home_battery_3", "air_compressor"]
+ const HOME_BATTERIES := ["home_battery", "home_battery_2", "home_battery_3"]
+ const VEHICLES := ["car"]
+ const FURNITURE := ["dining_table", "chair", "bed", "double_bed", "low_table", "sofa", "armchair", "toilet", "sink", "shower", "wardrobe", "dressing", "chest_of_drawers", "counter", "sink_counter", "bookshelf", "shoe_rack", "desk", "bedside_table", "tv_cabinet", "kitchen_base", "kitchen_drawers", "kitchen_sink", "kitchen_tall", "washing_line", "garden_table", "garden_chair", "grill", "porch_bench", "toy_box"]
+@@ -51,6 +51,7 @@ const FLOOR := {
+ 	"home_battery": preload("res://data/objects/home_battery.tres"),
+ 	"home_battery_2": preload("res://data/objects/home_battery_2.tres"),
+ 	"home_battery_3": preload("res://data/objects/home_battery_3.tres"),
++	"air_compressor": preload("res://data/objects/air_compressor.tres"),
+ }
+ 
+ static func recipe(key: String) -> ModularObject:
+@@ -64,7 +65,7 @@ static func bounds(key: String) -> AABB:
+ 		var rotation: Vector3 = part.get("rotation", Vector3.ZERO)
+ 		var pose := Transform3D(Basis.from_euler(rotation * (PI / 180)), part.center)
+ 		box = box.merge(pose * AABB(-part.size * 0.5, part.size))
+-	if key in FURNITURE or key in VEHICLES or key in HOME_BATTERIES or key in ["water_heater", "boiler", "air_conditioner", "chest_freezer"]:
++	if key in FURNITURE or key in VEHICLES or key in HOME_BATTERIES or key in ["water_heater", "boiler", "air_conditioner", "chest_freezer", "air_compressor"]:
+ 		return box
+ 	var depth: float = {"microwave": 0.5, "countertop_oven": 0.66, "television": 0.4}.get(key, 1.0)
+ 	box.position.x = -0.5
+diff --git a/scripts/salvage/device_module_art.gd b/scripts/salvage/device_module_art.gd
+index b1b195b..1181bab 100644
+--- a/scripts/salvage/device_module_art.gd
++++ b/scripts/salvage/device_module_art.gd
+@@ -101,6 +101,9 @@ static func build(root: Node3D, spec: Dictionary) -> void:
+ 			Drives.build(root, spec)
+ 			if laundry and spec.module == "motor":
+ 				WasherDrive.motor(root)
++		"piston_compressor_head":
++			preload("res://scripts/salvage/piston_compressor_head_art.gd").build(root, spec)
++			return
+ 		"heating_element":
+ 			_heating_element(root, size, face)
+ 			if symbol == "washer":
+diff --git a/scripts/salvage/modular_object.gd b/scripts/salvage/modular_object.gd
+index aa60b87..a8c918a 100644
+--- a/scripts/salvage/modular_object.gd
++++ b/scripts/salvage/modular_object.gd
+@@ -8,7 +8,7 @@ const WorkshopSlots := preload("res://scripts/factory/workshop_slots.gd")
+ @export var title: String
+ @export_enum("washer", "dryer", "dishwasher", "oven", "countertop_oven", "refrigerator", "microwave",
+ 		"building", "furniture", "television", "water_heater",
+-		"chest_freezer", "air_conditioner", "boiler", "vehicle", "home_battery") var map_symbol := "washer"
++		"chest_freezer", "air_conditioner", "boiler", "vehicle", "home_battery", "air_compressor") var map_symbol := "washer"
+ @export var art: Script
+ ## Use the same cabinet and components with or without corrosion.
+ @export var weathered := true
+diff --git a/scripts/salvage/piston_compressor_head_art.gd b/scripts/salvage/piston_compressor_head_art.gd
+new file mode 100644
+index 0000000..eb48cab
+--- /dev/null
++++ b/scripts/salvage/piston_compressor_head_art.gd
+@@ -0,0 +1,80 @@
++extends RefCounted
++
++const Finish := preload("res://scripts/salvage/fridge_chassis_art.gd")
++const AXIS := Vector3(90, 0, 0)
++const CROSS := Vector3(0, 0, -90)
++const IRON := "373735"
++const STEEL := "585653"
++const SATIN := "a8a397"
++const DARK := "252421"
++const BRASS := "ad763a"
++const DRIVE_CENTER := Vector3(0, -0.057, 0.175)
++const DRIVE_RADIUS := 0.126
++const DISCHARGE := Vector3(0.152, 0.157, -0.018)
++
++# The shared component has an upward service face when bolted to a machine.
++static func build(root: Node3D, spec: Dictionary) -> void:
++	var head := Geo.group(root, Vector3.ZERO, "UprightHead")
++	head.rotation_degrees.x = 90
++	for point: Vector2 in spec.points:
++		var foot := Vector3(point.x, -0.211, -point.y)
++		_plate(head, Vector3(0.072, 0.029, 0.065), foot, IRON, 0.008)
++		_drum(head, 0.024, 0.004, foot + Vector3.UP * 0.016, SATIN)
++	_plate(head, Vector3(0.236, 0.024, 0.197), Vector3(0, -0.188, 0), STEEL, 0.009)
++	_plate(head, Vector3(0.187, 0.112, 0.164), Vector3(0, -0.126, 0), IRON, 0.020)
++	_drum(head, 0.067, 0.035, Vector3(0, DRIVE_CENTER.y, 0.094), STEEL, AXIS)
++	_drum(head, 0.029, 0.084, Vector3(0, DRIVE_CENTER.y, 0.126), SATIN, AXIS)
++	_plate(head, Vector3(0.182, 0.227, 0.151), Vector3(0, 0.034, -0.009), IRON, 0.020)
++	for i in 8:
++		var shade := STEEL if i % 3 == 0 else IRON
++		_plate(head, Vector3(0.268 - i * 0.003, 0.012, 0.209 - i * 0.002),
++			Vector3(0, -0.073 + i * 0.026, -0.008), shade, 0.005)
++	_plate(head, Vector3(0.246, 0.047, 0.202), Vector3(0, 0.151, -0.008), STEEL, 0.015)
++	_plate(head, Vector3(0.215, 0.020, 0.172), Vector3(0, 0.179, -0.010), IRON, 0.008)
++	for x: float in [-0.093, 0.093]:
++		for z: float in [-0.074, 0.062]:
++			Geo.drum(head, 0.014, 0.012, Vector3(x, 0.185, z), Geo.rust(SATIN, true), Vector3.ZERO, 6)
++	_drum(head, 0.046, 0.012, Vector3(0, 0.195, -0.013), DARK)
++	_drum(head, 0.043, 0.022, Vector3(0, 0.209, -0.013), SATIN)
++	_drum(head, 0.036, 0.006, Vector3(0, 0.223, -0.013), STEEL)
++	for i in 24:
++		var angle := TAU * i / 24
++		var point := Vector3(cos(angle), 0, sin(angle)) * 0.042 + Vector3(0, 0.209, -0.013)
++		Geo.box(head, Vector3(0.003, 0.013, 0.003), point, DARK)
++	Geo.drum(head, 0.031, 0.023, DISCHARGE - Vector3.RIGHT * 0.018, Geo.rust(SATIN, true), CROSS, 6)
++	Geo.drum(head, 0.022, 0.023, DISCHARGE - Vector3.RIGHT * 0.005, BRASS, CROSS, 12)
++	Geo.drum(head, 0.013, 0.001, DISCHARGE + Vector3.RIGHT * 0.007, DARK, CROSS, 24)
++	_flywheel(head)
++
++static func _flywheel(root: Node3D) -> void:
++	# Two turned rims form the groove. The openings run right through the wheel.
++	var wheel := Geo.group(root, DRIVE_CENTER, "SpokedFlywheel")
++	_ring(wheel, 0.116, 0.107, 0.027, DARK)
++	_ring(wheel, DRIVE_RADIUS, 0.111, 0.008, SATIN, -0.018)
++	_ring(wheel, DRIVE_RADIUS, 0.111, 0.009, SATIN, 0.018)
++	for i in 9:
++		var angle := i * TAU / 9
++		var spoke := Geo.rounded_box(wheel, Vector3(0.015, 0.089, 0.023),
++			Vector3.UP.rotated(Vector3.BACK, angle) * 0.073, STEEL, 0.004)
++		spoke.rotation.z = angle
++		spoke.material_override = Geo.rust_material(STEEL, true)
++	_drum(wheel, 0.039, 0.047, Vector3.ZERO, STEEL, AXIS)
++	_drum(wheel, 0.027, 0.012, Vector3.BACK * 0.028, SATIN, AXIS)
++	Geo.drum(wheel, 0.013, 0.014, Vector3.BACK * 0.035, SATIN, AXIS, 6)
++
++static func _ring(root: Node3D, radius: float, inner: float, depth: float, color: String, z := 0.0) -> void:
++	var mesh := TorusMesh.new()
++	mesh.outer_radius = radius
++	mesh.inner_radius = inner
++	mesh.rings = 48
++	mesh.ring_segments = 12
++	var rim := Geo.mesh_node(root, mesh, Vector3(0, 0, z), color, AXIS, false)
++	rim.scale.y = depth / (radius - inner)
++	rim.material_override = Finish.finish(color, 0.62, 0.37)
++
++static func _plate(root: Node3D, size: Vector3, at: Vector3, color: String, bevel: float) -> void:
++	Geo.rounded_box(root, size, at, color, bevel).material_override = Geo.rust_material(color, true)
++
++static func _drum(root: Node3D, radius: float, depth: float, at: Vector3, color: String,
++		axis := Vector3.ZERO) -> void:
++	Geo.drum(root, radius, depth, at, color, axis, 40).material_override = Finish.finish(color, 0.6, 0.37)
+diff --git a/scripts/salvage/piston_compressor_head_art.gd.uid b/scripts/salvage/piston_compressor_head_art.gd.uid
+new file mode 100644
+index 0000000..ffc6ea0
+--- /dev/null
++++ b/scripts/salvage/piston_compressor_head_art.gd.uid
+@@ -0,0 +1 @@
++uid://bl71c4ul77pto
+diff --git a/scripts/salvage/scrap_component.gd b/scripts/salvage/scrap_component.gd
+index 213fde1..364af5b 100644
+--- a/scripts/salvage/scrap_component.gd
++++ b/scripts/salvage/scrap_component.gd
+@@ -87,6 +87,9 @@ func build(key: String, spec: Dictionary, line: ScrapLine) -> void:
+ 	if spec.art.has_method("finish"):
+ 		spec.art.finish(self)
+ 	Geo.batch_static(shell)
++	if spec.art.has_method("sync_assembly"):
++		_sync_recipe_art(line)
++		line.state.inventory_changed.connect(_sync_recipe_art.bind(line))
+ 	# Large shells cast the building silhouette. Skip tiny trim and hardware
+ 	# in the directional light's shadow cascades.
+ 	# The generated bays use 26.4 cm backing washers and 22.4 cm bolt
+@@ -120,6 +123,9 @@ func build(key: String, spec: Dictionary, line: ScrapLine) -> void:
+ 		_sync_laundry_drive(line)
+ 		line.state.inventory_changed.connect(_sync_laundry_drive.bind(line))
+ 
++func _sync_recipe_art(line: ScrapLine) -> void:
++	data.art.sync_assembly(self, line)
++
+ # Toggle the drum-owned belt when it slips off the motor pinion.
+ func _sync_laundry_drive(line: ScrapLine) -> void:
+ 	var motor: String = data.object_id + "/motor"
+diff --git a/tests/affected.ps1 b/tests/affected.ps1
+index 79969b1..69f993c 100644
+--- a/tests/affected.ps1
++++ b/tests/affected.ps1
+@@ -25,7 +25,7 @@ function Get-Area([string] $Recipe) {
+     if (-not $line) { return }
+     switch -Regex ($line.Matches[0].Groups[1].Value) {
+         '^(furniture|television|water_heater|boiler|chest_freezer|air_conditioner)$' { return 'furniture' }
+-        '^(washer|dryer|dishwasher|oven|countertop_oven|refrigerator|microwave)$' { return 'appliance' }
++        '^(washer|dryer|dishwasher|oven|countertop_oven|refrigerator|microwave|air_compressor)$' { return 'appliance' }
+     }
+ }
+ 
+@@ -46,7 +46,7 @@ function Get-Suites([string] $File) {
+         '^(docs|\.claude|\.codex|\.agents|output|tools)/|\.md$|^\.git|^Play\.cmd$|^export_presets\.cfg$' { , @(); break }
+         '^tests/(verify|affected|affected_check)\.ps1$|^tests/(render|render_car|render_cart|render_truck|profile|grid_render)\.gd$' { , @(); break }
+         '^Test Yard\.cmd$' { 'empty_plot'; break }
+-        '^tests/testing_(mode|stage|pieces)\.gd$' { 'testing:toy_box', 'testing:mirror', 'testing:kettle', 'testing:washer', 'testing:dryer', 'testing:dishwasher', 'testing:oven', 'testing:countertop_oven', 'testing:microwave', 'testing:fridge', 'testing:chest_freezer', 'testing:air_conditioner', 'testing:television', 'testing:indoor_ac', 'testing:water_heater', 'testing:boiler'; $homeBattery; if ($path -ne 'tests/testing_mode.gd') { 'empty_plot' }; break }
++        '^tests/testing_(mode|stage|pieces)\.gd$' { 'testing:toy_box', 'testing:mirror', 'testing:kettle', 'testing:washer', 'testing:dryer', 'testing:dishwasher', 'testing:oven', 'testing:countertop_oven', 'testing:microwave', 'testing:fridge', 'testing:chest_freezer', 'testing:air_conditioner', 'testing:television', 'testing:indoor_ac', 'testing:water_heater', 'testing:boiler', 'testing:air_compressor'; $homeBattery; if ($path -ne 'tests/testing_mode.gd') { 'empty_plot' }; break }
+         '^tests/play_fixture\.gd$' { $shared; break }
+         '^tests/smoke_base\.gd$' { 'plot_smoke', 'appliance_smoke'; break }
+         '^tests/(audio|empty_plot|furniture|stacking|lids|bench|family_house|pipes|street|plot_smoke|appliance_smoke|crafting_smoke|panel_library|countertop_clearance|shredder_feed|car|ladder|contract|mechanic_view|sol_yard|sol_booth|tool_shop|key_bar|smelter|truck|ramp|radio|cart|throwing)\.gd$' { $Matches[1]; break }
+@@ -73,6 +73,7 @@ function Get-Suites([string] $File) {
+         '^(scripts/salvage/chest_freezer_art\.gd|data/objects/chest_freezer\.tres)$' { $furniture; 'bench'; 'testing:chest_freezer'; break }
+         '^(scripts/salvage/air_conditioner_art\.gd|data/objects/air_conditioner\.tres)$' { $furniture; 'testing:air_conditioner'; break }
+         '^(scripts/salvage/television_art\.gd|data/objects/television\.tres)$' { $furniture; 'testing:television'; break }
++        '^(scripts/salvage/(air_compressor(_guard)?|piston_compressor_head)_art\.gd|data/objects/air_compressor\.tres)$' { 'testing:air_compressor'; 'bench'; break }
+         '^(scripts/salvage/home_battery_art\.gd|data/objects/home_battery(_[23])?\.tres)$' { $homeBattery; 'bench', 'lids'; break }
+         '^(scripts/salvage/indoor_ac(_art)?\.gd|data/objects/indoor_ac\.tres)$' { $hung; 'testing:indoor_ac'; break }
+         '^(scripts/salvage/water_heater_art\.gd|data/objects/water_heater\.tres)$' { $furniture; 'testing:water_heater'; break }
+diff --git a/tests/bench.gd b/tests/bench.gd
+index ad8f203..5d8d615 100644
+--- a/tests/bench.gd
++++ b/tests/bench.gd
+@@ -6,7 +6,7 @@ const Stand := preload("res://scripts/worktable/worktable_stand.gd")
+ const Art := preload("res://scripts/worktable/worktable_art.gd")
+ const Spot := preload("res://scripts/worktable/worktable_spot.gd")
+ const Platform := preload("res://scripts/sites/platform.gd")
+-const SMALL := ["washer", "dryer", "dishwasher", "oven", "countertop_oven", "microwave", "dining_table", "chair", "low_table", "armchair", "sink", "television", "water_heater", "boiler", "air_conditioner", "chest_freezer", "home_battery", "desk", "bedside_table", "tv_cabinet", "chest_of_drawers", "kitchen_base", "kitchen_drawers", "kitchen_sink", "kitchen_tall", "garden_table", "garden_chair", "grill", "porch_bench", "shoe_rack", "toy_box"]
++const SMALL := ["washer", "dryer", "dishwasher", "oven", "countertop_oven", "microwave", "dining_table", "chair", "low_table", "armchair", "sink", "television", "water_heater", "boiler", "air_conditioner", "chest_freezer", "home_battery", "air_compressor", "desk", "bedside_table", "tv_cabinet", "chest_of_drawers", "kitchen_base", "kitchen_drawers", "kitchen_sink", "kitchen_tall", "garden_table", "garden_chair", "grill", "porch_bench", "shoe_rack", "toy_box"]
+ const SIDES := [Vector3(0, 0, 1), Vector3(1, 0, 0), Vector3(0, 0, -1), Vector3(-1, 0, 0)]
+ const MIDDLE := Vector3(-8, 0, -55) # Open yard, where the table stands for the work.
+ var table: Worktable
+diff --git a/tests/testing_mode.gd b/tests/testing_mode.gd
+index a35306d..73b416b 100644
+--- a/tests/testing_mode.gd
++++ b/tests/testing_mode.gd
+@@ -4,6 +4,7 @@ extends "res://tests/play_fixture.gd"
+ # the way a player does it: reach, order and payout are checked. With a window it also takes pictures.
+ #   -- --pieces toy_box,mirror,kettle      -- --changed      add --check-only to skip the pictures
+ # Add --compare-finishes for matching assembled fronts in place of the usual teardown pictures.
++# Add --compressor-pictures-only to capture the compressor without playing its teardown.
+ const Pieces := preload("res://tests/testing_pieces.gd")
+ const Stage := preload("res://tests/testing_stage.gd")
+ const SharedBattery := preload("res://data/vehicles/parts/battery_pack.tres")
+@@ -55,11 +56,19 @@ const CLOSED_APPLIANCE_COVERS := {
+ var stage := Stage.new()
+ var camera: Camera3D
+ var pictures := false
++var picture_dir := PICTURES
+ var _shot := 0
+ var _emptied := 0 # Scrap taken out of a full tank.
+ 
+ func run() -> void:
+ 	var names := _names()
++	var arguments := OS.get_cmdline_user_args()
++	var compressor_pictures := "--compressor-pictures-only" in arguments
++	pictures = DisplayServer.get_name() != "headless" and "--check-only" not in arguments
++	if compressor_pictures and (names != ["air_compressor"] or not pictures):
++		check(false, "Compressor pictures require a window and --pieces air_compressor")
++		finish()
++		return
+ 	if not names or not _set_out(names):
+ 		finish()
+ 		return
+@@ -69,11 +78,15 @@ func run() -> void:
+ 	stage.finish(game)
+ 	await physics_frame
+ 	await physics_frame
++	if compressor_pictures:
++		picture_dir = PICTURES + "/air_compressor"
++		_prepare_pictures()
++		await _capture_compressor(stage.pieces[0])
++		finish()
++		return
+ 	_check_alone()
+ 	if names.any(func(key: String) -> bool: return APPLIANCE_FRONTS.has(key)):
+ 		_check_appliance_fronts()
+-	var arguments := OS.get_cmdline_user_args()
+-	pictures = DisplayServer.get_name() != "headless" and "--check-only" not in arguments
+ 	if pictures:
+ 		_prepare_pictures()
+ 	if "--compare-finishes" in arguments:
+@@ -148,6 +161,10 @@ func _take_apart(entry: Dictionary) -> void:
+ 	if battery:
+ 		_home_battery_details(entry)
+ 		await _home_battery_view(entry, "front")
++	elif name == "air_compressor":
++		_air_compressor_details(entry)
++		if pictures:
++			await _compare_finishes(entry)
+ 	elif name == "air_conditioner":
+ 		_air_conditioner_details(entry)
+ 		await _air_conditioner_view(entry, "front")
+@@ -259,6 +276,16 @@ func _take_apart(entry: Dictionary) -> void:
+ 				await _home_battery_view(entry, "stripped")
+ 			elif part.data.key == "cover":
+ 				await _home_battery_view(entry, "open")
++		elif name == "air_compressor":
++			var receiver := parts[entry.id + "/receiver"] as ScrapComponent
++			var belt := receiver.shell.get_node("ReceiverAssembly/DriveBelt") as Node3D
++			if part.data.key == "guard":
++				check(belt.visible, "The exposed belt stays taut across both mounted sheaves")
++				await _air_compressor_view(entry, "opened")
++			elif part.data.key == "motor":
++				check(not belt.visible, "The belt clears the deck as soon as the motor leaves")
++			elif part.data.key == "receiver":
++				await _air_compressor_view(entry, "stripped")
+ 		elif name == "indoor_ac":
+ 			if part.data.key.ends_with("_cover"):
+ 				await _indoor_ac_view(entry, "open")
+@@ -281,7 +308,10 @@ func _compare_finishes(entry: Dictionary) -> void:
+ 	if ids.is_empty():
+ 		check(false, entry.name + " has no mounted parts to compare")
+ 		return
+-	await _whole(entry, "rusted_front", false)
++	if entry.name == "air_compressor":
++		await _air_compressor_view(entry, "assembled_weathered")
++	else:
++		await _whole(entry, "rusted_front", false)
+ 	if entry.name == "countertop_oven":
+ 		await _countertop_oven_underside(entry, "rusted", parts)
+ 	var copies := Geo.group(game.town, Vector3.ZERO, "CleanComparison")
+@@ -305,7 +335,10 @@ func _compare_finishes(entry: Dictionary) -> void:
+ 		% [entry.name, rusted_parts, unexpected_rust])
+ 	check(changed_mounts.is_empty(), "%s keeps the same mounts, fasteners and collision: %s"
+ 		% [entry.name, changed_mounts])
+-	await _whole(entry, "clean_front", false)
++	if entry.name == "air_compressor":
++		await _air_compressor_view(entry, "assembled_clean")
++	else:
++		await _whole(entry, "clean_front", false)
+ 	if entry.name == "countertop_oven":
+ 		await _countertop_oven_underside(entry, "clean", clean_parts)
+ 	copies.free()
+@@ -395,6 +428,61 @@ func _check_rust(entry: Dictionary) -> void:
+ 				"Weathered enamel batches separately from clean enamel")
+ 			block.free()
+ 
++func _air_compressor_details(entry: Dictionary) -> void:
++	var prefix: String = entry.id + "/"
++	var guard := parts[prefix + "guard"] as ScrapComponent
++	var motor := parts[prefix + "motor"] as ScrapComponent
++	var head := parts[prefix + "head"] as ScrapComponent
++	var receiver := parts[prefix + "receiver"] as ScrapComponent
++	var frame := parts[prefix + "frame"] as ScrapComponent
++	check(is_equal_approx(_bounds(entry.ids).size.x, 1.5), "Receiver fits the 1.5 m placement envelope")
++	check(line.blocker(guard.id).is_empty() and not line.blocker(motor.id).is_empty()
++		and not line.blocker(head.id).is_empty(), "Guard covers the drive service parts")
++	check(motor.data.module == "motor" and head.data.module == "piston_compressor_head"
++		and line.is_valuable(motor.id) and line.is_valuable(head.id), "Two intact drives are recovered")
++	check(frame.data.requires.size() == 4 and receiver.data.requires.size() == 3,
++		"The receiver cannot leave the drive parts floating, and the saddle is last")
++	check(receiver.data.shell_metal and frame.data.shell_metal and guard.data.shell_metal
++		and receiver.data.map_symbol in ScrapLine.APPLIANCE_SYMBOLS,
++		"The stripped steel assembly qualifies for the Recycler shell route")
++	# Verify the alternative grouped payout without consuming the display build.
++	var shell_state := GameState.new()
++	var shell_line := shell_state.line
++	shell_line.setup(shell_state)
++	for id: String in entry.ids:
++		shell_line.catalog[id] = line.catalog[id]
++	shell_line.held_device = entry.id
++	check(not shell_line.deposit_shell(), "The whole compressor is refused with its valuable drive fitted")
++	for id: String in [motor.id, head.id]:
++		var work: Array[float] = []
++		work.resize(shell_line.catalog[id].bolts)
++		work.fill(1.0)
++		shell_line.bolts[id] = work
++	var expected := ScrapLine.scrap_for(guard.data) + ScrapLine.scrap_for(receiver.data) + ScrapLine.scrap_for(frame.data)
++	check(shell_line.deposit_shell() and shell_line.shredding_shell_scrap == expected,
++		"The stripped compressor can feed guard, receiver and frame as one steel load")
++	shell_line.advance(60)
++	check(shell_line.scrap == expected and not shell_line.deposit_shell(), "The shell pays once")
++	shell_state.free()
++
++func _capture_compressor(entry: Dictionary) -> void:
++	await _air_compressor_view(entry, "assembled_weathered")
++	var guard := parts[entry.id + "/guard"] as ScrapComponent
++	guard.hide()
++	await _air_compressor_view(entry, "opened")
++	guard.show()
++
++func _air_compressor_view(entry: Dictionary, label: String) -> void:
++	if not pictures:
++		return
++	var box := _bounds(entry.ids)
++	var spec: Dictionary = line.catalog[entry.ids[0]]
++	var basis: Basis = spec.object_basis
++	var target := box.get_center()
++	var distance := 0.62 / tan(deg_to_rad(FOV * 0.5))
++	await _view(entry.name + "_" + label,
++		target + basis * Vector3(0.35, 0.14, 1).normalized() * distance, target)
++
+ func _home_battery_details(entry: Dictionary) -> void:
+ 	var prefix: String = entry.id + "/"
+ 	var count: int = Devices.HOME_BATTERIES.find(entry.name) + 1
+@@ -1802,9 +1890,9 @@ func _oven_mesh_contact(first: Node, second: Node) -> bool:
+ # ---- Pictures ----
+ 
+ func _prepare_pictures() -> void:
+-	DirAccess.make_dir_recursive_absolute(PICTURES)
+-	for file: String in DirAccess.get_files_at(PICTURES):
+-		DirAccess.remove_absolute(PICTURES + "/" + file)
++	DirAccess.make_dir_recursive_absolute(picture_dir)
++	for file: String in DirAccess.get_files_at(picture_dir):
++		DirAccess.remove_absolute(picture_dir + "/" + file)
+ 	camera = Camera3D.new()
+ 	camera.fov = FOV
+ 	game.add_child(camera)
+@@ -1812,7 +1900,7 @@ func _prepare_pictures() -> void:
+ func _capture(label: String) -> void:
+ 	await process_frame
+ 	await RenderingServer.frame_post_draw
+-	var file := ProjectSettings.globalize_path("%s/%s.png" % [PICTURES, label.replace(":", "_")])
++	var file := ProjectSettings.globalize_path("%s/%s.png" % [picture_dir, label.replace(":", "_")])
+ 	root.get_texture().get_image().save_png(file)
+ 	print(file)
+ 
+diff --git a/tests/testing_pieces.gd b/tests/testing_pieces.gd
+index 373a6de..c51453b 100644
+--- a/tests/testing_pieces.gd
++++ b/tests/testing_pieces.gd
+@@ -112,6 +112,7 @@ static func _pieces_of(path: String, base: String) -> Array:
+ 	if path.begins_with("data/vehicles/") or path.begins_with("scripts/vehicles/") or base == "vehicle_paint":
+ 		return Devices.VEHICLES
+ 	match base:
++		"air_compressor_guard_art", "piston_compressor_head_art": return ["air_compressor"]
+ 		"microwave_cavity_art", "microwave_screen": return ["microwave"]
+ 		"decor", "decor_art": return Decor.KINDS
+ 		"wall_paper_art": return ["clock", "calendar"]

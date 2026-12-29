@@ -1,0 +1,417 @@
+diff --git a/tests/appliance_smoke.gd b/tests/appliance_smoke.gd
+index eaa5f66..f70e607 100644
+--- a/tests/appliance_smoke.gd
++++ b/tests/appliance_smoke.gd
+@@ -586,7 +586,69 @@ func _placement() -> void:
+ 		and restored.catalog().has("device_1/door") and restored.catalog().has("device_2/door"),
+ 		"reload adjacent appliances with 10 cm coordinates and stable IDs")
+ 
++# Attachments must leave with their owner, even after the game's static batching.
++func _fridge() -> void:
++	var state := GameState.new()
++	root.add_child(state)
++	var line := state.line
++	PlayFixture.Devices.recipe("fridge").mount(line.catalog, "fridge", Vector3.ZERO, 0)
++	var details := {
++		"top": ["EnamelLid"], "rear": ["ServiceCover"], "left": ["EnamelSide"], "right": ["EnamelSide"],
++		"freezer": ["SolBadge", "EnamelDoor", "Pinstripe", "BowHandle", "MagneticSeal"],
++		"door": ["EnamelDoor", "Pinstripe", "BowHandle", "MagneticSeal"],
++		"console": ["DisplayGlass", "Temperature", "Rocker"],
++		"freezer_liner": ["LinerBasin", "DoorSeal", "CoolingLine", "WiringLoom", "FreezerRack"],
++		"fridge_liner": ["LinerBasin", "DoorSeal", "CoolingLine", "WiringLoom", "LampGlass",
++				"GlassShelf1", "GlassShelf2", "Crisper"],
++		"shell": ["VentGrille", "FramePost1", "LinerTab1"],
++	}
++	var total_scrap := 0
++	var joints := 0
++	for id: String in line.catalog:
++		var spec: Dictionary = line.catalog[id]
++		joints += spec.bolts
++		if line.is_valuable(id):
++			continue
++		total_scrap += ScrapLine.scrap_for(spec)
++		var part := ScrapTown.COMPONENT.instantiate() as ScrapComponent
++		state.add_child(part)
++		part.build(id, spec, line)
++		for detail: String in details.get(spec.key, []):
++			var node := part.shell.find_child(detail, true, false) as Node3D
++			_check(node != null and node.is_visible_in_tree(), detail + " travels on " + id)
++		if spec.key in ["freezer", "door"]:
++			var aligned: bool = spec.connections == ["bolt", "bolt"] and line.blocker(id).is_empty()
++			for i in part.bolts.size():
++				var hinge := part.shell.find_child("Hinge%d" % i, true, false) as MeshInstance3D
++				var seat := part.bolts[i].position
++				seat.z = ScrapComponent.seat_plane(spec)
++				aligned = aligned and hinge != null and seat.x > 0 and (
++					hinge.transform * hinge.get_aabb()).grow(0.001).has_point(seat)
++			_check(aligned, id + " has two accessible bolts seated on its right hinges")
++		if spec.key == "shell":
++			# The division between the two cavities is level with the controls.
++			var middle: Vector3 = line.catalog["fridge/console"].center - spec.center
++			middle.z = 0.39
++			for offset: float in [-0.10, 0.0, 0.10]:
++				var point := middle + Vector3.UP * offset
++				var solid := part.wall_sections.any(func(section: CollisionShape3D) -> bool:
++					var size := (section.shape as BoxShape3D).size
++					return not section.disabled and AABB(section.position - size / 2, size).has_point(point))
++				_check(solid == (offset == 0), "Front rail collision matches the divider at %.2f m" % point.y)
++	_check(total_scrap == 115 and joints == 36 and line.catalog.size() == 12,
++			"Fridge retains its twelve loads, 36 fasteners and 115 scrap")
++	var covers := {"board": "top", "compressor": "rear", "freezer_liner": "freezer", "fridge_liner": "door"}
++	for key: String in covers:
++		var id := "fridge/" + key
++		_check(line.catalog.has(id) and line.catalog[id].requires == ["fridge/" + covers[key]]
++				and line.is_valuable(id) == (key in ["board", "compressor"]), id + " retains its cover and destination")
++	var frame: Dictionary = line.catalog.get("fridge/shell", {})
++	_check(frame.get("requires", []).size() == 11 and not line.blocker("fridge/shell").is_empty(),
++			"All other fridge loads hold the frame")
++	state.free()
++
+ func _run() -> void:
++	_fridge()
+ 	_placement()
+ 	_ready_load()
+ 	var file := FileAccess.open(path, FileAccess.WRITE)
+diff --git a/tools/fridge_preview.tscn b/tools/fridge_preview.tscn
+new file mode 100644
+index 0000000..1940628
+--- /dev/null
++++ b/tools/fridge_preview.tscn
+@@ -0,0 +1,14 @@
++[gd_scene load_steps=2 format=3]
++
++[ext_resource type="PackedScene" path="res://scenes/plot.tscn" id="1_plot"]
++
++[node name="MyPlot" instance=ExtResource("1_plot")]
++
++[node name="Player" parent="." index="6"]
++position = Vector3(-12.65, 0.47, -90.46)
++rotation = Vector3(0, -1.897, 0)
++
++[node name="Eyes" parent="Player" index="1"]
++rotation = Vector3(-0.25, 0, 0)
++
++[editable path="Player"]
+diff --git a/tools/fridge_views.gd b/tools/fridge_views.gd
+new file mode 100644
+index 0000000..864be17
+--- /dev/null
++++ b/tools/fridge_views.gd
+@@ -0,0 +1,310 @@
++extends "res://tests/testing_mode.gd"
++
++# --pieces fridge runs this shoot followed by the normal one-piece dismantling.
++# --photos-only retakes the views without running the teardown again.
++const KITCHEN := Vector3(-12.5, 0.45, -90)
++const OPEN := ["freezer", "door", "left"]
++const PORTRAIT := Vector2i(1050, 1500)
++const WIDE := Vector2i(1920, 1080)
++
++var _board_turns := {}
++
++func run() -> void:
++	var args := OS.get_cmdline_user_args()
++	if _names() != ["fridge"]:
++		check(false, "Use --pieces fridge for this preview")
++		finish()
++		return
++	if DisplayServer.get_name() != "headless" and "--check-only" not in args:
++		await _kitchen()
++		await _studio()
++	if "--photos-only" in args:
++		finish()
++	else:
++		await super.run()
++
++# These two upward-facing heads can sit above eye level behind the side panels.
++# The fixture normally attempts a ladder only for high building fasteners.
++func _reach(id: String, bolt := -1) -> bool:
++	if super._reach(id, bolt):
++		return true
++	var part: ScrapComponent = parts[id]
++	if (bolt < 0 or part.data.map_symbol != "refrigerator" or part.data.key != "board"
++			or part.data.connections[bolt] != "screw" or part.bolts[bolt].global_basis.z.y < 0.99):
++		return false
++	var ladder: Ladder = game.town.ladder
++	if ladder_sight(id, bolt) and ladder.in_use() and ladder.form == Ladder.Form.STEP:
++		# Keep climbing past the first grazing hit to look down on the screw.
++		for i in 16:
++			if ladder.climb >= 1.1:
++				break
++			ladder.climb_move(Vector3.FORWARD, STEP * 4)
++		look(part.bolts[bolt].global_position)
++		if ladder.climb > 0 and tool.target == part and tool.bolt_index == bolt and tool.too_far.is_empty():
++			print("Board screw %d under crosshair from step ladder at %s, feet %.2f m" % [
++					bolt + 1, ladder.global_position, ladder.climb])
++			return true
++	put_ladder_back()
++	return false
++
++func _check_reach(entry: Dictionary, id: String, left: Array) -> void:
++	await super._check_reach(entry, id, left)
++	if parts[id].data.key == "board" and game.town.ladder.in_use():
++		if pictures:
++			game.hud.show()
++			await _capture("fridge_board_sight")
++			var origin: Vector3 = parts[id].data.origin
++			await _view("fridge_ladder", origin + Vector3(4.4, 3.1, -0.75), origin + Vector3(0, 1.2, -0.75))
++		put_ladder_back()
++
++# Record actual tool work before the generic teardown's recovery path runs.
++func turn_bolt(seconds: float) -> void:
++	var part := tool.target as ScrapComponent
++	var index := tool.bolt_index
++	super.turn_bolt(seconds)
++	if part and part.data.key == "board" and index >= 0:
++		var removed := line.progress(part.id, index) == 1.0
++		check(removed, "Screwdriver removed board screw %d" % (index + 1))
++		if removed:
++			_board_turns[index] = true
++
++func _take(id: String) -> bool:
++	if parts[id].data.key == "board":
++		check(_board_turns.has_all([0, 1]), "Both board screws came out with the player's screwdriver")
++	if parts[id].data.key == "shell":
++		_check_rails(parts[id])
++	return super._take(id)
++
++# Probe only the near rail at each face, once the liners and covers are gone.
++func _check_rails(frame: ScrapComponent) -> void:
++	var space := frame.get_world_3d().direct_space_state
++	for side: Vector3 in [Vector3.BACK, Vector3.FORWARD, Vector3.LEFT, Vector3.RIGHT]:
++		for offset: float in [-0.10, 0.0, 0.10]:
++			var center := Vector3.UP * (1.33 + offset)
++			var ray := PhysicsRayQueryParameters3D.create(frame.to_global(center + side * 0.8),
++					frame.to_global(center + side * 0.2), 2)
++			var hit := space.intersect_ray(ray)
++			check(hit.get("collider") == frame if offset == 0 else hit.is_empty(),
++					"Fridge frame %s at %.2f m: %s" % [side, center.y, "rail" if offset == 0 else "clear"])
++
++func _kitchen() -> void:
++	game = preload("res://tools/fridge_preview.tscn").instantiate()
++	game.interactive = false
++	game.plot_path = folder + "/kitchen.json"
++	root.add_child(game)
++	player = game.player
++	var start := player.global_position
++	for tick in 12:
++		await physics_frame
++	check(player.is_on_floor() and player.global_position.distance_to(start) < 0.1, "Clear kitchen start")
++	player.tool.scan(0)
++	var hit := player.tool.target as ScrapComponent
++	check(hit != null and hit.data.map_symbol == "refrigerator" and hit.data.key == "door",
++			"Fridge door under the crosshair within reach on arrival")
++	await _photo(root, "arrival")
++	player.hide()
++	game.hud.hide()
++	camera = Camera3D.new()
++	game.add_child(camera)
++	camera.make_current()
++	await _room_view("kitchen", 54, Vector3(-1.32, 1.54, 1.05), Vector3(2.1, 1.03, -0.75))
++	await _room_view("fitted", 43, Vector3(-1.1, 1.32, -0.73), Vector3(1.95, 1.02, 0.17))
++	await _room_view("controls", 34, Vector3(0.52, 1.55, -0.11), Vector3(1.8, 1.58, 0.2))
++	game.free()
++	game = null
++	await process_frame
++
++func _room_view(label: String, angle: float, eye: Vector3, focus: Vector3) -> void:
++	camera.fov = angle
++	camera.look_at_from_position(KITCHEN + eye, KITCHEN + focus)
++	await _photo(root, label)
++
++func _photo(view: Viewport, label: String) -> void:
++	await process_frame
++	await RenderingServer.frame_post_draw
++	var file := ProjectSettings.globalize_path("user://fridge_" + label + ".png")
++	check(view.get_texture().get_image().save_png(file) == OK, file)
++
++# A separate viewport keeps the studio lights, backdrop and camera out of the house.
++# Build actual mounted bodies with the same materials, hardware and mounts as the game.
++func _studio() -> void:
++	var view := SubViewport.new()
++	view.own_world_3d = true
++	view.size = WIDE
++	view.msaa_3d = Viewport.MSAA_4X
++	view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
++	root.add_child(view)
++	var set_root := Node3D.new()
++	view.add_child(set_root)
++	camera = Camera3D.new()
++	set_root.add_child(camera)
++	camera.make_current()
++	_lighting(set_root)
++	var stock := GameState.new()
++	set_root.add_child(stock)
++	var closed := _mount(set_root, stock.line, "closed", [], -1.365)
++	var opened := _mount(set_root, stock.line, "open", OPEN, 0)
++	var bare := _mount(set_root, stock.line, "bare", [], 1.365)
++	_pose(bare, [], true)
++	# Compensate for perspective at the sides and turn the open unit a
++	# little more so its cooling lines show between the posts.
++	for unit: Node3D in [closed, opened, bare]:
++		unit.rotation.y = deg_to_rad(20.5 if unit == opened else 16.5) - atan(unit.position.x / 9.0)
++	_focus(9, 1.83, 0.945, 2.39)
++	for tick in 5:
++		await RenderingServer.frame_post_draw
++	await _photo(view, "triptych")
++	closed.free()
++	bare.free()
++	view.size = PORTRAIT
++	_pose(opened, [])
++	await _portrait(view, opened, "closed", 17)
++	await _portrait(view, opened, "hinges", -27)
++	await _portrait(view, opened, "rear", 165)
++	_pose(opened, ["rear", "top"])
++	await _portrait(view, opened, "compressor", 180)
++	_pose(opened, OPEN)
++	await _portrait(view, opened, "open", 23)
++	await _portrait(view, opened, "side", 84)
++	_pose(opened, [], true)
++	await _portrait(view, opened, "frame", 23)
++	view.size = WIDE
++	_pose(opened, ["top"])
++	opened.rotation_degrees.y = 160
++	_focus(2.2, 4.65, 1.93, 1.49)
++	await _photo(view, "board")
++	_pose(opened, [])
++	opened.rotation_degrees.y = -13
++	_focus(3, 1.8, 1.665, 0.81)
++	await _photo(view, "freezer")
++	_pose(opened, OPEN)
++	opened.rotation_degrees.y = 5
++	_focus(3, 1.4, 0.58, 1.49)
++	await _photo(view, "shelves")
++	opened.rotation_degrees.y = 20
++	_focus(3, 1.52, 1.37, 0.69)
++	await _photo(view, "mounts")
++	_pose(opened, [], true)
++	await _photo(view, "tabs")
++	view.free()
++	await process_frame
++
++func _mount(parent: Node3D, model: ScrapLine, id: String, removed: Array, x: float) -> Node3D:
++	var unit := Node3D.new()
++	parent.add_child(unit)
++	unit.position.x = x
++	var catalog := {}
++	Devices.recipe("fridge").mount(catalog, id, Vector3.ZERO, 0)
++	model.catalog.merge(catalog)
++	for key: String in catalog:
++		var part := ScrapTown.COMPONENT.instantiate() as ScrapComponent
++		unit.add_child(part)
++		part.build(key, catalog[key], model)
++	_pose(unit, removed)
++	return unit
++
++func _pose(unit: Node3D, removed: Array, frame_only := false) -> void:
++	for part: ScrapComponent in unit.get_children():
++		part.visible = part.data.key == "shell" if frame_only else part.data.key not in removed
++
++func _portrait(view: SubViewport, unit: Node3D, label: String, angle: float) -> void:
++	unit.rotation_degrees.y = angle
++	_focus(7.5, 1.8, 0.94, 2.40)
++	await _photo(view, label)
++
++# A longer lens than the player's eyes keeps the verticals almost parallel.
++func _focus(distance: float, eye: float, center: float, span: float) -> void:
++	camera.fov = rad_to_deg(2 * atan(0.5 * span / distance))
++	camera.look_at_from_position(Vector3(0, eye, distance), Vector3(0, center, 0))
++
++func _lighting(parent: Node3D) -> void:
++	var env := Environment.new()
++	camera.environment = env
++	env.background_mode = Environment.BG_SKY
++	env.sky = Sky.new()
++	env.sky.sky_material = _material(SOFTBOXES)
++	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
++	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
++	env.ambient_light_color = Color("fff0df")
++	env.ambient_light_energy = 0.34
++	env.tonemap_mode = Environment.TONE_MAPPER_ACES
++	env.tonemap_white = 5
++	env.tonemap_exposure = 0.97
++	env.ssao_enabled = true
++	env.ssao_radius = 0.32
++	env.ssao_intensity = 3.2
++	env.ssao_detail = 0.6
++	env.ssao_light_affect = 0.64
++	# Let the environment provide the broad highlights. A large angular
++	# distance here would create noisy penumbrae on the floor and walls.
++	var key := _light(parent, Vector3(0.32, 0.88, 0.65), Color("fff2e1"), 0.94)
++	key.light_specular = 0.08
++	key.shadow_enabled = true
++	key.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
++	key.directional_shadow_max_distance = 15
++	key.shadow_normal_bias = 1.6
++	key.light_angular_distance = 1.5
++	key.shadow_blur = 1.1
++	var fill := _light(parent, Vector3(-0.9, 0.14, 1.0), Color("fffafa"), 0.24)
++	fill.light_specular = 0
++	# The same seamless warm paper on the floor and wall. Both receive shadows.
++	var paper := _material(BACKDROP)
++	var floor_mesh := MeshInstance3D.new()
++	var plane := PlaneMesh.new()
++	plane.size = Vector2(30, 30)
++	floor_mesh.mesh = plane
++	floor_mesh.material_override = paper
++	parent.add_child(floor_mesh)
++	var wall := MeshInstance3D.new()
++	var sheet := QuadMesh.new()
++	sheet.size = Vector2(20, 10)
++	wall.mesh = sheet
++	wall.material_override = paper
++	wall.position = Vector3(0, 5, -4)
++	parent.add_child(wall)
++
++func _light(parent: Node3D, source: Vector3, color: Color, strength: float) -> DirectionalLight3D:
++	var lamp := DirectionalLight3D.new()
++	lamp.light_color = color
++	lamp.light_energy = strength
++	lamp.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
++	parent.add_child(lamp)
++	lamp.look_at(-source)
++	return lamp
++
++func _material(code: String) -> ShaderMaterial:
++	var material := ShaderMaterial.new()
++	material.shader = Shader.new()
++	material.shader.code = code
++	return material
++
++# Broad white strips reflected by the rounded enamel and metal. The light cards
++# live in the environment so they never obscure a handle or change a part's art.
++const SOFTBOXES := """
++shader_type sky;
++void sky() {
++	vec3 d = EYEDIR;
++	vec3 room = mix(vec3(0.24, 0.19, 0.15), vec3(0.09, 0.08, 0.07), smoothstep(-0.4, 0.2, d.y));
++	float side = smoothstep(0.86, 0.92, abs(d.x)) * smoothstep(0.16, 0.24, d.z);
++	float rim = smoothstep(0.55, 0.64, d.y) * (1.0 - smoothstep(0.78, 0.87, d.y));
++	float top = smoothstep(0.81, 0.86, d.y) * (1.0 - smoothstep(0.46, 0.51, abs(d.z)));
++	COLOR = room + vec3(1.0, 0.93, 0.83) * (1.5 * side + 2.0 * rim + 1.35 * top);
++}
++"""
++
++const BACKDROP := """
++shader_type spatial;
++render_mode specular_disabled;
++varying vec3 world;
++void vertex() {
++	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
++}
++void fragment() {
++	float falloff = smoothstep(0.0, 4.0, length(world.xy - vec2(0.0, 1.0)));
++	ALBEDO = vec3(0.72, 0.52, 0.40) * (1.0 - 0.13 * falloff);
++	ROUGHNESS = 1.0;
++}
++void light() {
++	DIFFUSE_LIGHT += ATTENUATION * LIGHT_COLOR * 0.175;
++}
++"""
+diff --git a/tools/fridge_views.gd.uid b/tools/fridge_views.gd.uid
+new file mode 100644
+index 0000000..7e0c0ff
+--- /dev/null
++++ b/tools/fridge_views.gd.uid
+@@ -0,0 +1 @@
++uid://cvrokfkf3r3k6

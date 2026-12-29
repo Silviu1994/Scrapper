@@ -1,0 +1,185 @@
+diff --git a/scripts/salvage/bookshelf_art.gd b/scripts/salvage/bookshelf_art.gd
+index 4449a95..10459ae 100644
+--- a/scripts/salvage/bookshelf_art.gd
++++ b/scripts/salvage/bookshelf_art.gd
+@@ -12,14 +12,18 @@ static var _cloth := StandardMaterial3D.new()
+ 
+ # The load stands on its side in the recipe. Turn the grain along the
+ # shelf spans and keep the upper faces exactly on the collision planes.
+-static func boards(root: Node3D, sections: Array[AABB]) -> void:
+-	for i in sections.size():
++static func boards(root: Node3D, sections: Array[AABB], board_count: int) -> void:
++	for i in board_count:
+ 		var section := sections[i]
+ 		var size := section.size
+ 		var board := Wardrobe._board(root, Vector3(size.y, size.x, size.z),
+ 				section.get_center(), Storage._walnut, 0.005)
+ 		board.rotation.z = -PI * 0.5
+ 		board.name = "WalnutShelf" + str(i)
++	for i in range(board_count, sections.size()):
++		var section := sections[i]
++		var batten := Wardrobe._board(root, section.size, section.get_center(), Storage._walnut, 0.004)
++		batten.name = "RearBatten" + str(i - board_count)
+ 
+ static func frame(root: Node3D, spec: Dictionary, sections: Array[AABB]) -> void:
+ 	var size: Vector3 = spec.size
+@@ -30,7 +34,8 @@ static func frame(root: Node3D, spec: Dictionary, sections: Array[AABB]) -> void
+ 	steel.mesh = _frames[size]
+ 	root.add_child(steel)
+ 	for tab: Dictionary in spec.get("lid_tabs", []):
+-		Geo.drum(root, 0.009, 0.002, tab.rim, Sol.INK, Vector3(0, 0, 90), 16)
++		var bore := Geo.drum(root, 0.009, 0.002, tab.rim, Sol.INK, Vector3(0, 0, 90), 16)
++		bore.name = "ShelfBore" + str(root.get_child_count())
+ 	var lintel: AABB = sections.back()
+ 	var tag := lintel.get_center() + Vector3.BACK * (lintel.size.z * 0.5 + 0.001)
+ 	Sol.tag(root, tag, 0.106, "K1")
+@@ -53,7 +58,7 @@ static func _make_frame(sections: Array[AABB]) -> ArrayMesh:
+ 	for i in range(4, sections.size() - 2):
+ 		var rail := sections[i]
+ 		var at := rail.get_center()
+-		Rails._bar(steel, at, Vector3.BACK, rail.size.z + 0.02, rail.size.y, sections[0].size.x)
++		Rails._bar(steel, at, Vector3.BACK, rail.size.z + 0.02, rail.size.y, rail.size.x)
+ 		var lip := at + Vector3(-signf(at.x) * 0.024, -0.02, 0)
+ 		Rails._bar(brass, lip, Vector3.BACK, rail.size.z - 0.008, 0.01, 0.026)
+ 	for i in [-2, -1]:
+diff --git a/scripts/salvage/cabinet_art.gd b/scripts/salvage/cabinet_art.gd
+index 527c80b..d43bcb7 100644
+--- a/scripts/salvage/cabinet_art.gd
++++ b/scripts/salvage/cabinet_art.gd
+@@ -12,7 +12,6 @@ const Modules := preload("res://scripts/salvage/device_module_art.gd")
+ const CHROME := "bfc7cb"
+ const WALL := 0.03
+ const POST := 0.04
+-const RAIL := 0.032
+ # Shelf heights from the middle of the bookshelf.
+ const SHELVES := [-0.75, -0.25, 0.25, 0.75]
+ 
+@@ -47,7 +46,7 @@ static func build(root: Node3D, spec: Dictionary) -> void:
+ 		"basin":
+ 			Home._basin(root, size)
+ 		"shelves":
+-			Bookshelf.boards(root, part_sections(spec))
++			Bookshelf.boards(root, part_sections(spec), SHELVES.size())
+ 		"books_low", "books_high":
+ 			Bookshelf.books(root, spec)
+ 		"drawer":
+@@ -59,7 +58,7 @@ static func build(root: Node3D, spec: Dictionary) -> void:
+ 		"bookshelf_frame":
+ 			Bookshelf.frame(root, spec, collision(spec))
+ 
+-# The shelves are boards with room for the books between them, not one block.
++# The two rear battens join the shelf boards into a lift-out unit.
+ static func part_sections(spec: Dictionary) -> Array[AABB]:
+ 	var size: Vector3 = spec.size
+ 	if spec.key != "shelves":
+@@ -67,6 +66,9 @@ static func part_sections(spec: Dictionary) -> Array[AABB]:
+ 	var boards: Array[AABB] = []
+ 	for height: float in SHELVES:
+ 		boards.append(_box(Vector3(height, 0, 0), Vector3(0.03, size.y, size.z - 0.02)))
++	for side: int in [-1, 1]:
++		boards.append(_box(Vector3(0, side * size.y / 3.0, -size.z * 0.5 + 0.025),
++			Vector3(SHELVES.back() * 2 + 0.03, 0.044, 0.03)))
+ 	return boards
+ 
+ # Only the parts with open space inside need their own collision.
+@@ -84,7 +86,7 @@ static func collision(spec: Dictionary) -> Array[AABB]:
+ 			sections.append(_box(Vector3(side * x, 0, end * z), Vector3(POST, size.y, POST)))
+ 	for height: float in SHELVES:
+ 		for side: int in [-1, 1]:
+-			sections.append(_box(Vector3(side * x, height, 0), Vector3(RAIL, 0.05, size.z - POST * 2)))
++			sections.append(_box(Vector3(side * x, height, 0), Vector3(POST, 0.05, size.z - POST * 2)))
+ 	for height: float in [-size.y * 0.5 + 0.06, size.y * 0.5 - 0.06]:
+ 		sections.append(_box(Vector3(0, height, -z), Vector3(size.x - POST * 2, 0.06, 0.02)))
+ 	return sections
+diff --git a/scripts/salvage/home_furniture_art.gd b/scripts/salvage/home_furniture_art.gd
+index 078cbeb..89e27c1 100644
+--- a/scripts/salvage/home_furniture_art.gd
++++ b/scripts/salvage/home_furniture_art.gd
+@@ -287,8 +287,12 @@ static func _sofa_sections(size: Vector3) -> Array[AABB]:
+ 		sections.append(_centered(Vector3(side * x, floor_y + 0.55, 0), Vector3(BED_TUBE, 0.06, along)))
+ 	for side: int in [-1, 1]:
+ 		sections.append(_centered(Vector3(side * x, floor_y + 0.25, 0), Vector3(BED_TUBE * 0.8, 0.06, along)))
+-	for height: float in [0.5, 0.77]:
+-		sections.append(_centered(Vector3(0, floor_y + height, -z), Vector3(across, 0.06, BED_TUBE * 0.8)))
++	# The deep back rail bears against the flat cushion backing.
++	var back := -size.z * 0.5
++	sections.append(_centered(Vector3(0, floor_y + 0.5, back + 0.035), Vector3(across, 0.06, 0.068)))
++	sections.append(_centered(Vector3(0, floor_y + 0.77, -z), Vector3(across, 0.06, BED_TUBE * 0.8)))
++	# A ledge welded to the rear apron carries the lower edge of the cushions.
++	sections.append(_centered(Vector3(0, floor_y + 0.272, back + 0.105), Vector3(across, 0.02, 0.16)))
+ 	# A slat every 0.2 m, centred: nine in the sofa, three in the armchair.
+ 	var slats := int((across - 0.09) / 0.2) + 1
+ 	for i in slats:
+diff --git a/scripts/salvage/seating_frame_art.gd b/scripts/salvage/seating_frame_art.gd
+index f5d4e3e..e5de280 100644
+--- a/scripts/salvage/seating_frame_art.gd
++++ b/scripts/salvage/seating_frame_art.gd
+@@ -51,15 +51,10 @@ static func _make_frame(sections: Array[AABB]) -> ArrayMesh:
+ 			Vector4(0.038, 0.017, 0.017, 0), Vector4(0.22, 0.029, 0.029, 0),
+ 			Vector4(rise, 0.029, 0.029, 0)])
+ 		_bar(brass, foot + Vector3.UP * 0.028, Vector3.UP, 0.034, 0.04, 0.04)
+-	for i in [4, 6, 8, 9]:
++	for i in [4, 6, 8, 9, 10]:
+ 		_rail(steel, sections[i])
+ 	for i in range(12, sections.size()):
+ 		_rail(steel, sections[i])
+-	# Pad out the intermediate back rail to touch the upholstery. Its rear
+-	# surface stays flush with the posts, even when the cushions are lifted.
+-	var support := sections[10]
+-	support.size.z += 0.012
+-	_rail(steel, support)
+ 	var crest := sections[11]
+ 	var span := crest.size.x * 0.5 + 0.06
+ 	var top := crest.get_center()
+diff --git a/tests/furniture.gd b/tests/furniture.gd
+index a9f7626..a2f3143 100644
+--- a/tests/furniture.gd
++++ b/tests/furniture.gd
+@@ -342,6 +342,20 @@ func _check_upholstery(key: String) -> void:
+ 		var target := (part.shape.shape as BoxShape3D).size
+ 		check(art.get_center().length() < 0.01 and (art.size - target).length() < 0.015,
+ 			"%s%s upholstery follows its removable load" % [key, suffix])
++	var back: ScrapComponent = parts[TABLE + "/" + key + "_back"]
++	var frame: ScrapComponent = parts[TABLE + "/" + key + "_frame"]
++	var sections: Array[AABB] = Devices.recipe(key).art.frame_sections(frame.data)
++	var center := frame.to_local(back.global_position)
++	var half: Vector3 = back.data.size * 0.5
++	var backing := center + Vector3.FORWARD * (half.z - 0.001)
++	var bottom := center + Vector3.DOWN * (half.y - 0.001)
++	# Check both pads separately on the sofa, where the deck is widest.
++	var offsets := [-half.x * 0.5, half.x * 0.5] if key == "sofa" else [0.0]
++	for offset: float in offsets:
++		check(sections[10].has_point(backing + Vector3.RIGHT * offset)
++			and sections[12].has_point(bottom + Vector3.RIGHT * offset)
++			and sections[12].intersects(sections[4]),
++			"The %s back cushion bears against steel and sits on the welded rear ledge" % key)
+ 
+ func _sofa() -> void:
+ 	check(Devices.bounds("sofa").is_equal_approx(AABB(Vector3(-0.95, 0, -0.45), Vector3(1.9, 0.8, 0.9))),
+@@ -677,6 +691,26 @@ func _bookshelf() -> void:
+ 	var frame := TABLE + "/bookshelf_frame"
+ 	check(_mesh_count(shelves, "WalnutShelf*") == 4 and _mesh_count(frame, "ShelfFrame") == 1,
+ 		"The four walnut boards lift together off the steel frame")
++	var shelf_part: ScrapComponent = parts[shelves]
++	var battens := shelf_part.shell.find_children("RearBatten*", "MeshInstance3D", true, false)
++	var boards := shelf_part.shell.find_children("WalnutShelf*", "MeshInstance3D", true, false)
++	check(battens.size() == 2 and boards.size() == 4, "Two rear battens join the shelf boards")
++	for batten: MeshInstance3D in battens:
++		var bounds := batten.transform * batten.get_aabb()
++		check(boards.all(func(board: MeshInstance3D) -> bool:
++			return bounds.intersects(board.transform * board.get_aabb())),
++			"Each rear batten seats into all four walnut boards")
++	var frame_part: ScrapComponent = parts[frame]
++	var bores := frame_part.shell.find_children("ShelfBore*", "MeshInstance3D", true, false)
++	var rails: Array[AABB] = Devices.recipe("bookshelf").art.collision(frame_part.data)
++	check(bores.size() == 4 and shelf_part.bolts.size() == 4, "Four shelf screws leave four frame bores")
++	for bore: MeshInstance3D in bores:
++		var point := frame_part.to_local(bore.global_position)
++		var inside := point.move_toward(Vector3(0, point.y, point.z), 0.001)
++		check(rails.any(func(rail: AABB) -> bool: return rail.has_point(inside))
++			and shelf_part.bolts.any(func(head: Node3D) -> bool:
++				return (head.global_position - bore.global_position).cross(head.global_basis.z).length() < 0.001),
++			"Each shelf screw lines up with a bore on a solid side rail")
+ 	check(_mesh_count(TABLE + "/books_low", "BoundVolumes") == 1 and _mesh_count(TABLE + "/books_high", "BoundVolumes") == 1,
+ 		"Each collection of bound books travels with its own load")
+ 	check(line.blocker(frame) == "Remove Books first" and line.blocker(shelves) == "Remove Books first",

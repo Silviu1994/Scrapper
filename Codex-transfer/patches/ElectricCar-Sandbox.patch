@@ -1,0 +1,1650 @@
+diff --git a/data/vehicles/parts/carpet.tres b/data/vehicles/parts/carpet.tres
+index 1a9d4e6..eef5de9 100644
+--- a/data/vehicles/parts/carpet.tres
++++ b/data/vehicles/parts/carpet.tres
+@@ -4,4 +4,4 @@
+ 
+ [resource]
+ script = ExtResource("1")
+-definition = {"title": "Carpet", "kind": "part", "recovery": "scrap", "size": Vector3(1.44, 0.02, 1.6), "freestanding": true, "material": "fabric"}
++definition = {"title": "Cabin floor liner", "kind": "part", "recovery": "scrap", "size": Vector3(1.44, 0.02, 1.6), "freestanding": true, "material": "fabric"}
+diff --git a/data/vehicles/parts/door_left.tres b/data/vehicles/parts/door_left.tres
+index 6617f8e..ae05eab 100644
+--- a/data/vehicles/parts/door_left.tres
++++ b/data/vehicles/parts/door_left.tres
+@@ -4,4 +4,4 @@
+ 
+ [resource]
+ script = ExtResource("1")
+-definition = {"title": "Left door", "kind": "part", "recovery": "scrap", "size": Vector3(1.19, 0.97, 0.16), "connection": "bolt", "points": PackedVector2Array(-0.52, -0.115, -0.52, -0.365), "scrap": 1, "scrap_yield": 10}
++definition = {"title": "Left door", "kind": "part", "recovery": "scrap", "size": Vector3(1.28, 0.97, 0.16), "connection": "bolt", "points": PackedVector2Array(-0.56, -0.115, -0.56, -0.325), "scrap": 1, "scrap_yield": 10, "seat_depth": 0.023}
+diff --git a/data/vehicles/parts/door_right.tres b/data/vehicles/parts/door_right.tres
+index 0a748c4..8af2a61 100644
+--- a/data/vehicles/parts/door_right.tres
++++ b/data/vehicles/parts/door_right.tres
+@@ -4,4 +4,4 @@
+ 
+ [resource]
+ script = ExtResource("1")
+-definition = {"title": "Right door", "kind": "part", "recovery": "scrap", "size": Vector3(1.19, 0.97, 0.16), "connection": "bolt", "points": PackedVector2Array(0.52, -0.115, 0.52, -0.365), "scrap": 1, "scrap_yield": 10}
++definition = {"title": "Right door", "kind": "part", "recovery": "scrap", "size": Vector3(1.28, 0.97, 0.16), "connection": "bolt", "points": PackedVector2Array(0.56, -0.115, 0.56, -0.325), "scrap": 1, "scrap_yield": 10, "seat_depth": 0.023}
+diff --git a/data/vehicles/parts/floor_frame.tres b/data/vehicles/parts/floor_frame.tres
+index 584bce9..847ee33 100644
+--- a/data/vehicles/parts/floor_frame.tres
++++ b/data/vehicles/parts/floor_frame.tres
+@@ -4,4 +4,4 @@
+ 
+ [resource]
+ script = ExtResource("1")
+-definition = {"title": "Floor frame", "kind": "part", "recovery": "scrap", "size": Vector3(1.48, 0.86, 3.14), "freestanding": true, "scrap": 1, "scrap_yield": 15}
++definition = {"title": "Steel frame", "kind": "part", "recovery": "scrap", "size": Vector3(1.49, 1.394, 3.99), "freestanding": true, "scrap": 1, "scrap_yield": 15}
+diff --git a/data/vehicles/parts/front_bumper.tres b/data/vehicles/parts/front_bumper.tres
+index 929fbfe..cc1dbfe 100644
+--- a/data/vehicles/parts/front_bumper.tres
++++ b/data/vehicles/parts/front_bumper.tres
+@@ -4,4 +4,4 @@
+ 
+ [resource]
+ script = ExtResource("1")
+-definition = {"title": "Front bumper", "kind": "part", "recovery": "scrap", "size": Vector3(1.74, 0.18, 0.52), "connection": "screw", "points": PackedVector2Array(-0.55, 0.06, 0.55, 0.06), "scrap": 1, "scrap_yield": 10, "seat_depth": 0.01}
++definition = {"title": "Front bumper", "kind": "part", "recovery": "scrap", "size": Vector3(1.74, 0.45, 0.52), "connection": "screw", "points": PackedVector2Array(-0.55, 0.06, 0.55, 0.06), "scrap": 1, "scrap_yield": 10, "seat_depth": 0.088}
+diff --git a/data/vehicles/parts/front_wing.tres b/data/vehicles/parts/front_wing.tres
+index 5abd1c0..4c97f72 100644
+--- a/data/vehicles/parts/front_wing.tres
++++ b/data/vehicles/parts/front_wing.tres
+@@ -4,4 +4,4 @@
+ 
+ [resource]
+ script = ExtResource("1")
+-definition = {"title": "Front wing", "kind": "part", "recovery": "scrap", "size": Vector3(0.16, 1.04, 0.5), "connection": "screw", "points": PackedVector2Array(-0.065, 0.25, -0.065, -0.25), "scrap": 1, "scrap_yield": 5, "seat_depth": 0.09}
++definition = {"title": "Front wing", "kind": "part", "recovery": "scrap", "size": Vector3(0.16, 1.04, 0.5), "connection": "screw", "points": PackedVector2Array(-0.052, 0.25, -0.052, -0.25), "scrap": 1, "scrap_yield": 5, "seat_depth": 0.108}
+diff --git a/data/vehicles/parts/hood.tres b/data/vehicles/parts/hood.tres
+index b38184d..d65b863 100644
+--- a/data/vehicles/parts/hood.tres
++++ b/data/vehicles/parts/hood.tres
+@@ -4,4 +4,4 @@
+ 
+ [resource]
+ script = ExtResource("1")
+-definition = {"title": "Hood", "kind": "part", "recovery": "scrap", "size": Vector3(1.59, 1.14, 0.1), "connection": "bolt", "points": PackedVector2Array(-0.55, 0.505, 0.55, 0.505), "scrap": 1, "scrap_yield": 15, "seat_depth": 0.005}
++definition = {"title": "Hood", "kind": "part", "recovery": "scrap", "size": Vector3(1.59, 1.14, 0.1), "connection": "bolt", "points": PackedVector2Array(-0.55, 0.439, 0.55, 0.439), "scrap": 1, "scrap_yield": 15, "seat_depth": -0.003}
+diff --git a/data/vehicles/parts/rear_bench.tres b/data/vehicles/parts/rear_bench.tres
+index b3e7d4f..1b6b1da 100644
+--- a/data/vehicles/parts/rear_bench.tres
++++ b/data/vehicles/parts/rear_bench.tres
+@@ -4,4 +4,4 @@
+ 
+ [resource]
+ script = ExtResource("1")
+-definition = {"title": "Rear bench", "kind": "part", "recovery": "scrap", "size": Vector3(1.4, 0.7, 0.56), "freestanding": true, "material": "fabric"}
++definition = {"title": "Rear bench", "kind": "part", "recovery": "scrap", "size": Vector3(1.4, 0.83, 0.56), "freestanding": true, "material": "fabric"}
+diff --git a/data/vehicles/parts/rear_bumper.tres b/data/vehicles/parts/rear_bumper.tres
+index fc5db4c..f4dc979 100644
+--- a/data/vehicles/parts/rear_bumper.tres
++++ b/data/vehicles/parts/rear_bumper.tres
+@@ -4,4 +4,4 @@
+ 
+ [resource]
+ script = ExtResource("1")
+-definition = {"title": "Rear bumper", "kind": "part", "recovery": "scrap", "size": Vector3(1.74, 0.58, 0.27), "connection": "screw", "points": PackedVector2Array(-0.6, 0.23, 0.6, 0.23), "scrap": 1, "scrap_yield": 10, "seat_depth": 0.005}
++definition = {"title": "Rear bumper", "kind": "part", "recovery": "scrap", "size": Vector3(1.74, 0.58, 0.27), "connection": "screw", "points": PackedVector2Array(-0.46, 0.115, 0.46, 0.115), "scrap": 1, "scrap_yield": 10, "seat_depth": 0.09}
+diff --git a/data/vehicles/parts/roof.tres b/data/vehicles/parts/roof.tres
+index 95cd379..c624227 100644
+--- a/data/vehicles/parts/roof.tres
++++ b/data/vehicles/parts/roof.tres
+@@ -4,4 +4,4 @@
+ 
+ [resource]
+ script = ExtResource("1")
+-definition = {"title": "Roof", "kind": "part", "recovery": "scrap", "size": Vector3(1.56, 2.21, 0.1), "connection": "screw", "points": PackedVector2Array(-0.5, 1.1, 0.5, 1.1, 0.5, -1.1, -0.5, -1.1), "scrap": 1, "scrap_yield": 25, "edge_screws": true}
++definition = {"title": "Roof", "kind": "part", "recovery": "scrap", "size": Vector3(1.46, 1.38, 0.252), "connection": "screw", "points": PackedVector2Array(-0.5, 0.689, 0.5, 0.689, 0.5, -0.689, -0.5, -0.689), "scrap": 1, "scrap_yield": 25, "edge_screws": true}
+diff --git a/data/vehicles/parts/side_left.tres b/data/vehicles/parts/side_left.tres
+index a8e3694..6ca0493 100644
+--- a/data/vehicles/parts/side_left.tres
++++ b/data/vehicles/parts/side_left.tres
+@@ -4,4 +4,4 @@
+ 
+ [resource]
+ script = ExtResource("1")
+-definition = {"title": "Left body side", "kind": "part", "recovery": "scrap", "size": Vector3(2.94, 1.16, 0.2), "connection": "bolt", "points": PackedVector2Array(0.05, -0.51, -0.55, -0.51, -1.1, -0.51), "scrap": 1, "scrap_yield": 15}
++definition = {"title": "Left body side", "kind": "part", "recovery": "scrap", "size": Vector3(2.94, 1.16, 0.2), "connection": "bolt", "points": PackedVector2Array(-0.290, -0.475, -0.55, -0.475, -1.1, -0.475), "scrap": 1, "scrap_yield": 15, "seat_depth": 0.132}
+diff --git a/data/vehicles/parts/side_right.tres b/data/vehicles/parts/side_right.tres
+index ed3c04d..6b6aacd 100644
+--- a/data/vehicles/parts/side_right.tres
++++ b/data/vehicles/parts/side_right.tres
+@@ -4,4 +4,4 @@
+ 
+ [resource]
+ script = ExtResource("1")
+-definition = {"title": "Right body side", "kind": "part", "recovery": "scrap", "size": Vector3(2.94, 1.16, 0.2), "connection": "bolt", "points": PackedVector2Array(-0.05, -0.51, 0.55, -0.51, 1.1, -0.51), "scrap": 1, "scrap_yield": 15}
++definition = {"title": "Right body side", "kind": "part", "recovery": "scrap", "size": Vector3(2.94, 1.16, 0.2), "connection": "bolt", "points": PackedVector2Array(0.290, -0.475, 0.55, -0.475, 1.1, -0.475), "scrap": 1, "scrap_yield": 15, "seat_depth": 0.132}
+diff --git a/data/vehicles/parts/tailgate.tres b/data/vehicles/parts/tailgate.tres
+index 5d61cd7..00d335a 100644
+--- a/data/vehicles/parts/tailgate.tres
++++ b/data/vehicles/parts/tailgate.tres
+@@ -4,4 +4,4 @@
+ 
+ [resource]
+ script = ExtResource("1")
+-definition = {"title": "Tailgate", "kind": "part", "recovery": "scrap", "size": Vector3(1.44, 0.86, 0.33), "connection": "bolt", "points": PackedVector2Array(-0.5, 0.38, 0.5, 0.38), "scrap": 1, "scrap_yield": 10, "seat_depth": 0.28}
++definition = {"title": "Tailgate", "kind": "part", "recovery": "scrap", "size": Vector3(1.44, 0.86, 0.86), "connection": "bolt", "points": PackedVector2Array(-0.5, 0.250, 0.5, 0.250), "scrap": 1, "scrap_yield": 10, "seat_depth": 0.89}
+diff --git a/data/vehicles/parts/wheel.tres b/data/vehicles/parts/wheel.tres
+index 0bcbcc2..4acd726 100644
+--- a/data/vehicles/parts/wheel.tres
++++ b/data/vehicles/parts/wheel.tres
+@@ -4,4 +4,4 @@
+ 
+ [resource]
+ script = ExtResource("1")
+-definition = {"title": "Wheel", "kind": "part", "recovery": "scrap", "size": Vector3(0.62, 0.62, 0.18), "connection": "bolt", "points": PackedVector2Array(-0.06, 0.06, 0.06, 0.06, 0.06, -0.06, -0.06, -0.06), "scrap": 1, "scrap_yield": 10, "seat_depth": 0.03}
++definition = {"title": "Wheel", "kind": "part", "recovery": "scrap", "size": Vector3(0.72, 0.72, 0.18), "connection": "bolt", "points": PackedVector2Array(-0.06, 0.06, 0.06, 0.06, 0.06, -0.06, -0.06, -0.06), "scrap": 1, "scrap_yield": 10, "seat_depth": 0.03}
+diff --git a/data/vehicles/sol_hatchback.tres b/data/vehicles/sol_hatchback.tres
+index a9ea3ed..64be923 100644
+--- a/data/vehicles/sol_hatchback.tres
++++ b/data/vehicles/sol_hatchback.tres
+@@ -8,18 +8,18 @@ script = ExtResource("1")
+ title = "Sol hatchback"
+ map_symbol = "vehicle"
+ art = ExtResource("2")
+-assembly = Array[Dictionary]([
+-{"key": "wheel_fl", "module": "wheel", "center": Vector3(0.77, 0.31, 1.32), "rotation": Vector3(0, 90, 0)},
+-{"key": "wheel_rl", "module": "wheel", "center": Vector3(0.77, 0.31, -1.32), "rotation": Vector3(0, 90, 0)},
+-{"key": "wheel_fr", "module": "wheel", "center": Vector3(-0.77, 0.31, 1.32), "rotation": Vector3(0, -90, 0)},
+-{"key": "wheel_rr", "module": "wheel", "center": Vector3(-0.77, 0.31, -1.32), "rotation": Vector3(0, -90, 0)},
++compact_assembly = Array[Dictionary]([
++{"key": "wheel_fl", "module": "wheel", "center": Vector3(0.77, 0.36, 1.32), "rotation": Vector3(0, 90, 0)},
++{"key": "wheel_rl", "module": "wheel", "center": Vector3(0.77, 0.36, -1.32), "rotation": Vector3(0, 90, 0)},
++{"key": "wheel_fr", "module": "wheel", "center": Vector3(-0.77, 0.36, 1.32), "rotation": Vector3(0, -90, 0)},
++{"key": "wheel_rr", "module": "wheel", "center": Vector3(-0.77, 0.36, -1.32), "rotation": Vector3(0, -90, 0)},
+ {"key": "hood", "module": "hood", "center": Vector3(0, 0.86, 1.47), "rotation": Vector3(-90, 0, 0)},
+-{"key": "charger", "module": "charger", "center": Vector3(0, 0.76, 1.3), "rotation": Vector3(-90, 0, 0), "requires": ["hood"]},
++{"key": "charger", "module": "charger", "center": Vector3(0.32, 0.75, 1.15), "rotation": Vector3(-90, 0, 0), "requires": ["hood"]},
+ {"key": "drive", "module": "drive_unit", "center": Vector3(0, 0.535, 1.3), "rotation": Vector3(-90, 0, 0), "requires": ["charger"]},
+-{"key": "front_bumper", "module": "front_bumper", "center": Vector3(0, 0.56, 2.01), "rotation": Vector3(-90, 0, 0), "requires": ["hood"]},
+-{"key": "fan", "module": "cooling_fan", "center": Vector3(0, 0.53, 1.67), "requires": ["front_bumper"]},
+-{"key": "wing_l", "module": "front_wing", "center": Vector3(0.78, 0.65, 1.44), "rotation": Vector3(-90, 0, 0), "requires": ["hood", "front_bumper"]},
+-{"key": "wing_r", "module": "front_wing", "center": Vector3(-0.78, 0.65, 1.44), "rotation": Vector3(-90, 180, 0), "requires": ["hood", "front_bumper"]},
++{"key": "front_bumper", "module": "front_bumper", "center": Vector3(0, 0.56, 1.89), "rotation": Vector3(-90, 0, 0), "requires": ["hood"]},
++{"key": "fan", "module": "cooling_fan", "center": Vector3(0, 0.53, 1.765), "requires": ["front_bumper"]},
++{"key": "wing_l", "module": "front_wing", "center": Vector3(0.751, 0.65, 1.44), "rotation": Vector3(-90, 0, 0), "requires": ["hood", "front_bumper"]},
++{"key": "wing_r", "module": "front_wing", "center": Vector3(-0.751, 0.65, 1.44), "rotation": Vector3(-90, 180, 0), "requires": ["hood", "front_bumper"]},
+ {"key": "windshield", "module": "windshield", "center": Vector3(0, 1.16, 0.66), "requires": ["hood"]},
+ {"key": "door_l", "module": "door_left", "center": Vector3(0.78, 0.915, 0.24), "rotation": Vector3(0, 90, 0)},
+ {"key": "door_r", "module": "door_right", "center": Vector3(-0.78, 0.915, 0.24), "rotation": Vector3(0, -90, 0)},
+@@ -29,14 +29,12 @@ assembly = Array[Dictionary]([
+ {"key": "seat_r", "module": "front_seat", "center": Vector3(-0.36, 0.79, 0.285), "rotation": Vector3(-90, 0, 0), "requires": ["door_r"]},
+ {"key": "bench", "module": "rear_bench", "center": Vector3(0, 0.75, -0.58), "requires": ["seat_l", "seat_r"]},
+ {"key": "carpet", "module": "carpet", "center": Vector3(0, 0.39, 0.06), "requires": ["seat_l", "seat_r", "bench"]},
+-{"key": "battery_front", "module": "battery_pack", "center": Vector3(0, 0.295, 0.46), "rotation": Vector3(-90, 0, 0), "requires": ["carpet"]},
+-{"key": "battery_middle", "module": "battery_pack", "center": Vector3(0, 0.295, 0.02), "rotation": Vector3(-90, 0, 0), "requires": ["carpet"]},
+-{"key": "battery_rear", "module": "battery_pack", "center": Vector3(0, 0.295, -0.42), "rotation": Vector3(-90, 0, 0), "requires": ["carpet"]},
+-{"key": "rear_window", "module": "rear_window", "center": Vector3(0, 1.14, -1.92), "requires": ["bench"]},
+-{"key": "tailgate", "module": "tailgate", "center": Vector3(0, 0.99, -1.905), "rotation": Vector3(0, 180, 0), "requires": ["rear_window"]},
+-{"key": "rear_bumper", "module": "rear_bumper", "center": Vector3(0, 0.435, -1.81), "rotation": Vector3(-90, 0, 0), "requires": ["tailgate"]},
+-{"key": "roof", "module": "roof", "center": Vector3(0, 1.45, -0.655), "rotation": Vector3(-90, 0, 0), "requires": ["windshield", "tailgate", "door_l", "door_r"]},
++{"key": "battery_front", "module": "battery_pack", "center": Vector3(0, 0.285, 0.28), "rotation": Vector3(-90, 0, 0), "requires": ["carpet"]},
++{"key": "rear_window", "module": "rear_window", "center": Vector3(0, 1.18, -1.34), "requires": ["bench"]},
++{"key": "tailgate", "module": "tailgate", "center": Vector3(0, 0.99, -1.60), "rotation": Vector3(0, 180, 0), "requires": ["rear_window"]},
++{"key": "rear_bumper", "module": "rear_bumper", "center": Vector3(0, 0.435, -1.808), "rotation": Vector3(-90, 0, 0), "requires": ["tailgate"]},
++{"key": "roof", "module": "roof", "center": Vector3(0, 1.394, -0.3075), "rotation": Vector3(-90, 0, 0), "requires": ["windshield", "tailgate", "door_l", "door_r"]},
+ {"key": "side_l", "module": "side_left", "center": Vector3(0.76, 0.82, -0.55), "rotation": Vector3(0, 90, 0), "requires": ["roof", "door_l", "wing_l"]},
+ {"key": "side_r", "module": "side_right", "center": Vector3(-0.76, 0.82, -0.55), "rotation": Vector3(0, -90, 0), "requires": ["roof", "door_r", "wing_r"]},
+-{"key": "frame", "module": "floor_frame", "center": Vector3(0, 0.43, 0.05)}
++{"key": "frame", "module": "floor_frame", "center": Vector3(0, 0.697, -0.035)}
+ ])
+diff --git a/scripts/vehicles/car_art.gd b/scripts/vehicles/car_art.gd
+index 1ea41f8..53b9052 100644
+--- a/scripts/vehicles/car_art.gd
++++ b/scripts/vehicles/car_art.gd
+@@ -20,7 +20,8 @@ static func _to_part(spec: Dictionary) -> Transform3D:
+ 	var at := pose(spec)
+ 	if spec.vehicle_part in OWN:
+ 		return Transform3D(at.basis.inverse(), Vector3.ZERO)
+-	return at.affine_inverse()
++	var shape: Transform3D = spec.get("vehicle_shape", Transform3D.IDENTITY)
++	return at.affine_inverse() * shape
+ 
+ static func build(root: Node3D, spec: Dictionary) -> void:
+ 	var space := Geo.group(root, Vector3.ZERO, "CarSpace")
+@@ -28,6 +29,8 @@ static func build(root: Node3D, spec: Dictionary) -> void:
+ 	var mesh := Mesh3.new()
+ 	var at := pose(spec)
+ 	var id: String = spec.vehicle_part
++	if id == "wheel":
++		space.transform *= Transform3D(Basis.from_scale(Inside.WHEEL_SCALE), Vector3.ZERO)
+ 	if id in Kept.PARTS:
+ 		Kept.draw(mesh, id)
+ 	elif id in Inside.PARTS:
+diff --git a/scripts/vehicles/car_body_art.gd b/scripts/vehicles/car_body_art.gd
+index 7249436..1fb9217 100644
+--- a/scripts/vehicles/car_body_art.gd
++++ b/scripts/vehicles/car_body_art.gd
+@@ -1,272 +1,334 @@
+ extends RefCounted
+ 
+-# The outside of the hatchback: lids, doors, sides, bumpers, roof and glass.
+-# Car axes, +Z front and +X left. "side" is +1 or -1 for the paired parts.
++# One loft in car coordinates. Each row gives the loft parameter, centerline Z,
++# crown height and shoulder width. Panels are cut in this surface's (u, across) coordinates.
+ const M := preload("res://scripts/vehicles/car_mesh.gd")
+ const PAINT := M.PAINT
+-const CREAM := M.CREAM
+-const TRIM := M.TRIM
+-const GLASS := M.GLASS
+-const LAMP := "f3edd2"
+-const RED := "a23a2e"
+-const WHEEL_Z := 1.32
+-const ARCH := 0.38
++const GASKET := "272e2e"
++const LENS := "d3e2dd"
++const RED := "b94034"
++const ROOF_EDGE := 0.62
++const BELT := 0.84
++const ROCKER := 0.32
++const AXLE := 1.32
++const ARCH := 0.4
++const HALF_GAP := 0.003
++const THICKNESS := 0.012
++const STATIONS := [
++	Vector4(-2.20, -1.96, 0.32, 0.66), Vector4(-2.12, -2.02, 0.43, 0.75),
++	Vector4(-2.03, -2.03, 0.62, 0.82), Vector4(-1.88, -1.88, 0.77, 0.855),
++	Vector4(-1.68, -1.68, 0.94, 0.87), Vector4(-0.95, -0.95, 1.46, 0.87),
++	Vector4(-0.30, -0.30, 1.52, 0.87), Vector4(0.38, 0.38, 1.43, 0.87),
++	Vector4(1.00, 1.00, 0.92, 0.87), Vector4(1.90, 1.90, 0.80, 0.87),
++	Vector4(2.05, 2.05, 0.60, 0.82), Vector4(2.13, 2.08, 0.44, 0.75),
++	Vector4(2.21, 2.02, 0.32, 0.67)]
++# Grid lines include all part cuts, glass apertures, and the light and handle recesses.
++const LONGITUDINAL := [-2.20, -2.08, -2.046, -2.039, -2.016, -2.009, -1.94, -1.72, -1.68, -1.657, -1.64, -1.025, -0.995, -0.95, -0.42, -0.40, -0.35, -0.32, -0.15,
++	0.38, 0.413, 0.716, 0.73, 0.82, 0.975, 1.0, 1.94, 2.022, 2.030, 2.053, 2.061, 2.21]
++const ACROSS := [0.0, 0.20, 0.215, 0.50, 0.515, 0.58, 0.60, ROOF_EDGE,
++	0.634, 0.646, 0.775, 0.798, 0.808, BELT, 0.856, 0.862, 0.872, 1.0]
++const LEFT_RIGHT := ["door_left", "door_right", "side_left", "side_right", "front_wing"]
++static var _tiles: Array[Dictionary] = []
+ 
+-static func draw(m: M, id: String, side: float) -> void:
+-	match id:
+-		"hood": _hood(m)
+-		"front_wing": _wing(m, side)
+-		"door_left": _door(m, 1.0)
+-		"door_right": _door(m, -1.0)
+-		"side_left": _side(m, 1.0)
+-		"side_right": _side(m, -1.0)
+-		"roof": _roof(m)
+-		"tailgate": _tailgate(m)
+-		"front_bumper": _front_bumper(m)
+-		"rear_bumper": _rear_bumper(m)
+-		"windshield": _windshield(m)
+-		"rear_window": _rear_window(m)
+-
+-# Z of the windshield post and of the tailgate's slope at a height.
+-static func front_slope(y: float) -> float:
+-	return 0.88 - (y - M.BELT) * 0.93
+-
+-static func rear_slope(y: float) -> float:
+-	return -2.03 + maxf(0.0, y - M.BELT) * 0.56
++static func _tangent(a: float, b: float) -> float:
++	# A monotone Hermite slope prevents a bump where the canopy meets the hood or tail.
++	return 2.0 * a * b / (a + b) if a * b > 0.0 else 0.0
+ 
+-# The middle post stands straight.
+-static func post_slope(_y: float) -> float:
+-	return -0.41
++static func _station(u: float) -> Vector4:
++	for i in range(1, STATIONS.size()):
++		var b: Vector4 = STATIONS[i]
++		if u > b.x and i < STATIONS.size() - 1:
++			continue
++		var a: Vector4 = STATIONS[i - 1]
++		var before: Vector4 = STATIONS[maxi(0, i - 2)]
++		var after: Vector4 = STATIONS[mini(i + 1, STATIONS.size() - 1)]
++		var distance := b.x - a.x
++		var t := clampf((u - a.x) / distance, 0.0, 1.0)
++		var sampled := Vector4(u, 0, 0, 0)
++		for axis in range(1, 4):
++			var slope := (b[axis] - a[axis]) / distance
++			var prev := (a[axis] - before[axis]) / (a.x - before.x) if i > 1 else slope
++			var next := (after[axis] - b[axis]) / (after.x - b.x) if i < STATIONS.size() - 1 else slope
++			var before_value := b[axis] - 2.0 * _tangent(prev, slope) * distance
++			var after_value := a[axis] + 2.0 * _tangent(slope, next) * distance
++			sampled[axis] = cubic_interpolate(a[axis], b[axis], before_value, after_value, t)
++		return sampled
++	return STATIONS[-1]
+ 
+-# A side view strip that follows a sloping line.
+-static func _strip(slope: Callable, y0: float, y1: float, back: float, front: float) -> PackedVector2Array:
+-	return PackedVector2Array([Vector2(slope.call(y0) + back, y0), Vector2(slope.call(y0) + front, y0),
+-		Vector2(slope.call(y1) + front, y1), Vector2(slope.call(y1) + back, y1)])
++static func _section(row: Vector4, across: float, side: float) -> Vector3:
++	var h := row.z
++	var roof := smoothstep(0.93, 1.34, h)
++	var shoulder := row.w * lerpf(0.84, 0.756, roof)
++	var belt := minf(0.90, ROCKER + (h - ROCKER) * 0.78)
++	var rail := h - minf(0.07, (h - ROCKER) * 0.09)
++	var x: float
++	var y: float
++	if across <= ROOF_EDGE:
++		var t := across / ROOF_EDGE
++		x = shoulder * t
++		y = h - (h - rail) * (0.32 * t * t + 0.68 * pow(t, 6.0))
++	elif across <= BELT:
++		var t := (across - ROOF_EDGE) / (BELT - ROOF_EDGE)
++		# The roof starts flat at center and turns into the shoulder and then the side.
++		x = cubic_interpolate(shoulder, row.w, row.w - 2.0 * shoulder / ROOF_EDGE * (BELT - ROOF_EDGE), shoulder, t)
++		var max_slope := 1.5 * (rail - belt)
++		var upper_slope := minf(max_slope, (h - rail) * 4.72 / ROOF_EDGE * (BELT - ROOF_EDGE))
++		var lower_slope := minf(max_slope, (belt - ROCKER) * (BELT - ROOF_EDGE) / (1.0 - BELT))
++		y = cubic_interpolate(rail, belt, belt + 2.0 * upper_slope, rail - 2.0 * lower_slope, t)
++	else:
++		var t := (across - BELT) / (1.0 - BELT)
++		var wing := 1.0 - smoothstep(0.13, 0.55, absf(absf(row.x) - AXLE))
++		x = row.w * lerpf(1.0, 0.862, t * t) + 0.043 * wing * sin(PI * t) * sin(PI * t)
++		y = lerpf(belt, ROCKER, t)
++	var corner := 0.22 * smoothstep(1.70, 2.13, absf(row.x)) * across * across
++	return Vector3(side * x, y, row.y - signf(row.x) * corner)
+ 
+-static func _hood(m: M) -> void:
+-	m.prism(PAINT, PackedVector2Array([Vector2(0.91, 0.866), Vector2(0.915, 0.904), Vector2(1.25, 0.913),
+-		Vector2(1.7, 0.899), Vector2(1.96, 0.878), Vector2(2.04, 0.848), Vector2(2.025, 0.833),
+-		Vector2(1.5, 0.853), Vector2(1.0, 0.864)]), M.X, -0.795, 0.795, 0.03)
+-	m.box(PAINT, Vector3(-0.795, 0.808, 2.008), Vector3(0.795, 0.85, 2.038), 0.008)
+-	for x: float in [-0.42, 0.42]:
+-		m.box(PAINT, Vector3(x - 0.012, 0.89, 1.05), Vector3(x + 0.012, 0.908, 1.72), 0.006)
+-	m.disc(CREAM, Vector3(0, 0.899, 1.82), M.Y, 0.055, 0.012)
+-	m.disc(Geo.ORANGE, Vector3(0, 0.905, 1.82), M.Y, 0.032, 0.012, 0.003)
+-	for side: int in [-1, 1]:
+-		m.box(TRIM, Vector3(side * 0.51, 0.895, 0.915), Vector3(side * 0.59, 0.91, 0.99), 0.004)
++static func _arch_height(z: float) -> float:
++	var distance := absf(absf(z) - AXLE) * 0.85
++	return maxf(ROCKER, 0.36 + sqrt(maxf(0.0, ARCH * ARCH - distance * distance))) if distance < ARCH else ROCKER
+ 
+-static func _arch_trim(m: M, z: float, side: float, from: float, to: float) -> void:
+-	var ring := M.arc(Vector2(z, 0.31), ARCH + 0.035, from, to)
+-	var inner := M.arc(Vector2(z, 0.31), ARCH - 0.002, to, from)
+-	ring.append_array(inner)
+-	m.prism(TRIM, ring, M.X, side * 0.845, side * 0.872, 0.008)
++static func _edge(row: Vector4) -> float:
++	var end := _section(row, 1.0, 1.0)
++	if _arch_height(end.z) <= end.y or absf(row.x) > 1.91:
++		return 1.0
++	var low := BELT
++	var high := 1.0
++	for i in 12:
++		var t := (low + high) * 0.5
++		var point := _section(row, t, 1.0)
++		if point.y > _arch_height(point.z):
++			low = t
++		else:
++			high = t
++	return low
+ 
+-static func _wing(m: M, side: float) -> void:
+-	var outline := PackedVector2Array([Vector2(0.925, 0.4)])
+-	outline.append_array(M.arc(Vector2(WHEEL_Z, 0.31), ARCH, 166.3, 13.7))
+-	outline.append_array([Vector2(1.955, 0.4), Vector2(1.962, 0.6), Vector2(1.952, 0.815), Vector2(1.86, 0.835),
+-		Vector2(1.6, 0.857), Vector2(1.25, 0.878), Vector2(0.925, 0.885)])
+-	m.prism(PAINT, outline, M.X, side * 0.8, side * 0.86, 0.022)
+-	_arch_trim(m, WHEEL_Z, side, 166.0, 14.0)
+-	# The flange under the hood takes the two screws.
+-	m.box(PAINT, Vector3(side * 0.69, 0.792, 0.95), Vector3(side * 0.81, 0.81, 1.9), 0.004)
+-	# Lamp nose.
+-	m.box(PAINT, Vector3(side * 0.52, 0.575, 1.865), Vector3(side * 0.85, 0.8, 1.96), 0.035)
+-	var face := M.rect(Vector2(minf(side * 0.555, side * 0.775), 0.635), Vector2(maxf(side * 0.555, side * 0.775), 0.765), 0.06)
+-	m.prism(CREAM, face, M.Z, 1.945, 1.972, 0.008)
+-	var lens := M.rect(Vector2(minf(side * 0.575, side * 0.755), 0.652), Vector2(maxf(side * 0.575, side * 0.755), 0.748), 0.045)
+-	m.prism(LAMP, lens, M.Z, 1.955, 1.982, 0.012)
+-	m.box(Geo.ORANGE, Vector3(side * 0.795, 0.655, 1.955), Vector3(side * 0.835, 0.745, 1.97), 0.006)
+-	m.box(CREAM, Vector3(side * 0.855, 0.712, 0.925), Vector3(side * 0.866, 0.744, 1.952), 0.003)
++# Sweep both sides of the nose cut and round the window corners in the same loft.
++static func _swept_u(u: float, q: float) -> float:
++	var end_curve := (smoothstep(0.16, 0.68, q) - smoothstep(0.68, 1.0, q))
++	var nose := 0.037 * end_curve * exp(-pow((u - 1.94) / 0.097, 2.0))
++	var taper := (1.0 - smoothstep(0.64, 0.69, q)) + smoothstep(0.77, 0.81, q)
++	var window_edge := smoothstep(ROOF_EDGE, 0.646, q) * (1.0 - smoothstep(0.81, BELT, q))
++	var front := exp(-pow((u - 0.723) / 0.095, 2.0))
++	var rear := exp(-pow((u + 1.667) / 0.14, 2.0))
++	return u + nose + 0.044 * window_edge * taper * (rear - front)
+ 
+-static func _door(m: M, side: float) -> void:
+-	var lower := M.rounded(PackedVector2Array([Vector2(-0.355, 0.43), Vector2(0.835, 0.43), Vector2(0.835, 0.92),
+-		Vector2(-0.355, 0.92)]), 0.05)
+-	m.prism(PAINT, lower, M.X, side * 0.8, side * 0.86, 0.018)
+-	var top := 1.36
+-	var inner := side * 0.81
+-	var outer := side * 0.852
+-	m.prism(PAINT, M.rect(Vector2(-0.355, 0.9), Vector2(-0.3, top)), M.X, inner, outer, 0.012, true)
+-	m.prism(PAINT, M.rect(Vector2(-0.355, top - 0.05), Vector2(front_slope(top) - 0.06, top)), M.X, inner, outer, 0.012, true)
+-	m.prism(PAINT, _strip(front_slope, 0.91, top, -0.12, -0.06), M.X, inner, outer, 0.012, true)
+-	var glass := PackedVector2Array([Vector2(-0.3, 0.92), Vector2(front_slope(0.92) - 0.12, 0.92),
+-		Vector2(front_slope(top - 0.05) - 0.12, top - 0.05), Vector2(-0.3, top - 0.05)])
+-	m.prism(GLASS, glass, M.X, side * 0.824, side * 0.832, 0.002, true)
+-	m.box(TRIM, Vector3(side * 0.82, 0.915, -0.3), Vector3(side * 0.862, 0.93, front_slope(0.92) - 0.12), 0.003)
+-	m.box(CREAM, Vector3(side * 0.855, 0.712, -0.35), Vector3(side * 0.866, 0.744, 0.83), 0.003)
+-	# Handle, and the inside trim with its armrest.
+-	m.box(TRIM, Vector3(side * 0.855, 0.82, -0.23), Vector3(side * 0.866, 0.87, -0.07), 0.012)
+-	m.box(Geo.ORANGE, Vector3(side * 0.86, 0.833, -0.215), Vector3(side * 0.874, 0.857, -0.1), 0.008)
+-	m.box("8d8570", Vector3(side * 0.785, 0.48, -0.31), Vector3(side * 0.803, 0.89, 0.78), 0.008)
+-	m.box(TRIM, Vector3(side * 0.755, 0.66, -0.15), Vector3(side * 0.79, 0.7, 0.3), 0.012)
+-	for y: float in [0.55, 0.8]:
+-		m.box(TRIM, Vector3(side * 0.855, y - 0.035, 0.72), Vector3(side * 0.861, y + 0.035, 0.832), 0.002)
+-	# Mirror.
+-	m.box(TRIM, Vector3(side * 0.84, 0.955, 0.66), Vector3(side * 0.9, 0.985, 0.71), 0.008)
+-	m.box(CREAM, Vector3(side * 0.885, 0.945, 0.64), Vector3(side * 0.975, 1.065, 0.735), 0.04)
+-	m.box("9fb8bd", Vector3(side * 0.9, 0.965, 0.632), Vector3(side * 0.962, 1.045, 0.645), 0.004)
++static func surface(u: float, across: float, side: float) -> Vector3:
++	var row := _station(_swept_u(u, across))
++	var q := across
++	if across > BELT:
++		q = lerpf(BELT, _edge(row), (across - BELT) / (1.0 - BELT))
++	return _section(row, q, side)
+ 
+-static func _side(m: M, side: float) -> void:
+-	var quarter := PackedVector2Array([Vector2(-0.365, 0.24)])
+-	quarter.append_array(M.arc(Vector2(-WHEEL_Z, 0.31), ARCH, -10.6, 172.4))
+-	quarter.append_array([Vector2(-1.96, 0.36), Vector2(-1.96, 0.58), Vector2(-2.02, 0.58), Vector2(-2.028, 0.93),
+-		Vector2(-0.365, 0.925)])
+-	m.prism(PAINT, quarter, M.X, side * 0.8, side * 0.86, 0.022)
+-	_arch_trim(m, -WHEEL_Z, side, -9.0, 171.0)
+-	# Sill, front post, and the roof's posts and rail.
+-	m.box(TRIM, Vector3(side * 0.74, 0.24, -0.4), Vector3(side * 0.855, 0.42, 0.915), 0.02)
+-	m.box(PAINT, Vector3(side * 0.8, 0.41, 0.845), Vector3(side * 0.858, 0.92, 0.915), 0.015)
+-	var inner := side * 0.79
+-	var outer := side * 0.855
+-	m.prism(PAINT, _strip(front_slope, 0.9, 1.39, -0.035, 0.035), M.X, inner, outer, 0.012, true)
+-	m.prism(TRIM, M.rect(Vector2(-0.45, 0.91), Vector2(-0.362, 1.37)), M.X, inner, outer, 0.012, true)
+-	m.prism(PAINT, PackedVector2Array([Vector2(-1.36, 0.91), Vector2(-2.022, 0.91), Vector2(-1.79, 1.34),
+-		Vector2(-1.73, 1.39), Vector2(-1.43, 1.39)]), M.X, inner, outer, 0.02, true)
+-	m.prism(PAINT, M.rect(Vector2(-1.75, 1.355), Vector2(0.47, 1.402), 0.015), M.X, side * 0.77, outer, 0.012, true)
+-	m.prism(GLASS, PackedVector2Array([Vector2(-1.36, 0.93), Vector2(-0.45, 0.93), Vector2(-0.45, 1.36),
+-		Vector2(-1.42, 1.36)]), M.X, side * 0.818, side * 0.826, 0.002, true)
+-	m.box(TRIM, Vector3(side * 0.82, 0.915, -1.37), Vector3(side * 0.862, 0.932, -0.45), 0.003)
+-	m.box(CREAM, Vector3(side * 0.855, 0.712, -1.99), Vector3(side * 0.866, 0.744, -0.368), 0.003)
+-	# Tail lamp.
+-	m.box(TRIM, Vector3(side * 0.735, 0.625, -2.035), Vector3(side * 0.858, 0.9, -1.98), 0.025)
+-	m.box(RED, Vector3(side * 0.75, 0.7, -2.05), Vector3(side * 0.845, 0.885, -2.02), 0.018)
+-	m.box(Geo.ORANGE, Vector3(side * 0.75, 0.645, -2.048), Vector3(side * 0.845, 0.69, -2.022), 0.01)
+-	if side > 0:
+-		# The charging flap.
+-		m.disc(TRIM, Vector3(0.857, 0.83, -1.52), M.X, 0.072, 0.012)
+-		m.disc(CREAM, Vector3(0.862, 0.83, -1.52), M.X, 0.06, 0.012)
+-		m.box(Geo.ORANGE, Vector3(0.865, 0.805, -1.49), Vector3(0.872, 0.855, -1.475), 0.003)
+-	m.text("Sol", Vector3(side * 0.868, 0.6, -0.66), 0.075, CREAM, side * 90.0)
++static func normal(u: float, across: float, side: float) -> Vector3:
++	var a := surface(u, maxf(0.0, across - 0.001), side)
++	var b := surface(u, minf(1.0, across + 0.001), side)
++	var before := surface(u - 0.001, across, side)
++	var after := surface(u + 0.001, across, side)
++	var n := (after - before).cross(b - a).normalized() * side
++	if across <= 0.0:
++		n.x = 0.0
++		n = n.normalized()
++	return n
+ 
+-static func _roof(m: M) -> void:
+-	m.prism(CREAM, PackedVector2Array([Vector2(-1.755, 1.4), Vector2(0.446, 1.4), Vector2(0.452, 1.462),
+-		Vector2(0.39, 1.49), Vector2(0.1, 1.503), Vector2(-1.2, 1.503), Vector2(-1.66, 1.49),
+-		Vector2(-1.755, 1.462)]), M.X, -0.858, 0.858, 0.045, true)
+-	for x: float in [-0.45, -0.15, 0.15, 0.45]:
+-		m.box(CREAM, Vector3(x - 0.02, 1.485, -1.45), Vector3(x + 0.02, 1.512, 0.15), 0.01)
++static func _panel(u: float, q: float, side: float) -> String:
++	if u > 1.94:
++		return "front_bumper"
++	if u < -2.08:
++		return "rear_bumper"
++	if q < ROOF_EDGE:
++		if u > 1.0:
++			return "hood"
++		if u > 0.38:
++			return "windshield"
++		if u > -0.995:
++			return "roof"
++		if u > -1.68 and q < 0.6:
++			return "rear_window"
++		return "tailgate"
++	if u > 0.82:
++		return "front_wing"
++	if u > -0.42:
++		return "door_left" if side > 0.0 else "door_right"
++	return "side_left" if side > 0.0 else "side_right"
+ 
+-static func _windshield(m: M) -> void:
+-	m.prism(GLASS, _strip(front_slope, 0.93, 1.385, -0.006, 0.006), M.X, -0.77, 0.77, 0.002, true)
+-	m.prism(TRIM, _strip(front_slope, 0.915, 0.945, -0.02, 0.02), M.X, -0.785, 0.785, 0.008, true)
+-	m.prism(TRIM, _strip(front_slope, 1.37, 1.4, -0.02, 0.02), M.X, -0.785, 0.785, 0.008, true)
+-	for side: int in [-1, 1]:
+-		m.prism(TRIM, _strip(front_slope, 0.92, 1.39, -0.015, 0.015), M.X, side * 0.755, side * 0.785, 0.006, true)
+-	# Wipers, resting at the foot of the glass.
+-	for x: float in [-0.35, 0.3]:
+-		m.box(TRIM, Vector3(x - 0.24, 0.955, 0.862), Vector3(x + 0.18, 0.972, 0.882), 0.005)
+-
+-static func _rear_window(m: M) -> void:
+-	m.prism(GLASS, _strip(rear_slope, 0.98, 1.3, -0.03, -0.02), M.X, -0.54, 0.54, 0.002, true)
+-	m.prism(TRIM, _strip(rear_slope, 0.965, 0.99, -0.036, -0.012), M.X, -0.555, 0.555, 0.006, true)
+-	m.prism(TRIM, _strip(rear_slope, 1.29, 1.315, -0.036, -0.012), M.X, -0.555, 0.555, 0.006, true)
+-	for side: int in [-1, 1]:
+-		m.prism(TRIM, _strip(rear_slope, 0.975, 1.305, -0.036, -0.012), M.X, side * 0.53, side * 0.555, 0.006, true)
+-
+-static func _tailgate(m: M) -> void:
+-	m.prism(PAINT, PackedVector2Array([Vector2(-2.05, 0.57), Vector2(-1.995, 0.57), Vector2(-1.99, 0.93),
+-		Vector2(-2.052, 0.93)]), M.X, -0.732, 0.732, 0.02)
+-	m.prism(PAINT, _strip(rear_slope, 0.91, 0.975, -0.022, 0.032), M.X, -0.785, 0.785, 0.012, true)
+-	m.prism(PAINT, _strip(rear_slope, 1.305, 1.4, -0.022, 0.032), M.X, -0.785, 0.785, 0.015, true)
+-	for side: int in [-1, 1]:
+-		m.prism(PAINT, _strip(rear_slope, 0.96, 1.32, -0.022, 0.032), M.X, side * 0.55, side * 0.785, 0.012, true)
+-		# Hinge leaves under the two bolts.
+-		m.prism(TRIM, _strip(rear_slope, 1.33, 1.405, -0.028, -0.012), M.X, side * 0.49, side * 0.62, 0.003, true)
+-	m.box(CREAM, Vector3(-0.24, 0.66, -2.062), Vector3(0.24, 0.79, -2.045), 0.006)
+-	m.box(TRIM, Vector3(-0.15, 0.835, -2.066), Vector3(0.15, 0.885, -2.048), 0.012)
+-	m.box(Geo.ORANGE, Vector3(-0.11, 0.85, -2.076), Vector3(0.11, 0.872, -2.06), 0.008)
+-	m.text("SOL 03", Vector3(0, 0.724, -2.064), 0.07, TRIM, 180.0)
+-
+-static func _bumper_outline(end: float) -> PackedVector2Array:
+-	var z := PackedFloat32Array([1.96, 2.03, 2.085, 2.1])
+-	var outline := PackedVector2Array([Vector2(-0.87, z[0]), Vector2(-0.87, z[1]), Vector2(-0.82, z[2]),
+-		Vector2(-0.66, z[3]), Vector2(0.66, z[3]), Vector2(0.82, z[2]), Vector2(0.87, z[1]), Vector2(0.87, z[0])])
+-	for i in outline.size():
+-		outline[i].y *= end
+-	return outline
++static func _finish(u: float, q: float, id: String) -> String:
++	match id:
++		"windshield":
++			if u > 0.413 and u < 0.975 and q < 0.6:
++				return M.GLASS
++			return GASKET
++		"rear_window":
++			if u < -1.025 and u > -1.64 and q < 0.58:
++				return M.GLASS
++			return GASKET
++		"door_left", "door_right":
++			if q > 0.634 and q < 0.808 and u > -0.40 and u < 0.73:
++				if q > 0.646 and q < 0.798 and u > -0.35 and u < 0.716:
++					return M.GLASS
++				return GASKET
++			if q > 0.856 and q < 0.872 and u > -0.32 and u < -0.15:
++				return GASKET if q < 0.862 else M.CREAM
++		"side_left", "side_right":
++			if q > 0.634 and q < 0.808 and u > -1.68:
++				if q > 0.646 and q < 0.798 and u > -1.657:
++					return M.GLASS
++				return GASKET
++		"front_bumper":
++			if u > 2.022 and u < 2.061 and q > 0.2 and q < 0.515:
++				if u > 2.03 and u < 2.053 and q > 0.215 and q < 0.50:
++					return LENS
++				return GASKET
++		"tailgate":
++			if u > -2.046 and u < -2.009 and q > 0.2 and q < 0.515:
++				if u > -2.039 and u < -2.016 and q > 0.215 and q < 0.50:
++					return RED
++				return GASKET
++	return PAINT
+ 
+-static func _front_bumper(m: M) -> void:
+-	m.prism(CREAM, _bumper_outline(1.0), M.Y, 0.36, 0.57, 0.045)
+-	m.prism(TRIM, _bumper_outline(0.995), M.Y, 0.3, 0.375, 0.02)
+-	m.box(PAINT, Vector3(-0.515, 0.56, 1.962), Vector3(0.515, 0.8, 2.055), 0.04)
+-	m.box(TRIM, Vector3(-0.36, 0.615, 2.04), Vector3(0.36, 0.7, 2.063), 0.028)
+-	m.box(Geo.ORANGE, Vector3(-0.3, 0.651, 2.055), Vector3(0.3, 0.666, 2.069), 0.004)
+-	m.disc(CREAM, Vector3(0, 0.745, 2.056), M.Z, 0.038, 0.012)
+-	m.disc(Geo.ORANGE, Vector3(0, 0.745, 2.063), M.Z, 0.022, 0.01, 0.003)
+-	m.box(TRIM, Vector3(-0.24, 0.42, 2.092), Vector3(0.24, 0.5, 2.104), 0.008)
+-	# Two tabs reach back onto the lamp noses.
+-	for side: int in [-1, 1]:
+-		m.box(Geo.STEEL, Vector3(side * 0.47, 0.8, 1.915), Vector3(side * 0.61, 0.81, 2.0), 0.003)
++static func _cut(u: float, q: float, side: float, edge: Vector2) -> Vector2:
++	# Move each edge 3 mm along its tangent, using the same parent loft on both sides.
++	var result := Vector2(u, q)
++	for axis in 2:
++		if edge[axis] == 0.0:
++			continue
++		var step := Vector2.ZERO
++		step[axis] = edge[axis] * 0.001
++		var next := Vector2(u, q) + step
++		var speed := surface(next.x, next.y, side).distance_to(surface(u, q, side)) / 0.001
++		result[axis] += edge[axis] * minf(0.006, HALF_GAP / maxf(0.5, speed))
++	return result
+ 
+-static func _rear_bumper(m: M) -> void:
+-	m.prism(CREAM, _bumper_outline(-1.0), M.Y, 0.36, 0.555, 0.045)
+-	m.prism(TRIM, _bumper_outline(-0.995), M.Y, 0.3, 0.375, 0.02)
+-	for side: int in [-1, 1]:
+-		m.box(RED, Vector3(side * 0.62, 0.42, -2.106), Vector3(side * 0.76, 0.47, -2.092), 0.006)
+-	# The sill and floor of the boot come out with it.
+-	m.box(Geo.STEEL, Vector3(-0.62, 0.362, -1.97), Vector3(0.62, 0.398, -1.522), 0.006)
+-	for x: float in [-0.35, 0.0, 0.35]:
+-		m.box(TRIM, Vector3(x - 0.05, 0.397, -1.9), Vector3(x + 0.05, 0.406, -1.57), 0.003)
++static func _build_tiles() -> void:
++	if not _tiles.is_empty():
++		return
++	for side: float in [-1.0, 1.0]:
++		for i in LONGITUDINAL.size() - 1:
++			for j in ACROSS.size() - 1:
++				var low := Vector2(LONGITUDINAL[i], ACROSS[j])
++				var high := Vector2(LONGITUDINAL[i + 1], ACROSS[j + 1])
++				var center := (low + high) * 0.5
++				var id := _panel(center.x, center.y, side)
++				var color := _finish(center.x, center.y, id)
++				var boundaries: Array[bool] = [
++					i == 0 or _panel(low.x - 0.001, center.y, side) != id,
++					i == LONGITUDINAL.size() - 2 or _panel(high.x + 0.001, center.y, side) != id,
++					j > 0 and _panel(center.x, low.y - 0.001, side) != id,
++					j == ACROSS.size() - 2 or _panel(center.x, high.y + 0.001, side) != id]
++				_tiles.append({"id": id, "side": side, "low": low, "high": high, "color": color, "edges": boundaries})
+ 
+-# Solid boxes. Sloping pieces are a short stair of boxes, narrowed like the drawing.
+-static func _box(x0: float, x1: float, y0: float, y1: float, z0: float, z1: float) -> AABB:
+-	var from := Vector3(x0, y0, z0)
+-	var to := Vector3(x1, y1, z1)
+-	return AABB(from.min(to), (to - from).abs())
++static func _tile(m: M, tile: Dictionary) -> void:
++	var low: Vector2 = tile.low
++	var high: Vector2 = tile.high
++	var steps_u := maxi(2, ceili((high.x - low.x) / 0.032))
++	var steps_q := maxi(2, ceili((high.y - low.y) / 0.048))
++	var side: float = tile.side
++	var color: String = tile.color
++	var recess := 0.004 if color in [M.GLASS, LENS, RED] else 0.0
++	var verts := PackedVector3Array()
++	var normals := PackedVector3Array()
++	for i in steps_u + 1:
++		for j in steps_q + 1:
++			var u := lerpf(low.x, high.x, float(i) / steps_u)
++			var q := lerpf(low.y, high.y, float(j) / steps_q)
++			# The inset follows the same loft as the sheet on the other side.
++			var along := 1.0 if i == 0 and tile.edges[0] else (-1.0 if i == steps_u and tile.edges[1] else 0.0)
++			var across := 1.0 if j == 0 and tile.edges[2] else (-1.0 if j == steps_q and tile.edges[3] else 0.0)
++			var uv := _cut(u, q, side, Vector2(along, across))
++			var n := normal(uv.x, uv.y, side)
++			var depth := recess
++			if recess > 0.0:
++				for offset: Vector2 in [Vector2(0.001, 0), Vector2(-0.001, 0),
++						Vector2(0, 0.001), Vector2(0, -0.001)]:
++					if uv.y + offset.y < 0.0:
++						continue
++					if _finish(uv.x + offset.x, uv.y + offset.y, tile.id) != color:
++						depth = 0.0
++			verts.append(surface(uv.x, uv.y, side) - n * depth)
++			normals.append(n)
++	var stride := steps_q + 1
++	for i in steps_u:
++		for j in steps_q:
++			var a := i * stride + j
++			var b := a + stride
++			m.sheet_cell(color, verts, normals, PackedInt32Array([a, b, b + 1, a + 1]),
++				THICKNESS, [j == 0 and tile.edges[2], i == steps_u - 1 and tile.edges[1],
++					j == steps_q - 1 and tile.edges[3], i == 0 and tile.edges[0]])
+ 
+-static func _stairs(result: Array[AABB], slope: Callable, y0: float, y1: float, x0: float, x1: float,
+-		back: float, front: float, steps := 4) -> void:
+-	for i in steps:
+-		var low := lerpf(y0, y1, float(i) / steps)
+-		var high := lerpf(y0, y1, float(i + 1) / steps)
+-		var middle := (low + high) * 0.5
+-		var narrow := M.narrowed(middle)
+-		var z: float = slope.call(middle)
+-		result.append(_box(x0 * narrow, x1 * narrow, low, high, z + back, z + front))
++static func _flange(m: M, from: Vector3, to: Vector3) -> void:
++	m.box(Geo.STEEL, from, to, 0.004)
+ 
+-static func sections(id: String, side: float) -> Array[AABB]:
+-	var s := side if side != 0.0 else 1.0
+-	var out: Array[AABB] = []
++static func draw(m: M, id: String, side: float) -> void:
++	_build_tiles()
++	for tile: Dictionary in _tiles:
++		if tile.id == id and (id not in LEFT_RIGHT or tile.side == side):
++			_tile(m, tile)
+ 	match id:
+ 		"hood":
+-			out = [_box(-0.795, 0.795, 0.855, 0.91, 0.91, 1.45), _box(-0.795, 0.795, 0.838, 0.885, 1.45, 2.04),
+-				_box(-0.795, 0.795, 0.808, 0.838, 2.008, 2.038)]
++			for x: float in [-0.55, 0.55]:
++				_flange(m, Vector3(x - 0.046, 0.872, 0.993), Vector3(x + 0.046, 0.911, 1.062))
+ 		"front_wing":
+-			out = [_box(s * 0.8, s * 0.86, 0.4, 0.87, 0.925, 0.95), _box(s * 0.8, s * 0.86, 0.69, 0.87, 0.95, 1.69),
+-				_box(s * 0.8, s * 0.86, 0.4, 0.835, 1.69, 1.955), _box(s * 0.69, s * 0.8, 0.792, 0.81, 0.95, 1.86),
+-				_box(s * 0.52, s * 0.8, 0.575, 0.8, 1.865, 1.975)]
+-		"door_left", "door_right":
+-			s = 1.0 if id == "door_left" else -1.0
+-			out = [_box(s * 0.8, s * 0.86, 0.43, 0.92, -0.355, 0.835),
+-				_box(s * 0.775, s * 0.8, 0.93, 1.31, -0.3, front_slope(1.31) - 0.12),
+-				_box(s * 0.74, s * 0.8, 1.31, 1.36, -0.355, front_slope(1.36) - 0.06),
+-				_box(s * 0.755, s * 0.82, 0.92, 1.31, -0.355, -0.3),
+-				_box(s * 0.885, s * 0.975, 0.945, 1.065, 0.64, 0.735)]
+-			_stairs(out, front_slope, 0.92, 1.36, s * 0.81, s * 0.852, -0.115, -0.065, 6)
+-		"side_left", "side_right":
+-			s = 1.0 if id == "side_left" else -1.0
+-			out = [_box(s * 0.8, s * 0.86, 0.24, 0.92, -0.95, -0.365), _box(s * 0.8, s * 0.86, 0.69, 0.92, -1.7, -0.95),
+-				_box(s * 0.8, s * 0.86, 0.36, 0.58, -1.96, -1.7), _box(s * 0.8, s * 0.86, 0.58, 0.92, -2.02, -1.7),
+-				_box(s * 0.74, s * 0.855, 0.24, 0.42, -0.365, 0.915), _box(s * 0.8, s * 0.858, 0.42, 0.92, 0.845, 0.915),
+-				_box(s * 0.69, s * 0.75, 1.362, 1.4, -1.72, 0.44), _box(s * 0.76, s * 0.8, 0.93, 1.36, -1.36, -0.45)]
+-			_stairs(out, front_slope, 0.92, 1.36, s * 0.79, s * 0.855, -0.03, 0.03, 6)
+-			_stairs(out, post_slope, 0.92, 1.36, s * 0.79, s * 0.855, -0.04, 0.045, 3)
+-			_stairs(out, rear_slope, 0.92, 1.36, s * 0.79, s * 0.855, 0.02, 0.4, 4)
++			for z: float in [1.19, 1.69]:
++				_flange(m, Vector3(side * 0.680, 0.779, z - 0.032), Vector3(side * 0.742, 0.791, z + 0.032))
+ 		"roof":
+-			var narrow := M.narrowed(1.45)
+-			out = [_box(-0.85 * narrow, 0.85 * narrow, 1.402, 1.5, -1.755, 0.45)]
+-		"tailgate":
+-			out = [_box(-0.732, 0.732, 0.57, 0.92, -2.05, -1.995)]
+-			_stairs(out, rear_slope, 0.92, 0.975, -0.785, 0.785, -0.02, 0.03, 1)
+-			_stairs(out, rear_slope, 1.305, 1.4, -0.785, 0.785, -0.02, 0.03, 2)
+-			for edge: int in [-1, 1]:
+-				_stairs(out, rear_slope, 0.975, 1.305, edge * 0.56, edge * 0.785, -0.02, 0.03, 4)
++			for x: float in [-0.5, 0.5]:
++				for z: float in [-0.9975, 0.3825]:
++					_flange(m, Vector3(x - 0.033, 1.372, z - 0.015), Vector3(x + 0.033, 1.406, z + 0.015))
+ 		"front_bumper":
+-			out = [_box(-0.87, 0.87, 0.3, 0.57, 1.962, 2.1), _box(-0.515, 0.515, 0.57, 0.8, 1.962, 2.06),
+-				_box(-0.61, -0.47, 0.8, 0.81, 1.915, 2.0), _box(0.47, 0.61, 0.8, 0.81, 1.915, 2.0)]
++			for x: float in [-0.55, 0.55]:
++				_flange(m, Vector3(x - 0.042, 0.720, 1.798), Vector3(x + 0.042, 0.731, 1.862))
++				m.member(Geo.STEEL, Vector3(x, 0.721, 1.838), Vector3(x, 0.643, 1.962), 0.052, 0.015)
+ 		"rear_bumper":
+-			out = [_box(-0.87, 0.87, 0.3, 0.555, -2.1, -1.962), _box(-0.62, 0.62, 0.362, 0.398, -1.962, -1.522)]
+-		"windshield":
+-			_stairs(out, front_slope, 0.93, 1.385, -0.75, 0.75, -0.012, 0.012, 6)
+-		"rear_window":
+-			_stairs(out, rear_slope, 0.98, 1.3, -0.54, 0.54, -0.04, -0.022, 4)
++			for x: float in [-0.46, 0.46]:
++				_flange(m, Vector3(x - 0.033, 0.475, -1.944), Vector3(x + 0.033, 0.481, -1.895))
++				m.member(Geo.STEEL, Vector3(x, 0.473, -1.931), Vector3(x, 0.421, -1.960), 0.045, 0.012)
++		"tailgate":
++			for x: float in [-0.50, 0.50]:
++				_flange(m, Vector3(x - 0.027, 1.223, -1.153), Vector3(x + 0.027, 1.239, -1.112))
++				m.member(Geo.STEEL, Vector3(x, 1.228, -1.143), Vector3(signf(x) * 0.62, 1.261, -1.174),
++					0.036, 0.015)
++		"door_left", "door_right":
++			m.box("6e746d", Vector3(side * 0.716, 0.463, -0.314), Vector3(side * 0.768, 0.845, 0.743), 0.020)
++			m.box(M.TRIM, Vector3(side * 0.68, 0.654, -0.206), Vector3(side * 0.724, 0.712, 0.365), 0.013)
++			for y: float in [0.59, 0.8]:
++				_flange(m, Vector3(side * 0.782, y - 0.020, 0.766), Vector3(side * 0.828, y + 0.020, 0.818))
++		"side_left", "side_right":
++			# The body side also carries the small inward rocker return below the door.
++			m.box(PAINT, Vector3(side * 0.685, 0.275, -0.808), Vector3(side * 0.739, 0.327, 0.808), 0.016)
++			for z: float in [-0.260, 0.0, 0.55]:
++				_flange(m, Vector3(side * 0.711, 0.317, z - 0.020), Vector3(side * 0.728, 0.358, z + 0.020))
++
++# Thin collision sections approximate the same surface. Group by part before sampling
++# so the player can reach through the holes left by individual parts.
++static var _sections := {}
++
++static func sections(id: String, side: float) -> Array[AABB]:
++	var key := "%s %s" % [id, side]
++	if _sections.has(key):
++		return _sections[key]
++	var out: Array[AABB] = []
++	var cuts_u := [-2.20, -2.08, -1.68, -0.995, -0.42, 0.38, 0.82, 1.0, 1.94, 2.21]
++	var cuts_q := [0.0, 0.60, ROOF_EDGE, BELT, 1.0]
++	var sides := [side] if id in LEFT_RIGHT else [-1.0, 1.0]
++	for s: float in sides:
++		for i in cuts_u.size() - 1:
++			for j in cuts_q.size() - 1:
++				var low := Vector2(cuts_u[i], cuts_q[j])
++				var high := Vector2(cuts_u[i + 1], cuts_q[j + 1])
++				var center := (low + high) * 0.5
++				if _panel(center.x, center.y, s) != id:
++					continue
++				_collision_sections(out, low, high, s)
++	_sections[key] = out
+ 	return out
++
++static func _collision_sections(out: Array[AABB], low: Vector2, high: Vector2, side: float) -> void:
++	var steps_u := ceili((high.x - low.x) / 0.105)
++	var steps_q := ceili((high.y - low.y) / 0.085)
++	var step := (high - low) / Vector2(steps_u, steps_q)
++	for i in steps_u:
++		for j in steps_q:
++			var uv := low + Vector2(i, j) * step
++			var bounds := AABB(surface(uv.x, uv.y, side), Vector3.ZERO)
++			for offset: Vector2 in [Vector2(step.x, 0), step, Vector2(0, step.y), step * 0.5]:
++				bounds = bounds.expand(surface(uv.x + offset.x, uv.y + offset.y, side))
++			out.append(bounds.grow(0.004))
+diff --git a/scripts/vehicles/car_frame_art.gd b/scripts/vehicles/car_frame_art.gd
+new file mode 100644
+index 0000000..9fb4e8f
+--- /dev/null
++++ b/scripts/vehicles/car_frame_art.gd
+@@ -0,0 +1,177 @@
++extends RefCounted
++
++# Welded steel safety cell with front and rear subframes. All harnesses remain on their mounts.
++const M := preload("res://scripts/vehicles/car_mesh.gd")
++const Parts := preload("res://scripts/vehicles/car_parts_art.gd")
++const STEEL := "64777e"
++const PRESS := "abb5b3"
++const DARK := "404947"
++const BRIGHT := "ed8c46"
++const GASKET_COLOR := "292e2d"
++const PACK_DOCK := Vector3(0, 0.285, 0.28) + Parts.BATTERY_DOCK
++const A_POST := Vector3(0.750, 0.855, 0.811)
++const A_TOP := Vector3(0.612, 1.321, 0.368)
++const B_POST := Vector3(0.766, 0.882, -0.420)
++const B_TOP := Vector3(0.625, 1.414, -0.420)
++const C_POST := Vector3(0.719, 0.790, -1.682)
++const C_TOP := Vector3(0.620, 1.285, -1.121)
++
++static func draw(m: M) -> void:
++	var stampings := _stampings()
++	for box: AABB in stampings:
++		m.box(stampings[box], box.position, box.end, 0.012)
++	for path: Array in _pillars():
++		m.member(STEEL, path[0], path[1], path[2], path[3])
++	for s: float in [-1.0, 1.0]:
++		for z: float in [-1.32, 1.32]:
++			m.disc(PRESS, Vector3(s * 0.667, 0.36, z), M.X, 0.113, 0.027)
++			m.disc(DARK, Vector3(s * 0.681, 0.36, z), M.X, 0.056, 0.012)
++			m.disc(PRESS, Vector3(s * 0.69, 0.36, z), M.X, 0.022, 0.015)
++			m.disc(Geo.RUBBER, Vector3(s * 0.464, 0.399, z), M.Y, 0.044, 0.125)
++			for i in 5:
++				m.disc(STEEL, Vector3(s * 0.464, 0.351 + i * 0.022, z), M.Y, 0.051, 0.008, 0.002)
++		for y: float in [0.59, 0.8]:
++			m.disc(DARK, Vector3(s * 0.798, y, 0.8), M.X, 0.018, 0.006)
++		for z: float in [-0.260, 0.0, 0.55]:
++			m.disc(DARK, Vector3(s * 0.717, 0.345, z), M.X, 0.015, 0.006)
++		for z: float in [-0.09, 0.69]:
++			for rail: float in [-0.21, 0.21]:
++				m.disc(DARK, Vector3(s * 0.36 + rail, 0.381, z), M.Y, 0.019, 0.004)
++		m.disc(DARK, Vector3(s * 0.46, 0.21, 0.28), M.Y, 0.019, 0.006)
++		for z: float in [1.16, 1.44]:
++			m.disc(DARK, Vector3(s * 0.30, 0.36, z), M.Y, 0.02, 0.004)
++	for x: float in [-0.55, 0.55]:
++		m.disc(DARK, Vector3(x, 0.875, 1.031), M.Y, 0.02, 0.003)
++		m.disc(DARK, Vector3(x, 0.722, 1.83), M.Y, 0.018, 0.005)
++	_boot_and_bay(m)
++	_harness(m)
++
++static func _stampings() -> Dictionary:
++	var boxes := {}
++	_add(boxes, DARK, Vector3(-0.59, 0.164, -0.786), Vector3(0.59, 0.201, 0.852))
++	_add(boxes, PRESS, Vector3(-0.65, 0.22, 0.846), Vector3(0.65, 0.855, 0.884))
++	_add(boxes, STEEL, Vector3(-0.62, 0.351, -1.899), Vector3(0.62, 0.376, -0.779))
++	for z: float in [-0.74, -0.09, 0.69]:
++		_add(boxes, STEEL, Vector3(-0.69, 0.286, z - 0.044), Vector3(0.69, 0.384, z + 0.044))
++	_add(boxes, STEEL, Vector3(-0.64, 0.379, -1.851), Vector3(0.64, 0.462, -1.76))
++	_add(boxes, DARK, Vector3(-0.57, 0.329, 1.602), Vector3(0.57, 0.413, 1.651))
++	_add(boxes, STEEL, Vector3(-0.59, 0.473, 1.687), Vector3(0.59, 0.562, 1.71))
++	_add(boxes, STEEL, Vector3(-0.29, 0.273, 1.675), Vector3(0.29, 0.321, 1.711))
++	_add(boxes, STEEL, Vector3(-0.29, 0.752, 1.672), Vector3(0.29, 0.801, 1.711))
++	_add(boxes, STEEL, Vector3(-0.64, 1.328, 0.318), Vector3(0.64, 1.368, 0.395))
++	_add(boxes, STEEL, Vector3(-0.64, 1.282, -1.175), Vector3(0.64, 1.318, -1.092))
++	_add(boxes, STEEL, Vector3(-0.63, 1.410, -0.451), Vector3(0.63, 1.449, -0.394))
++	for s: float in [-1.0, 1.0]:
++		_add(boxes, STEEL, Vector3(s * 0.638, 0.287, -0.917), Vector3(s * 0.719, 0.397, 0.912))
++		_add(boxes, STEEL, Vector3(s * 0.218, 0.252, 0.864), Vector3(s * 0.355, 0.35, 1.65))
++		_add(boxes, STEEL, Vector3(s * 0.218, 0.252, 1.65), Vector3(s * 0.355, 0.303, 1.758))
++		_add(boxes, STEEL, Vector3(s * 0.267, 0.281, -1.793), Vector3(s * 0.355, 0.343, -0.774))
++		_add(boxes, STEEL, Vector3(s * 0.415, 0.194, 0.224), Vector3(s * 0.63, 0.211, 0.336))
++		_add(boxes, STEEL, Vector3(s * 0.505, 0.689, 1.796), Vector3(s * 0.594, 0.720, 1.845))
++		_add(boxes, STEEL, Vector3(s * 0.424, 0.446, -1.911), Vector3(s * 0.497, 0.475, -1.827))
++		_add(boxes, STEEL, Vector3(s * 0.503, 0.847, 0.861), Vector3(s * 0.598, 0.873, 1.067))
++		_add(boxes, DARK, Vector3(s * 0.17, 0.28, 1.664), Vector3(s * 0.248, 0.792, 1.708))
++		_add(boxes, STEEL, Vector3(s * 0.462, 1.207, -1.134), Vector3(s * 0.54, 1.224, -1.080))
++		for z: float in [1.19, 1.69]:
++			_add(boxes, STEEL, Vector3(s * 0.606, 0.755, z - 0.036), Vector3(s * 0.731, 0.779, z + 0.036))
++		for y: float in [0.59, 0.8]:
++			_add(boxes, STEEL, Vector3(s * 0.724, y - 0.027, 0.787), Vector3(s * 0.802, y + 0.026, 0.848))
++		for z: float in [-0.260, 0.0, 0.55]:
++			_add(boxes, STEEL, Vector3(s * 0.691, 0.304, z - 0.035), Vector3(s * 0.716, 0.36, z + 0.035))
++		for z: float in [-1.32, 1.32]:
++			_add(boxes, STEEL, Vector3(s * 0.312, 0.271, z - 0.053), Vector3(s * 0.699, 0.381, z + 0.053))
++			# Narrow parking supports tuck directly behind the tires.
++			_add(boxes, DARK, Vector3(s * 0.675, 0.026, z - 0.023), Vector3(s * 0.712, 0.316, z + 0.023))
++			_add(boxes, Geo.RUBBER, Vector3(s * 0.667, 0, z - 0.043), Vector3(s * 0.721, 0.034, z + 0.043))
++		for z: float in [1.16, 1.44]:
++			_add(boxes, PRESS, Vector3(s * 0.25, 0.344, z - 0.064), Vector3(s * 0.354, 0.36, z + 0.064))
++	# Outrigger tray clears the drive axle and its four mounts.
++	_add(boxes, STEEL, Vector3(0.502, 0.338, 1.08), Vector3(0.587, 0.7, 1.174))
++	_add(boxes, STEEL, Vector3(0.055, 0.677, 1.106), Vector3(0.586, 0.70, 1.194))
++	for x: float in [0.195, 0.445]:
++		_add(boxes, DARK, Vector3(x - 0.029, 0.711, 0.842), Vector3(x + 0.029, 0.807, 0.857))
++	return boxes
++
++static func _add(boxes: Dictionary, color: String, from: Vector3, to: Vector3) -> void:
++	boxes[AABB(from.min(to), (to - from).abs())] = color
++
++static func _pillars() -> Array:
++	var paths := []
++	for side: float in [-1.0, 1.0]:
++		var flip := Vector3(side, 1, 1)
++		paths.append_array([
++			[A_POST * flip, A_TOP * flip, 0.068, 0.076],
++			[B_POST * flip, B_TOP * flip, 0.071, 0.083],
++			[C_POST * flip, C_TOP * flip, 0.082, 0.083],
++			[A_TOP * flip, B_TOP * flip, 0.074, 0.065],
++			[B_TOP * flip, C_TOP * flip, 0.075, 0.067],
++			[Vector3(0.704, 0.375, 0.859) * flip, A_POST * flip, 0.109, 0.106],
++			[Vector3(0.704, 0.375, -0.378) * flip, B_POST * flip, 0.092, 0.091],
++			[Vector3(0.33, 0.352, -1.775) * flip, C_POST * flip, 0.088, 0.106],
++			[Vector3(0.31, 0.333, 1.642) * flip, Vector3(0.56, 0.710, 1.823) * flip, 0.093, 0.064],
++			[Vector3(0.56, 0.710, 1.823) * flip, Vector3(0.629, 0.785, 1.105) * flip, 0.08, 0.031],
++			[Vector3(0.629, 0.785, 1.105) * flip, Vector3(0.717, 0.829, 0.821) * flip, 0.08, 0.034],
++			[Vector3(0.294, 0.303, 1.201) * flip, Vector3(0.55, 0.413, 1.104) * flip, 0.085, 0.065],
++			[Vector3(0.33, 0.305, -0.844) * flip, Vector3(0.70, 0.313, -0.844) * flip, 0.087, 0.064]])
++	return paths
++
++static func _boot_and_bay(m: M) -> void:
++	for x: float in [-0.5, -0.37, -0.24, 0.24, 0.37, 0.5]:
++		m.box(DARK, Vector3(x - 0.018, 0.374, -1.827), Vector3(x + 0.018, 0.392, -0.832), 0.006)
++	m.box(PRESS, Vector3(-0.46, 0.196, 0.035), Vector3(0.46, 0.208, 0.508), 0.008)
++	for x: float in [-0.45, 0.0, 0.45]:
++		m.box(STEEL, Vector3(x - 0.024, 0.359, 0.881), Vector3(x + 0.024, 0.68, 0.894), 0.004)
++	m.box(STEEL, Vector3(-0.333, 0.710, 1.771), Vector3(-0.47, 0.727, 1.921), 0.008)
++	m.box(GASKET_COLOR, Vector3(-0.488, 0.728, 1.779), Vector3(-0.322, 0.763, 1.93), 0.013)
++	m.disc(BRIGHT, Vector3(-0.406, 0.769, 1.861), M.Y, 0.06, 0.018, 0.005)
++	m.disc(DARK, Vector3(-0.406, 0.780, 1.861), M.Y, 0.047, 0.01, 0.004)
++	for x: float in [-0.426, -0.406, -0.386]:
++		m.disc(PRESS, Vector3(x, 0.784, 1.86), M.Y, 0.006, 0.003, 0.001)
++	m.text("SOL", Vector3(-0.523, 0.64, 0.896), 0.055, M.CREAM)
++
++static func _harness(m: M) -> void:
++	# The orange leads are clipped to the bulkhead, the drive cradle and the pack tray.
++	# Each loose module lifts straight off its mating terminal.
++	_route(m, BRIGHT, 0.022, [Vector3(-0.398, 0.744, 1.795), Vector3(-0.398, 0.774, 1.715),
++		Vector3(-0.341, 0.796, 1.703), Vector3(-0.26, 0.81, 1.701), Vector3(0.269, 0.81, 1.701),
++		Vector3(0.582, 0.772, 1.663), Vector3(0.581, 0.724, 1.28), Vector3(0.56, 0.739, 1.21),
++		Vector3(0.52, 0.752, 1.21)])
++	_route(m, BRIGHT, 0.023, [Vector3(0.387, 0.782, 1.21), Vector3(0.414, 0.804, 1.275),
++		Vector3(0.487, 0.807, 1.255), Vector3(0.535, 0.79, 1.103), Vector3(0.535, 0.742, 0.908),
++		Vector3(0.52, 0.626, 0.897), Vector3(0.519, 0.316, 0.9), Vector3(0.48, 0.236, 0.813),
++		Vector3(0.363, 0.217, 0.707), Vector3(0.32, 0.211, 0.40), PACK_DOCK])
++	_route(m, BRIGHT, 0.026, [Vector3(0.015, 0.478, 1.473), Vector3(0.015, 0.478, 1.543),
++		Vector3(0.08, 0.435, 1.57), Vector3(0.29, 0.37, 1.559), Vector3(0.374, 0.35, 1.44),
++		Vector3(0.373, 0.35, 1.022), Vector3(0.365, 0.349, 0.917), Vector3(0.36, 0.241, 0.847),
++		Vector3(0.32, 0.218, 0.71), PACK_DOCK])
++	_route(m, "56797b", 0.013, [Vector3(0.41, 0.691, 0.841), Vector3(0.407, 0.652, 0.838),
++		Vector3(0.43, 0.585, 0.839), Vector3(0.58, 0.551, 0.838), Vector3(0.608, 0.528, 0.863),
++		Vector3(0.607, 0.502, 0.899), Vector3(0.555, 0.495, 1.075), Vector3(0.558, 0.698, 1.166),
++		Vector3(0.519, 0.746, 1.21)])
++	_route(m, "56797b", 0.012, [Vector3(0.207, 0.749, 1.716), Vector3(0.225, 0.781, 1.683),
++		Vector3(0.329, 0.801, 1.685), Vector3(0.53, 0.785, 1.681), Vector3(0.595, 0.737, 1.53),
++		Vector3(0.576, 0.718, 1.225), Vector3(0.52, 0.75, 1.21)])
++	m.box(GASKET_COLOR, PACK_DOCK + Vector3(-0.055, -0.017, -0.042),
++		PACK_DOCK + Vector3(0.055, 0, 0.042), 0.005)
++	for x: float in [-0.023, 0.023]:
++		m.box(PRESS, PACK_DOCK + Vector3(x - 0.010, -0.002, -0.019),
++			PACK_DOCK + Vector3(x + 0.010, 0, 0.019), 0.001)
++
++static func _route(m: M, color: String, diameter: float, points: Array[Vector3]) -> void:
++	for i in points.size() - 1:
++		m.member(color, points[i], points[i + 1], diameter, diameter, true)
++		if i % 2 == 1 and i < points.size() - 2:
++			var at := points[i]
++			m.box(GASKET_COLOR, at - Vector3(0.016, 0.016, 0.014), at + Vector3(0.016, 0.016, 0.014), 0.003)
++
++static func sections() -> Array[AABB]:
++	var out: Array[AABB] = []
++	out.assign(_stampings().keys())
++	for path: Array in _pillars():
++		# Short sections follow each sloping beam and leave the windows and bays open.
++		for i in 12:
++			var from: Vector3 = path[0].lerp(path[1], i / 12.0)
++			var to: Vector3 = path[0].lerp(path[1], (i + 1) / 12.0)
++			var fat := Vector3(path[2], path[3], path[2]) * 0.37
++			out.append(AABB(from.min(to) - fat, (to - from).abs() + fat * 2.0))
++	return out
+diff --git a/scripts/vehicles/car_frame_art.gd.uid b/scripts/vehicles/car_frame_art.gd.uid
+new file mode 100644
+index 0000000..1ca087d
+--- /dev/null
++++ b/scripts/vehicles/car_frame_art.gd.uid
+@@ -0,0 +1 @@
++uid://ccecmhx6apds4
+diff --git a/scripts/vehicles/car_inside_art.gd b/scripts/vehicles/car_inside_art.gd
+index a129820..db65af5 100644
+--- a/scripts/vehicles/car_inside_art.gd
++++ b/scripts/vehicles/car_inside_art.gd
+@@ -2,12 +2,14 @@ extends RefCounted
+ 
+ # Wheels, the cabin and the frame everything hangs on. Car axes, +Z front and +X left.
+ const M := preload("res://scripts/vehicles/car_mesh.gd")
++const Frame := preload("res://scripts/vehicles/car_frame_art.gd")
+ const PARTS := ["wheel", "front_seat", "rear_bench", "carpet", "dash_cover", "floor_frame"]
+-const SEAT := "a8644a"
+-const PIPING := "e2d9c1"
+-const CARPET := "56594a"
+-const DASH := "4a4d47"
+-const IRON := "45443f"
++const SEAT := "414e50"
++const PIPING := "b99b6f"
++const CARPET := "555b56"
++const DASH := "404947"
++const WHEEL_SCALE := Vector3(1, 0.36 / 0.31, 0.36 / 0.31)
++
+ 
+ static func draw(m: M, id: String, side: float) -> void:
+ 	match id:
+@@ -16,15 +18,15 @@ static func draw(m: M, id: String, side: float) -> void:
+ 		"rear_bench": _bench(m)
+ 		"carpet": _carpet(m)
+ 		"dash_cover": _dash(m)
+-		"floor_frame": _frame(m)
++		"floor_frame": Frame.draw(m)
+ 
+ # About its own middle, hub cap to the outside.
+ static func _wheel(m: M, side: float) -> void:
+ 	var tyre := [Vector2(0.2, -0.07), Vector2(0.255, -0.088), Vector2(0.29, -0.082), Vector2(0.308, -0.055),
+ 		Vector2(0.31, 0.0), Vector2(0.308, 0.055), Vector2(0.29, 0.082), Vector2(0.255, 0.088), Vector2(0.2, 0.07)]
+-	var rim := [Vector2(0.205, -0.072), Vector2(0.2, 0.072), Vector2(0.18, 0.076), Vector2(0.165, 0.056),
+-		Vector2(0.0, 0.056)]
+-	for profile: Array in [[Geo.RUBBER, tyre], [M.CREAM, rim]]:
++	var rim := [Vector2(0.205, -0.072), Vector2(0.207, 0.067), Vector2(0.201, 0.078),
++		Vector2(0.18, 0.082), Vector2(0.129, 0.075), Vector2(0.112, 0.055), Vector2(0, 0.054)]
++	for profile: Array in [[Geo.RUBBER, tyre], ["aeb8b6", rim]]:
+ 		var points := PackedVector2Array()
+ 		for p: Vector2 in profile[1]:
+ 			points.append(Vector2(p.x, p.y * side))
+@@ -32,11 +34,12 @@ static func _wheel(m: M, side: float) -> void:
+ 			points.reverse()
+ 		m.spin(profile[0], points, Vector3.ZERO, M.X, 32)
+ 	m.disc(Geo.STEEL, Vector3(side * -0.06, 0, 0), M.X, 0.2, 0.02)
+-	m.disc(M.PAINT, Vector3(side * 0.066, 0, 0), M.X, 0.043, 0.024, 0.01)
+-	m.disc(Geo.ORANGE, Vector3(side * 0.079, 0, 0), M.X, 0.018, 0.008, 0.003)
++	m.disc(M.TRIM, Vector3(side * 0.061, 0, 0), M.X, 0.091, 0.015, 0.006)
++	m.disc(M.PAINT, Vector3(side * 0.072, 0, 0), M.X, 0.047, 0.016, 0.006)
++	m.disc("a47754", Vector3(side * 0.081, 0, 0), M.X, 0.013, 0.005, 0.002)
+ 	for i in 4:
+ 		var at := Vector3(0, 0.135, 0).rotated(Vector3.RIGHT, i * TAU / 4)
+-		m.disc(M.TRIM, at + Vector3(side * 0.056, 0, 0), M.X, 0.026, 0.006, 0.002)
++		m.disc(M.TRIM, at + Vector3(side * 0.074, 0, 0), M.X, 0.026, 0.009, 0.004)
+ 
+ static func _seat(m: M, side: float) -> void:
+ 	var x := side * 0.36
+@@ -49,12 +52,21 @@ static func _seat(m: M, side: float) -> void:
+ 	m.box(SEAT, Vector3(x - 0.14, 1.09, -0.165), Vector3(x + 0.14, 1.19, -0.085), 0.03)
+ 	for post: float in [-0.07, 0.07]:
+ 		m.box(Geo.STEEL, Vector3(x + post - 0.01, 1.04, -0.135), Vector3(x + post + 0.01, 1.1, -0.115), 0.003)
+-	m.box(PIPING, Vector3(x - 0.2, 0.562, 0.3), Vector3(x + 0.2, 0.576, 0.325), 0.004)
++	m.box("647477", Vector3(x - 0.154, 0.551, -0.047), Vector3(x + 0.154, 0.58, 0.368), 0.014)
++	for trim: float in [-0.147, 0.147]:
++		m.box(PIPING, Vector3(x + trim - 0.003, 0.577, 0.018), Vector3(x + trim + 0.003, 0.583, 0.348), 0.001)
++		m.member(PIPING, Vector3(x + trim, 0.586, 0.001), Vector3(x + trim, 1.029, -0.071), 0.007, 0.004)
++	var buckle_x := x - side * 0.265
++	m.box(M.TRIM, Vector3(buckle_x - 0.026, 0.434, -0.012), Vector3(buckle_x + 0.026, 0.568, 0.033), 0.009)
++	m.box(Geo.ORANGE, Vector3(buckle_x - 0.019, 0.565, -0.007), Vector3(buckle_x + 0.019, 0.574, 0.028), 0.004)
+ 
+ static func _bench(m: M) -> void:
+ 	m.box(SEAT, Vector3(-0.66, 0.4, -0.75), Vector3(0.66, 0.56, -0.31), 0.055)
+ 	m.prism(SEAT, M.rounded(PackedVector2Array([Vector2(-0.86, 0.43), Vector2(-0.73, 0.5), Vector2(-0.77, 1.09),
+ 		Vector2(-0.86, 1.08)]), 0.04), M.X, -0.66, 0.66, 0.05)
++	for x: float in [-0.435, 0.0, 0.435]:
++		m.box("647477", Vector3(x - 0.167, 0.55, -0.721), Vector3(x + 0.167, 0.568, -0.368), 0.005)
++		m.box(SEAT, Vector3(x - 0.118, 1.081, -0.855), Vector3(x + 0.118, 1.165, -0.779), 0.022)
+ 	for x: float in [-0.22, 0.22]:
+ 		m.box(PIPING, Vector3(x - 0.008, 0.55, -0.72), Vector3(x + 0.008, 0.565, -0.34), 0.003)
+ 
+@@ -62,19 +74,29 @@ static func _carpet(m: M) -> void:
+ 	m.prism(CARPET, M.rect(Vector2(-0.72, -0.74), Vector2(0.72, 0.855), 0.05), M.Y, 0.38, 0.398, 0.006)
+ 	for x: float in [-0.36, 0.36]:
+ 		m.prism(M.TRIM, M.rect(Vector2(x - 0.13, 0.46), Vector2(x + 0.13, 0.82), 0.04), M.Y, 0.396, 0.404, 0.003)
+-	m.box(CARPET, Vector3(-0.1, 0.39, -0.3), Vector3(0.1, 0.43, 0.6), 0.02)
++	for x: float in [-0.36, 0.36]:
++		for i in 7:
++			var z := 0.498 + i * 0.042
++			m.box("606960", Vector3(x - 0.107, 0.401, z), Vector3(x + 0.107, 0.406, z + 0.009), 0.002)
++	m.box(CARPET, Vector3(-0.075, 0.39, -0.412), Vector3(0.075, 0.431, 0.6), 0.017)
+ 
+ static func _dash(m: M) -> void:
+ 	m.prism(DASH, M.rounded(PackedVector2Array([Vector2(0.618, 0.855), Vector2(0.66, 0.925), Vector2(0.858, 0.937),
+-		Vector2(0.858, 0.905), Vector2(0.68, 0.89), Vector2(0.665, 0.855)]), 0.012), M.X, -0.72, 0.72, 0.012)
++		Vector2(0.858, 0.905), Vector2(0.68, 0.89), Vector2(0.665, 0.855)]), 0.012), M.X, -0.688, 0.688, 0.012)
+ 	m.box(DASH, Vector3(-0.72, 0.645, 0.62), Vector3(0.72, 0.868, 0.652), 0.014)
+ 	m.box(M.CREAM, Vector3(-0.66, 0.765, 0.606), Vector3(0.66, 0.79, 0.625), 0.006)
+ 	# Legs back to the firewall.
+ 	for side: int in [-1, 1]:
+ 		m.box(DASH, Vector3(side * 0.69, 0.645, 0.64), Vector3(side * 0.72, 0.7, 0.858), 0.006)
+ 	# The driver's dial, glovebox and knobs.
+-	m.disc(M.CREAM, Vector3(0.36, 0.83, 0.612), M.Z, 0.07, 0.02)
+-	m.disc(M.TRIM, Vector3(0.36, 0.83, 0.6), M.Z, 0.052, 0.008, 0.002)
++	m.prism(M.TRIM, M.rect(Vector2(0.201, 0.824), Vector2(0.513, 0.928), 0.036), M.Z, 0.606, 0.638, 0.009)
++	m.prism("27464d", M.rect(Vector2(0.218, 0.84), Vector2(0.495, 0.912), 0.021), M.Z, 0.602, 0.609, 0.003)
++	m.text("0", Vector3(0.378, 0.877, 0.601), 0.042, M.CREAM, 180.0)
++	m.text("P", Vector3(0.278, 0.876, 0.601), 0.032, Geo.ORANGE, 180.0)
++	for x: float in [-0.604, -0.49, -0.081, 0.035]:
++		for i in 3:
++			var y := 0.817 + i * 0.014
++			m.box(M.TRIM, Vector3(x - 0.043, y, 0.601), Vector3(x + 0.04, y + 0.008, 0.621), 0.002)
+ 	m.box(DASH, Vector3(-0.56, 0.665, 0.607), Vector3(-0.18, 0.75, 0.625), 0.012)
+ 	m.box(Geo.ORANGE, Vector3(-0.41, 0.715, 0.596), Vector3(-0.33, 0.73, 0.61), 0.004)
+ 	for x: float in [-0.08, 0.02, 0.12]:
+@@ -90,40 +112,6 @@ static func _dash(m: M) -> void:
+ 	m.box(M.TRIM, Vector3(0.335, 0.775, 0.5), Vector3(0.385, 0.815, 0.625), 0.01)
+ 	m.text("Sol", hub + Vector3(0, 0, -0.025), 0.032, Geo.ORANGE, 180.0)
+ 
+-static func _frame(m: M) -> void:
+-	# Battery tray: a pan with a rail down each side and a member between packs.
+-	m.box(IRON, Vector3(-0.72, 0.2, -0.7), Vector3(0.72, 0.22, 0.72), 0.004)
+-	for side: int in [-1, 1]:
+-		var s := float(side)
+-		m.box(Geo.STEEL, Vector3(s * 0.62, 0.22, -0.74), Vector3(s * 0.74, 0.375, 0.86), 0.012)
+-		# Front rail, hub, strut and hub plate.
+-		m.box(IRON, Vector3(s * 0.24, 0.26, 0.86), Vector3(s * 0.34, 0.358, 1.58), 0.01)
+-		# Rear rail.
+-		m.box(IRON, Vector3(s * 0.3, 0.26, -1.52), Vector3(s * 0.4, 0.358, -0.7), 0.01)
+-		for z: float in [1.32, -1.32]:
+-			m.box(IRON, Vector3(s * 0.33, 0.265, z - 0.045), Vector3(s * 0.66, 0.345, z + 0.045), 0.014)
+-			m.box(Geo.STEEL, Vector3(s * 0.415, 0.33, z - 0.03), Vector3(s * 0.465, 0.52, z + 0.03), 0.014)
+-			m.disc(Geo.RUBBER, Vector3(s * 0.44, 0.33, z), M.Y, 0.05, 0.09, 0.02)
+-			m.disc(Geo.STEEL, Vector3(s * 0.668, 0.31, z), M.X, 0.105, 0.024)
+-		# Parking feet.
+-		for z: float in [-1.2, 1.2]:
+-			m.box(Geo.RUBBER, Vector3(s * 0.3, 0.0, z - 0.02), Vector3(s * 0.34, 0.27, z + 0.02), 0.008)
+-			m.box(Geo.RUBBER, Vector3(s * 0.27, 0.0, z - 0.05), Vector3(s * 0.37, 0.02, z + 0.05), 0.006)
+-	for z: Vector2 in [Vector2(-0.68, -0.625), Vector2(-0.215, -0.185), Vector2(0.225, 0.255), Vector2(0.665, 0.74)]:
+-		m.box(Geo.STEEL, Vector3(-0.62, 0.22, z.x), Vector3(0.62, 0.372, z.y), 0.006)
+-	m.box(IRON, Vector3(-0.62, 0.26, -0.9), Vector3(0.62, 0.34, -0.7), 0.012)
+-	# Boot floor, and the firewall the dashboard sits on.
+-	m.box(Geo.STEEL, Vector3(-0.6, 0.356, -1.52), Vector3(0.6, 0.376, -0.9), 0.005)
+-	m.box(IRON, Vector3(-0.7, 0.22, 0.86), Vector3(0.7, 0.855, 0.9), 0.012)
+-	for x: float in [-0.45, 0.0, 0.45]:
+-		m.box(Geo.STEEL, Vector3(x - 0.04, 0.45, 0.855), Vector3(x + 0.04, 0.68, 0.905), 0.008)
+-	# The radiator support holds the fan.
+-	m.box(IRON, Vector3(-0.34, 0.262, 1.56), Vector3(0.34, 0.33, 1.615), 0.01)
+-	for side: int in [-1, 1]:
+-		m.box(IRON, Vector3(side * 0.17, 0.3, 1.575), Vector3(side * 0.25, 0.78, 1.615), 0.01)
+-	m.box(IRON, Vector3(-0.25, 0.73, 1.575), Vector3(0.25, 0.78, 1.615), 0.01)
+-	m.text("SOL", Vector3(0, 0.6, 0.906), 0.08, M.CREAM)
+-
+ static func _box(x0: float, x1: float, y0: float, y1: float, z0: float, z1: float) -> AABB:
+ 	var from := Vector3(x0, y0, z0)
+ 	var to := Vector3(x1, y1, z1)
+@@ -137,7 +125,9 @@ static func sections(id: String, side: float) -> Array[AABB]:
+ 			# Behind the face of the rim, so the bolts stand clear.
+ 			var near := s * -0.088
+ 			var far := s * 0.056
+-			out = [_box(near, far, -0.31, 0.31, -0.2, 0.2), _box(near, far, -0.2, 0.2, -0.31, 0.31)]
++			var radial := Transform3D(Basis.from_scale(WHEEL_SCALE), Vector3.ZERO)
++			out = [radial * _box(near, far, -0.31, 0.31, -0.2, 0.2),
++				radial * _box(near, far, -0.2, 0.2, -0.31, 0.31)]
+ 		"front_seat":
+ 			var x := s * 0.36
+ 			out = [_box(x - 0.242, x - 0.178, 0.386, 0.4, -0.1, 0.725), _box(x + 0.178, x + 0.242, 0.386, 0.4, -0.1, 0.725),
+@@ -148,21 +138,8 @@ static func sections(id: String, side: float) -> Array[AABB]:
+ 		"carpet":
+ 			out = [_box(-0.72, 0.72, 0.38, 0.399, -0.74, 0.855)]
+ 		"dash_cover":
+-			out = [_box(-0.72, 0.72, 0.87, 0.937, 0.62, 0.858), _box(-0.72, 0.72, 0.645, 0.868, 0.62, 0.652),
++			out = [_box(-0.688, 0.688, 0.87, 0.937, 0.62, 0.858), _box(-0.72, 0.72, 0.645, 0.868, 0.62, 0.652),
+ 				_box(0.21, 0.51, 0.65, 0.95, 0.483, 0.517)]
+ 		"floor_frame":
+-			out = [_box(-0.72, 0.72, 0.2, 0.22, -0.7, 0.72), _box(-0.7, 0.7, 0.22, 0.855, 0.86, 0.9),
+-				_box(-0.6, 0.6, 0.356, 0.376, -1.52, -0.9), _box(-0.62, 0.62, 0.26, 0.34, -0.9, -0.7),
+-				_box(-0.34, 0.34, 0.262, 0.33, 1.56, 1.615), _box(-0.25, 0.25, 0.73, 0.78, 1.575, 1.615)]
+-			for z: Vector2 in [Vector2(-0.68, -0.625), Vector2(-0.215, -0.185), Vector2(0.225, 0.255), Vector2(0.665, 0.74)]:
+-				out.append(_box(-0.62, 0.62, 0.22, 0.372, z.x, z.y))
+-			for edge: int in [-1, 1]:
+-				out.append_array([_box(edge * 0.62, edge * 0.74, 0.22, 0.375, -0.74, 0.86),
+-					_box(edge * 0.24, edge * 0.34, 0.26, 0.358, 0.9, 1.56), _box(edge * 0.3, edge * 0.4, 0.26, 0.358, -1.52, -0.9),
+-					_box(edge * 0.17, edge * 0.25, 0.33, 0.73, 1.575, 1.615)])
+-				for z: float in [1.32, -1.32]:
+-					out.append_array([_box(edge * 0.4, edge * 0.68, 0.265, 0.345, z - 0.045, z + 0.045),
+-						_box(edge * 0.415, edge * 0.465, 0.345, 0.5, z - 0.03, z + 0.03)])
+-				for z: float in [-1.2, 1.2]:
+-					out.append(_box(edge * 0.27, edge * 0.37, 0.0, 0.26, z - 0.05, z + 0.05))
++			out = Frame.sections()
+ 	return out
+diff --git a/scripts/vehicles/car_mesh.gd b/scripts/vehicles/car_mesh.gd
+index 9f60de1..999a981 100644
+--- a/scripts/vehicles/car_mesh.gd
++++ b/scripts/vehicles/car_mesh.gd
+@@ -3,21 +3,15 @@ extends RefCounted
+ # Soft-edged shapes for vehicles, drawn in the car's own axes: X across, Y up, Z to the front.
+ # A whole part becomes one mesh, and a second for its glass, to keep draw calls low.
+ enum { X, Y, Z }
+-const PAINT := "6f9d97"
++const PAINT := "e8dfc7"
+ const CREAM := "e2d9c1"
+ const TRIM := "34332f"
+ const GLASS := "glass"
+-# The cabin narrows above the window line.
+-const BELT := 0.92
+-const TUMBLE := 0.25
+ const FINISH := preload("res://data/materials/vehicle_paint.gdshader")
+ static var _finish: ShaderMaterial
+ static var _glass: StandardMaterial3D
+ var _surfaces := {}
+ 
+-static func narrowed(y: float) -> float:
+-	return 1.0 - maxf(0.0, y - BELT) * TUMBLE
+-
+ static func rect(from: Vector2, to: Vector2, radius := 0.0) -> PackedVector2Array:
+ 	var low := from.min(to)
+ 	var high := from.max(to)
+@@ -38,12 +32,6 @@ static func rounded(poly: PackedVector2Array, radius: float) -> PackedVector2Arr
+ 			result.append(from.lerp(here, t).lerp(here.lerp(to, t), t))
+ 	return result
+ 
+-static func arc(center: Vector2, radius: float, from: float, to: float, steps := 14) -> PackedVector2Array:
+-	var result := PackedVector2Array()
+-	for i in steps + 1:
+-		result.append(center + Vector2.from_angle(deg_to_rad(lerpf(from, to, float(i) / steps))) * radius)
+-	return result
+-
+ # A side view polygon is (z, y), a top view (x, z) and a front view (x, y).
+ static func _point(p: Vector2, along: float, axis: int) -> Vector3:
+ 	match axis:
+@@ -54,16 +42,16 @@ static func _point(p: Vector2, along: float, axis: int) -> Vector3:
+ static func _axis(axis: int) -> Vector3:
+ 	return [Vector3.RIGHT, Vector3.UP, Vector3.BACK][axis]
+ 
+-func box(color: String, from: Vector3, to: Vector3, bevel := 0.012, tumble := false) -> void:
++func box(color: String, from: Vector3, to: Vector3, bevel := 0.012) -> void:
+ 	var low := from.min(to)
+ 	var high := from.max(to)
+ 	var size := high - low
+ 	bevel = minf(bevel, size[size.min_axis_index()] * 0.3)
+-	prism(color, rect(Vector2(low.z, low.y), Vector2(high.z, high.y), bevel * 1.5), X, low.x, high.x, bevel, tumble)
++	prism(color, rect(Vector2(low.z, low.y), Vector2(high.z, high.y), bevel * 1.5), X, low.x, high.x, bevel)
+ 
+ # A polygon pushed from a to b along an axis, with rounded-off edges on both faces.
+ func prism(color: String, outline: PackedVector2Array, axis: int, a: float, b: float,
+-		bevel := 0.015, tumble := false) -> void:
++		bevel := 0.015) -> void:
+ 	var poly := PackedVector2Array()
+ 	for p in outline:
+ 		if poly.is_empty() or poly[-1].distance_to(p) > 0.0005:
+@@ -101,7 +89,7 @@ func prism(color: String, outline: PackedVector2Array, axis: int, a: float, b: f
+ 			var points: Array[Vector3] = []
+ 			for j in 3:
+ 				points.append(_point(inset[faces[i + j]], along, axis))
+-			_triangle(color, points, [normal, normal, normal], tumble)
++			_triangle(color, points, [normal, normal, normal])
+ 	for i in count:
+ 		var j := (i + 1) % count
+ 		# Smooth over gentle corners, keep sharp ones crisp.
+@@ -124,8 +112,8 @@ func prism(color: String, outline: PackedVector2Array, axis: int, a: float, b: f
+ 				_point(q[1][j], q[0], axis), _point(q[1][i], q[0], axis)]
+ 			var n: Array[Vector3] = [si if p[2] == Vector3.ZERO else p[2], sj if p[2] == Vector3.ZERO else p[2],
+ 				sj if q[2] == Vector3.ZERO else q[2], si if q[2] == Vector3.ZERO else q[2]]
+-			_triangle(color, [corners[0], corners[1], corners[2]], [n[0], n[1], n[2]], tumble)
+-			_triangle(color, [corners[0], corners[2], corners[3]], [n[0], n[2], n[3]], tumble)
++			_triangle(color, [corners[0], corners[1], corners[2]], [n[0], n[1], n[2]])
++			_triangle(color, [corners[0], corners[2], corners[3]], [n[0], n[2], n[3]])
+ 
+ # A profile of (radius, distance) spun about an axis through center. Wheels and rings.
+ func spin(color: String, profile: PackedVector2Array, center: Vector3, axis: int, segments := 28) -> void:
+@@ -143,8 +131,8 @@ func spin(color: String, profile: PackedVector2Array, center: Vector3, axis: int
+ 				var radial := side.rotated(out, TAU * corner[0] / segments)
+ 				p.append(center + radial * profile[corner[1]].x + out * profile[corner[1]].y)
+ 				normals.append((radial * n.x + out * n.y).normalized())
+-			_triangle(color, [p[0], p[1], p[2]], [normals[0], normals[1], normals[2]], false)
+-			_triangle(color, [p[0], p[2], p[3]], [normals[0], normals[2], normals[3]], false)
++			_triangle(color, [p[0], p[1], p[2]], [normals[0], normals[1], normals[2]])
++			_triangle(color, [p[0], p[2], p[3]], [normals[0], normals[2], normals[3]])
+ 
+ func disc(color: String, center: Vector3, axis: int, radius: float, depth: float, bevel := 0.006) -> void:
+ 	var h := depth * 0.5
+@@ -152,11 +140,7 @@ func disc(color: String, center: Vector3, axis: int, radius: float, depth: float
+ 	spin(color, PackedVector2Array([Vector2(0, -h), Vector2(radius - bevel, -h), Vector2(radius, -h + bevel),
+ 		Vector2(radius, h - bevel), Vector2(radius - bevel, h), Vector2(0, h)]), center, axis, 24)
+ 
+-func _triangle(color: String, points: Array, normals: Array, tumble: bool) -> void:
+-	if tumble:
+-		for i in 3:
+-			var p: Vector3 = points[i]
+-			points[i] = Vector3(p.x * narrowed(p.y), p.y, p.z)
++func _triangle(color: String, points: Array, normals: Array) -> void:
+ 	var face: Vector3 = (points[1] - points[0]).cross(points[2] - points[0])
+ 	if face.length_squared() < 1e-12:
+ 		return
+@@ -183,13 +167,14 @@ static func tint(color: String) -> Color:
+ # Takes a mesh made elsewhere into this one. Without a color it keeps its own.
+ func add(arrays: Array, pose: Transform3D, color = null) -> void:
+ 	var surface := _surface(false)
++	var normals := pose.basis.inverse().transposed()
+ 	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+ 	var indices: Variant = arrays[Mesh.ARRAY_INDEX]
+ 	var indexed: bool = indices != null and not indices.is_empty()
+ 	for n in (indices.size() if indexed else points.size()):
+ 		var i: int = indices[n] if indexed else n
+ 		surface[0].append(pose * points[i])
+-		surface[1].append((pose.basis * arrays[Mesh.ARRAY_NORMAL][i]).normalized())
++		surface[1].append((normals * arrays[Mesh.ARRAY_NORMAL][i]).normalized())
+ 		surface[2].append(arrays[Mesh.ARRAY_TEX_UV][i])
+ 		surface[3].append(arrays[Mesh.ARRAY_COLOR][i] if color == null else color)
+ 
+@@ -213,7 +198,7 @@ static func material(glass: bool) -> Material:
+ 		return _finish
+ 	if not _glass:
+ 		_glass = StandardMaterial3D.new()
+-		_glass.albedo_color = Color(0.45, 0.66, 0.72, 0.3)
++		_glass.albedo_color = Color(0.13, 0.23, 0.26, 0.59)
+ 		_glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+ 		_glass.metallic = 0.3
+ 		_glass.roughness = 0.08
+@@ -239,3 +224,52 @@ func commit(root: Node3D) -> MeshInstance3D:
+ 			opaque = node
+ 	_surfaces.clear()
+ 	return opaque
++# One cell of a stamped sheet, with the parent surface normals retained on its outside.
++func sheet_cell(color: String, vertices: PackedVector3Array, normals: PackedVector3Array,
++		corners: PackedInt32Array, thickness: float, edges: Array) -> void:
++	var outside: Array[Vector3] = []
++	var facing: Array[Vector3] = []
++	var inside: Array[Vector3] = []
++	for corner in corners:
++		var point := vertices[corner]
++		var normal := normals[corner]
++		outside.append(point)
++		facing.append(normal)
++		inside.append(point - normal * thickness)
++	_triangle(color, [outside[0], outside[1], outside[2]], [facing[0], facing[1], facing[2]])
++	_triangle(color, [outside[0], outside[2], outside[3]], [facing[0], facing[2], facing[3]])
++	if color == GLASS:
++		return
++	_triangle(color, [inside[0], inside[1], inside[2]], [-facing[0], -facing[1], -facing[2]])
++	_triangle(color, [inside[0], inside[2], inside[3]], [-facing[0], -facing[2], -facing[3]])
++	for i in 4:
++		if not edges[i]:
++			continue
++		var j := (i + 1) % 4
++		var opposite := (i + 2) % 4
++		var edge_normal := (outside[i].lerp(outside[j], 0.5) - outside[opposite]).normalized()
++		_quad(color, outside[i], outside[j], inside[j], inside[i], edge_normal)
++
++func _quad(color: String, a: Vector3, b: Vector3, c: Vector3, d: Vector3, normal: Vector3) -> void:
++	_triangle(color, [a, b, c], [normal, normal, normal])
++	_triangle(color, [a, c, d], [normal, normal, normal])
++
++# A straight length of tube or rectangular steel, baked into the owning part.
++func member(color: String, from: Vector3, to: Vector3, width: float, depth: float, round_section := false) -> void:
++	var along := to - from
++	var basis := Basis.looking_at(along.normalized(), Vector3.RIGHT if absf(along.normalized().y) > 0.95 else Vector3.UP)
++	var mesh: PrimitiveMesh
++	if round_section:
++		var cylinder := CylinderMesh.new()
++		cylinder.radial_segments = 8
++		cylinder.rings = 0
++		cylinder.top_radius = width * 0.5
++		cylinder.bottom_radius = width * 0.5
++		cylinder.height = along.length() + width * 0.25
++		mesh = cylinder
++		basis *= Basis(Vector3.RIGHT, PI / 2)
++	else:
++		var beam := BoxMesh.new()
++		beam.size = Vector3(width, depth, along.length())
++		mesh = beam
++	add(mesh.get_mesh_arrays(), Transform3D(basis, from.lerp(to, 0.5)), tint(color))
+diff --git a/scripts/vehicles/car_parts_art.gd b/scripts/vehicles/car_parts_art.gd
+index 56484e7..6ad570b 100644
+--- a/scripts/vehicles/car_parts_art.gd
++++ b/scripts/vehicles/car_parts_art.gd
+@@ -6,6 +6,9 @@ const PARTS := ["battery_pack", "drive_unit", "charger", "driving_computer", "co
+ const METAL := "abb5b3"
+ const CABLE := "e0771f"
+ const SCREEN := "7ff0d8"
++# The pack drawing lies flat in vehicle axes. Its service face turns towards local +Z.
++const BATTERY_SERVICE_BASIS := Basis(Vector3(1, 0, 0), Vector3(0, 0, 1), Vector3(0, -1, 0))
++const BATTERY_DOCK := Vector3(0.27, -0.075, 0)
+ 
+ static func draw(m: M, id: String) -> void:
+ 	match id:
+@@ -28,8 +31,15 @@ static func _battery(m: M) -> void:
+ 			m.box(M.TRIM, Vector3(side * 0.39, 0.008, z - 0.018), Vector3(side * 0.445, 0.04, z + 0.018), 0.008)
+ 		m.box(M.TRIM, Vector3(side * 0.42, 0.008, -0.14), Vector3(side * 0.452, 0.04, 0.14), 0.012)
+ 	m.box(M.TRIM, Vector3(0.2, 0.05, -0.065), Vector3(0.34, 0.064, 0.065), 0.008)
+-	m.box(CABLE, Vector3(0.22, 0.058, -0.045), Vector3(0.32, 0.075, 0.045), 0.012)
++	m.box(CABLE, Vector3(0.22, 0.058, -0.045), Vector3(0.32, 0.0735, 0.045), 0.012)
+ 	m.text("SOL CELL", Vector3(-0.1, -0.01, 0.196), 0.045, M.TRIM)
++	# A flush two-contact shoe docks onto a connector on the host frame.
++	m.box(M.TRIM, BATTERY_DOCK + Vector3(-0.055, 0.0015, -0.042), BATTERY_DOCK + Vector3(0.055, 0.017, 0.042), 0.006)
++	for side: int in [-1, 1]:
++		var terminal := BATTERY_DOCK + Vector3(side * 0.023, 0, 0)
++		m.box("b68a51", terminal + Vector3(-0.010, 0, -0.019), terminal + Vector3(0.010, 0.002, 0.019), 0.001)
++	for x: float in [0.24, 0.27, 0.30]:
++		m.box(M.TRIM, Vector3(x - 0.004, 0.072, -0.025), Vector3(x + 0.004, 0.075, 0.025), 0.001)
+ 
+ # 0.8 across, 0.35 high, 0.4 deep: casing, fins, four feet and an axle each side.
+ static func _drive(m: M) -> void:
+diff --git a/scripts/vehicles/vehicle.gd b/scripts/vehicles/vehicle.gd
+index 7c1b618..71e627a 100644
+--- a/scripts/vehicles/vehicle.gd
++++ b/scripts/vehicles/vehicle.gd
+@@ -3,6 +3,27 @@ extends "res://scripts/salvage/appliance.gd"
+ # A vehicle is a list of parts from its own library. It stays where it is placed
+ # and only its parts are carried.
+ const Parts := preload("res://data/vehicles/vehicle_parts.tres")
++const BODY_SCALE := Vector3(1, 1, 0.85)
++const STANDARD_LOADS := ["battery_pack", "drive_unit", "charger", "driving_computer", "cooling_fan", "wheel"]
++
++@export var compact_assembly: Array[Dictionary]:
++	set(value):
++		compact_assembly = value
++		assembly = value
++		for part: Dictionary in parts:
++			part.center *= BODY_SCALE
++			if part.module in STANDARD_LOADS:
++				continue
++			var basis := Basis.from_euler(part.get("rotation", Vector3.ZERO) * (PI / 180.0))
++			var scale := (basis.inverse() * Basis.from_scale(BODY_SCALE) * basis).get_scale()
++			part.size *= scale
++			if part.has("points"):
++				var points: PackedVector2Array = part.points.duplicate()
++				for i in points.size():
++					points[i] *= Vector2(scale.x, scale.y)
++				part.points = points
++			if part.has("seat_depth"):
++				part.seat_depth *= scale.z
+ 
+ func _library() -> Resource:
+ 	return Parts
+@@ -15,6 +36,8 @@ func mount(catalog: Dictionary, instance_id: String, origin: Vector3, yaw: float
+ 		# The art picks its drawing by this. "module" belongs to the appliance library.
+ 		spec.vehicle_part = spec.module
+ 		spec.erase("module")
++		if not compact_assembly.is_empty() and not spec.vehicle_part in STANDARD_LOADS:
++			spec.vehicle_shape = Transform3D(Basis.from_scale(BODY_SCALE), Vector3.ZERO)
+ 		if spec.recovery == "intact":
+ 			# No upgrade is built from these yet.
+ 			spec.no_upgrade = true
+diff --git a/tests/car.gd b/tests/car.gd
+index e4b62f1..3f9df29 100644
+--- a/tests/car.gd
++++ b/tests/car.gd
+@@ -4,11 +4,11 @@ extends "res://tests/play_fixture.gd"
+ const CarArt := preload("res://scripts/vehicles/car_art.gd")
+ const VehicleParts := preload("res://data/vehicles/vehicle_parts.tres")
+ const Slots := preload("res://scripts/factory/workshop_slots.gd")
++const Vehicle := preload("res://scripts/vehicles/vehicle.gd")
+ const CAR := "device_1"
+ const HOME := Vector3(0, 0, -70)
+ const WHEELS := ["wheel_fl", "wheel_rl", "wheel_fr", "wheel_rr"]
+-const PACKS := ["battery_front", "battery_middle", "battery_rear"]
+-const KEPT := ["drive", "charger", "computer", "fan", "battery_front", "battery_middle", "battery_rear"]
++const KEPT := ["drive", "charger", "computer", "fan", "battery_front"]
+ const METAL := {"hood": 15, "wing_l": 5, "wing_r": 5, "door_l": 10, "door_r": 10, "tailgate": 10,
+ 	"front_bumper": 10, "rear_bumper": 10, "wheel_fl": 10, "wheel_fr": 10, "wheel_rl": 10, "wheel_rr": 10,
+ 	"roof": 25, "side_l": 15, "side_r": 15, "frame": 15}
+@@ -16,16 +16,13 @@ const BURNT := {"windshield": "glass", "rear_window": "glass", "seat_l": "fabric
+ 	"bench": "fabric", "carpet": "fabric", "dash": "fabric"}
+ # The same car, started from each of the three ways in.
+ const HOOD_FIRST := ["hood", "charger", "drive", "front_bumper", "fan", "wing_l", "wing_r", "windshield",
+-	"door_l", "door_r", "dash", "computer", "seat_l", "seat_r", "bench", "carpet", "battery_front",
+-	"battery_middle", "battery_rear", "rear_window", "tailgate", "rear_bumper", "roof", "side_l", "side_r",
++	"door_l", "door_r", "dash", "computer", "seat_l", "seat_r", "bench", "carpet", "battery_front", "rear_window", "tailgate", "rear_bumper", "roof", "side_l", "side_r",
+ 	"wheel_fl", "wheel_rl", "wheel_fr", "wheel_rr", "frame"]
+-const DOOR_FIRST := ["door_r", "seat_r", "door_l", "seat_l", "bench", "carpet", "battery_rear", "battery_middle",
+-	"battery_front", "dash", "computer", "rear_window", "tailgate", "rear_bumper", "hood", "charger", "drive",
++const DOOR_FIRST := ["door_r", "seat_r", "door_l", "seat_l", "bench", "carpet", "battery_front", "dash", "computer", "rear_window", "tailgate", "rear_bumper", "hood", "charger", "drive",
+ 	"front_bumper", "fan", "windshield", "roof", "wing_r", "side_r", "wing_l", "side_l", "wheel_fr", "wheel_rr",
+ 	"wheel_fl", "wheel_rl", "frame"]
+ const WHEELS_FIRST := ["wheel_fl", "wheel_rl", "wheel_fr", "wheel_rr", "door_l", "door_r", "seat_l", "seat_r",
+-	"bench", "rear_window", "tailgate", "rear_bumper", "carpet", "battery_front", "battery_middle",
+-	"battery_rear", "dash", "computer", "hood", "front_bumper", "wing_l", "wing_r", "windshield", "roof",
++	"bench", "rear_window", "tailgate", "rear_bumper", "carpet", "battery_front", "dash", "computer", "hood", "front_bumper", "wing_l", "wing_r", "windshield", "roof",
+ 	"side_l", "side_r", "charger", "drive", "fan", "frame"]
+ 
+ func run() -> void:
+@@ -54,13 +51,13 @@ func _spec(key: String) -> Dictionary:
+ 
+ func _library() -> void:
+ 	var box := Devices.bounds("car")
+-	check(absf(box.size.x - 1.74) < 0.01 and absf(box.size.y - 1.5) < 0.01 and absf(box.size.z - 4.2) < 0.01
+-		and absf(box.position.y) < 0.001, "The car is about 1.8 by 4.2 by 1.5 m and stands on the ground: " + str(box))
++	check(absf(box.size.x - 1.74) < 0.01 and absf(box.size.y - 1.52) < 0.01 and absf(box.size.z - 3.57) < 0.01
++		and absf(box.position.y) < 0.001, "The car is about 1.8 by 3.57 by 1.52 m and stands on the ground: " + str(box))
+ 	var recipe: ModularObject = Devices.recipe("car")
+ 	var appliance_modules: Dictionary = load("res://data/objects/standard_components.tres").components
+-	check(recipe.assembly.size() == 30 and recipe.assembly.all(func(entry: Dictionary) -> bool:
++	check(recipe.assembly.size() == 28 and recipe.assembly.all(func(entry: Dictionary) -> bool:
+ 		return VehicleParts.components.has(entry.module) and not appliance_modules.has(entry.module)),
+-		"30 loads, all from the car's own library")
++		"28 loads, all from the car's own library")
+ 	var layout := PlotLayout.new()
+ 	check(layout.recipes.car.group == "Vehicles" and layout.recipes.car.size == Vector2i(1, 2),
+ 		"The editor offers the car and keeps two squares for it")
+@@ -94,6 +91,14 @@ func _shape() -> void:
+ 					if depth > 0.025 and not clashes.any(func(text: String) -> bool: return text.begins_with(pair)):
+ 						clashes.append("%s %.3f at %s" % [pair, depth, a.intersection(b).get_center()])
+ 	check(clashes.is_empty(), "No part sits inside another: " + str(clashes))
++	var pack := _spec("battery_front")
++	check(pack.size == Vector3(1, 0.4, 0.15) and pack.bolts == 2 and pack.vehicle_part == "battery_pack"
++		and pack.requires == [CAR + "/carpet"], "One standard 100 x 40 x 15 cm pack bolts under the removable floor")
++	for post: Vector3 in [Vector3(0.612, 1.321, 0.368), Vector3(0.625, 1.414, -0.42), Vector3(0.620, 1.285, -1.121)]:
++		for side: float in [-1.0, 1.0]:
++			var point := HOME + post * Vector3(side, 1, 1) * Vehicle.BODY_SCALE
++			check(boxes.frame.any(func(box: AABB) -> bool: return box.has_point(point)),
++				"The steel frame includes the upper pillar at " + str(point - HOME))
+ 	var lowest := INF
+ 	for box: AABB in boxes.frame:
+ 		lowest = minf(lowest, box.position.y)
+@@ -123,7 +128,7 @@ func _shape() -> void:
+ 			right = right and not Slots.accepts(spec) and ScrapLine.scrap_for(spec) == METAL[key]
+ 			scrap += ScrapLine.scrap_for(spec)
+ 	check(right and KEPT.size() + BURNT.size() + METAL.size() == keys.size(),
+-		"Seven loads are kept for the rack, seven burn and sixteen are steel")
++		"Five loads are kept for the rack, seven burn and sixteen are steel")
+ 	check(scrap == 185, "The car's steel is worth 185 scrap: %d" % scrap)
+ 
+ # It cannot be carried off, walked through or used as a shelf.
+@@ -142,7 +147,8 @@ func _stays_put() -> void:
+ 	check(not preload("res://scripts/player/support_surface.gd").under(
+ 		{"collider": parts[CAR + "/roof"], "normal": Vector3.UP, "position": HOME + Vector3.UP * 1.5}),
+ 		"Nothing is stacked on the car")
+-	for z: float in [1.32, 0.3, -0.9, -1.32]:
++	for source_z: float in [1.32, 0.3, -0.9, -1.32]:
++		var z := source_z * Vehicle.BODY_SCALE.z
+ 		player.global_position = HOME + Vector3(2.2, 0.01, z)
+ 		await physics_frame
+ 		await walk_to(Vector2(0, HOME.z + z))
+@@ -221,17 +227,17 @@ func _take_apart(label: String, order: Array) -> void:
+ 				missed.append("recycle " + key)
+ 				break
+ 			var feed := (game.town.scrapper.inlet as Node3D).get_node("FeedLoad") as Node3D
+-			if absf(feed.basis.get_scale().x - 1.0) > 0.001:
++			if key != "frame" and absf(feed.basis.get_scale().x - 1.0) > 0.001:
+ 				missed.append("%s shrunk to fit the Recycler: %.2f" % [key, feed.basis.get_scale().x])
+ 			line.advance(10)
+ 			line.advance(30)
+ 			await process_frame
+ 		await physics_frame
+ 	check(missed.is_empty(), "Take the car apart, %s: %s" % [label, missed])
+-	check(not early, "The floor frame stays locked until the end, %s" % label)
++	check(not early, "The steel frame stays locked until the end, %s" % label)
+ 	check(kept == KEPT.size() and burnt == BURNT.size() and total == 185
+ 		and state.refined.metal == iron and line.scrap == scrap + total,
+ 		"%d parts racked, %d burned for nothing, %d scrap paid once, %s" % [kept, burnt, total, label])
+ 	check(order.all(func(key: String) -> bool:
+ 		return line.detached(CAR + "/" + key) and (key in KEPT or not game.town.pick_up(parts[CAR + "/" + key])))
+-		and order.size() == 30, "Nothing is left over, %s" % label)
++		and order.size() == 28, "Nothing is left over, %s" % label)
+diff --git a/tests/render_car.gd b/tests/render_car.gd
+index d9fd7e1..1aeee24 100644
+--- a/tests/render_car.gd
++++ b/tests/render_car.gd
+@@ -42,8 +42,8 @@ func run(tree: SceneTree) -> void:
+ 	await _off(["dash"])
+ 	await _shot("computer", Vector3(1.5, 1.5, -0.2), Vector3(0.3, 0.7, 0.8))
+ 	await _off(["computer", "seat_l", "seat_r", "bench", "carpet"])
+-	await _shot("battery_packs", Vector3(2.0, 2.2, -0.9), Vector3(0, 0.25, 0.05))
+-	await _off(["battery_front", "battery_middle", "battery_rear", "drive", "fan", "rear_window", "tailgate",
++	await _shot("floor_pack", Vector3(2.0, 2.2, -0.9), Vector3(0, 0.25, 0.05))
++	await _off(["battery_front", "drive", "fan", "rear_window", "tailgate",
+ 		"rear_bumper", "windshield", "roof", "wing_l", "wing_r", "side_l", "side_r", "wheel_fl", "wheel_rl",
+ 		"wheel_fr", "wheel_rr"])
+ 	await _shot("bare_frame", Vector3(3.6, 1.9, 2.8), Vector3(0, 0.3, 0))
+diff --git a/tests/testing_mode.gd b/tests/testing_mode.gd
+index 05d5788..9123f37 100644
+--- a/tests/testing_mode.gd
++++ b/tests/testing_mode.gd
+@@ -102,6 +102,13 @@ func _check_alone() -> void:
+ func _take_apart(entry: Dictionary) -> void:
+ 	var name: String = entry.name
+ 	var left: Array = entry.ids.duplicate()
++	if name == "car":
++		var order := ["hood", "front_bumper", "door_l", "door_r", "seat_l", "seat_r", "bench", "carpet",
++			"battery_front", "dash", "computer", "charger", "drive", "fan", "windshield", "rear_window",
++			"tailgate", "rear_bumper", "roof", "wing_l", "wing_r", "side_l", "side_r",
++			"wheel_fl", "wheel_fr", "wheel_rl", "wheel_rr", "frame"]
++		left.sort_custom(func(a: String, b: String) -> bool:
++			return order.find(parts[a].data.key) < order.find(parts[b].data.key))
+ 	check(not left.is_empty(), name + " has parts")
+ 	var seen := {}
+ 	var expected_total := 0
+@@ -111,6 +118,9 @@ func _take_apart(entry: Dictionary) -> void:
+ 		_air_conditioner_details(entry)
+ 		await _air_conditioner_view(entry, "front")
+ 		await _air_conditioner_view(entry, "rear_coil")
++	elif name == "car":
++		_car_shell()
++		await _car_view(entry, "whole")
+ 	else:
+ 		await _whole(entry, "front", false)
+ 		await _whole(entry, "back", true)
+@@ -180,6 +190,8 @@ func _take_apart(entry: Dictionary) -> void:
+ 				"Dryer belt falls slack when the motor comes away")
+ 		if name == "chest_freezer":
+ 			await _freezer_step(entry, part.data.key, left)
++		elif name == "car":
++			await _car_view(entry, part.data.key)
+ 		elif name == "air_conditioner":
+ 			var views := {"top": "top_board", "grille": "grille_off", "fan": "motor", "cover": "right_compressor"}
+ 			if left == [entry.id + "/chassis"]:
+@@ -1229,6 +1241,47 @@ func _step(entry: Dictionary, label: String) -> void:
+ 	await _view("%s_%02d_%s" % [entry.name, _shot, label],
+ 			box.get_center() + Vector3(-0.45, 0.9, -1.0).normalized() * distance, box.get_center())
+ 
++func _car_shell() -> void:
++	var shell := preload("res://scripts/vehicles/car_body_art.gd")
++	var scale := preload("res://scripts/vehicles/vehicle.gd").BODY_SCALE
++	for sample: Vector4 in [Vector4(1.0, 0.28, 1, 0), Vector4(0.16, 0.62, 0, 1),
++			Vector4(-0.42, 0.93, 1, 0), Vector4(0.82, 0.91, 1, 0), Vector4(1.94, 0.33, 1, 0),
++			Vector4(-2.08, 0.32, 1, 0)]:
++		var step := Vector2(sample.z, sample.w)
++		var lower: Vector2 = shell._cut(sample.x, sample.y, 1.0, -step)
++		var upper: Vector2 = shell._cut(sample.x, sample.y, 1.0, step)
++		var a: Vector3 = shell.surface(lower.x, lower.y, 1.0) * scale
++		var b: Vector3 = shell.surface(upper.x, upper.y, 1.0) * scale
++		var gap := a.distance_to(b)
++		var lighting: float = shell.normal(lower.x, lower.y, 1.0).dot(shell.normal(upper.x, upper.y, 1.0))
++		check(gap >= 0.0048 and gap <= 0.008 and lighting > 0.98,
++			"Car seam at %.2f / %.2f is %.1f mm with continuous normals" % [sample.x, sample.y, gap * 1000.0])
++
++func _car_view(entry: Dictionary, taken: String) -> void:
++	if not pictures:
++		return
++	var mount: Dictionary = line.catalog[entry.id + "/frame"]
++	var pose := Transform3D(mount.object_basis, mount.origin)
++	match taken:
++		"whole":
++			await _view("car_00_front_quarter", pose * Vector3(3.5, 1.21, 4.65), pose * Vector3(0, 0.78, 0.13))
++			await _view("car_00_side_profile", pose * Vector3(6.6, 0.95, 0), pose * Vector3(0, 0.79, 0))
++			await _view("car_00_rear_quarter", pose * Vector3(3.5, 1.48, -4.7), pose * Vector3(0, 0.78, -0.09))
++		"front_bumper":
++			await _view("car_front_bay", pose * Vector3(-1.85, 2.45, 3.18), pose * Vector3(0, 0.53, 1.3))
++		"door_r":
++			await _view("car_interior", pose * Vector3(2.18, 1.54, -0.01), pose * Vector3(-0.15, 0.77, 0.36))
++		"carpet":
++			await _view("car_floor_pack", pose * Vector3(1.7, 1.95, 0.53), pose * Vector3(0, 0.29, 0.28))
++		"dash":
++			await _view("car_driving_computer", pose * Vector3(1.38, 1.5, 0.08), pose * Vector3(0.32, 0.76, 0.825))
++		"charger":
++			await _view("car_drive", pose * Vector3(1.6, 2.04, 2.53), pose * Vector3(0, 0.54, 1.3))
++		"roof":
++			await _view("car_roof_off", pose * Vector3(3.0, 3.48, 2.2), pose * Vector3(0, 0.65, 0.12))
++		"wheel_rr":
++			await _view("car_steel_frame", pose * Vector3(4.5, 2.65, 4.45), pose * Vector3(0, 0.64, 0))
++
+ # What the player sees while working the first fastener, up close with the tool in hand.
+ func _tool_shot(entry: Dictionary, id: String, bolt: int, label := "") -> void:
+ 	if not _search(id, bolt, [0.8, 1.1]):

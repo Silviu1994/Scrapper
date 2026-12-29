@@ -1,0 +1,699 @@
+diff --git a/scripts/factory/scrap_line.gd b/scripts/factory/scrap_line.gd
+index 0bb455f..074c776 100644
+--- a/scripts/factory/scrap_line.gd
++++ b/scripts/factory/scrap_line.gd
+@@ -115,7 +115,7 @@ static func device_part(spec: Dictionary) -> bool:
+ 	if spec.get("storage", false):
+ 		return false
+ 	var symbol: String = spec.get("map_symbol", "")
+-	return spec.has("hardware") or symbol in APPLIANCE_SYMBOLS or symbol in ["furniture", "vehicle"]
++	return (spec.has("hardware") and not spec.has("footprint")) or symbol in APPLIANCE_SYMBOLS or symbol in ["furniture", "vehicle"]
+ 
+ # Applied to metal loads only. Intake still protects intact valuables.
+ static func scrap_for(spec: Dictionary) -> int:
+diff --git a/scripts/salvage/building_blueprint.gd b/scripts/salvage/building_blueprint.gd
+index f02a280..afb3fad 100644
+--- a/scripts/salvage/building_blueprint.gd
++++ b/scripts/salvage/building_blueprint.gd
+@@ -183,6 +183,10 @@ func expand() -> ModularBuilding:
+ 	var slots := fittings.keys()
+ 	slots.erase(LINING)
+ 	slots.sort()
++	# Their jambs come off before the partition panels that carry them.
++	for slot: String in slots:
++		if Partitions.is_slot(slot) and fittings[slot].begins_with("door"):
++			Partitions.attach(recipe, modules, slot, fittings[slot], Vector2i(width, depth), spans)
+ 	for slot: String in slots:
+ 		var kind: String = fittings[slot]
+ 		if slot.begins_with("stairs_"):
+@@ -191,7 +195,8 @@ func expand() -> ModularBuilding:
+ 		if Hung.is_slot(slot) or Radiators.is_slot(slot) or IndoorAC.is_slot(slot) or Decor.is_slot(slot):
+ 			continue
+ 		if Partitions.is_slot(slot):
+-			Partitions.attach(recipe, modules, slot, kind, Vector2i(width, depth), spans)
++			if not kind.begins_with("door"):
++				Partitions.attach(recipe, modules, slot, kind, Vector2i(width, depth), spans)
+ 			continue
+ 		var fields := slot.split(":")
+ 		var index := fields[1].to_int()
+@@ -311,6 +316,17 @@ func _wall(recipe: ModularBuilding, slot: String, edge: String, index: int, kind
+ 		var right := total == 4 and ((offset > 0) != (edge in ["rear", "right"]))
+ 		var at := center + axis * (offset + (leaf_width - 1) * 0.5)
+ 		var part := modules.frame_wall(edge, index + offset, at, total > 1, leaf_width, right)
++		if edge == "front" and kind == "single_door" and fittings.has(LINING):
++			var under_porch := is_equal_approx(at.x, Porch.door_at(fittings, Vector2i(width, depth)))
++			if under_porch:
++				part.requires = ["porch_head"]
++			for module: Dictionary in modules.house_doorway(part, true, Porch.DOOR_TALL if under_porch else BuildingModules.HEIGHT):
++				if module.kind == "door":
++					module.frame_slot = slot
++				for rail: Dictionary in spans[edge_key]:
++					rail.requires.append(module.key)
++				recipe.parts.append(module)
++			continue
+ 		if kind in ["window_panel", "vent_panel"]:
+ 			var hole := _opening(kind)
+ 			part.opening = hole[0]
+diff --git a/scripts/salvage/building_modules.gd b/scripts/salvage/building_modules.gd
+index 5e3c9f4..7616220 100644
+--- a/scripts/salvage/building_modules.gd
++++ b/scripts/salvage/building_modules.gd
+@@ -19,6 +19,9 @@ const LINING_BOTTOM := 0.02
+ const LINING_TOP := 2.86
+ # Boards are screwed on in pairs near the foot and the head, in metres above the floor.
+ const SCREW_HEIGHTS: Array[float] = [2.6, 0.3]
++const HouseDoorArt := preload("res://scripts/salvage/house_door_art.gd")
++const DOOR_REVEAL := 0.012
++const DOOR_HARDWARE := {"diameter": 0.021, "height": 0.009, "target": 0.036}
+ 
+ @export var art: Script
+ @export var post: Dictionary
+@@ -50,6 +53,63 @@ func frame_wall(edge: String, slot: int, center: Vector3, door: bool, width := 1
+ 		part.sheet = slot % SHEETS
+ 	return part
+ 
++# Retrofit ordinary frame slots with one shared jamb and one or two independently mounted leaves.
++func house_doorway(door: Dictionary, exterior: bool, height: float) -> Array[Dictionary]:
++	var width: float = door.size.x
++	var frame_depth := 0.444 if exterior else 0.10
++	var frame_bottom := 0.01 if exterior else LINING_BOTTOM
++	var leaf_bottom := 0.056 if exterior else 0.034
++	var leaf_height := 2.084 if exterior else 2.05
++	var leaves_width := width - 0.112 if exterior else minf(width - 0.10, 0.96)
++	var clear_width := leaves_width + DOOR_REVEAL * (3 if exterior else 2)
++	var clear_top := leaf_bottom + leaf_height + DOOR_REVEAL
++	var turn := Basis.from_euler(Vector3(door.rotation) * (PI / 180.0))
++	var center: Vector3 = door.center
++	center.y = (height + frame_bottom) * 0.5
++	if exterior:
++		# The return reaches the inside of the lining and the face of the outdoor siding.
++		center -= turn.z * 0.113
++	var jamb_size := Vector3(width, height - frame_bottom, frame_depth)
++	var anchor_x := (width + clear_width) * 0.25
++	var anchor_y := frame_bottom + 0.155 - center.y
++	var jamb := {
++		"key": door.key + "_jamb", "kind": "door_jamb", "art": HouseDoorArt, "title": "Front door jamb" if exterior else "Inner door jamb",
++		"material": "wood", "connection": "screw", "hardware": DOOR_HARDWARE,
++		"size": jamb_size, "center": center, "rotation": door.rotation, "exterior_door": exterior,
++		"door_clear": Vector2(clear_width, clear_top - frame_bottom), "leaf_base": leaf_bottom - center.y,
++		"leaf_height": leaf_height, "points": PackedVector2Array([Vector2(-anchor_x, anchor_y), Vector2(anchor_x, anchor_y)]),
++		"requires": [],
++	}
++	var result: Array[Dictionary] = []
++	for i in (2 if exterior else 1):
++		var leaf: Dictionary = door.duplicate(true)
++		var right := i == 1
++		var side := 1.0 if right else -1.0
++		var leaf_width := leaves_width * (0.37 if right else 0.63) if exterior else leaves_width
++		leaf.key = door.key + "_right" if right else door.key
++		leaf.title = ("Side front door leaf" if right else "Main front door leaf") if exterior else "Inner door"
++		leaf.art = HouseDoorArt
++		leaf.exterior_door = exterior
++		leaf.right_hinge = right
++		leaf.size = Vector3(leaf_width, leaf_height, 0.056 if exterior else 0.044)
++		leaf.center = center + turn.z * (frame_depth - leaf.size.z) * 0.5
++		leaf.center.y = leaf_bottom + leaf_height * 0.5
++		if exterior:
++			leaf.center += turn.x * side * (clear_width - leaf_width - DOOR_REVEAL * 2.0) * 0.5
++			# Retain the former full-width leaf's total metal across the pair.
++			leaf.scrap = int(door.scrap) / 2
++		leaf.house_hinge = Vector3(side * (leaf_width + DOOR_REVEAL) * 0.5, 0, leaf.size.z * 0.5 + 0.013)
++		var bolt_x := side * (leaf_width * 0.5 - 0.028)
++		leaf.points = PackedVector2Array([Vector2(bolt_x, HouseDoorArt.HINGE_Y), Vector2(bolt_x, -HouseDoorArt.HINGE_Y)])
++		if exterior:
++			leaf.points.append(Vector2(bolt_x, 0.0))
++		leaf.hardware = DOOR_HARDWARE
++		leaf.seat_depth = -0.006
++		result.append(leaf)
++		jamb.requires.append(leaf.key)
++	result.append(jamb)
++	return result
++
+ # `from` and `to` are metres along the wall, `middle` the matching point on the frame line.
+ func lining(edge: String, slot: int, middle: Vector3, width: float, inset: float) -> Dictionary:
+ 	var angle: int = {"front": 0, "rear": 180, "left": -90, "right": 90}[edge]
+diff --git a/scripts/salvage/house_door_art.gd b/scripts/salvage/house_door_art.gd
+new file mode 100644
+index 0000000..62f4c15
+--- /dev/null
++++ b/scripts/salvage/house_door_art.gd
+@@ -0,0 +1,182 @@
++extends RefCounted
++
++const SLATE := "394553"
++const EDGE := "4c5967"
++const RECESS := "303a45"
++const GLASS := "c2d1d9"
++const NICKEL := "929da3"
++const SEAL := "242c34"
++const HINGE_Y := 0.81
++const IVORY := "e7d8bd"
++const IVORY_MOULDING := "dfcfb2"
++const IVORY_PANEL := "e4d4b8"
++const IVORY_STOP := "d1c0a3"
++const DARK_STEEL := "33383b"
++const BRASS := "a8884a"
++
++static func build(root: Node3D, spec: Dictionary) -> void:
++	if spec.kind == "door_jamb":
++		_jamb(root, spec)
++	else:
++		if spec.exterior_door:
++			_glazed_leaf(root, spec.size, spec.right_hinge)
++			if spec.right_hinge:
++				# A flexible fin hides the center reveal. It compresses against the
++				# meeting edge so each leaf can pass it in either order.
++				var size: Vector3 = spec.size
++				Geo.box(root, Vector3(0.030, size.y, 0.005), Vector3(-size.x * 0.5 - 0.004, 0, 0), SEAL)
++		else:
++			_panelled_leaf(root, spec.size)
++		var hinge: Vector3 = spec.house_hinge
++		var color := NICKEL if spec.exterior_door else DARK_STEEL
++		for point: Vector2 in spec.points:
++			Geo.rounded_box(root, Vector3(absf(hinge.x - point.x) + 0.028, 0.055, 0.012),
++					Vector3((point.x + hinge.x) * 0.5, point.y, spec.size.z * 0.5), color, 0.005)
++			Geo.drum(root, 0.012, 0.033, Vector3(hinge.x, point.y, hinge.z), color)
++		if not spec.exterior_door:
++			# The middle guide locates the leaf between the two removable hinges.
++			Geo.rounded_box(root, Vector3(0.048, 0.046, 0.012),
++					Vector3(hinge.x + 0.021, 0, spec.size.z * 0.5), DARK_STEEL, 0.004)
++			Geo.drum(root, 0.012, 0.033, Vector3(hinge.x, 0, hinge.z), DARK_STEEL)
++		if not spec.right_hinge:
++			_handle(root, spec.size, spec.exterior_door)
++
++# The stiles and rails form an open frame, with two thinner wooden panels seated
++# between stepped beads. The construction is the same on both faces.
++static func _panelled_leaf(root: Node3D, size: Vector3) -> void:
++	var stile := minf(0.144, size.x * 0.25)
++	var clear := size.x - stile * 2.0
++	var top := 0.146
++	var bottom := 0.191
++	var rail := 0.144
++	var opening := size.y - top - bottom - rail
++	var panel_lower := opening * 0.39
++	var panel_upper := opening - panel_lower
++	var foot := -size.y * 0.5
++	var rail_y := foot + bottom + panel_lower + rail * 0.5
++	for side: int in [-1, 1]:
++		Geo.rounded_box(root, Vector3(stile, size.y, size.z),
++				Vector3(side * (size.x - stile) * 0.5, 0, 0), IVORY, 0.005)
++	Geo.rounded_box(root, Vector3(clear + 0.006, top, size.z),
++			Vector3(0, (size.y - top) * 0.5, 0), IVORY, 0.005)
++	Geo.rounded_box(root, Vector3(clear + 0.006, bottom, size.z),
++			Vector3(0, foot + bottom * 0.5, 0), IVORY, 0.005)
++	Geo.rounded_box(root, Vector3(clear + 0.006, rail, size.z),
++			Vector3(0, rail_y, 0), IVORY, 0.005)
++	_inset_panel(root, Vector2(clear, panel_lower), foot + bottom + panel_lower * 0.5, size.z)
++	_inset_panel(root, Vector2(clear, panel_upper), rail_y + (rail + panel_upper) * 0.5, size.z)
++
++static func _inset_panel(root: Node3D, clear: Vector2, height: float, thickness: float) -> void:
++	Geo.rounded_box(root, Vector3(clear.x + 0.006, clear.y + 0.006, thickness - 0.022),
++			Vector3(0, height, 0), IVORY_PANEL, 0.004)
++	for face: int in [-1, 1]:
++		_moulding(root, clear + Vector2.ONE * 0.004, height, face * (thickness * 0.5 - 0.005), 0.024, 0.010, IVORY)
++		_moulding(root, clear - Vector2.ONE * 0.034, height, face * (thickness * 0.5 - 0.010), 0.015, 0.008, IVORY_MOULDING)
++
++static func _moulding(root: Node3D, bounds: Vector2, y: float, z: float, width: float, depth: float, color: String) -> void:
++	for side: int in [-1, 1]:
++		Geo.rounded_box(root, Vector3(width, bounds.y, depth),
++				Vector3(side * (bounds.x - width) * 0.5, y, z), color, depth * 0.44)
++		Geo.rounded_box(root, Vector3(bounds.x - width * 2.0, width, depth),
++				Vector3(0, y + side * (bounds.y - width) * 0.5, z), color, depth * 0.44)
++
++# Solid rails and stiles leave three openings. The beads overlap the glass edges.
++static func _glazed_leaf(root: Node3D, size: Vector3, narrow: bool) -> void:
++	var head := 0.115
++	var rail := 0.055
++	var pane_height := (size.y - head * 2.0 - rail * 2.0) / 3.0
++	var pane_width := minf(0.38, size.x - 0.24)
++	var stile := (size.x - pane_width) * 0.5
++	for side: int in [-1, 1]:
++		var x := side * (size.x - stile) * 0.5
++		Geo.rounded_box(root, Vector3(stile + 0.002, size.y, size.z), Vector3(x, 0, 0), SLATE, 0.006)
++		Geo.rounded_box(root, Vector3(pane_width, head, size.z), Vector3(0, side * (size.y - head) * 0.5, 0), SLATE, 0.005)
++		Geo.rounded_box(root, Vector3(pane_width, rail, size.z), Vector3(0, side * (pane_height + rail) * 0.5, 0), SLATE, 0.005)
++		if not narrow:
++			for face: int in [-1, 1]:
++				var inset := Vector3(x, 0, face * size.z * 0.5)
++				Geo.rounded_box(root, Vector3(0.20, size.y - head * 1.65, 0.015), inset, EDGE, 0.006)
++				Geo.rounded_box(root, Vector3(0.169, size.y - head * 1.95, 0.008), inset + Vector3.BACK * face * 0.008, RECESS, 0.003)
++	for row in range(-1, 2):
++		var y := row * (pane_height + rail)
++		Geo.box(root, Vector3(pane_width + 0.005, pane_height + 0.005, 0.018), Vector3(0, y, 0), GLASS)
++		for face: int in [-1, 1]:
++			var z := face * (size.z * 0.5 - 0.005)
++			for side: int in [-1, 1]:
++				Geo.rounded_box(root, Vector3(0.026, pane_height + 0.024, 0.021),
++						Vector3(side * pane_width * 0.5, y, z), EDGE, 0.008)
++				Geo.rounded_box(root, Vector3(pane_width - 0.026, 0.026, 0.021),
++						Vector3(0, y + side * pane_height * 0.5, z), EDGE, 0.008)
++
++static func _handle(root: Node3D, size: Vector3, exterior: bool) -> void:
++	for side: int in [-1, 1]:
++		var x := size.x * 0.5 - 0.062
++		var face := side * size.z * 0.5
++		var y := -0.035
++		var plate := 0.24 if exterior else 0.07
++		var color := NICKEL if exterior else DARK_STEEL
++		Geo.rounded_box(root, Vector3(0.042, plate, 0.015), Vector3(x, y - (0.036 if exterior else 0.0), face),
++				RECESS if exterior else DARK_STEEL, 0.007)
++		Geo.rounded_box(root, Vector3(0.025, 0.026, 0.048), Vector3(x, y, face + side * 0.026), color, 0.009)
++		Geo.rounded_box(root, Vector3(0.126, 0.023, 0.027), Vector3(x - 0.047, y, face + side * 0.048), color, 0.009)
++		if exterior:
++			var lock := Vector3(x, y - 0.103, face + side * 0.01)
++			Geo.drum(root, 0.010, 0.007, lock, "b69b6b", Vector3(90, 0, 0))
++			Geo.box(root, Vector3(0.002, 0.009, 0.004), lock + Vector3.BACK * side * 0.004, RECESS)
++		else:
++			Geo.drum(root, 0.018, 0.005, Vector3(x, y, face + side * 0.012), BRASS, Vector3(90, 0, 0))
++
++static func part_sections(spec: Dictionary) -> Array[AABB]:
++	var size: Vector3 = spec.size
++	if spec.kind == "door":
++		var leaf: Array[AABB] = [AABB(-size * 0.5, size)]
++		if not spec.right_hinge:
++			leaf.append(AABB(Vector3(size.x * 0.5 - 0.172, -0.07, -size.z * 0.5 - 0.063),
++					Vector3(0.135, 0.07, size.z + 0.126)))
++		return leaf
++	var clear: Vector2 = spec.door_clear
++	var side_width := (size.x - clear.x) * 0.5
++	return [AABB(-size * 0.5, Vector3(side_width, size.y, size.z)),
++			AABB(Vector3(size.x * 0.5 - side_width, -size.y * 0.5, -size.z * 0.5), Vector3(side_width, size.y, size.z)),
++			AABB(Vector3(-clear.x * 0.5, clear.y - size.y * 0.5, -size.z * 0.5), Vector3(clear.x, size.y - clear.y, size.z))]
++
++static func _jamb(root: Node3D, spec: Dictionary) -> void:
++	var size: Vector3 = spec.size
++	var sections := part_sections(spec)
++	for section: AABB in sections:
++		Geo.rounded_box(root, section.size, section.get_center(),
++				SLATE if spec.exterior_door else IVORY, 0.006 if spec.exterior_door else 0.004)
++	var clear: Vector2 = spec.door_clear
++	var face := size.z * 0.5
++	var trim := 0.046
++	var top := clear.y - size.y * 0.5
++	var tall := clear.y
++	var color := EDGE if spec.exterior_door else IVORY
++	for side: int in [-1, 1]:
++		for end: int in [-1, 1]:
++			Geo.rounded_box(root, Vector3(trim, tall + trim, 0.015),
++					Vector3(side * (clear.x + trim) * 0.5, (tall + trim - size.y) * 0.5, end * face), color, 0.004)
++		if side > 0 and not spec.exterior_door:
++			continue
++		var x := side * (clear.x * 0.5 + 0.027)
++		var y: float = spec.leaf_base + spec.leaf_height * 0.5
++		var hinges := [-HINGE_Y, 0.0, HINGE_Y]
++		var metal := NICKEL if spec.exterior_door else DARK_STEEL
++		for hinge_y: float in hinges:
++			Geo.rounded_box(root, Vector3(0.042, 0.082, 0.016), Vector3(x, y + hinge_y, face + 0.007), metal, 0.004)
++			for z: float in [-0.025, 0.025]:
++				Geo.drum(root, 0.012, 0.017,
++						Vector3(side * (clear.x - 0.012) * 0.5, y + hinge_y + z, face + 0.013), metal)
++	for end: int in [-1, 1]:
++		Geo.rounded_box(root, Vector3(clear.x, trim, 0.015),
++				Vector3(0, top + trim * 0.5, end * face), color, 0.004)
++	# The stops sit behind the closed leaf. Its hinge points away from
++	# them as it opens, leaving the full doorway clear for passage.
++	var stop := 0.026
++	var seat := face - (0.056 if spec.exterior_door else 0.044) - 0.006
++	var stop_color := color if spec.exterior_door else IVORY_STOP
++	for side: int in [-1, 1]:
++		Geo.rounded_box(root, Vector3(stop + 0.008, tall, 0.012),
++				Vector3(side * (clear.x - stop + 0.008) * 0.5, (tall - size.y) * 0.5, seat), stop_color, 0.003)
++	Geo.rounded_box(root, Vector3(clear.x - stop * 2.0, stop + 0.008, 0.012),
++			Vector3(0, top - (stop - 0.008) * 0.5, seat), stop_color, 0.003)
+diff --git a/scripts/salvage/house_door_art.gd.uid b/scripts/salvage/house_door_art.gd.uid
+new file mode 100644
+index 0000000..d2b0961
+--- /dev/null
++++ b/scripts/salvage/house_door_art.gd.uid
+@@ -0,0 +1 @@
++uid://cn4hjo1poc1xr
+diff --git a/scripts/salvage/modular_building.gd b/scripts/salvage/modular_building.gd
+index 2587e8c..46bfae6 100644
+--- a/scripts/salvage/modular_building.gd
++++ b/scripts/salvage/modular_building.gd
+@@ -16,7 +16,7 @@ func mount(catalog: Dictionary, instance_id: String, origin: Vector3, yaw: float
+ 		var spec: Dictionary = catalog[_prefix(instance_id) + entry.key]
+ 		spec.paint = paint
+ 		spec.sign = title.to_upper()
+-		spec.large_fasteners = entry.kind in ["door", "wall", "roof", "beam", "rail"]
++		spec.large_fasteners = entry.kind in ["door", "wall", "roof", "beam", "rail"] and not entry.has("hardware")
+ 		spec.drop_at_joint = entry.kind in ["wall", "roof", "rail"]
+ 		spec.footprint = plan
+ 		if entry.get("connection") == "steel":
+@@ -39,7 +39,8 @@ func mount(catalog: Dictionary, instance_id: String, origin: Vector3, yaw: float
+ 		for field: String in ["frame_slot", "right_hinge", "quadrant", "sheet", "edge", "index",
+ 				"two_sided", "inner_door", "ceiling", "post_cover",
+ 				"gabled", "seat", "top", "half", "hint", "ends",
+-				"deck", "cleats", "at_wall", "ribs", "casings"]:
++				"deck", "cleats", "at_wall", "ribs", "casings",
++				"exterior_door", "house_hinge", "door_clear", "leaf_base", "leaf_height"]:
+ 			if entry.has(field):
+ 				spec[field] = entry[field]
+ 		# Roof bolts sit at the front eave, several metres from the frame origin.
+diff --git a/scripts/salvage/partitions.gd b/scripts/salvage/partitions.gd
+index c5beb36..2ca2505 100644
+--- a/scripts/salvage/partitions.gd
++++ b/scripts/salvage/partitions.gd
+@@ -58,6 +58,13 @@ static func attach(recipe: ModularBuilding, modules: BuildingModules, slot: Stri
+ 					"points": BuildingModules.corner_screws(width * 0.5 - minf(0.22, width * 0.25), BuildingModules.SCREW_HEIGHTS, center.y)}
+ 		part.center = center
+ 		part.rotation = Vector3(0, angle, 0)
++		if door and width >= 0.36:
++			for module: Dictionary in modules.house_doorway(part, false, BuildingModules.LINING_TOP):
++				recipe.parts.append(module)
++				_stand_on_beams(module.key, start, end, along_z, bays, spans)
++			continue
++		if not door:
++			_hold_jambs(recipe, part)
+ 		var post := end + (Vector2.DOWN if along_z else Vector2.RIGHT) * BuildingModules.POST * 0.5
+ 		# Where two walls end at one post, the first one boxes it in.
+ 		if not door and _ends_at_post(end, along_z, bays) and not recipe.parts.any(
+@@ -69,6 +76,21 @@ static func attach(recipe: ModularBuilding, modules: BuildingModules, slot: Stri
+ 		recipe.parts.append(part)
+ 		_stand_on_beams(part.key, start, end, along_z, bays, spans)
+ 
++# The side panels support a jamb where their edges meet. Either panel must wait for it.
++static func _hold_jambs(recipe: ModularBuilding, panel: Dictionary) -> void:
++	var axis := Vector3.RIGHT.rotated(Vector3.UP, deg_to_rad(panel.rotation.y))
++	for jamb: Dictionary in recipe.parts:
++		if jamb.kind != "door_jamb" or jamb.exterior_door:
++			continue
++		var along := Vector3.RIGHT.rotated(Vector3.UP, deg_to_rad(jamb.rotation.y))
++		if absf(axis.dot(along)) < 0.99:
++			continue
++		var offset: Vector3 = panel.center - jamb.center
++		var distance := absf(offset.dot(axis))
++		offset.y = 0.0
++		if offset.slide(axis).length() < 0.01 and absf(distance - (panel.size.x + jamb.size.x) * 0.5) < 0.011:
++			panel.requires = panel.get("requires", []) + [jamb.key]
++
+ # Posts stand where bay lines cross. Outer ones are already behind the lining.
+ static func _ends_at_post(end: Vector2, along_z: bool, bays: Vector2i) -> bool:
+ 	var across := end.x if along_z else end.y
+diff --git a/scripts/salvage/porch.gd b/scripts/salvage/porch.gd
+index 7e9e78e..ff8672d 100644
+--- a/scripts/salvage/porch.gd
++++ b/scripts/salvage/porch.gd
+@@ -189,7 +189,7 @@ static func hold(recipe: ModularBuilding, fittings: Dictionary, bays: Vector2i)
+ 		return part.key.begins_with("porch_roof") or part.has("at_wall"))
+ 	for part: Dictionary in recipe.parts:
+ 		if part.kind == "door" and part.get("edge", "") == "front":
+-			if is_equal_approx(part.center.x, porch.door):
++			if not part.has("house_hinge") and is_equal_approx(part.center.x, porch.door):
+ 				part.size.y = DOOR_TALL
+ 				part.center.y = DOOR_TALL * 0.5
+ 				part.requires = part.get("requires", []) + ["porch_head"]
+diff --git a/scripts/salvage/scrap_component.gd b/scripts/salvage/scrap_component.gd
+index 213fde1..ecf4043 100644
+--- a/scripts/salvage/scrap_component.gd
++++ b/scripts/salvage/scrap_component.gd
+@@ -325,9 +325,48 @@ func is_deck() -> bool:
+ 	return data.get("deck", false) and not packed
+ 
+ func toggle_door() -> String:
+-	if door_moving:
++	if door_moving or packed:
+ 		return ""
+ 	var closed := Transform3D(data.basis, data.center)
++	var width: float = data.size.x
++	var side := 1.0 if data.get("right_hinge", false) else -1.0
++	var hinge: Vector3 = data.get("house_hinge", Vector3(side * (width * 0.5 - 0.05), 0, 0.06))
++	if data.has("house_hinge"):
++		if _house_door_blocked(closed, hinge, side):
++			return "Clear the door's swing"
++	elif _frame_door_blocked(closed):
++		return "Clear the door's swing"
++	var angle := side * PI / 2 if door_open else 0.0
++	door_open = not door_open
++	door_moving = true
++	var tween := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
++	tween.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
++	tween.tween_method(func(yaw: float): global_transform = _door_pose(closed, hinge, yaw),
++		angle, side * PI / 2 if door_open else 0.0, 0.32)
++	tween.tween_callback(func(): door_moving = false)
++	return ""
++
++static func _door_pose(closed: Transform3D, hinge: Vector3, yaw: float) -> Transform3D:
++	var turn := Basis(Vector3.UP, yaw)
++	return closed * Transform3D(turn, hinge - turn * hinge)
++
++func _house_door_blocked(closed: Transform3D, hinge: Vector3, side: float) -> bool:
++	var sweep := PhysicsShapeQueryParameters3D.new()
++	sweep.collision_mask = 7
++	sweep.exclude = [get_rid()]
++	var space := get_world_3d().direct_space_state
++	var box := BoxShape3D.new()
++	sweep.shape = box
++	for section: AABB in data.art.part_sections(data):
++		box.size = section.size - Vector3.ONE * 0.004
++		for step in range(25):
++			var pose := _door_pose(closed, hinge, side * PI * float(step) / 48.0)
++			sweep.transform = pose.translated_local(section.get_center())
++			if not space.intersect_shape(sweep, 1).is_empty():
++				return true
++	return false
++
++func _frame_door_blocked(closed: Transform3D) -> bool:
+ 	# Check the full outward swing, including the doorway on closing.
+ 	var sweep := PhysicsShapeQueryParameters3D.new()
+ 	var box := BoxShape3D.new()
+@@ -340,21 +379,7 @@ func toggle_door() -> String:
+ 	sweep.transform = closed.translated_local(Vector3(0, 0, width * 0.5))
+ 	sweep.collision_mask = 7
+ 	sweep.exclude = [get_rid()]
+-	if not get_world_3d().direct_space_state.intersect_shape(sweep, 1).is_empty():
+-		return "Clear the door's swing"
+-	var side := 1.0 if data.get("right_hinge", false) else -1.0
+-	var hinge := Vector3(side * (width * 0.5 - 0.05), 0, 0.06)
+-	var angle := side * PI / 2 if door_open else 0.0
+-	door_open = not door_open
+-	door_moving = true
+-	var tween := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+-	tween.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+-	tween.tween_method(func(yaw: float):
+-		var turn := Basis(Vector3.UP, yaw)
+-		global_transform = closed * Transform3D(turn, hinge - turn * hinge),
+-		angle, side * PI / 2 if door_open else 0.0, 0.32)
+-	tween.tween_callback(func(): door_moving = false)
+-	return ""
++	return not get_world_3d().direct_space_state.intersect_shape(sweep, 1).is_empty()
+ 
+ func bolt_at(hit: Vector3) -> int:
+ 	if door_open or door_moving:
+diff --git a/tests/affected.ps1 b/tests/affected.ps1
+index 79969b1..52a5a94 100644
+--- a/tests/affected.ps1
++++ b/tests/affected.ps1
+@@ -128,6 +128,7 @@ function Get-Suites([string] $File) {
+         '^scripts/player/mechanic_view\.gd$' { 'mechanic_view'; break }
+ 
+         # Frames, rooms, houses and the ground.
++        '^scripts/salvage/house_door_art\.gd$' { 'testing:house_doors'; $house; 'empty_plot'; break }
+         '^scripts/salvage/(building_blueprint|building_modules|frame_stair_art|frame_stairs|modular_building|steel_art|garage_art)\.gd$' { $frame; break }
+         '^data/rooms/[^/]+\.tres$|^data/houses/family_house\.tres$|^scripts/salvage/(partitions|house_plan|room|gable_roof|gable_roof_art|siding|siding_art|insulation|insulation_art|porch|porch_art)\.gd$' { $house; break }
+         # furniture.gd builds the two ready-made rooms of the plot editor.
+diff --git a/tests/affected_check.ps1 b/tests/affected_check.ps1
+index a5fbc41..163c204 100644
+--- a/tests/affected_check.ps1
++++ b/tests/affected_check.ps1
+@@ -28,6 +28,7 @@ $cases = @(
+     @($appliance, 'data/objects/dryer.tres', 'scripts/salvage/dryer_air_art.gd', 'scripts/salvage/dryer_air_art.gd.uid'),
+     @($appliance, 'scripts/salvage/washer_art.gd', 'scripts/salvage/washer_chassis_art.gd', 'scripts/salvage/washer_drive_art.gd', 'scripts/salvage/washer_drive_art.gd.uid', 'scripts/salvage/washer_glass.gdshader'),
+     @('empty_plot', 'Test Yard.cmd', 'tests/empty_plot.gd'),
++    @('testing:house_doors family_house street empty_plot', 'scripts/salvage/house_door_art.gd'),
+     @($testing, 'tests/testing_mode.gd'),
+     @("empty_plot $testing", 'tests/testing_stage.gd'),
+     @("empty_plot $testing", 'tests/testing_pieces.gd'),
+diff --git a/tests/empty_plot.gd b/tests/empty_plot.gd
+index b0710da..409cbed 100644
+--- a/tests/empty_plot.gd
++++ b/tests/empty_plot.gd
+@@ -157,7 +157,7 @@ func _test_yard_house() -> void:
+ 	check(line.blocker(YARD_DOOR, 1).is_empty(), "Taking off the porch roof and light unlocks the front door")
+ 	# Work from the ground first. Move the ladder in if the upper hinge needs it.
+ 	var ground := Vector3.ZERO
+-	for index in [1, 0]:
++	for index in [1, 0, 2]:
+ 		var hinge := door.bolts[index].global_position
+ 		var reached := sight(YARD_DOOR, index) and tool.too_far.is_empty()
+ 		if index == 1:
+@@ -191,6 +191,9 @@ func _test_yard_house() -> void:
+ 		removed = line.held == YARD_DOOR and game.town.drop_at(origin + Vector3(4.5, 0.6, 0))
+ 	check(removed, "Take the released house door with E (ready %s, target %s, held '%s')" %
+ 		[ready, tool.target, line.held])
++	var jamb := YARD_DOOR + "_jamb"
++	check(line.blocker(jamb, 0) == "Remove Side front door leaf first",
++		"The shared jamb still supports the second leaf")
+ 
+ func _remove_yard_porch_load(id: String, drop_point: Vector3) -> bool:
+ 	var part := parts.get(id) as ScrapComponent
+diff --git a/tests/family_house.gd b/tests/family_house.gd
+index c7cde60..79b2f6f 100644
+--- a/tests/family_house.gd
++++ b/tests/family_house.gd
+@@ -60,7 +60,7 @@ func _saved() -> void:
+ 	var fasteners := 0
+ 	for spec: Dictionary in line.catalog.values():
+ 		fasteners += spec.bolts
+-	check(parts.size() == 426 and fasteners == 955, "426 loads and 955 fasteners: got %d and %d" % [parts.size(), fasteners])
++	check(parts.size() == 432 and fasteners == 969, "432 loads and 969 fasteners: got %d and %d" % [parts.size(), fasteners])
+ 	_lining()
+ 	await _siding()
+ 	_insulation()
+@@ -72,9 +72,9 @@ func _rooms() -> void:
+ 	var walls := parts.keys().filter(func(id: String) -> bool: return line.catalog[id].title == "Inner wall")
+ 	var doors := parts.keys().filter(func(id: String) -> bool: return line.catalog[id].get("inner_door", false))
+ 	check(doors.size() == 4 and walls.all(func(id: String) -> bool:
+-		return (line.catalog[id].requires.all(func(required: String) -> bool: return "_decor_" in required)
++		return (line.catalog[id].requires.all(func(required: String) -> bool: return "_decor_" in required or required.ends_with("_jamb"))
+ 			and line.waste_destination(id) == "Burner")),
+-		"Four inner doors, and wooden walls that wait only for what hangs on them")
++		"Four inner doors, and wooden walls that wait for their decor and jambs")
+ 	check(parts["plot_000_rail_z_2_0_0"].data.requires.size() > 0, "A beam under a wall waits for the wall")
+ 
+ # Indoors the frame is covered, and what covers it has to come off before it can be cut.
+@@ -852,9 +852,9 @@ func _walk_off() -> bool:
+ func _use_back_door() -> void:
+ 	var front: Dictionary = line.catalog[DOOR]
+ 	var back: Dictionary = line.catalog.get(BACK_DOOR, {})
+-	check(not back.is_empty() and ["kind", "connections", "bolts"].all(func(field: String) -> bool:
+-		return back.get(field) == front.get(field))
+-		and ScrapLine.scrap_for(back) == ScrapLine.scrap_for(front), "A back door like the front one")
++	check(not back.is_empty() and back.kind == front.kind and back.bolts == 2 and front.bolts == 3
++		and ScrapLine.scrap_for(back) == ScrapLine.scrap_for(front) + ScrapLine.scrap_for(line.catalog[DOOR + "_right"]),
++		"The rear door retains its original hardware. The front pair recovers the same steel together")
+ 	check(await _walk_house([Vector2(0, 2), Vector2(2.4, 0), Vector2(2.4, -4.8)])
+ 		and await _open(BACK_DOOR, Vector2(1, -4.2)), "The back door opens")
+ 	check((at.affine_inverse() * parts[BACK_DOOR].global_position).z < -6.3, "It swings out into the back yard")
+diff --git a/tests/street.gd b/tests/street.gd
+index 26fc4d9..f32db9b 100644
+--- a/tests/street.gd
++++ b/tests/street.gd
+@@ -434,7 +434,7 @@ func _jambs() -> void:
+ 	var open := []
+ 	var doors := 0
+ 	for door: ScrapComponent in parts.values():
+-		if door.data.kind != "door" or door.data.get("inner_door", false):
++		if door.data.kind != "door" or door.data.get("inner_door", false) or door.data.has("house_hinge"):
+ 			continue
+ 		doors += 1
+ 		for side: float in [-1.0, 1.0]:
+@@ -444,7 +444,7 @@ func _jambs() -> void:
+ 					var off: Vector3 = part.data.center + part.data.basis.x * end * part.data.size.x * 0.5 - jamb
+ 					return absf(off.dot(door.data.basis.x)) < 0.03 and absf(off.dot(door.data.basis.z)) < 0.35)):
+ 				open.append("%s %d" % [door.id, side])
+-	check(doors == 2 and open.is_empty(), "A casing closes the wall on both sides of each outer door: %s" % [open])
++	check(doors == 1 and open.is_empty(), "A casing closes the wall on both sides of the rear door: %s" % [open])
+ 	_loose_board()
+ 
+ # The casing stays in the doorway: a board taken down lies and stacks as a flat board.
+@@ -545,7 +545,7 @@ func _doors() -> void:
+ 	var blocked := doors.map(func(part: ScrapComponent) -> String: return part.toggle_door())
+ 	var outer := parts.values().filter(func(part: ScrapComponent) -> bool: return part.data.kind == "door" and not part.data.get("inner_door", false))
+ 	var swings := outer.map(func(part: ScrapComponent) -> String: return part.toggle_door())
+-	check(outer.size() == 2 and swings.all(func(reason: String) -> bool: return reason.is_empty()),
++	check(outer.size() == 3 and swings.all(func(reason: String) -> bool: return reason.is_empty()),
+ 		"The bench and the yard furniture are clear of the front and back doors: %s" % [swings])
+ 	check(doors.size() == 4 and blocked.all(func(reason: String) -> bool: return reason.is_empty()),
+ 		"No furniture stands in the way of an inner door: %s" % [blocked])
+@@ -636,12 +636,23 @@ func _carry_in() -> void:
+ 
+ # A half of the deck comes up once nothing stands on it. The bench holds the other one.
+ func _porch_off() -> void:
++	# The walk and carry checks leave both leaves swung into the work area.
++	# Shut them to clear the deck for the ladder and the porch hardware.
++	var door := parts["plot_000_door_front_8"] as ScrapComponent
++	var side := parts[door.id + "_right"] as ScrapComponent
++	var closed := door.toggle_door().is_empty() and side.toggle_door().is_empty()
++	for step in 26:
++		await physics_frame
++	check(closed and not door.door_open and not side.door_open, "Both leaves close before work on the porch")
+ 	# The mat has to be gone from the boards for a physics step before they come up.
+ 	check(strip("plot_000_porch_mat") and game.town.drop_at(Vector3(-20, 0.3, -58)), "Take up the doormat")
+ 	await physics_frame
+ 	await physics_frame
+ 	var deck: ScrapComponent = parts["plot_000_porch_deck_0"]
+-	check(strip(deck.id) and game.town.drop_at(Vector3(-22, 0.3, -58)), "Take up the deck in front of the door")
++	var lifted := strip(deck.id)
++	var dropped: bool = lifted and game.town.drop_at(Vector3(-22, 0.3, -58))
++	check(dropped, "Take up the deck in front of the door (held '%s', access '%s', joint '%s')" %
++			[line.held, game.town.access_blocker(deck.id), line.blocker(deck.id, 0)])
+ 	await physics_frame
+ 	await physics_frame
+ 	var laden: ScrapComponent = parts["plot_000_porch_deck_1"]
+diff --git a/tests/testing_mode.gd b/tests/testing_mode.gd
+index a35306d..84aff75 100644
+--- a/tests/testing_mode.gd
++++ b/tests/testing_mode.gd
+@@ -1901,6 +1901,8 @@ func _show_room(entry: Dictionary) -> void:
+ 	var size := Vector2(entry.plan.width, entry.plan.depth) * BuildingBlueprint.SPACING
+ 	var own := parts.keys().filter(func(id: String) -> bool: return id.begins_with("plot_%03d_" % entry.item))
+ 	check(not own.is_empty(), "%s is built: %d parts" % [entry.name, own.size()])
++	if entry.name == "house:family_house":
++		await _house_doors("plot_%03d_" % entry.item)
+ 	if not pictures:
+ 		return
+ 	var middle := pose.origin + Vector3.UP * 1.2
+@@ -1925,3 +1927,42 @@ func _show_room(entry: Dictionary) -> void:
+ 	await _view(entry.name + "_plan", pose * Vector3(0, maxf(size.x, size.y) * 2.2, 2.0), pose.origin)
+ 	for id: String in lid:
+ 		parts[id].show()
++
++func _house_doors(prefix: String) -> void:
++	var front := parts[prefix + "door_front_8"] as ScrapComponent
++	var other := parts[front.id + "_right"] as ScrapComponent
++	var jamb := parts[front.id + "_jamb"] as ScrapComponent
++	var inner := parts[prefix + "inner_600_835_600_965"] as ScrapComponent
++	check(front.data.size.x > other.data.size.x and front.bolts.size() == 3 and other.bolts.size() == 3
++		and jamb.data.requires == [front.id, other.id]
++		and front.data.requires == [prefix + "porch_head"] and other.data.requires == front.data.requires,
++		"The unequal glazed leaves have three hinges each and share a jamb below the porch light")
++	check(inner.bolts.size() == 2 and line.catalog[inner.id + "_jamb"].requires == [inner.id]
++		and line.catalog.values().any(func(spec: Dictionary) -> bool: return spec.title == "Inner wall" and inner.id + "_jamb" in spec.requires),
++		"The interior jamb supports the single leaf and comes off before the partition panels")
++	var front_pose := Transform3D(jamb.global_basis, Vector3(jamb.global_position.x, front.global_position.y, jamb.global_position.z))
++	var inner_pose := inner.global_transform
++	if pictures:
++		camera.fov = 58.0
++		await _view("house_front_doors_closed", front_pose * Vector3(0, 0.23, 3.40), front_pose * Vector3(0, 0.25, 0))
++		await _view("house_front_doors_inside", front_pose * Vector3(0, 0.23, -3.2), front_pose * Vector3(0, 0.25, 0))
++		await _view("house_inner_door_closed", inner_pose * Vector3(0.55, 0.28, 2.7), inner_pose.origin)
++	# Check the actual obstruction query before moving the leaves.
++	var old_player := player.global_position
++	player.global_position = front_pose * Vector3(-0.3, -1.02, 0.75)
++	await physics_frame
++	await physics_frame
++	check(front.toggle_door() == "Clear the door's swing", "The main leaf detects a player in its swing")
++	player.global_position = old_player
++	await physics_frame
++	await physics_frame
++	check(front.toggle_door().is_empty() and other.toggle_door().is_empty() and inner.toggle_door().is_empty(),
++		"Both exterior leaves and the room door swing in their fitted openings")
++	for step in 26:
++		await physics_frame
++	check(front.door_open and other.door_open and inner.door_open and front.bolt_at(front.bolts[0].global_position) < 0,
++		"Open leaves have followed their hinges and cannot be unbolted while open")
++	if pictures:
++		await _view("house_front_doors_open", front_pose * Vector3(0.05, 0.15, 3.70), front_pose * Vector3(0, 0.22, 0))
++		await _view("house_inner_door_open", inner_pose * Vector3(0.52, 0.22, 3.1), inner_pose.origin)
++		camera.fov = FOV
+diff --git a/tests/testing_pieces.gd b/tests/testing_pieces.gd
+index 373a6de..63a8514 100644
+--- a/tests/testing_pieces.gd
++++ b/tests/testing_pieces.gd
+@@ -9,6 +9,7 @@ const ALIASES := {
+ 	"coat_rack": "coats", "curtains": "curtain", "pictures": "picture", "radiators": "radiator",
+ 	"cupboards": "cupboard", "hung_cupboard": "cupboard", "hung_cupboards": "cupboard",
+ 	"cooking_pot": "pot", "plate_stack": "plates", "books": "bookshelf", "ground": "road",
++	"house_doors": "house:family_house",
+ }
+ const HUNG := ["curtain", "picture", "mirror", "towel_rail", "coats", "clock", "calendar", "radiator", "cupboard", "indoor_ac"]
+ const LOOSE := ["rug", "lamp", "plant"]
+@@ -112,6 +113,7 @@ static func _pieces_of(path: String, base: String) -> Array:
+ 	if path.begins_with("data/vehicles/") or path.begins_with("scripts/vehicles/") or base == "vehicle_paint":
+ 		return Devices.VEHICLES
+ 	match base:
++		"house_door_art": return ["house_doors"]
+ 		"microwave_cavity_art", "microwave_screen": return ["microwave"]
+ 		"decor", "decor_art": return Decor.KINDS
+ 		"wall_paper_art": return ["clock", "calendar"]
