@@ -1,7 +1,7 @@
 extends RefCounted
 
 # The truck's cab from outside and its walls: a flat nose with a raked windscreen, side windows,
-# doors over two steps, mirrors, stacks and a wind deflector up to the trailer's roof.
+# a doorway in each side, mirrors, stacks and a wind deflector up to the trailer's roof.
 # Local coordinates: the origin is the floor in the middle of the rear face, +Z towards the nose.
 const Sol := preload("res://scripts/salvage/washer_casing.gd")
 const Finish := Sol.Finish
@@ -13,7 +13,8 @@ const SILL := 1.12 # Lower edge of the windows.
 const HEAD := 2.42 # Their upper edge.
 const TOP := 3.05
 const RAKE := 0.34 # How far back the windscreen's top stands.
-const WINDOW := Vector2(2.4, 3.3) # The side window, from and to along the cab.
+const DOOR := Vector2(Layout.SIDE_DOOR_FROM, Layout.SIDE_DOOR_TO) # The doorway, from and to along the cab.
+const WINDOW := Vector2(DOOR.y + 0.14, D - 0.5) # The quarter window ahead of the door.
 const CREAM := "c9ac89" # The trailer's panels, for the shapes a plate cannot make.
 const AMBER := "ffbf72"
 const PANE := "243c46"
@@ -32,16 +33,23 @@ static func build(cab: Node3D) -> void:
 	_windscreen(cab)
 	_roof(cab)
 
-# Walls with the window openings left out, and one plain collision for each.
+# Walls with the doorway and the window left out, solid everywhere but the doorway.
 static func _walls(cab: Node3D) -> void:
 	var thick := W - IW
 	for side: int in [-1, 1]:
 		var x := side * (IW + thick * 0.5)
-		Geo.solid(cab, Vector3(thick, TOP, D), Vector3(x, TOP * 0.5, D * 0.5))
+		for span: Vector2 in [Vector2(0, DOOR.x), Vector2(DOOR.y, D)]:
+			var long := span.y - span.x
+			Geo.solid(cab, Vector3(thick, TOP, long), Vector3(x, TOP * 0.5, span.x + long * 0.5))
+			Geo.box(cab, Vector3(thick, SILL, long), Vector3(x, SILL * 0.5, span.x + long * 0.5), Finish.IRON)
+		Geo.solid(cab, Vector3(thick, TOP - HEAD, DOOR.y - DOOR.x), Vector3(x, (TOP + HEAD) * 0.5, (DOOR.x + DOOR.y) * 0.5))
 		var x0 := side * IW
 		var x1 := side * W
-		Geo.box(cab, Vector3(thick, SILL + 0.1, D), Vector3(x, (SILL - 0.1) * 0.5, D * 0.5), Finish.IRON)
-		Geo.box(cab, Vector3(thick, HEAD - SILL, WINDOW.x), Vector3(x, (HEAD + SILL) * 0.5, WINDOW.x * 0.5), Finish.IRON)
+		# Under the floor's edge, and the steel plate in the doorway.
+		Geo.box(cab, Vector3(thick, 0.1, D), Vector3(x, -0.05, D * 0.5), Finish.IRON)
+		Geo.box(cab, Vector3(thick, 0.012, DOOR.y - DOOR.x), Vector3(x, 0.0, (DOOR.x + DOOR.y) * 0.5), Finish.STEEL)
+		for span: Vector2 in [Vector2(0, DOOR.x), Vector2(DOOR.y, WINDOW.x)]:
+			Geo.box(cab, Vector3(thick, HEAD - SILL, span.y - span.x), Vector3(x, (HEAD + SILL) * 0.5, (span.x + span.y) * 0.5), Finish.IRON)
 		Geo.prism(cab, PackedVector2Array([Vector2(0, HEAD), Vector2(nose(HEAD), HEAD), Vector2(nose(HEAD), 2.85),
 				Vector2(0, 2.85)]), x0, x1, Finish.IRON)
 		# The raked corner post in front of the window.
@@ -74,45 +82,43 @@ static func glass(parent: Node3D, size: Vector3, pos: Vector3, tint := Color(0.3
 	pane.material_override = finish
 	pane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
-# Cream sleeper panel with Sol's mark, a door with its handle, and the steps under it.
+# Cream sleeper panel with Sol's mark, the frame of the doorway, and the panel ahead of it. The door
+# itself and its steps are a SideDoor.
 static func _flank(cab: Node3D, side: int) -> void:
 	var face := side * (W + 0.02)
 	var out := func(x: float) -> float: return side * (W + x)
-	Finish.plate(cab, Vector3(0.08, 2.3, 1.78), Vector3(face, 1.35, 1.0), Finish.CREAM, 0.036)
-	var badge := Geo.group(cab, Vector3(out.call(0.065), 1.74, 1.0), "CabMark")
+	var panel := Vector2(0.11, DOOR.x - 0.24)
+	var mid := (panel.x + panel.y) * 0.5
+	Finish.plate(cab, Vector3(0.08, 2.3, panel.y - panel.x), Vector3(face, 1.35, mid), Finish.CREAM, 0.036)
+	var badge := Geo.group(cab, Vector3(out.call(0.065), 1.74, mid), "CabMark")
 	badge.rotation.y = side * PI / 2
 	Sol.badge(badge, Vector3.ZERO, 0.92)
 	for i in 4:
-		Geo.box(cab, Vector3(0.04, 0.045, 1.0), Vector3(out.call(0.065), 0.45 + i * 0.13, 1.0), Finish.IRON)
-	for z: float in [0.22, 1.78]:
+		Geo.box(cab, Vector3(0.04, 0.045, 1.0), Vector3(out.call(0.065), 0.45 + i * 0.13, mid), Finish.IRON)
+	for z: float in [panel.x + 0.11, panel.y - 0.11]:
 		for y: float in [0.3, 2.4]:
 			Geo.drum(cab, 0.035, 0.03, Vector3(out.call(0.065), y, z), Sol.INK, Vector3(0, 0, 90), 6)
-	# The door: a panel under the window, framed by dark seams.
-	Finish.plate(cab, Vector3(0.08, 0.98, 1.36), Vector3(face, 0.57, 2.82), Finish.CREAM, 0.036)
-	for z: float in [2.11, 3.53]:
+	# Dark seams round the doorway.
+	for z: float in [DOOR.x - 0.018, DOOR.y + 0.018]:
 		Geo.box(cab, Vector3(0.03, 2.48, 0.035), Vector3(out.call(0.012), 1.3, z), Sol.INK)
-	for y: float in [0.06, HEAD + 0.12]:
-		Geo.box(cab, Vector3(0.03, 0.035, 1.45), Vector3(out.call(0.012), y, 2.82), Sol.INK)
-	Geo.box(cab, Vector3(0.06, 0.07, 0.24), Vector3(out.call(0.08), 0.9, 2.42), Geo.DARK)
-	Geo.box(cab, Vector3(0.035, 0.032, 0.19), Vector3(out.call(0.12), 0.9, 2.42), Finish.STEEL)
-	Geo.box(cab, Vector3(0.016, 0.1, 1.2), Vector3(out.call(0.068), 0.36, 2.84), Sol.ORANGE)
+	Geo.box(cab, Vector3(0.03, 0.035, DOOR.y - DOOR.x + 0.07), Vector3(out.call(0.012), HEAD + 0.03, (DOOR.x + DOOR.y) * 0.5), Sol.INK)
+	# The panel ahead of the door, under the quarter window.
+	var ahead := Vector2(DOOR.y + 0.1, D - 0.3)
+	var long := ahead.y - ahead.x
+	Finish.plate(cab, Vector3(0.08, 0.98, long), Vector3(face, 0.57, ahead.x + long * 0.5), Finish.CREAM, 0.036)
+	Geo.box(cab, Vector3(0.016, 0.1, long - 0.1), Vector3(out.call(0.068), 0.36, ahead.x + long * 0.5), Sol.ORANGE)
 	# The grab rail beside the door.
-	Geo.drum(cab, 0.028, 1.35, Vector3(out.call(0.15), 1.25, 2.02), Finish.STEEL, Vector3.ZERO, 10)
+	var rail := DOOR.x - 0.11
+	Geo.drum(cab, 0.028, 1.35, Vector3(out.call(0.15), 1.25, rail), Finish.STEEL, Vector3.ZERO, 10)
 	for y: float in [0.62, 1.9]:
-		Geo.box(cab, Vector3(0.13, 0.045, 0.045), Vector3(out.call(0.085), y, 2.02), Geo.DARK)
+		Geo.box(cab, Vector3(0.13, 0.045, 0.045), Vector3(out.call(0.085), y, rail), Geo.DARK)
 	# The stripe that runs on from the trailer.
 	Geo.box(cab, Vector3(0.1, 0.26, D - 0.42), Vector3(face, 2.71, (D - 0.42) * 0.5), Sol.ORANGE)
-	# Skirt and two steps in front of the wheel.
-	Geo.box(cab, Vector3(0.3, 0.5, 1.68), Vector3(side * (W - 0.14), -0.32, 2.88), Geo.DARK)
-	for i in 2:
-		var at := Vector3(out.call(0.14 - i * 0.02), -0.28 - i * 0.38, 2.88)
-		Geo.box(cab, Vector3(0.34, 0.06, 1.05), at, Finish.STEEL)
-		Geo.box(cab, Vector3(0.025, 0.08, 1.07), at + Vector3(side * 0.175, 0, 0), Sol.ORANGE)
-		for j in 6:
-			Geo.box(cab, Vector3(0.28, 0.012, 0.035), at + Vector3(0, 0.035, (j - 2.5) * 0.16), Geo.DARK)
-	for z: float in [2.4, 3.36]:
-		Geo.box(cab, Vector3(0.05, 0.66, 0.06), Vector3(out.call(0.12), -0.33, z), Geo.DARK)
-	# The sleeper's skirt behind the wheel.
+	# The skirts: behind the steps, ahead of them, and the sleeper's behind the wheel.
+	Geo.box(cab, Vector3(0.3, 0.5, DOOR.y - DOOR.x + 0.2), Vector3(side * (W - 0.14), -0.34, (DOOR.x + DOOR.y) * 0.5), Geo.DARK)
+	var skirt := Vector2(DOOR.y + 0.1, D - 0.15)
+	Geo.box(cab, Vector3(0.12, 0.34, skirt.y - skirt.x), Vector3(side * (W - 0.06), -0.19, (skirt.x + skirt.y) * 0.5), Geo.DARK)
+	Geo.box(cab, Vector3(0.015, 0.06, skirt.y - skirt.x - 0.1), Vector3(side * (W + 0.006), -0.26, (skirt.x + skirt.y) * 0.5), Finish.STEEL)
 	Geo.box(cab, Vector3(0.12, 0.34, 0.45), Vector3(side * (W - 0.06), -0.19, 0.24), Geo.DARK)
 
 static func _nose(cab: Node3D) -> void:

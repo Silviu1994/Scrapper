@@ -292,6 +292,16 @@ func _walk_out() -> void:
 		[Vector3(1, 0, -92), Vector3(0.4, 0, -1)], [Vector3(0, 0, -96.3), Vector3.RIGHT],
 		[Vector3(5.6, 0, -95.5), Vector3.LEFT], [YARD.booth + Vector3.UP * SolBooth.HEIGHT, Vector3.FORWARD],
 		[YARD.booth + Vector3.UP * SolBooth.HEIGHT, Vector3.RIGHT]]
+	# And at both of the cab's side doors, which are locked here.
+	var crawler: Node3D = game.town.crawler
+	var across: float = crawler.side_doors[0].global_position.x
+	var idle := true
+	for side_door: SideDoor in crawler.side_doors:
+		game.use_station(side_door)
+		idle = idle and side_door.blocker() == "Locked in the Sol yard" and side_door.goal == 0.0 and side_door.progress == 0.0
+	check(idle, "The cab's side doors are locked, and E leaves them shut")
+	for towards: Vector3 in [Vector3.BACK, Vector3.FORWARD, Vector3(1, 0, 1), Vector3(1, 0, -1)]:
+		ways.append([Vector3(across - 0.6, 1.1, z), towards])
 	var out := []
 	for way: Array in ways:
 		player.global_position = way[0] + Vector3.UP * 0.02

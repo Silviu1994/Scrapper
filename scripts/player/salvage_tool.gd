@@ -188,6 +188,8 @@ func scan(delta: float) -> void:
 		_shelf.sync("")
 	var collider := hit.get("collider") as Node3D
 	var next: Node3D = collider if collider is Station or collider is ScrapComponent else null
+	if not next:
+		next = _open_door(origin, hit.get("position", origin - eyes.global_basis.z * reach))
 	# A disappearing screw head can leave the ray just outside a thin
 	# panel. Keep that contact while the player is still aiming at it.
 	if release_contact.is_finite():
@@ -248,6 +250,16 @@ func scan(delta: float) -> void:
 	wrench.animate(delta, wrenching and wrench.visible)
 	screwdriver.animate(delta, wrenching and screwdriver.visible)
 	mechanic.update(delta)
+
+# The open side door looked through, where the ray meets nothing with a prompt of its own. Not with a
+# load E would set down.
+func _open_door(from: Vector3, to: Vector3) -> SideDoor:
+	if not town or _pushing() or town.line.held or town.line.held_device or town.line.held_gear:
+		return null
+	for door: SideDoor in town.crawler.side_doors:
+		if door.seen_through(from, to, town.player.global_position):
+			return door
+	return null
 
 func _pushing() -> bool:
 	return town != null and town.cart != null and town.cart.pushed

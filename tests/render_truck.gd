@@ -48,17 +48,33 @@ func _outside_and_in() -> void:
 			["rack_side", 70.0, Vector3(-1.5, 1.6, 2.0), Vector3(2.2, 1.0, 4.3)],
 			["passage", 70.0, Vector3(0.15, 1.6, 5.6), Vector3(0, 1.35, 10)],
 			["passage_close", 80.0, Vector3(-0.5, 1.6, cab - 0.75), Vector3(0.5, 1.2, cab + 1)],
-			["cab_from_door", 80.0, Vector3(0, 1.65, cab + 0.25), Vector3(0, 1.1, cab + 3)],
-			["cab_bed", 75.0, Vector3(-1.7, 1.7, cab + 2.3), Vector3(1.5, 0.6, cab + 1.1)],
-			["cab_radio_side", 75.0, Vector3(1.0, 1.65, cab + 2.1), Vector3(-2.0, 1.1, cab + 0.9)],
-			["cab_from_windscreen", 80.0, Vector3(-0.3, 1.65, cab + 2.35), Vector3(0.2, 1.0, cab)],
-			["cab_console", 65.0, Vector3(0.1, 1.65, cab + 1.3), Vector3(0.2, 1.0, cab + 3)],
-			["cab_driver", 70.0, Vector3(0.74, 1.66, cab + 1.75), Vector3(0.45, 1.15, cab + 2.95)],
-			["cab_toy_car", 35.0, Vector3(0.78, 1.55, cab + 1.95), Vector3(1.05, 1.17, cab + 2.8)],
-			["cab_bear", 45.0, Vector3(0.75, 1.65, cab + 1.7), Vector3(1.75, 0.88, cab + 1.93)],
+			["cab_from_door", 80.0, Vector3(0, 1.65, cab + 0.25), Vector3(0, 1.1, cab + 4)],
+			["cab_bed", 75.0, Vector3(1.0, 1.75, cab + 3.0), Vector3(-1.9, 0.6, cab + 1.2)],
+			["cab_radio_side", 75.0, Vector3(-1.0, 1.65, cab + 2.6), Vector3(2.0, 1.1, cab + 1.0)],
+			["cab_from_windscreen", 80.0, Vector3(-0.3, 1.65, cab + 3.6), Vector3(0.2, 1.0, cab)],
+			["cab_console", 65.0, Vector3(0.1, 1.65, cab + 2.3), Vector3(0.2, 1.0, cab + 4.2)],
+			["cab_driver", 70.0, Vector3(0.74, 1.66, cab + 2.9), Vector3(0.45, 1.15, cab + 4.1)],
+			["cab_toy_car", 35.0, Vector3(0.78, 1.55, cab + 3.1), Vector3(1.05, 1.17, cab + 3.95)],
+			["cab_bear", 45.0, Vector3(-0.75, 1.65, cab + 1.7), Vector3(-1.75, 0.88, cab + 1.93)],
+			["cab_seat", 50.0, Vector3(-1.0, 1.35, cab + 2.0), Vector3(0.74, 0.72, cab + 3.3)],
+			["cab_wheel", 75.0, Vector3(1.9, 1.65, cab + 2.6), Vector3(0.6, 0.8, cab + 3.7)],
 			["radio_close", 45.0, radio + Vector3(1.2, 0.2, 0.15), radio + Vector3(0, -0.1, 0)],
 			["tool_wall_hand", 50.0, Vector3(0.2, 1.65, 1.6), Vector3(-2.7, 1.6, 1.41)]]:
 		await _shot(row[0], row[1], row[2], row[3])
+	# The cab's side doors, shut and then open.
+	var door := cab + (Layout.SIDE_DOOR_FROM + Layout.SIDE_DOOR_TO) * 0.5
+	for open: bool in [false, true]:
+		for side_door: SideDoor in crawler.side_doors:
+			side_door.snap(open)
+		var state := "open" if open else "shut"
+		for row: Array in [
+				["cab_strip", 95.0, Vector3(-0.1, 2.45, cab + 1.2), Vector3(0, 0.2, door + 0.2)],
+				["cab_far_door", 80.0, Vector3(-0.7, 1.65, door - 0.9), Vector3(2.6, 0.8, door + 0.2)],
+				["cab_house_door", 80.0, Vector3(0.7, 1.65, door - 0.9), Vector3(-2.6, 0.8, door + 0.2)],
+				["outside_far_door", 55.0, Vector3(8.0, 0.9, door - 3.2), Vector3(2.8, 0.5, door)],
+				["outside_house_door", 55.0, Vector3(-8.0, 0.9, door - 3.2), Vector3(-2.8, 0.5, door)],
+				["corner", 50.0, Vector3(-12.0, 2.6, Layout.front(3) + 8.0), Vector3(0, 0.9, 7.5)]]:
+			await _shot("%s_%s" % [row[0], state], row[1], row[2], row[3])
 	crawler.show_tools(GameState.booth_tools())
 	await _shot("tool_wall_electric", 50.0, Vector3(0.2, 1.65, 1.6), Vector3(-2.7, 1.6, 1.41))
 	game.free()
@@ -86,7 +102,9 @@ func _yard() -> void:
 	for row: Array in [["yard_from_inside", 70.0, Vector3(5.5, 1.9, -7.5), Vector3(-0.5, 0.9, 1.5)],
 			["yard_up_the_ramp", 65.0, Vector3(0.6, 0.7, -7.5), Vector3(0, 1.1, 2)],
 			["yard_from_outside", 55.0, Vector3(-11, 1.8, 17), Vector3(0, 0.9, 5)],
-			["yard_gate_beside", 60.0, Vector3(8.5, 1.5, 6), Vector3(1, 0.8, 0)]]:
+			["yard_gate_beside", 60.0, Vector3(8.5, 1.5, 6), Vector3(1, 0.8, 0)],
+			["yard_cab_door", 60.0, Vector3(9.0, 1.2, 9.0), Vector3(2.6, 0.7, 11.8)],
+			["yard_cab_inside", 80.0, Vector3(0, 1.65, 9.6), Vector3(2.0, 0.9, 12.3)]]:
 		await _shot(row[0], row[1], row[2], row[3])
 	DirAccess.remove_absolute(path + ".sol")
 	game.free()

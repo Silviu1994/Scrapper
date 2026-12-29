@@ -434,7 +434,7 @@ func _radio(game: Node) -> void:
 		_check(radio.powered and radio.station_index == 1 - station and radio.level == 4,
 			"power on, tune the other station and raise the volume")
 		_key(KEY_MINUS)
-		var close_up := crawler.to_global(Vector3(-0.6, 0.02, spot.z))
+		var close_up := crawler.to_global(Vector3(0.6, 0.02, spot.z))
 		player.global_position = close_up
 		await _aim(player, face)
 		await _capture("radio")

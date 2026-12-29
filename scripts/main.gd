@@ -159,6 +159,11 @@ func _ready() -> void:
 	scrapper.held_up.connect(hud.notify)
 	# The ramp closes the back. In the Sol yard it has no buttons and stays down.
 	$Crawler.ramp.held_up.connect(hud.notify)
+	# The cab's side doors stay locked without the kit, as that cab stands outside the fence.
+	for door: SideDoor in $Crawler.side_doors:
+		door.held_up.connect(hud.notify)
+		if not map.kit:
+			door.locked = "Locked in the Sol yard"
 	if map.kit:
 		$Crawler.ramp.add_buttons($World)
 	var smelter := Smelter.new()
@@ -408,6 +413,13 @@ func _apply_upgrades() -> void:
 	$Crawler.show_tools(state.purchased)
 	hud.queue_redraw()
 
+func _press_fold(fold: Folding) -> void:
+	var refused := fold.press()
+	if refused:
+		hud.notify(refused)
+	else:
+		sounds.cue("open")
+
 func use_station(station: Station) -> void:
 	if station is ContractBoard:
 		if station.open:
@@ -417,6 +429,9 @@ func use_station(station: Station) -> void:
 		return
 	if station is SolBooth:
 		_open_booth()
+		return
+	if station is SideDoor:
+		_press_fold(station)
 		return
 	# With no contract running the machines stand idle. The radio always plays.
 	if not state.line.contract and station != radio:
@@ -432,11 +447,7 @@ func use_station(station: Station) -> void:
 		town.press_furnace((station as FurnaceButton).slot)
 		return
 	if station is FoldButton:
-		var refused: String = station.fold.press()
-		if refused:
-			hud.notify(refused)
-		else:
-			sounds.cue("open")
+		_press_fold(station.fold)
 		return
 	if station is ContractButton:
 		_press_contract()

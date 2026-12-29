@@ -6,7 +6,11 @@ extends RefCounted
 const PITCH := 2.3 # One wall panel of the trailer.
 const ENDS := 0.5 # What the two end walls add to the panels.
 const GAP := 0.6 # Between the trailer and the cab, bridged by the covered passage.
-const CAB_DEPTH := 3.8
+const CAB_DEPTH := 5.0
+# The doorways in the cab's two sides, from and to along it: ahead of the bunk, behind the dashboard.
+const SIDE_DOOR_WIDTH := 1.1
+const SIDE_DOOR_FROM := CAB_DEPTH - 2.38
+const SIDE_DOOR_TO := SIDE_DOOR_FROM + SIDE_DOOR_WIDTH
 const CAB_WIDTH := 2.8 # Half widths of the cab, outside and inside.
 const CAB_INSIDE := 2.35
 const WALL_END := 0.26 # Thickness of the end walls.

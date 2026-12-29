@@ -141,6 +141,14 @@ func _iron() -> void:
 	line.slots[0].melting = true
 	_expect(_at(tray), ["E At the iron rack dim"], "At a tray whose slot melts")
 	line.slots[0].melting = false
+	var door: SideDoor = game.town.crawler.side_doors[0]
+	_expect(_at(door), ["E Open"], "At a shut side door")
+	door.snap(true)
+	_expect(_at(door), ["E Close"], "At an open one")
+	door.snap(false)
+	door.locked = "Locked in the Sol yard"
+	_expect(_at(door), ["E At the iron rack or Smelter dim"], "At a locked one")
+	door.locked = ""
 	check(game.hud._line_hint() == "Iron ingot", "Its hint repeats no key")
 	line.held_iron = 0
 	state.refined.metal = 0

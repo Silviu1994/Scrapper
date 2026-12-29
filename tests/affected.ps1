@@ -109,6 +109,7 @@ function Get-Suites([string] $File) {
         # The car's own library. The editor lists it too.
         '^data/vehicles/parts/battery_pack\.tres$' { 'car', 'empty_plot', 'lids'; $homeBattery; break }
         '^scripts/vehicles/car_parts_art\.gd$' { 'car', 'empty_plot'; $homeBattery; break }
+        '^scripts/vehicles/driver_seat_art\.gd$' { 'truck', 'empty_plot'; break }
         '^(data|scripts)/vehicles/' { 'car', 'empty_plot'; break }
         '^data/materials/vehicle_paint\.gdshader$' { 'car'; break }
 
@@ -152,6 +153,7 @@ function Get-Suites([string] $File) {
         '^data/maps/street\.tres$' { 'empty_plot', 'sol_yard'; break }
         '^data/maps/[^/]+\.tres$|^scripts/salvage/map_plan\.gd$|^scripts/factory/(contract_board|contract_list)\.gd$|^scripts/sites/(yard_gate|steel_fence)\.gd$' { 'sol_yard', 'sol_booth'; break }
         '^scripts/factory/(cabin|cab_shell|mobile_factory|truck_layout|truck_chassis|trailer_front|tool_wall)\.gd$|^scenes/factory/mobile_factory\.tscn$' { 'truck', 'empty_plot', 'shredder_feed', 'ramp'; break }
+        '^scripts/factory/side_door(_art)?\.gd$' { 'truck', 'sol_yard', 'empty_plot'; break }
         '^scripts/factory/(scrapper|scrapper_art|feed_clip)\.gd$|^data/materials/shredder_(enamel|feed|rust)\.gdshader$' { 'shredder_feed'; break }
         # The ramp that closes the back, and what it shares with the rollers.
         '^scripts/factory/ramp_(door|art)\.gd$' { 'ramp'; break }

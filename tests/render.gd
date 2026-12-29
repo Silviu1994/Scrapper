@@ -708,7 +708,7 @@ func _key_bar() -> void:
 	town.worktable.go_home()
 	tool._equip()
 	game.hud.notify("Contract complete   /   27 iron melted, 7 above   /   Sell your iron at the Sol booth", 60.0)
-	await shot.call("radio_message", crawler.to_global(Vector3(-0.8, 0.02, crawler.radio_spot().z)), game.radio.global_position)
+	await shot.call("radio_message", crawler.to_global(Vector3(0.8, 0.02, crawler.radio_spot().z)), game.radio.global_position)
 	game.hud.notify("")
 	var scrapper: Scrapper = town.scrapper
 	scrapper.set_physics_process(false)

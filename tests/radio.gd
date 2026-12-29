@@ -71,7 +71,7 @@ func _cab(x: float, height: float, z: float) -> Vector3:
 	return crawler.to_global(Vector3(x, height, crawler.radio_spot().z + z))
 
 func _before_shelf() -> void:
-	await _from(_cab(-0.7, 0.02, 0.35), crawler.to_global(crawler.radio_spot()))
+	await _from(_cab(0.7, 0.02, 0.35), crawler.to_global(crawler.radio_spot()))
 
 func _at_home() -> void:
 	check(radio.at_home() and radio.global_position.is_equal_approx(crawler.to_global(crawler.radio_spot())),
@@ -207,10 +207,10 @@ func _carried() -> void:
 	await _follows(0, 1, "In the hands")
 	check(radio.carried and radio.speaker.volume_db > -30, "And is heard: %.1f dB" % radio.speaker.volume_db)
 	check(not game.town.use_machine("Recycler") and not game.town.use_machine("Burner"), "No machine takes it")
-	await _from(_cab(0.0, 0.02, 0.3), _cab(1.5, 0.3, 1.5))
+	await _from(_cab(0.0, 0.02, 0.3), _cab(-1.5, 0.3, 1.5))
 	check(_bar() == ["E G Set down", "R Turn"], "The bar while carrying: %s" % [_bar()])
 	# The empty shelf.
-	await _from(_cab(-0.7, 0.02, 0.35), _cab(-1.9, 1.18, 0.0))
+	await _from(_cab(0.7, 0.02, 0.35), _cab(1.9, 1.18, 0.0))
 	await _picture("empty_shelf")
 	check(tool.target == radio.hooks and _bar() == ["E Put back", "G Set down", "R Turn"], "At the empty shelf: %s" % [_bar()])
 	press_e()
@@ -309,14 +309,14 @@ func _on_object(object: String, label: String, picture: String) -> void:
 	check(under == null or line.load_blocker(under.id).is_empty(), "With the radio off, %s is free" % label)
 
 func _cab_floor() -> void:
-	await _from(_cab(0.3, 0.02, -0.4), _cab(0.3, 0.0, 1.0))
+	await _from(_cab(-0.3, 0.02, -0.4), _cab(-0.3, 0.0, 1.0))
 	if not await _place_it("on the cab floor"):
 		return
 	check(absf(crawler.to_local(radio.global_position).y + radio.bounds.position.y) < 0.02
 			and radio.get_parent() == game.town, "It stands on the floor of the cab")
 	# Muffled from outside the walls, clear again beside it.
 	var heard: Array[float] = []
-	for spot: Vector3 in [_cab(5.0, -1.04, 1.0), _cab(-0.8, 0.02, -0.3)]:
+	for spot: Vector3 in [_cab(-5.0, -1.04, 1.0), _cab(0.8, 0.02, -0.3)]:
 		player.global_position = spot
 		for i in 30:
 			await physics_frame
@@ -324,7 +324,7 @@ func _cab_floor() -> void:
 	check(heard[0] < 1500.0 and heard[1] > 6000.0, "Muffled outside, clear in the room: %s" % [heard])
 
 func _shelf() -> void:
-	await _from(_cab(-0.7, 0.02, 0.35), _cab(-1.9, 1.18, 0.0))
+	await _from(_cab(0.7, 0.02, 0.35), _cab(1.9, 1.18, 0.0))
 	check(tool.target == radio.hooks and not line.hands_full(), "Aim at the empty shelf with empty hands: %s" % [tool.target])
 	press_e()
 	check(radio.at_home() and radio.powered and radio.level == 4 and radio.station_index == 1, "E fetches it from where it stands")
@@ -344,7 +344,7 @@ func _support_gone() -> void:
 # In front of the picture's shelf, at its end of the radio's.
 func _before_picture() -> void:
 	var at := crawler.picture_spot() as Vector3
-	await _from(crawler.to_global(Vector3(-0.95, 0.02, at.z - 0.35)), crawler.to_global(at))
+	await _from(crawler.to_global(Vector3(0.95, 0.02, at.z - 0.35)), crawler.to_global(at))
 
 func _set_picture(label: String) -> bool:
 	var picture: FamilyPicture = game.town.picture
@@ -378,7 +378,7 @@ func _family() -> void:
 	check(picture.carried and not game.town.use_machine("Recycler") and not game.town.use_machine("Burner")
 			and not game.town.use_machine("Smelter") and game.save.credits == credits,
 			"It is not thrown, no machine takes it and it pays nothing")
-	await _from(_cab(0.3, 0.02, -0.4), _cab(0.3, 0.0, 0.9))
+	await _from(_cab(-0.3, 0.02, -0.4), _cab(-0.3, 0.0, 0.9))
 	if await _set_picture("on the cab floor"):
 		check(absf(crawler.to_local(picture.global_position).y + picture.bounds.position.y) < 0.02, "Its foot is on the floor")
 		look(picture.global_position)
@@ -397,7 +397,7 @@ func _family() -> void:
 		check(picture.at_home(), "With its stand gone it goes back to its shelf")
 		await _before_picture()
 		select_key(KEY_G)
-	await _from(_cab(-0.95, 0.02, 0.46), home)
+	await _from(_cab(0.95, 0.02, 0.46), home)
 	check(tool.target == picture.hooks and _bar().has("G Set down"), "At its empty shelf: %s" % [_bar()])
 	select_key(KEY_G)
 	check(picture.at_home() and not line.hands_full(), "G puts it back")
@@ -405,7 +405,7 @@ func _family() -> void:
 
 func _picture_from_door() -> void:
 	await _from(crawler.to_global(Vector3(0, 0.02, Layout.cab_start(crawler.sections.size()) + 0.3)),
-			crawler.to_global(Vector3(-1.0, 1.25, crawler.picture_spot().z + 0.4)))
+			crawler.to_global(Vector3(1.0, 1.25, crawler.picture_spot().z + 0.4)))
 	await _picture("family_door")
 
 func _finished() -> void:

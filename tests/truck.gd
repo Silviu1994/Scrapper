@@ -3,6 +3,7 @@ extends "res://tests/play_fixture.gd"
 # The truck itself: from the ramp through the trailer and the passage into the cab and back, closed all
 # round, with what stands in it where it belongs. Then the same walk with longer trailers.
 const Layout := preload("res://scripts/factory/truck_layout.gd")
+const Cabin := preload("res://scripts/factory/cabin.gd")
 const PRESSED_STEEL := preload("res://data/materials/washer.gdshader")
 
 var crawler: Node3D
@@ -20,8 +21,11 @@ func run() -> void:
 	_closed("The small truck")
 	_shared_meshes()
 	_toys()
+	_driver_seat()
+	await _side_doors("The small truck")
 	await _radio()
 	await _set_down()
+	await _through_door(parts["device_1/top"])
 	for panels: int in [5, 7]:
 		await _longer(panels)
 	finish()
@@ -76,6 +80,26 @@ func _toys() -> void:
 		check(toy.find_children("*", "CollisionObject3D", true, false).is_empty() and not toy.get_parent() is ScrapComponent,
 			"%s is decoration, not salvage" % row[0])
 
+func _driver_seat() -> void:
+	var seat: Node3D = crawler.find_child("DriverSeat", true, false)
+	check(seat != null, "There is a driver's seat")
+	if not seat:
+		return
+	var at := crawler.to_local(seat.global_position)
+	var low := INF
+	for node: MeshInstance3D in seat.find_children("*", "MeshInstance3D", true, false):
+		for point in node.mesh.get_faces():
+			low = minf(low, crawler.to_local(node.global_transform * point).y)
+	check(at.z > Layout.cab_start(crawler.sections.size()) and absf(low) < 0.005, "It stands on the cab's floor: %s, %.3f" % [at, low])
+	var front := crawler.global_basis.inverse() * seat.global_basis.z
+	var wheel: Node3D = crawler.find_child("SteeringWheel", true, false)
+	var reach := crawler.to_local(wheel.global_position) - at
+	check(front.z > 0.95 and absf(reach.x) < 0.02 and reach.z > 0.4 and reach.z < 0.75,
+		"It faces the windscreen, lined up behind the wheel: %s, %s" % [front, reach])
+	check(seat is StaticBody3D and not seat is Station and seat.find_children("*", "RigidBody3D", true, false).is_empty()
+		and not parts.values().any(func(part: ScrapComponent) -> bool: return seat.is_ancestor_of(part)),
+		"It is part of the truck, not salvage")
+
 func _fittings() -> void:
 	var town: ScrapTown = game.town
 	check(not crawler.has_node("Workbench"), "There is no Workbench")
@@ -102,16 +126,17 @@ func _fittings() -> void:
 func _walk(which: String) -> void:
 	var cab := Layout.cab_start(crawler.sections.size())
 	var ramp := crawler.to_global(Vector3(0, -1.06, -5.0))
-	var window := crawler.to_global(Vector3(0, 0.02, cab + 2.0))
+	var ahead := Cabin.DASH - 0.7 # As near the windscreen as the dashboard lets anyone.
+	var window := crawler.to_global(Vector3(0, 0.02, cab + ahead))
 	await _put(ramp)
 	var there := await walk_to(Vector2(crawler.to_global(Vector3(0, 0, -0.3)).x, ramp.z))
-	for point: Vector3 in [Vector3(0, 0, cab - 1.6), Vector3(0, 0, cab + 0.6), Vector3(0, 0, cab + 2.0)]:
+	for point: Vector3 in [Vector3(0, 0, cab - 1.6), Vector3(0, 0, cab + 0.6), Vector3(0, 0, cab + ahead)]:
 		var goal := crawler.to_global(point)
 		there = there and await walk_to(Vector2(goal.x, goal.z))
 	check(there and player.global_position.distance_to(window) < 0.3, which + ": walk from the ramp to the windscreen")
 	# Round about in the cab, then home.
 	var round_trip := true
-	for point: Vector3 in [Vector3(-1.2, 0, cab + 1.1), Vector3(0.7, 0, cab + 0.9), Vector3(-0.8, 0, cab + 2.1), Vector3(0, 0, cab + 1.2)]:
+	for point: Vector3 in [Vector3(1.2, 0, cab + 1.1), Vector3(-0.7, 0, cab + 0.9), Vector3(0.8, 0, cab + 2.1), Vector3(-1.4, 0, cab + 3.2), Vector3(0, 0, cab + 1.2)]:
 		var goal := crawler.to_global(point)
 		round_trip = round_trip and await walk_to(Vector2(goal.x, goal.z))
 	check(round_trip, which + ": there is room to turn round in the cab")
@@ -128,7 +153,8 @@ func _closed(which: String) -> void:
 	var long := Layout.length(panels)
 	var cab := Layout.cab_start(panels)
 	var holes := []
-	var places: Array[float] = [long - 0.13, long + 0.3, cab + 0.13, cab + 1.2, cab + 2.3]
+	var doors := cab + (Layout.SIDE_DOOR_FROM + Layout.SIDE_DOOR_TO) * 0.5
+	var places: Array[float] = [long - 0.13, long + 0.3, cab + 0.13, cab + 1.2, cab + 2.3, doors, cab + 3.9]
 	for i in panels:
 		places.append(Layout.middle(i))
 	for z in places:
@@ -147,11 +173,16 @@ func _closed(which: String) -> void:
 func _radio() -> void:
 	var spot: Vector3 = crawler.radio_spot()
 	check(spot.z > Layout.cab_start(3) and game.radio.global_position.is_equal_approx(crawler.to_global(spot)), "The radio is in the cab")
-	await _put(crawler.to_global(Vector3(-0.4, 0.02, spot.z)))
+	await _put(crawler.to_global(Vector3(0.4, 0.02, spot.z)))
 	look(game.radio.global_position)
 	press_e()
 	check(tool.target == game.radio and game.radio.powered, "E switches it on from inside the cab")
 	press_e()
+	for gear: Node3D in [game.radio, game.town.picture]:
+		var front := crawler.global_basis.inverse() * gear.global_basis.z
+		check(crawler.to_local(gear.global_position).x > 1.5 and front.x < -0.8, "%s faces into the cab: %s" % [gear.name, front])
+	var bear := crawler.to_local((crawler.find_child("TeddyBear", true, false) as Node3D).global_position)
+	check(bear.x < -1.2, "The bunk and its bear are across from them: %s" % bear)
 
 # A washing machine and a part, set down and picked up again in the cab and in the passage.
 func _set_down() -> void:
@@ -180,7 +211,7 @@ func _set_down() -> void:
 	for where: String in places:
 		await _face(places[where][0])
 		if where == "the cab":
-			look(crawler.to_global(Vector3(-1.4, 0, places[where][0] + 0.6)))
+			look(crawler.to_global(Vector3(1.4, 0, places[where][0] + 0.6)))
 		check(tool.drop() and line.held.is_empty(), "Set the part down in " + where)
 		for i in 60:
 			await physics_frame
@@ -222,6 +253,190 @@ func _longer(panels: int) -> void:
 	check(is_equal_approx(crawler.front(), Layout.front(3) + (panels - 3) * Layout.PITCH), which + ": the cab moves forward")
 	await _walk(which)
 	_closed(which)
+	await _side_doors(which)
+
+# Both side doors: shut they stop the player, open they lead down to the ground and back.
+func _side_doors(which: String) -> void:
+	var cab := Layout.cab_start(crawler.sections.size())
+	var middle := cab + (Layout.SIDE_DOOR_FROM + Layout.SIDE_DOOR_TO) * 0.5
+	check(crawler.side_doors.size() == 2, which + ": a door in each side of the cab")
+	for door: SideDoor in crawler.side_doors:
+		var side := signf(door.position.x)
+		var name := "%s, the %s door" % [which, "house" if side < 0 else "far"]
+		check(door.progress == 0.0 and door.goal == 0.0, name + " starts shut")
+		# What stands within a doorway's depth of it, floor to head.
+		var room := BoxShape3D.new()
+		room.size = Vector3(0.9, 1.85, Layout.SIDE_DOOR_WIDTH - 0.1)
+		var query := PhysicsShapeQueryParameters3D.new()
+		query.shape = room
+		query.collision_mask = 3
+		query.exclude = [player.get_rid()]
+		query.transform = crawler.global_transform * Transform3D(Basis.IDENTITY, Vector3(side * 1.85, 0.98, middle))
+		var found := player.get_world_3d().direct_space_state.intersect_shape(query)
+		check(found.is_empty(), name + ": nothing stands inside it: %s" % [found.map(func(c: Dictionary) -> String: return c.collider.name)])
+		var inside := Vector3(side * 1.5, 0.02, middle)
+		var ground := Vector3(side * 5.2, Layout.GROUND + 0.02, middle)
+		await _put(crawler.to_global(Vector3(0, 0.02, cab + 2.2)))
+		await _go(Vector3(side * 1.5, 0, middle))
+		await _go(Vector3(side * 3.4, 0, middle))
+		check(absf(crawler.to_local(player.global_position).x) < Layout.CAB_INSIDE, name + " stops the player while shut")
+		await _put(crawler.to_global(inside))
+		look(crawler.to_global(Vector3(side * 2.75, 1.2, middle)))
+		press_e()
+		await _until(door, 1.0)
+		check(tool.target == door and door.progress == 1.0, name + " opens with E from inside: %s, %.2f" % [tool.target, door.progress])
+		var out := await _go(Vector3(side * 5.2, 0, middle))
+		check(out and crawler.to_local(player.global_position).y < Layout.GROUND + 0.1,
+				name + ": out and down to the ground: %s" % [crawler.to_local(player.global_position)])
+		var back := await _go(Vector3(side * 1.5, 0, middle))
+		check(back and absf(crawler.to_local(player.global_position).y) < 0.05,
+				name + ": and up again into the cab: %s" % [crawler.to_local(player.global_position)])
+		# Standing on the steps, it does not shut.
+		await _put(crawler.to_global(Vector3(side * 3.5, -0.4, middle)))
+		for i in 20:
+			await physics_frame
+			player.step(Vector3.ZERO, 0.0, 1.0 / 60.0)
+		check(door.press() == "Step off the steps first" and door.goal == 1.0, name + " waits for whoever is on the steps")
+		# From the ground, clear of its swing.
+		await _put(crawler.to_global(ground + Vector3(-side * 0.2, 0, -1.6)))
+		look(door.to_global(door.get_node("Leaf").transform * Vector3(-side * 0.06, 1.0, -0.6)))
+		press_e()
+		await _until(door, 0.0)
+		check(door.progress == 0.0, name + " shuts with E from outside: %s, %.2f" % [tool.target, door.progress])
+		# It does not open into the player.
+		await _put(crawler.to_global(Vector3(side * 3.6, Layout.GROUND + 0.02, middle)))
+		check(door.press() == "Step out of the way first" and door.goal == 0.0, name + " does not open into the player")
+		await _put(crawler.to_global(ground + Vector3(-side * 0.2, 0, -1.6)))
+		look(crawler.to_global(Vector3(side * 2.8, 0.7, middle - 0.2)))
+		press_e()
+		await _until(door, 1.0)
+		check(door.progress == 1.0, name + " opens with E from outside: %s" % [tool.target])
+		check(door.press() == "", name + " shuts again")
+		await _until(door, 0.0)
+
+# A part carried out of an open door, set down on the ground and brought back, as at the ramp; and
+# one left on the steps keeps the door open.
+func _through_door(part: ScrapComponent) -> void:
+	var cab := Layout.cab_start(3)
+	var middle := cab + (Layout.SIDE_DOOR_FROM + Layout.SIDE_DOOR_TO) * 0.5
+	var door: SideDoor = crawler.side_doors[1]
+	check(line.held == part.id and door.press() == "", "Open the far door with a part in the hands")
+	await _until(door, 1.0)
+	await _put(crawler.to_global(Vector3(1.6, 0.02, middle)))
+	var out := await _go(Vector3(5.0, 0, middle))
+	look(crawler.to_global(Vector3(6.4, Layout.GROUND, middle)))
+	var dropped := tool.drop()
+	for i in 60:
+		await physics_frame
+	var local := crawler.to_local(part.global_position)
+	check(out and dropped and line.held.is_empty() and part.get_parent() == game.town and local.x > 4.3
+		and local.y < Layout.GROUND + 0.5, "Carry it out and set it down on the ground: %s" % local)
+	look(part.global_position)
+	press_e()
+	check(line.held == part.id and await _go(Vector3(1.6, 0, middle)), "Pick it up and carry it back in")
+	game.town.drop_at(crawler.to_global(Vector3(3.3, -0.2, middle)))
+	for i in 90:
+		await physics_frame
+	local = crawler.to_local(part.global_position)
+	check(line.held.is_empty() and part.get_parent() == game.town, "Left on the steps it is in one place: %s" % local)
+	if local.y > Layout.GROUND + 0.2:
+		check(door.press() == "Clear the steps first" and door.goal == 1.0, "The door stays open while it lies there")
+	look(part.global_position)
+	press_e()
+	check(line.held == part.id, "E picks it up from there: %s" % [tool.target])
+	await _throw_through(door, part, middle)
+	await _passing(door, middle)
+	await _aim_through(door, middle)
+
+# Thrown from the cab, it leaves by the doorway.
+func _throw_through(door: SideDoor, part: ScrapComponent, middle: float) -> void:
+	await _put(crawler.to_global(Vector3(1.5, 0.02, middle)))
+	look(crawler.to_global(Vector3(3.5, 1.5, middle)))
+	check(line.held == part.id and tool.target != door, "A part in the hands, the doorway offers nothing: %s" % [tool.target])
+	tool.throw_held()
+	for i in 600:
+		await physics_frame
+		if tool.throwing.flights.is_empty():
+			break
+	var local := crawler.to_local(part.global_position)
+	check(line.held.is_empty() and part.get_parent() == game.town and local.x > Layout.CAB_WIDTH, "Thrown out through it: %s" % local)
+
+# Standing in the doorway or on the steps, only the door itself is aimed at.
+func _passing(door: SideDoor, middle: float) -> void:
+	check(line.held.is_empty() and door.progress == 1.0, "The door is open for walking through, the hands empty")
+	for row: Array in [["on the threshold", Vector3(2.55, 0.02, middle)], ["on the steps", Vector3(3.4, -0.4, middle)]]:
+		await _put(crawler.to_global(row[1]))
+		for i in 30:
+			await physics_frame
+			player.step(Vector3.ZERO, 0.0, 1.0 / 60.0)
+		var strays := []
+		for turn in 36:
+			for pitch: float in [-1.2, -0.8, -0.4, 0.0, 0.4, 0.8]:
+				player.rotation.y = TAU * turn / 36.0
+				player.eyes.rotation.x = pitch
+				player.force_update_transform()
+				player.eyes.force_update_transform()
+				tool.scan(0)
+				if _stray(door):
+					strays.append([turn, pitch])
+		check(strays.is_empty(), "Standing %s, only the door itself gives its card: %d others %s"
+			% [row[0], strays.size(), strays.slice(0, 4)])
+	# Out of the cab, looking ahead all the way.
+	await _put(crawler.to_global(Vector3(1.5, 0.02, middle)))
+	var goal := crawler.to_global(Vector3(5.0, 0, middle))
+	var stayed := []
+	for i in 300:
+		var delta := Vector2(goal.x - player.position.x, goal.z - player.position.z)
+		if delta.length() < 0.09:
+			break
+		player.rotation.y = atan2(-delta.x, -delta.y)
+		player.eyes.rotation.x = 0
+		await physics_frame
+		player.step(Vector3.FORWARD, player.walk_speed, 1.0 / 60.0)
+		player.force_update_transform()
+		tool.scan(0)
+		if crawler.to_local(player.global_position).x > 2.25 and _stray(door):
+			stayed.append(crawler.to_local(player.global_position))
+	check(crawler.to_local(player.global_position).x > 4.8 and stayed.is_empty(),
+		"Walking out, the card does not follow: %s" % [stayed.slice(0, 3)])
+
+# The door aimed at while the ray meets something else.
+func _stray(door: SideDoor) -> bool:
+	return tool.target == door and tool._camera_hit(tool.reach).get("collider") != door
+
+# With empty hands the open doorway and the head of the steps are aimed at as the door is.
+func _aim_through(door: SideDoor, middle: float) -> void:
+	check(line.held.is_empty() and door.progress == 1.0, "The door is still open, the hands empty")
+	var inside := Vector3(0, 0.02, middle - 0.5)
+	var near := Vector3(2.0, 0.02, middle - 0.2) # Just inside.
+	var ground := Vector3(4.8, Layout.GROUND + 0.02, middle - 1.5)
+	for row: Array in [["the doorway, from inside", inside, Vector3(2.6, 1.3, middle)],
+			["the doorway, from just inside", near, Vector3(2.75, 1.0, middle)],
+			["the doorway, from the ground looking up", ground, Vector3(2.4, 2.0, middle)],
+			["the doorway, from the ground", ground, Vector3(2.6, 1.2, middle)],
+			["the head of the steps, from the ground", ground, Vector3(3.0, -0.15, middle)],
+			["the head of the steps, from inside", Vector3(1.6, 0.02, middle), Vector3(3.0, -0.1, middle)]]:
+		await _put(crawler.to_global(row[1]))
+		look(crawler.to_global(row[2]))
+		check(tool.target == door and game.hud.fold_prompt(door) == "[ E ]   Close the door",
+			"Aimed at %s: %s, %s" % [row[0], tool.target, game.hud.fold_prompt(door)])
+	await _put(crawler.to_global(inside))
+	look(crawler.to_global(Vector3(2.6, 1.3, middle)))
+	press_e()
+	await _until(door, 0.0)
+	check(door.progress == 0.0, "E at the open doorway shuts it from inside")
+	look(crawler.to_global(Vector3(3.6, 1.3, middle)))
+	check(tool.target == door, "Shut, the door itself is aimed at")
+
+func _go(at: Vector3) -> bool:
+	var goal := crawler.to_global(at)
+	return await walk_to(Vector2(goal.x, goal.z))
+
+func _until(fold: Folding, at: float) -> void:
+	for i in 120:
+		if fold.progress == at:
+			break
+		await physics_frame
 
 func _put(at: Vector3) -> void:
 	player.global_position = at

@@ -111,6 +111,8 @@ static func _iron(town: ScrapTown, target: Node3D) -> Dictionary:
 		return _row(["E"], "Put back")
 	if target is PushButton and _presses(town, target):
 		return _row(["E"], "Press")
+	if target is SideDoor and _door(target):
+		return _row(["E"], _door(target))
 	var places: Array[String] = []
 	if room:
 		places.append("iron rack")
@@ -126,11 +128,16 @@ static func _presses(town: ScrapTown, button: PushButton) -> bool:
 		return town.line.furnace_blocker((button as FurnaceButton).slot).is_empty()
 	return button is ContractButton and town.line.iron_missing() == 0
 
+static func _door(door: SideDoor) -> String:
+	return "" if door.blocker() else ("Close" if door.goal > 0.0 else "Open")
+
 # What E does with a carried part at this station, or nothing where it only refuses.
 static func _use(town: ScrapTown, station: Station) -> String:
 	var line := town.line
 	if station is PushButton:
 		return "Press" if _presses(town, station) else ""
+	if station is SideDoor:
+		return _door(station as SideDoor)
 	if station is WorkshopRack:
 		return "Store" if not station.iron and line.is_valuable(line.held) else ""
 	if ScrapLine.WASTE_STATIONS.has(station.title):

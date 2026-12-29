@@ -1,6 +1,6 @@
 extends GearStand
 
-# The radio's shelf on the cab's house side. It stays when the radio is away. E here puts the radio
+# The radio's shelf on the cab's far side. It stays when the radio is away. E here puts the radio
 # back, or brings it back from anywhere. Local +Z is out from the wall.
 # The place over the plate where the radio stands, to aim at when it is empty. Just inside the
 # radio's own box, so that the radio is what is aimed at while it is there.
@@ -9,7 +9,7 @@ const PLACE := Vector3(0.8, 0.42, 0.3)
 func _ready() -> void:
 	title = "radio shelf"
 	name = "RadioStand"
-	rotation.y = PI * 0.5
+	rotation.y = -PI * 0.5
 	var art := Geo.group(self, Vector3.ZERO, "Art")
 	_part(art, Vector3(1.02, 0.046, 0.66), Vector3(0, -0.267, -0.09), Geo.STEEL)
 	Geo.box(art, Vector3(1.024, 0.019, 0.012), Vector3(0, -0.26, 0.24), Sol.ORANGE)

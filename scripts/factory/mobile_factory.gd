@@ -21,6 +21,7 @@ const MOUTH := Rect2(5.15, 0.2, 1.72, 1.36) # Along the wall and up.
 var sections: Array[Dictionary] = Layout.SMALL.duplicate(true)
 var tool_wall: Node3D # Null in a trailer with no panel for it.
 var ramp: RampDoor # Also the back door.
+var side_doors: Array[SideDoor] = [] # The cab's, house side first.
 var _panels := 0
 var _long := 0.0
 
@@ -77,6 +78,7 @@ func _ready() -> void:
 	CabShell.build(cab)
 	Cabin.build(cab)
 	Geo.batch_static(cab)
+	_add_side_doors()
 	_add_tool_wall()
 	Geo.batch_static(self)
 
@@ -104,6 +106,16 @@ func picture_spot() -> Vector3:
 func show_tools(purchased: Array) -> void:
 	if tool_wall:
 		tool_wall.show_owned(purchased)
+
+# One in each side of the cab, hinged at the doorway's front edge.
+func _add_side_doors() -> void:
+	for side: int in [-1, 1]:
+		var door := SideDoor.new()
+		door.name = "SideDoorHouse" if side < 0 else "SideDoorFar"
+		add_child(door)
+		door.position = Vector3(side * Layout.CAB_WIDTH, 0, Layout.cab_start(_panels) + Layout.SIDE_DOOR_TO - 0.01)
+		door.setup(side, Layout.SIDE_DOOR_WIDTH - 0.02, CabShell.HEAD, -Layout.GROUND)
+		side_doors.append(door)
 
 func _add_tool_wall() -> void:
 	if Layout.panel_of(sections, "tools") < 0:

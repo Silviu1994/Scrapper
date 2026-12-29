@@ -2,7 +2,9 @@ extends RefCounted
 
 const Sol := preload("res://scripts/salvage/washer_casing.gd")
 const Finish := Sol.Finish
+const CabShell := preload("res://scripts/factory/cab_shell.gd")
 const Toys := preload("res://scripts/salvage/toy_box_art.gd")
+const DriverSeat := preload("res://scripts/vehicles/driver_seat_art.gd")
 const BEAR := Vector3(0.2, 0.42, 0.18) # The toy box's own bear.
 const CAR := Vector3(0.14, 0.09, 0.082)
 const AMBER := "ffbf72"
@@ -15,14 +17,17 @@ const Layout := preload("res://scripts/factory/truck_layout.gd")
 const IW := Layout.CAB_INSIDE
 const BACK := Layout.WALL_END # The inner face of the rear wall.
 const BED_MIDDLE := 1.42 # Along the cab.
-const DASH := 2.89 # The console stands under the windscreen.
-const RADIO := Vector3(-IW + 0.43, 1.45, 1.35)
-const PICTURE := Vector3(-IW + 0.33, 1.38, 2.16) # Nose side of the radio, short of the curtain.
+const DASH := Layout.CAB_DEPTH - 0.91 # The console stands under the windscreen.
+const DOOR := Vector2(Layout.SIDE_DOOR_FROM, Layout.SIDE_DOOR_TO)
+const RADIO := Vector3(IW - 0.43, 1.45, 1.35)
+const PICTURE := Vector3(IW - 0.33, 1.38, 2.16) # Nose side of the radio, short of the doorway.
 
 static func build(cab: Node3D) -> void:
 	# All dimensions are local to the cab: the floor in the middle of its rear face, +Z to the nose.
 	_lining(cab)
 	_helm(cab)
+	# In front of the wheel, swung a little to the aisle as it was left.
+	DriverSeat.place(cab, Vector3(0.74, 0, DASH - 0.8), -8.0)
 	_berth(cab)
 	_house_side(cab)
 	_entry(cab)
@@ -36,32 +41,47 @@ static func _lining(cab: Node3D) -> void:
 		Geo.box(cab, Vector3(IW * 2.0 / 14.0 - 0.008, 0.08, front), Vector3(x, -0.04, front * 0.5),
 				["7b5237", "704a32", "835a3c"][i % 3])
 	for side: int in [-1, 1]:
-		var x := side * (IW - 0.015)
-		# Wainscot boards, a rail, and two cream panels above them.
-		for i in 13:
-			Geo.box(cab, Vector3(0.03, 0.9, 0.238), Vector3(x, 0.46, BACK + 0.12 + i * 0.245), WOOD if i % 2 else "85502f")
-		Geo.box(cab, Vector3(0.055, 0.06, front - BACK), Vector3(x, 0.94, (front + BACK) * 0.5), "5f3a23")
-		Finish.plate(cab, Vector3(0.04, 1.6, 1.96), Vector3(x, 1.78, BACK + 1.02), Finish.CREAM, 0.018)
-		Geo.box(cab, Vector3(0.035, 0.12, 2.0), Vector3(x, 2.6, BACK + 1.02), Sol.ORANGE)
-		# The window's sill, frame and a gathered curtain at each end.
-		var mid := 2.85
-		Geo.box(cab, Vector3(0.14, 0.05, 1.04), Vector3(side * (IW - 0.04), 1.1, mid), WOOD)
-		Geo.box(cab, Vector3(0.06, 0.05, 1.04), Vector3(x, 2.44, mid), Finish.STEEL)
-		for end: int in [-1, 1]:
-			for fold in 3:
-				Geo.drum(cab, 0.033, 1.27, Vector3(side * (IW - 0.055 - fold % 2 * 0.02), 1.77, mid + end * (0.49 - fold * 0.05)), CLAY if fold % 2 else "a0432c", Vector3.ZERO, 8, 0.75)
-			Geo.box(cab, Vector3(0.11, 0.05, 0.17), Vector3(side * (IW - 0.06), 1.62, mid + end * 0.44), OCHRE)
-		Geo.drum(cab, 0.014, 1.14, Vector3(side * (IW - 0.06), 2.41, mid), Geo.DARK, Vector3(90, 0, 0), 8)
+		_side_wall(cab, side, front)
 	# Ceiling liner with its ribs, a roof hatch and the lamp.
 	Finish.plate(cab, Vector3(IW * 2.0, 0.04, front - BACK), Vector3(0, 2.645, (front + BACK) * 0.5), Finish.CREAM, 0.015)
-	for z: float in [0.9, 2.35]:
+	for z: float in [0.9, 2.35, Layout.CAB_DEPTH - 1.1]:
 		Geo.box(cab, Vector3(IW * 2.0, 0.05, 0.1), Vector3(0, 2.61, z), WOOD)
 	Geo.box(cab, Vector3(0.9, 0.04, 0.8), Vector3(-0.3, 2.615, 1.62), Finish.IRON)
 	Geo.box(cab, Vector3(0.78, 0.045, 0.68), Vector3(-0.3, 2.605, 1.62), "7ea2ae", false, Vector3.ZERO, true)
 	Geo.drum(cab, 0.17, 0.05, Vector3(0.55, 2.6, 1.62), Geo.DARK, Vector3.ZERO, 24)
 	Geo.drum(cab, 0.135, 0.06, Vector3(0.55, 2.585, 1.62), "ffe2ad", Vector3.ZERO, 24).material_override = Geo.material("ffe2ad", true)
 	Geo.lamp(cab, Vector3(0.4, 2.3, 1.7), "ffcf95", 0.75, 3.6)
-	Geo.lamp(cab, Vector3(-0.2, 2.1, 2.85), "ffe0b8", 0.3, 2.4)
+	Geo.lamp(cab, Vector3(-0.2, 2.1, DASH - 0.04), "ffe0b8", 0.3, 2.4)
+
+# Behind the doorway and ahead of it, the doorway's wooden frame, and the quarter window's dressing.
+static func _side_wall(cab: Node3D, side: int, front: float) -> void:
+	var x := side * (IW - 0.015)
+	for span: Vector2 in [Vector2(BACK, DOOR.x), Vector2(DOOR.y, front)]:
+		# Wainscot boards and a rail.
+		var run := span.y - span.x
+		var boards := ceili(run / 0.245)
+		for i in boards:
+			Geo.box(cab, Vector3(0.03, 0.9, run / boards - 0.007),
+					Vector3(x, 0.46, span.x + run / boards * (i + 0.5)), WOOD if i % 2 else "85502f")
+		Geo.box(cab, Vector3(0.055, 0.06, run), Vector3(x, 0.94, span.x + run * 0.5), "5f3a23")
+	# A cream panel above the rail, and the orange strip along the top.
+	var panel := Vector2(BACK + 0.04, DOOR.x - 0.08)
+	Finish.plate(cab, Vector3(0.04, 1.6, panel.y - panel.x), Vector3(x, 1.78, (panel.x + panel.y) * 0.5), Finish.CREAM, 0.018)
+	Geo.box(cab, Vector3(0.035, 0.12, front - BACK - 0.04), Vector3(x, 2.57, (front + BACK) * 0.5), Sol.ORANGE)
+	for z: float in [DOOR.x - 0.035, DOOR.y + 0.035]:
+		Geo.box(cab, Vector3(0.06, CabShell.HEAD, 0.07), Vector3(x, CabShell.HEAD * 0.5, z), WOOD)
+	Geo.box(cab, Vector3(0.06, 0.07, DOOR.y - DOOR.x + 0.14), Vector3(x, CabShell.HEAD + 0.035, (DOOR.x + DOOR.y) * 0.5), WOOD)
+	# The window's sill, frame and a gathered curtain at each end.
+	var window: Vector2 = CabShell.WINDOW
+	var mid := (window.x + window.y) * 0.5
+	var long := window.y - window.x + 0.12
+	Geo.box(cab, Vector3(0.14, 0.05, long), Vector3(side * (IW - 0.04), 1.1, mid), WOOD)
+	Geo.box(cab, Vector3(0.06, 0.05, long), Vector3(x, 2.44, mid), Finish.STEEL)
+	for end: int in [-1, 1]:
+		for fold in 3:
+			Geo.drum(cab, 0.028, 1.27, Vector3(side * (IW - 0.055 - fold % 2 * 0.02), 1.77, mid + end * (long * 0.5 - 0.03 - fold * 0.04)), CLAY if fold % 2 else "a0432c", Vector3.ZERO, 8, 0.75)
+		Geo.box(cab, Vector3(0.11, 0.05, 0.13), Vector3(side * (IW - 0.06), 1.62, mid + end * (long * 0.5 - 0.07)), OCHRE)
+	Geo.drum(cab, 0.014, long + 0.1, Vector3(side * (IW - 0.06), 2.41, mid), Geo.DARK, Vector3(90, 0, 0), 8)
 
 static func _helm(cab: Node3D) -> void:
 	# A body of its own, so nobody walks into the windscreen.
@@ -157,9 +177,9 @@ static func _plant(parent: Node3D, base: Vector3) -> void:
 		leaf.basis = Basis(Quaternion(Vector3.UP, axis.normalized()))
 
 static func _berth(cab: Node3D) -> void:
-	# Face the aisle. Local +X runs toward the helm, +Z toward the player.
-	var bunk := Geo.group(cab, Vector3(IW - 0.57, 0, BED_MIDDLE), "Sleeper")
-	bunk.rotation_degrees.y = -90
+	# Face the aisle. Local +X runs toward the rear wall, +Z toward the player; the pillow is at the helm's end.
+	var bunk := Geo.group(cab, Vector3(-(IW - 0.57), 0, BED_MIDDLE), "Sleeper")
+	bunk.rotation_degrees.y = 90
 	Geo.solid(bunk, Vector3(2.21, 0.8, 1.04), Vector3(0, 0.4, 0))
 	Geo.box(bunk, Vector3(2.21, 0.48, 1.04), Vector3(0, 0.24, 0), Geo.DARK)
 	for i in 3:
@@ -169,18 +189,18 @@ static func _berth(cab: Node3D) -> void:
 		Geo.box(bunk, Vector3(0.24, 0.05, 0.05), Vector3(x, 0.31, 0.578), Finish.STEEL)
 	Geo.box(bunk, Vector3(2.26, 0.09, 1.12), Vector3(0, 0.5, 0), "925635")
 	Geo.box(bunk, Vector3(2.14, 0.19, 1), Vector3(0, 0.64, 0), Geo.PAINT)
-	Geo.box(bunk, Vector3(0.47, 0.145, 0.74), Vector3(0.8, 0.8, -0.02), "edd7a9", false, Vector3(-3, 5, 8))
-	Geo.box(bunk, Vector3(1.43, 0.105, 1.04), Vector3(-0.355, 0.775, 0), CLAY)
-	Geo.box(bunk, Vector3(1.43, 0.22, 0.045), Vector3(-0.355, 0.714, 0.515), CLAY)
-	Geo.box(bunk, Vector3(0.21, 0.122, 1.07), Vector3(0.29, 0.791, 0), OCHRE)
-	for x in [-0.84, -0.77, -0.05, 0.02]:
+	Geo.box(bunk, Vector3(0.47, 0.145, 0.74), Vector3(-0.8, 0.8, -0.02), "edd7a9", false, Vector3(-3, -5, -8))
+	Geo.box(bunk, Vector3(1.43, 0.105, 1.04), Vector3(0.355, 0.775, 0), CLAY)
+	Geo.box(bunk, Vector3(1.43, 0.22, 0.045), Vector3(0.355, 0.714, 0.515), CLAY)
+	Geo.box(bunk, Vector3(0.21, 0.122, 1.07), Vector3(-0.29, 0.791, 0), OCHRE)
+	for x in [-0.02, 0.05, 0.77, 0.84]:
 		Geo.box(bunk, Vector3(0.035, 0.01, 1.04), Vector3(x, 0.829, 0), Geo.PAINT)
 		Geo.box(bunk, Vector3(0.035, 0.224, 0.01), Vector3(x, 0.714, 0.54), Geo.PAINT)
 
 	Geo.box(bunk, Vector3(2.23, 1.78, 0.09), Vector3(0, 1.6, -0.52), TEAL)
 	Geo.box(bunk, Vector3(2.24, 0.07, 0.51), Vector3(0, 2.08, -0.279), "925635", true)
 	for i in 7:
-		var x := 0.31 + i * 0.1
+		var x := -0.91 + i * 0.1
 		var h := 0.235 + 0.033 * (i % 3)
 		var color: String = [OCHRE, CLAY, Geo.PAINT, TEAL][i % 4]
 		Geo.box(bunk, Vector3(0.091, h, 0.21), Vector3(x, 2.115 + h / 2, -0.2), color)
@@ -188,17 +208,17 @@ static func _berth(cab: Node3D) -> void:
 	Geo.box(bunk, Vector3(1.82, 0.028, 0.04), Vector3(0, 2.037, -0.085), AMBER, false, Vector3.ZERO, true)
 	Geo.lamp(bunk, Vector3(0, 1.856, 0.15), "ffb36b", 1.22, 2.35)
 	# A pair of clipped prints and a handwritten row of shift tallies.
-	_postcard(bunk, -0.61, 6, "557e95", "e79956", "9a513c")
-	_postcard(bunk, 0.02, -4, "bb6853", "ffdc8a", "505377")
+	_postcard(bunk, 0.61, -6, "557e95", "e79956", "9a513c")
+	_postcard(bunk, -0.02, 4, "bb6853", "ffdc8a", "505377")
 	for i in 10:
-		var x := 0.48 + i * 0.048
+		var x := -0.91 + i * 0.048
 		if i % 5 == 4:
 			Geo.box(bunk, Vector3(0.22, 0.012, 0.012), Vector3(x - 0.12, 1.52, -0.46), Geo.PAINT, false, Vector3(0, 0, 21))
 		else:
 			Geo.box(bunk, Vector3(0.013, 0.124, 0.012), Vector3(x, 1.52, -0.46), Geo.PAINT, false, Vector3(0, 0, i % 3 * 5 - 8))
-	Geo.label(bunk, "DAYS OUT", Vector3(0.67, 1.69, -0.455), 0.067, Geo.PAINT)
+	Geo.label(bunk, "DAYS OUT", Vector3(-0.67, 1.69, -0.455), 0.067, Geo.PAINT)
 	# Somebody's bear, sat back against the pillow and left there.
-	_toy(bunk, "teddy_bear", BEAR, "TeddyBear", Vector3(0.5, 0.739, 0.13), Vector3(-10, -38, -6))
+	_toy(bunk, "teddy_bear", BEAR, "TeddyBear", Vector3(-0.5, 0.739, 0.13), Vector3(-10, 38, 6))
 	Geo.batch_static(bunk)
 	_runner(cab, BED_MIDDLE)
 
@@ -223,7 +243,7 @@ static func _postcard(bunk: Node3D, x: float, tilt: float, sky: String, sun: Str
 	Geo.batch_static(card)
 
 static func _runner(cab: Node3D, rug: float) -> void:
-	var x := -0.35
+	var x := 0.35
 	Geo.box(cab, Vector3(1.9, 0.012, 1.84), Vector3(x, 0.006, rug), TEAL)
 	for side in [-1, 1]:
 		Geo.box(cab, Vector3(0.084, 0.006, 1.84), Vector3(x + 0.84 * side, 0.013, rug), CLAY)
@@ -233,12 +253,12 @@ static func _runner(cab: Node3D, rug: float) -> void:
 			Geo.box(cab, Vector3(0.045, 0.006, 0.3), Vector3(x + i * 0.22, 0.014, rug), CLAY if i % 2 else OCHRE, false, Vector3(0, 46 * side, 0))
 	# The slippers by the bed.
 	for side: int in [-1, 1]:
-		Geo.rounded_box(cab, Vector3(0.11, 0.06, 0.25), Vector3(0.95 + side * 0.075, 0.042, rug + 0.55), "be894e", 0.028)
-		Geo.rounded_box(cab, Vector3(0.115, 0.05, 0.12), Vector3(0.95 + side * 0.075, 0.075, rug + 0.61), LINEN, 0.022)
+		Geo.rounded_box(cab, Vector3(0.11, 0.06, 0.25), Vector3(-0.95 + side * 0.075, 0.042, rug + 0.55), "be894e", 0.028)
+		Geo.rounded_box(cab, Vector3(0.115, 0.05, 0.12), Vector3(-0.95 + side * 0.075, 0.075, rug + 0.61), LINEN, 0.022)
 
 # Under and beside the radio: a shelf of odds and ends and a warm lamp.
 static func _house_side(cab: Node3D) -> void:
-	var x := -IW + 0.18
+	var x := IW - 0.18
 	Geo.box(cab, Vector3(0.34, 0.04, 1.1), Vector3(x, 0.55, RADIO.z), WOOD)
 	for z: float in [-0.48, 0.48]:
 		Geo.box(cab, Vector3(0.3, 0.035, 0.035), Vector3(x, 0.51, RADIO.z + z), Geo.DARK)
@@ -250,16 +270,16 @@ static func _house_side(cab: Node3D) -> void:
 	for i in 3:
 		Geo.box(cab, Vector3(0.22, 0.03, 0.27), Vector3(x, 0.585 + i * 0.031, RADIO.z + 0.36), [Geo.PAINT, CLAY, TEAL][i], false, Vector3(0, i * 7 - 7, 0))
 	# A wall lamp with a cloth shade above the set.
-	var lamp := Vector3(-IW + 0.17, 2.2, RADIO.z + 0.4)
-	Geo.box(cab, Vector3(0.16, 0.022, 0.022), lamp + Vector3(-0.09, -0.02, 0), Geo.DARK)
+	var lamp := Vector3(IW - 0.17, 2.2, RADIO.z + 0.4)
+	Geo.box(cab, Vector3(0.16, 0.022, 0.022), lamp + Vector3(0.09, -0.02, 0), Geo.DARK)
 	Geo.drum(cab, 0.11, 0.17, lamp, "ffd79a", Vector3.ZERO, 20, 0.62).material_override = Geo.material("ffd79a", true)
 	Geo.drum(cab, 0.114, 0.02, lamp + Vector3(0, -0.085, 0), CLAY)
-	Geo.lamp(cab, lamp + Vector3(0.2, -0.1, 0), "ffb36b", 0.5, 1.8)
+	Geo.lamp(cab, lamp + Vector3(-0.2, -0.1, 0), "ffb36b", 0.5, 1.8)
 	# A print of the yard above the shelf, and the coat on its hook by the door.
-	Geo.box(cab, Vector3(0.012, 0.36, 0.5), Vector3(-IW + 0.045, 2.2, RADIO.z - 0.25), Geo.PAINT)
-	Geo.box(cab, Vector3(0.008, 0.29, 0.43), Vector3(-IW + 0.055, 2.2, RADIO.z - 0.25), "557e95")
-	Geo.box(cab, Vector3(0.006, 0.1, 0.43), Vector3(-IW + 0.06, 2.105, RADIO.z - 0.25), "9a513c")
-	Geo.drum(cab, 0.055, 0.006, Vector3(-IW + 0.062, 2.25, RADIO.z - 0.33), "ffdc8a", Vector3(0, 0, 90), 16)
+	Geo.box(cab, Vector3(0.012, 0.36, 0.5), Vector3(IW - 0.045, 2.2, RADIO.z - 0.25), Geo.PAINT)
+	Geo.box(cab, Vector3(0.008, 0.29, 0.43), Vector3(IW - 0.055, 2.2, RADIO.z - 0.25), "557e95")
+	Geo.box(cab, Vector3(0.006, 0.1, 0.43), Vector3(IW - 0.06, 2.105, RADIO.z - 0.25), "9a513c")
+	Geo.drum(cab, 0.055, 0.006, Vector3(IW - 0.062, 2.25, RADIO.z - 0.33), "ffdc8a", Vector3(0, 0, 90), 16)
 
 # Inside the rear wall: the door's frame and hooks with what hangs on them.
 static func _entry(cab: Node3D) -> void:
@@ -274,8 +294,8 @@ static func _entry(cab: Node3D) -> void:
 					WOOD if i % 2 else "85502f")
 	Geo.box(cab, Vector3(Layout.DOOR_WIDTH + 0.19, 0.1, 0.07), Vector3(0, high + 0.03, BACK + 0.02), WOOD)
 	# The work jacket on one peg and the hard hat on the next.
-	_jacket(cab, Vector3(-1.66, 1.14, BACK + 0.1))
-	_hard_hat(cab, Vector3(-1.13, 1.74, BACK + 0.13))
+	_jacket(cab, Vector3(1.66, 1.14, BACK + 0.1))
+	_hard_hat(cab, Vector3(1.13, 1.74, BACK + 0.13))
 
 static func _peg(cab: Node3D, at: Vector3) -> void:
 	Geo.drum(cab, 0.018, 0.12, at, Finish.STEEL, Vector3(90, 0, 0), 8)

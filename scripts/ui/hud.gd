@@ -198,6 +198,9 @@ func _draw() -> void:
 		_booth_card(mid, target)
 	elif not carrying_device and target is FoldButton:
 		_fold_card(mid, target.fold)
+	elif target is SideDoor:
+		if not carrying_device:
+			_door_card(mid, target)
 	elif not carrying_device and target is ContractButton:
 		_contract_card(mid)
 	elif not carrying_device and target is Station:
@@ -220,6 +223,8 @@ func _draw_idle(mid: Vector2) -> void:
 		_board_card(mid, target)
 	elif target is SolBooth:
 		_booth_card(mid, target)
+	elif target is SideDoor:
+		_door_card(mid, target)
 	_draw_messages(mid, hint)
 
 # From the bottom up: the key bar, the hint, the message, then any card that sits low.
@@ -625,6 +630,11 @@ func fold_prompt(fold: Folding) -> String:
 		return fold.waiting if state.line.held_gear else "%s   /   [ E ] Send it back" % fold.waiting
 	var reason := "Moving" if fold.moving() else fold.blocker()
 	return reason if reason else _offer("[ E ]   " + fold.action())
+
+# With the workshop's gear in the hands E only sets it down: no card, unless the door has a reason to give.
+func _door_card(mid: Vector2, door: SideDoor) -> void:
+	if fold_prompt(door):
+		_fold_card(mid, door)
 
 func _fold_card(mid: Vector2, fold: Folding) -> void:
 	var pos := mid + Vector2(-204, -144)

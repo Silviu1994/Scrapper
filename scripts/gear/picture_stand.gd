@@ -8,8 +8,8 @@ const BACK := -0.295 # The wall.
 func _ready() -> void:
 	title = "picture shelf"
 	name = "PictureStand"
-	rotation.y = PI * 0.5
-	turned = deg_to_rad(24) # The picture is angled towards the door.
+	rotation.y = -PI * 0.5
+	turned = deg_to_rad(-24) # The picture is angled towards the door.
 	var art := Geo.group(self, Vector3.ZERO, "Art")
 	var top := -Sizes.SIZE.y * 0.5
 	_part(art, Vector3(0.3, 0.022, 0.05 - BACK), Vector3(0, top - 0.011, (BACK + 0.05) * 0.5), WOOD)
