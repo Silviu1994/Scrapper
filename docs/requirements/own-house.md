@@ -261,6 +261,7 @@ doors, windows and furniture, and never without one of the needed things. **Play
 
 - Welding, more steel or a second room, the drone, the cul-de-sac, paying off the debt
 - Keeping parts or furniture of the old houses for your own, or selling them whole at the booth
+- The other new houses beside the plot. They come later, so the land's map leaves room for them. See Neighbours in [ROUNDS](../ROUNDS.md#later-in-no-fixed-order)
 - Water, power, plaster, paint, inner walls, a porch, the red roof
 - A house that builds itself, or a button that finishes a wall
 
