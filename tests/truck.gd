@@ -17,6 +17,7 @@ func run() -> void:
 	await _walk("The small truck")
 	_closed("The small truck")
 	_shared_meshes()
+	_toys()
 	await _radio()
 	await _set_down()
 	for panels: int in [5, 7]:
@@ -30,6 +31,25 @@ func _shared_meshes() -> void:
 	var drums := [Geo.drum(holder, 0.1, 1.0, Vector3.ZERO, "ffffff"), Geo.drum(holder, 0.1, 1.0, Vector3.UP, "000000")]
 	check(boxes[0].mesh == boxes[1].mesh and drums[0].mesh == drums[1].mesh, "Parts of one size share one mesh")
 	holder.free()
+
+# A bear on the bunk and a wooden car on the dash, there to be seen and nothing else.
+func _toys() -> void:
+	var cab := Layout.cab_start(crawler.sections.size())
+	# The mattress and the top of the dashboard.
+	for row: Array in [["TeddyBear", 0.735], ["ToyCar", 1.12]]:
+		var toy: Node3D = crawler.find_child(row[0], true, false)
+		check(toy != null, "%s is in the truck" % row[0])
+		if not toy:
+			continue
+		var low := INF
+		for node: MeshInstance3D in toy.find_children("*", "MeshInstance3D", true, false):
+			for point in node.mesh.get_faces():
+				low = minf(low, crawler.to_local(node.global_transform * point).y)
+		var at := crawler.to_local(toy.global_position)
+		check(at.z > cab and absf(at.x) < Layout.CAB_INSIDE, "%s is in the cab: %s" % [row[0], at])
+		check(absf(low - row[1]) < 0.01, "%s rests on its surface: %.3f" % [row[0], low])
+		check(toy.find_children("*", "CollisionObject3D", true, false).is_empty() and not toy.get_parent() is ScrapComponent,
+			"%s is decoration, not salvage" % row[0])
 
 func _fittings() -> void:
 	var town: ScrapTown = game.town

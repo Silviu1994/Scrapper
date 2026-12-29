@@ -53,6 +53,9 @@ func _outside_and_in() -> void:
 			["cab_radio_side", 75.0, Vector3(1.0, 1.65, cab + 2.1), Vector3(-2.0, 1.1, cab + 0.9)],
 			["cab_from_windscreen", 80.0, Vector3(-0.3, 1.65, cab + 2.35), Vector3(0.2, 1.0, cab)],
 			["cab_console", 65.0, Vector3(0.1, 1.65, cab + 1.3), Vector3(0.2, 1.0, cab + 3)],
+			["cab_driver", 70.0, Vector3(0.74, 1.66, cab + 1.75), Vector3(0.45, 1.15, cab + 2.95)],
+			["cab_toy_car", 35.0, Vector3(0.78, 1.55, cab + 1.95), Vector3(1.05, 1.17, cab + 2.8)],
+			["cab_bear", 45.0, Vector3(0.75, 1.65, cab + 1.7), Vector3(1.75, 0.88, cab + 1.93)],
 			["radio_close", 45.0, radio + Vector3(1.2, 0.2, 0.15), radio + Vector3(0, -0.1, 0)],
 			["tool_wall_hand", 50.0, Vector3(0.2, 1.65, 1.6), Vector3(-2.7, 1.6, 1.41)]]:
 		await _shot(row[0], row[1], row[2], row[3])

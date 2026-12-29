@@ -20,6 +20,8 @@ static func build(root: Node3D, spec: Dictionary) -> void:
 			_ball(root, size)
 		"toy_train":
 			_train(root, size)
+		"toy_car":
+			_car(root, size)
 		"toy_box":
 			_trough(root, size)
 		_:
@@ -77,6 +79,19 @@ static func _train(root: Node3D, size: Vector3) -> void:
 	for x: float in [-0.11, -0.05, 0.015, 0.11]:
 		for side: int in [-1, 1]:
 			Geo.drum(root, 0.025, 0.014, Vector3(x, floor_y + 0.025, side * 0.046), PAINTS[0], Vector3(90, 0, 0), 14)
+
+# A painted wooden car on a bare plank, with wooden wheels. Its nose is at +X.
+static func _car(root: Node3D, size: Vector3) -> void:
+	var floor_y := -size.y * 0.5
+	Home._wood(root, Vector3(size.x - 0.016, 0.014, 0.05), Vector3(0, floor_y + 0.025, 0), 0.005)
+	Geo.rounded_box(root, Vector3(size.x, 0.032, 0.058), Vector3(0, floor_y + 0.047, 0), PAINTS[0], 0.013)
+	Geo.rounded_box(root, Vector3(0.068, 0.036, 0.054), Vector3(-0.016, floor_y + 0.072, 0), PAINTS[0], 0.015)
+	for side: int in [-1, 1]:
+		Geo.box(root, Vector3(0.038, 0.017, 0.002), Vector3(-0.016, floor_y + 0.074, side * 0.027), STRIPE)
+		for end: int in [-1, 1]:
+			var at := Vector3(end * 0.045, floor_y + 0.023, side * 0.034)
+			Geo.drum(root, 0.023, 0.014, at, MUZZLE, Vector3(90, 0, 0), 20)
+			Geo.drum(root, 0.007, 0.016, at, PAINTS[0], Vector3(90, 0, 0), 10)
 
 static func _soft(root: Node3D, size: Vector3, at: Vector3, color: String) -> void:
 	Home._cloth(root, size, at, color, size[size.min_axis_index()] * 0.48)

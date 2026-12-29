@@ -17,7 +17,7 @@ $cases = @(
     @('furniture', 'scripts/salvage/bookshelf_art.gd', 'scripts/salvage/bookshelf_art.gd.uid'),
     @('furniture', 'scripts/salvage/bedside_art.gd', 'scripts/salvage/bed_linen_art.gd', 'scripts/salvage/bed_frame_art.gd', 'data/materials/bed_linen.gdshader'),
     @('furniture', 'scripts/salvage/upholstery_art.gd', 'scripts/salvage/seating_frame_art.gd', 'data/materials/upholstery.gdshader'),
-    @('furniture', 'data/objects/toy_box.tres', 'scripts/salvage/toy_box_art.gd', 'scripts/salvage/toy_box_art.gd.uid'),
+    @('furniture truck', 'data/objects/toy_box.tres', 'scripts/salvage/toy_box_art.gd', 'scripts/salvage/toy_box_art.gd.uid'),
     @('', 'data/materials/quarry.png.import', 'scripts/salvage/room.gd.uid'),
     @('empty_plot furniture panel_library', 'data/objects/bed.tres', 'scripts/salvage/device_catalog.gd', 'data/objects/standard_components.tres'),
     @("$appliance testing:microwave", 'data/objects/microwave.tres'),

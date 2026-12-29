@@ -2,6 +2,9 @@ extends RefCounted
 
 const Sol := preload("res://scripts/salvage/washer_casing.gd")
 const Finish := Sol.Finish
+const Toys := preload("res://scripts/salvage/toy_box_art.gd")
+const BEAR := Vector3(0.2, 0.42, 0.18) # The toy box's own bear.
+const CAR := Vector3(0.14, 0.09, 0.082)
 const AMBER := "ffbf72"
 const TEAL := "365555"
 const CLAY := "b74e32"
@@ -113,6 +116,8 @@ static func _helm(cab: Node3D) -> void:
 		Geo.box(helm, Vector3(0.084, 0.034, 0.07), Vector3((i - 3.5) * 0.11, 0.08, -0.085), AMBER if i < 2 else Geo.LIGHT, false, Vector3.ZERO, i < 5)
 	_mug(helm, Vector3(-1.11, 0.07, -0.04))
 	_plant(helm, Vector3(1.12, 0.07, 0.14))
+	# A child's wooden car by the plant, clear of the wheel, the screen and the dials.
+	_toy(helm, "toy_car", CAR, "ToyCar", Vector3(1.11, 0.07, -0.12), Vector3(0, -18, 0))
 	Geo.batch_static(helm)
 
 static func _steering_wheel(helm: Node3D, at: Vector3) -> void:
@@ -191,8 +196,17 @@ static func _berth(cab: Node3D) -> void:
 		else:
 			Geo.box(bunk, Vector3(0.013, 0.124, 0.012), Vector3(x, 1.52, -0.46), Geo.PAINT, false, Vector3(0, 0, i % 3 * 5 - 8))
 	Geo.label(bunk, "DAYS OUT", Vector3(0.67, 1.69, -0.455), 0.067, Geo.PAINT)
+	# Somebody's bear, sat back against the pillow and left there.
+	_toy(bunk, "teddy_bear", BEAR, "TeddyBear", Vector3(0.5, 0.739, 0.13), Vector3(-10, -38, -6))
 	Geo.batch_static(bunk)
 	_runner(cab, BED_MIDDLE)
+
+# Decoration only: no body to aim at. `at` is the surface under it, which it tilts about.
+static func _toy(parent: Node3D, key: String, size: Vector3, title: String, at: Vector3, tilt: Vector3) -> void:
+	var toy := Geo.group(parent, at, title)
+	toy.rotation_degrees = tilt
+	var art := Geo.group(toy, Vector3.UP * size.y * 0.5, "Art")
+	Toys.build(art, {"key": key, "size": size})
 
 static func _postcard(bunk: Node3D, x: float, tilt: float, sky: String, sun: String, ridge: String) -> void:
 	var card := Geo.group(bunk, Vector3(x, 1.53, -0.46), "Postcard")
