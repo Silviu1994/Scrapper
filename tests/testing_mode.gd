@@ -24,6 +24,33 @@ const APPLIANCE_FRONTS := {
 	"countertop_oven": [["door", "console", 0.0, "EnamelDoor", "EnamelFascia"]],
 	"microwave": [["door", "front", 0.040, "EnamelDoor", "BackingSheet0"]],
 }
+# Part key and mesh name. These sheet profiles have an exposed reverse face.
+const APPLIANCE_SHEETS := {
+	"washer": [["drum", "TubFace"]],
+	"dryer": [["drum", "TubFace"]],
+	"oven": [["door", "EnamelDoor"], ["door", "DoorInnerLiner"], ["base", "LinerMouth"]],
+	"countertop_oven": [["top", "EnameledLid"], ["door", "EnamelDoor"], ["door", "DoorInnerLiner"],
+		["base", "LinerMouth"], ["base", "EnamelRearLiner"]],
+	"microwave": [["door", "EnamelDoor"], ["door", "DoorInnerLiner"], ["shell", "RoundedEnamelLiner"]],
+	"chest_freezer": [["front", "PressedEnamel"], ["rear", "PressedEnamel"],
+		["left", "PressedEnamel"], ["right", "PressedEnamel"]],
+	"water_heater": [["front", "PressedJacket"], ["back", "PressedJacket"]],
+}
+# Control samples on closed covers, in each mesh's local XY plane.
+const CLOSED_APPLIANCE_COVERS := {
+	"washer": ["top", "EnamelLid", Vector2.ZERO],
+	"dryer": ["top", "EnamelLid", Vector2.ZERO],
+	"dishwasher": ["door", "EnamelDoor", Vector2.ZERO],
+	"oven": ["top", "EnameledCooktop", Vector2.ZERO],
+	"microwave": ["top", "EnamelLid", Vector2.ZERO],
+	"fridge": ["top", "EnamelLid", Vector2.ZERO],
+	"chest_freezer": ["lid", "EnamelLid", Vector2.ZERO],
+	"air_conditioner": ["grille", "PressedEnamelFront", Vector2(0.30, 0.05)],
+	"television": ["back", "RolledRearCover", Vector2(0.42, 0.10)],
+	"indoor_ac": ["cover", "EnamelFascia", Vector2.ZERO],
+	"boiler": ["lid", "RolledEnamelLid", Vector2.ZERO],
+	"home_battery": ["cover", "RolledEnamelCover", Vector2.ZERO],
+}
 
 var stage := Stage.new()
 var camera: Camera3D
@@ -116,6 +143,7 @@ func _take_apart(entry: Dictionary) -> void:
 	var total_before := _scrap_total()
 	_check_holder_locked(entry)
 	_check_rust(entry)
+	_check_appliance_sheets(entry)
 	var battery := name in Devices.HOME_BATTERIES
 	if battery:
 		_home_battery_details(entry)
@@ -254,13 +282,17 @@ func _compare_finishes(entry: Dictionary) -> void:
 		check(false, entry.name + " has no mounted parts to compare")
 		return
 	await _whole(entry, "rusted_front", false)
+	if entry.name == "countertop_oven":
+		await _countertop_oven_underside(entry, "rusted", parts)
 	var copies := Geo.group(game.town, Vector3.ZERO, "CleanComparison")
+	var clean_parts := {}
 	var rusted_parts := 0
 	var unexpected_rust: Array[String] = []
 	var changed_mounts: Array[String] = []
 	for id: String in ids:
 		var original: ScrapComponent = parts[id]
 		var clean := Stage.clean_copy(copies, line, id)
+		clean_parts[id] = clean
 		if _has_rust(original.shell):
 			rusted_parts += 1
 		if _has_rust(clean.shell):
@@ -274,6 +306,8 @@ func _compare_finishes(entry: Dictionary) -> void:
 	check(changed_mounts.is_empty(), "%s keeps the same mounts, fasteners and collision: %s"
 		% [entry.name, changed_mounts])
 	await _whole(entry, "clean_front", false)
+	if entry.name == "countertop_oven":
+		await _countertop_oven_underside(entry, "clean", clean_parts)
 	copies.free()
 	for id: String in ids:
 		parts[id].show()
@@ -312,7 +346,7 @@ func _is_rusted(material: Material) -> bool:
 		return false
 	if material.shader in [Geo.CORROSION, Geo.CORROSION_TWO_SIDED]:
 		return true
-	return material.shader == preload("res://data/materials/washer.gdshader") and material.get_shader_parameter("corroded")
+	return material.shader in [Geo.PRESSED_STEEL, Geo.PRESSED_STEEL_TWO_SIDED] and material.get_shader_parameter("corroded")
 
 func _check_rust_mesh(root: Node3D, path: String, expected: bool) -> bool:
 	var mesh := root.get_node_or_null(path) as MeshInstance3D
@@ -1028,6 +1062,7 @@ func _countertop_oven_details(entry: Dictionary) -> void:
 	var door := parts[prefix + "door"] as ScrapComponent
 	var console := parts[prefix + "console"] as ScrapComponent
 	var lid := parts[prefix + "top"] as ScrapComponent
+	_countertop_oven_lid(lid)
 	var rear := parts[prefix + "rear"] as ScrapComponent
 	var frame := parts[prefix + "base"] as ScrapComponent
 	var chassis := frame.shell.get_node("Chassis") as Node3D
@@ -1090,6 +1125,82 @@ func _countertop_oven_details(entry: Dictionary) -> void:
 		and rear_bay.has_node("HeaterTerminalUpper") and rear_bay.has_node("HeaterTerminalLower")
 		and rear_bay.has_node("MainsLead0") and board_bay.has_node("LogicRibbon"),
 		"Countertop service wiring meets the removable fascia and power inlet and reaches both heater terminals")
+
+func _countertop_oven_lid(lid: ScrapComponent) -> void:
+	var skin := lid.shell.get_node("EnameledLid") as MeshInstance3D
+	var arrays := skin.mesh.surface_get_arrays(0)
+	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	var face := skin.get_aabb().end.z
+	check(is_equal_approx(_oven_door_depth(vertices, indices, Vector2(0, -0.10)), face)
+		and is_equal_approx(_oven_door_depth(vertices, indices, Vector2(0.36, 0.12)), face)
+		and _oven_door_depth(vertices, indices, Vector2(0, 0.12)) == -INF,
+		"Countertop lid covers the service bay around its open vent")
+
+func _check_appliance_sheets(entry: Dictionary) -> void:
+	var key: String = entry.name
+	var prefix: String = entry.id + "/"
+	if APPLIANCE_SHEETS.has(key):
+		var copies := Geo.group(game.town, Vector3.ZERO, "CleanSheetCheck")
+		var clean_parts := {}
+		for sheet: Array in APPLIANCE_SHEETS[key]:
+			var id: String = prefix + sheet[0]
+			if not clean_parts.has(id):
+				clean_parts[id] = Stage.clean_copy(copies, line, id)
+			var weathered := _sheet_finish(parts[id], sheet[1])
+			var clean := _sheet_finish(clean_parts[id], sheet[1])
+			check(weathered != null and clean != null and _is_rusted(weathered) and not _is_rusted(clean)
+				and ((weathered.shader == Geo.CORROSION_TWO_SIDED and clean.shader == Geo.ENAMEL_TWO_SIDED)
+					or (weathered.shader == Geo.PRESSED_STEEL_TWO_SIDED and clean.shader == Geo.PRESSED_STEEL_TWO_SIDED)),
+				"%s %s renders on both sides in clean and weathered finishes" % [key, sheet[1]])
+		copies.free()
+	if key in Devices.HOME_BATTERIES:
+		key = "home_battery"
+	if CLOSED_APPLIANCE_COVERS.has(key):
+		var cover: Array = CLOSED_APPLIANCE_COVERS[key]
+		var id: String = entry.ids.front() if key == "indoor_ac" else prefix + cover[0]
+		var part := parts[id] as ScrapComponent
+		var skin := part.shell.find_child(cover[1], true, false) as MeshInstance3D
+		check(skin != null and _has_closed_faces(skin.mesh, cover[2]),
+			"%s %s has separate outward-facing surfaces on both sides" % [entry.name, cover[1]])
+
+func _sheet_finish(part: ScrapComponent, label: String) -> ShaderMaterial:
+	var sheet := part.shell.find_child(label, true, false) as MeshInstance3D
+	return sheet.get_active_material(0) as ShaderMaterial if sheet != null else null
+
+func _has_closed_faces(mesh: Mesh, sample: Vector2) -> bool:
+	var faces := mesh.get_faces()
+	var front := -INF
+	var back := INF
+	var from := Vector3(sample.x, sample.y, mesh.get_aabb().end.z + 1.0)
+	for i in range(0, faces.size(), 3):
+		var a := faces[i]
+		var b := faces[i + 1]
+		var c := faces[i + 2]
+		var hit: Variant = Geometry3D.ray_intersects_triangle(from, Vector3.FORWARD, a, b, c)
+		if hit is Vector3:
+			# Clockwise triangles face the camera in Godot.
+			if (b - a).cross(c - a).z < 0.0:
+				front = maxf(front, hit.z)
+			else:
+				back = minf(back, hit.z)
+	return front > back + 0.001
+
+func _countertop_oven_underside(entry: Dictionary, finish: String, mounted: Dictionary) -> void:
+	if not pictures:
+		return
+	var prefix: String = entry.id + "/"
+	var lid := mounted[prefix + "top"] as ScrapComponent
+	var door := mounted[prefix + "door"] as ScrapComponent
+	var console := mounted[prefix + "console"] as ScrapComponent
+	# Show the same access as after removing the door and fascia, with the lid still attached.
+	door.hide()
+	console.hide()
+	var at := lid.global_position
+	await _view("countertop_oven_00_" + finish + "_lid_underside",
+		at + Vector3(-0.10, -0.26, -0.91), at + Vector3(0, -0.08, -0.025))
+	door.show()
+	console.show()
 
 func _air_conditioner_details(entry: Dictionary) -> void:
 	var prefix: String = entry.id + "/"

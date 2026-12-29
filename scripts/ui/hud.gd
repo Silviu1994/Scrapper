@@ -398,7 +398,7 @@ func _line_hint() -> String:
 			return "The cutter is sold at the Sol booth"
 		return ""
 	if line.shredding:
-		return "Shredding %s   /   %d%%" % [line.catalog[line.shredding].title, floori(100 * line.shred_fraction)]
+		return "Shredding %s   /   %d%%" % [line.shredding_title(), floori(100 * line.shred_fraction)]
 	if line.melting:
 		var count := "" if line.melting_count < 2 else " %d ingots" % line.melting_count
 		return "Melting%s   /   %d%%" % [count, floori(100 * line.melt_fraction)]
@@ -577,7 +577,13 @@ func _machine_card(mid: Vector2, title: String) -> void:
 		progress = line.shred_fraction
 		status = "%d / %d scrap" % [line.scrap, line.workshop.storage]
 		action = "Bring a metal load"
-		if line.is_valuable(line.held):
+		if line.held_device:
+			var shell := line.held_shell()
+			action = tool.town.shell_recycler_blocker(shell)
+			if action.is_empty():
+				action = "[ E ]   Deposit " + tool.town.carried_title() + " shell"
+				status = "+%d scrap" % shell.scrap
+		elif line.is_valuable(line.held):
 			action = "Keep intact   /   For the rack"
 		elif line.held and not scrapper.is_down():
 			action = "Fold the rollers down first"
@@ -588,7 +594,7 @@ func _machine_card(mid: Vector2, title: String) -> void:
 			action = "[ E ]   Deposit " + line.catalog[line.held].title
 			status = "+%d scrap" % ScrapLine.scrap_for(line.catalog[line.held])
 		elif active:
-			action = "Shredding " + line.catalog[line.shredding].title
+			action = "Shredding " + line.shredding_title()
 		elif not scrapper.is_down():
 			action = "Folded up   /   Use the button beside it"
 	var height := 94 if active else 76

@@ -272,7 +272,7 @@ func interact() -> void:
 		target.gear.fetch()
 	elif town.line.held_iron and not target is Station:
 		notice.emit("Store at the iron rack or return to Smelter")
-	elif town.line.held_device:
+	elif town.line.held_device and not target is Scrapper:
 		drop()
 	elif target is Station and not (target is GearStand or target is Gear and not target.worked):
 		station_used.emit(target)

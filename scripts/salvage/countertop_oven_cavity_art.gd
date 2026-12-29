@@ -14,9 +14,6 @@ const FASCIA_SOCKET := Vector3(0.024, 0.567, 0.165)
 const RACK_LEVELS := [0.147, 0.212, 0.274]
 const ELEMENT_LEVELS := [0.107, 0.330]
 
-# Visible from both sides once the rear cover comes off.
-static var _rear_enamel := Geo.rust_material(RangeCavity.ENAMEL, false, false, true)
-
 static func frame_sections() -> Array[AABB]:
 	var sections := _rails()
 	sections.append_array(_liner_sections())
@@ -93,7 +90,7 @@ static func _cavity(cage: Node3D) -> void:
 		Wash.plate(cavity, "EnamelLiner", section.size, section.get_center(), RangeCavity._enamel)
 	var back := Oven._sheet_pressing(Vector3(0.822, 0.306, 0.022), Vector4(0.105, -0.101, 0.109, 0.104),
 		Vector2(0.008, 0.012))
-	Oven.Fridge._place(cavity, "EnamelRearLiner", back, Vector3(0, 0.221, LINER_BACK), _rear_enamel)
+	Oven.Fridge._place(cavity, "EnamelRearLiner", back, Vector3(0, 0.221, LINER_BACK), RangeCavity._liner_enamel)
 	for y: float in [0.077, 0.361]:
 		for z: float in [-0.137, 0.165]:
 			Wash.plate(cavity, "LinerCrossmember", Vector3(0.910, 0.025, 0.030), Vector3(0, y, z), Wash.steel)
@@ -104,7 +101,7 @@ static func _cavity(cage: Node3D) -> void:
 		Vector4(0.439, 0.061, 0.389, 0.167), Vector4(0.439, 0.061, 0.389, 0.176),
 		Vector4(0.428, 0.067, 0.383, 0.183), Vector4(0.395, 0.079, 0.361, 0.183),
 		Vector4(0.385, 0.088, 0.352, 0.175), Vector4(0.385, 0.088, 0.352, 0.167)
-	], 0.028, RangeCavity._enamel)
+	], 0.028, RangeCavity._liner_enamel)
 	Routing._mold(cavity, "DoorGasket", [
 		Vector4(0.421, 0.082, 0.368, 0.180), Vector4(0.421, 0.082, 0.368, 0.187),
 		Vector4(0.415, 0.086, 0.364, 0.192), Vector4(0.409, 0.090, 0.360, 0.188),

@@ -19,5 +19,5 @@ assembly = Array[Dictionary]([
 {"key":"board", "module":"motherboard", "center":Vector3(0.24,0.66,0), "rotation":Vector3(-90,0,0), "requires":["top"]},
 {"key":"compressor", "module":"compressor", "center":Vector3(0.24,0.23,0), "rotation":Vector3(0,90,0), "requires":["cover"]},
 {"key":"coil", "kind":"part", "title":"Condenser coil", "center":Vector3(0,0.405,-0.225), "size":Vector3(1,0.65,0.05), "rotation":Vector3(0,180,0), "connection":"screw", "points":PackedVector2Array(-0.46,0.285,0.46,0.285,0.46,-0.285,-0.46,-0.285), "requires":["top","compressor"], "scrap":2, "scrap_yield":10},
-{"key":"chassis", "kind":"part", "title":"Air conditioner frame", "center":Vector3(0,0.04,0), "size":Vector3(1,0.08,0.5), "freestanding":true, "scrap":4, "scrap_yield":15}
+{"key":"chassis", "shell_metal": true, "kind":"part", "title":"Air conditioner frame", "center":Vector3(0,0.04,0), "size":Vector3(1,0.08,0.5), "freestanding":true, "scrap":4, "scrap_yield":15}
 ])

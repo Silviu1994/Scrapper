@@ -3,7 +3,7 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $affected = Join-Path $PSScriptRoot 'affected.ps1'
 $appliance = 'appliance_smoke crafting_smoke panel_library countertop_clearance lids'
-$testing = 'testing:toy_box testing:mirror testing:kettle testing:washer testing:dryer testing:dishwasher testing:oven testing:countertop_oven testing:microwave testing:chest_freezer testing:air_conditioner testing:television testing:indoor_ac testing:water_heater testing:boiler testing:home_battery testing:home_battery_2 testing:home_battery_3'
+$testing = 'testing:toy_box testing:mirror testing:kettle testing:washer testing:dryer testing:dishwasher testing:oven testing:countertop_oven testing:microwave testing:fridge testing:chest_freezer testing:air_conditioner testing:television testing:indoor_ac testing:water_heater testing:boiler testing:home_battery testing:home_battery_2 testing:home_battery_3'
 $cases = @(
     @('', 'docs/ROUNDS.md', 'CLAUDE.md', '.claude/skills/look/SKILL.md'),
     @('furniture', 'data/objects/chair.tres', 'data/objects/components/seat_pad.tres'),
@@ -24,7 +24,7 @@ $cases = @(
     @("$appliance testing:microwave", 'scripts/salvage/microwave_art.gd', 'scripts/salvage/microwave_art.gd.uid',
         'scripts/salvage/microwave_cavity_art.gd', 'scripts/salvage/microwave_cavity_art.gd.uid',
         'scripts/salvage/microwave_screen.gdshader', 'scripts/salvage/microwave_screen.gdshader.uid'),
-    @($appliance, 'scripts/salvage/dishwasher_wash_art.gd', 'data/objects/dishwasher.tres'),
+    @($appliance, 'data/objects/dishwasher.tres'),
     @($appliance, 'data/objects/dryer.tres', 'scripts/salvage/dryer_air_art.gd', 'scripts/salvage/dryer_air_art.gd.uid'),
     @($appliance, 'scripts/salvage/washer_art.gd', 'scripts/salvage/washer_chassis_art.gd', 'scripts/salvage/washer_drive_art.gd', 'scripts/salvage/washer_drive_art.gd.uid', 'scripts/salvage/washer_glass.gdshader'),
     @('empty_plot', 'Test Yard.cmd', 'tests/empty_plot.gd'),
@@ -46,8 +46,13 @@ $cases = @(
     @('testing:home_battery testing:home_battery_2 testing:home_battery_3 car empty_plot',
         'scripts/vehicles/car_parts_art.gd'),
     @($appliance, 'data/objects/panels/full_sheet.tres'),
-    @("$appliance testing:oven", 'data/objects/electric_oven.tres',
+    @("$appliance testing:oven", 'data/objects/electric_oven.tres'),
+    @("$appliance testing:oven testing:countertop_oven",
         'scripts/salvage/oven_cavity_art.gd', 'scripts/salvage/oven_cavity_art.gd.uid'),
+    @("$appliance testing:washer testing:dryer testing:water_heater", 'scripts/salvage/washer_finish.gd',
+        'scripts/salvage/washer_window.gd', 'data/materials/washer.gdshader',
+        'data/materials/washer_two_sided.gdshader', 'data/materials/washer_finish.gdshaderinc'),
+    @("$appliance testing:dishwasher testing:oven testing:countertop_oven testing:microwave", 'scripts/salvage/dishwasher_wash_art.gd'),
     @("$appliance testing:oven testing:countertop_oven testing:microwave", 'scripts/salvage/oven_art.gd'),
     @("$appliance testing:countertop_oven", 'data/objects/countertop_oven.tres',
         'scripts/salvage/countertop_oven_art.gd', 'scripts/salvage/countertop_oven_cavity_art.gd',

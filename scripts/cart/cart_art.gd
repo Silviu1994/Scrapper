@@ -43,6 +43,7 @@ static func build(parent: Node3D, workshop: WorkshopSize) -> Dictionary:
 	_deck(body, workshop)
 	_bin(body, workshop)
 	Geo.batch_static(body)
+	Geo.clean_salvage_finish(body)
 	var wheels: Array[Node3D] = []
 	for z: float in axles(workshop):
 		for side: int in [-1, 1]:
@@ -112,6 +113,7 @@ static func _stops(parent: Node3D, workshop: WorkshopSize) -> Node3D:
 	for side: int in [-1, 1]:
 		Finish.plate(stops, Vector3(0.032, 0.11, 0.13),
 				Vector3(side * (area.size.x * 0.5 - 0.006), DECK_TOP + 0.025, area.position.y + 0.085), Sol.ORANGE, 0.012)
+	Geo.clean_salvage_finish(stops)
 	return stops
 
 # Two support arms in the frame, under the front of the deck, with a cross bar for the far end of a

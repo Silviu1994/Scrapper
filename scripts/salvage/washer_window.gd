@@ -85,7 +85,7 @@ static func drum(root: Node3D, face: float, mouth_offset := -0.086) -> void:
 		Vector3(0.300, face - 0.005, 0), Vector3(0.295, face, 0),
 		Vector3(0.195, face, mouth_offset), Vector3(0.185, face - 0.003, mouth_offset)], Geo.STEEL)
 	shell.name = "TubFace"
-	Finish.metal(shell, Finish.STEEL, 0.195, true, mouth_offset)
+	Finish.metal(shell, Finish.STEEL, 0.195, true, mouth_offset, true, true)
 	# Rolled bands reinforce the barrel, leaving the drum open at both seams.
 	for side in [-1, 1]:
 		var band := _surface(root, "barrel_band", [

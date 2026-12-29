@@ -29,7 +29,7 @@ static func frame_sections() -> Array[AABB]:
 static func _top(root: Node3D, size: Vector3) -> void:
 	var vent := Vector4(0.327, 0.079, 0.169, 0.022)
 	Press._place(root, "EnameledLid", Oven._sheet_pressing(size, vent, Vector2(0.005, 0.009)),
-		Vector3.ZERO, Washer._enamel)
+		Vector3.ZERO, Oven._enamel_sheet)
 	for i in 4:
 		Wash.plate(root, "LidLouvre%d" % i, Vector3(0.647, 0.011, 0.008),
 			Vector3(0, 0.091 + i * 0.022, 0.005), Wash.steel)
@@ -120,7 +120,7 @@ static func _door(root: Node3D, spec: Dictionary) -> void:
 	var face := size.z * 0.5
 	var seat := ScrapComponent.seat_plane(spec)
 	var skin := Oven._sheet_pressing(size, WINDOW, Oven.WINDOW_ROLL, spec.points, seat, DOOR_FRONT_ROLL, true)
-	Press._place(root, "EnamelDoor", skin, Vector3.ZERO, Washer._enamel)
+	Press._place(root, "EnamelDoor", skin, Vector3.ZERO, Oven._enamel_sheet)
 	for point: Vector2 in spec.points:
 		var suffix := "Left" if point.x < 0 else "Right"
 		Wash.plate(root, "HingeLeaf" + suffix, Vector3(0.060, 0.064, 0.045),
@@ -130,7 +130,7 @@ static func _door(root: Node3D, spec: Dictionary) -> void:
 	Routing._mold(root, "DoorInnerLiner", [
 		Vector4(0.453, -0.200, 0.202, -face + 0.006), Vector4(0.453, -0.200, 0.202, -face),
 		Vector4(0.365, -0.114, 0.078, -face), Vector4(0.350, -0.103, 0.067, -face + 0.012)
-	], 0.032, Wash.steel)
+	], 0.032, Wash.sheet_steel)
 	Routing._mold(root, "WindowGasket", [
 		Vector4(0.374, -0.123, 0.086, face - 0.017), Vector4(0.374, -0.123, 0.086, face - 0.011),
 		Vector4(0.369, -0.118, 0.081, face - 0.007), Vector4(0.344, -0.094, 0.057, face - 0.006),

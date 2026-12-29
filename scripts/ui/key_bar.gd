@@ -72,7 +72,12 @@ static func _carried(tool: SalvageTool) -> Array[Dictionary]:
 		if gear.spot.get("form") != Ladder.Form.LEAN:
 			found.append(_row(["R"], "Turn"))
 	elif line.held_device:
-		found.append(_row(["E", "G"], "Set down"))
+		if target is Scrapper:
+			if town.shell_recycler_blocker(line.held_shell()).is_empty():
+				found.append(_row(["E"], "Deposit"))
+			found.append(_row(["G"], "Set down"))
+		else:
+			found.append(_row(["E", "G"], "Set down"))
 		found.append(_row(["R"], "Rotate"))
 		if town.device.can_turn_over():
 			found.append(_row(["T"], "Turn over"))

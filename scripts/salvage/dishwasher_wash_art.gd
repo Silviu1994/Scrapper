@@ -13,9 +13,11 @@ const WASH_OUT := Vector3(0.196, 0.264, -0.178)
 const HEATER_IN := Vector3(0.144, 0.440, -0.235)
 const HEATER_OUT := Vector3(-0.144, 0.440, -0.235)
 const WIRE_COLORS := ["a94c37", "b98449", "526779"]
+const STEEL := "616868"
 
 static var satin := Geo.rust_material("a9b5b3", true)
-static var steel := Geo.rust_material("616868", true)
+static var steel := Geo.rust_material(STEEL, true)
+static var sheet_steel := Geo.rust_material(STEEL, true, false, true)
 static var dark := Finish.finish("282a27", 0.09, 0.55)
 static var rubber := Finish.finish("386461", 0.05, 0.44)
 static var brass := Finish.finish("a17b51", 0.69, 0.30)

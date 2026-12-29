@@ -3,6 +3,7 @@ extends "res://tests/play_fixture.gd"
 # The truck itself: from the ramp through the trailer and the passage into the cab and back, closed all
 # round, with what stands in it where it belongs. Then the same walk with longer trailers.
 const Layout := preload("res://scripts/factory/truck_layout.gd")
+const PRESSED_STEEL := preload("res://data/materials/washer.gdshader")
 
 var crawler: Node3D
 
@@ -14,6 +15,7 @@ func run() -> void:
 	await restore()
 	crawler = game.town.crawler
 	_fittings()
+	_clean_workshop()
 	await _walk("The small truck")
 	_closed("The small truck")
 	_shared_meshes()
@@ -23,6 +25,29 @@ func run() -> void:
 	for panels: int in [5, 7]:
 		await _longer(panels)
 	finish()
+
+func _clean_workshop() -> void:
+	for equipment: Node3D in [crawler, game.town.radio, game.town.worktable, game.town.cart]:
+		check(not _has_corrosion(equipment), "%s has no salvage corrosion" % equipment.name)
+	check(_has_corrosion(parts["device_1/top"]), "The washer still uses its weathered finish")
+
+func _has_corrosion(item: Node3D) -> bool:
+	for geometry: GeometryInstance3D in item.find_children("*", "GeometryInstance3D", true, false):
+		if geometry.material_override:
+			if _is_corroded(geometry.material_override):
+				return true
+		elif geometry is MeshInstance3D and geometry.mesh:
+			for surface in geometry.mesh.get_surface_count():
+				if _is_corroded(geometry.get_active_material(surface)):
+					return true
+	return false
+
+func _is_corroded(material: Material) -> bool:
+	var finish := material as ShaderMaterial
+	if not finish:
+		return false
+	return finish.shader in [Geo.CORROSION, Geo.CORROSION_TWO_SIDED] or (
+		finish.shader == PRESSED_STEEL and finish.get_shader_parameter("corroded"))
 
 # A graphics card holds only so many meshes, and a street has thousands of boxes of a few sizes.
 func _shared_meshes() -> void:
@@ -163,6 +188,7 @@ func _set_down() -> void:
 		check(top.get_parent() == crawler and local.y > 0 and local.y < 0.7
 			and local.z > places[where][1] - 0.5 and local.z < places[where][2] + 0.5,
 			"It lies aboard in %s: %s" % [where, local])
+		check(_has_corrosion(top), "The washer part keeps its weathered finish aboard " + where)
 		look(top.global_position)
 		press_e()
 		check(line.held == top.id, "E picks it up again in " + where)

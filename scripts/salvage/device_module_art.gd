@@ -112,13 +112,18 @@ static func build(root: Node3D, spec: Dictionary) -> void:
 	var board: bool = spec.kind == "board"
 	var depth := DRUM_EAR_DEPTH if spec.module == "drum" else size.z
 	var radius := 0.018 if board else 0.025
-	for pt: Vector2 in spec.points:
+	for index in spec.points.size():
+		var pt: Vector2 = spec.points[index]
 		var p := Vector3(pt.x, pt.y, face)
-		Geo.drum(root, radius * 0.84, depth, p - Vector3.BACK * depth * 0.5, Sol.IRON, AXIS, 24)
+		# The collars cover the sleeve ends. Recess the sleeve and keep the rear
+		# collar's face clear of the housing instead of drawing two caps in one plane.
+		var sleeve := Geo.drum(root, radius * 0.84, depth - 0.012, p - Vector3.BACK * depth * 0.5, Sol.IRON, AXIS, 24)
+		sleeve.name = "MountSleeve%d" % index
 		Geo.drum(root, radius, 0.012, p - Vector3.BACK * 0.004, Sol.BRASS if board else Sol.STEEL, AXIS, 24)
 		Geo.drum(root, radius * 0.46, 0.002, p + Vector3.BACK * 0.002, Sol.INK, AXIS, 24)
 		if depth > 0.08:
-			Geo.drum(root, radius, 0.012, p - Vector3.BACK * (depth - 0.006), Sol.STEEL, AXIS, 24)
+			var collar := Geo.drum(root, radius, 0.012, p - Vector3.BACK * (depth - 0.004), Sol.STEEL, AXIS, 24)
+			collar.name = "RearMountCollar%d" % index
 			Geo.drum(root, radius * 0.9, 0.005, p - Vector3.BACK * 0.016, Sol.ORANGE, AXIS, 24)
 
 static func _drum(root: Node3D, size: Vector3, face: float) -> void:
@@ -143,18 +148,24 @@ static func _drum(root: Node3D, size: Vector3, face: float) -> void:
 
 static func _heating_element(root: Node3D, size: Vector3, face: float) -> void:
 	var z := face - 0.022
-	Sol.plate(root, Vector3(size.x, size.y, 0.024), Vector3(0, 0, -face + 0.012), Sol.IRON, 0.007)
+	var backplate := Sol.plate(root, Vector3(size.x, size.y, 0.024), Vector3(0, 0, -face + 0.012), Sol.IRON, 0.007)
+	backplate.name = "HeaterBackplate"
 	Sol.plate(root, Vector3(0.36, 0.131, 0.018), Vector3(0, 0, -face + 0.027), Sol.STEEL, 0.007)
-	# Folded tray sides protect the coil. Flutes continue across the back.
 	for i in 15:
 		var x := (i - 7) * 0.021
 		Geo.box(root, Vector3(0.01, 0.114, 0.006), Vector3(x, 0, -face + 0.037), Geo.rust(ALLOY, true))
-		Geo.box(root, Vector3(0.011, 0.095, 0.004), Vector3(x, 0, -face + 0.0025), Sol.INK)
+	# The folded rails and ceramic blocks seat against the inside of the
+	# backplate. Their forward ends stay in their original positions.
+	var seat := -face + 0.024
 	for side: int in [-1, 1]:
 		var y := 0.046 * side
 		var x := -side * 0.15
-		Sol.plate(root, Vector3(0.49, 0.014, size.z - 0.02), Vector3(0, side * 0.068, -0.01), Sol.STEEL, 0.005)
-		Sol.plate(root, Vector3(0.064, 0.135, size.z - 0.01), Vector3(side * 0.2, 0, -0.005), Sol.CREAM, 0.007)
+		var rail := Sol.plate(root, Vector3(0.49, 0.014, face - 0.02 - seat),
+			Vector3(0, side * 0.068, (seat + face - 0.02) * 0.5), Sol.STEEL, 0.005)
+		rail.name = "HeaterRail%d" % side
+		var insulator := Sol.plate(root, Vector3(0.064, 0.135, face - 0.01 - seat),
+			Vector3(side * 0.2, 0, (seat + face - 0.01) * 0.5), Sol.CREAM, 0.007)
+		insulator.name = "HeaterInsulator%d" % side
 		Geo.box(root, Vector3(0.064, 0.009, 0.004), Vector3(side * 0.2, -0.047, face - 0.009), Sol.ORANGE)
 		# A ceramic insulator with crimp collars leads into each copper pass.
 		Geo.drum(root, 0.013, size.z - 0.022, Vector3(x, y, -0.007), Sol.BRASS, AXIS, 24)

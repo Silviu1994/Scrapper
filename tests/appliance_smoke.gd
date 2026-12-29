@@ -59,6 +59,58 @@ func _device_size(catalog: Dictionary) -> Vector3:
 			bounds = bounds.merge(pose * AABB(-spec.size * 0.5, spec.size))
 	return bounds.size
 
+func _mesh_depth(shell: Node3D, name: String) -> Vector2:
+	var mesh := shell.get_node_or_null(name) as MeshInstance3D
+	if mesh == null:
+		return Vector2(INF, -INF)
+	var bounds := mesh.transform * mesh.get_aabb()
+	return Vector2(bounds.position.z, bounds.end.z)
+
+func _component_faces(part: ScrapComponent) -> void:
+	var separated := true
+	var back: float = -part.data.size.z * 0.5
+	for index in part.data.points.size():
+		var sleeve := _mesh_depth(part.shell, "MountSleeve%d" % index)
+		var collar := _mesh_depth(part.shell, "RearMountCollar%d" % index)
+		separated = separated and collar.x < back - 0.001 and sleeve.x > back + 0.005 and sleeve.x < collar.y
+	_check(separated, part.data.title + " keeps the rear collar clear of the body and sleeve faces while carried")
+	if part.data.module != "heating_element":
+		return
+	var tray := _mesh_depth(part.shell, "HeaterBackplate")
+	var seated := is_equal_approx(tray.x, back)
+	for side in [-1, 1]:
+		var rail := _mesh_depth(part.shell, "HeaterRail%d" % side)
+		var block := _mesh_depth(part.shell, "HeaterInsulator%d" % side)
+		seated = seated and is_equal_approx(rail.x, tray.y) and is_equal_approx(block.x, tray.y)
+	_check(seated, "The carried heater rails and insulators meet the inside of the backplate")
+
+func _capture_held_heater(player: FirstPersonController, part: ScrapComponent) -> void:
+	if "--offscreen" not in OS.get_cmdline_user_args():
+		return
+	var player_pose := player.global_transform
+	var eyes_pose := player.eyes.transform
+	var load_pose := part.bundle.transform
+	player.global_position = Vector3(24, 0.02, -62)
+	await _aim(player, Vector3(28, 0.9, -57))
+	await _capture("held_heating_element")
+	var rotate_key := InputEventKey.new()
+	rotate_key.physical_keycode = KEY_R
+	rotate_key.pressed = true
+	for step in 2:
+		player.handle_control(rotate_key)
+	# R turns the placement preview. Match that quarter-turn sequence on
+	# the held model for the pictures, alongside two nearby viewing angles.
+	for angle: int in [166, 194]:
+		part.bundle.transform = load_pose * Transform3D(Basis(Vector3.UP, deg_to_rad(angle)), Vector3.ZERO)
+		await _capture("held_heating_element_back_%d" % angle)
+	part.bundle.transform = load_pose
+	for step in 2:
+		player.handle_control(rotate_key)
+	player.global_transform = player_pose
+	player.eyes.transform = eyes_pose
+	player.velocity = Vector3.ZERO
+	await physics_frame
+
 func _take_and_drop(player: FirstPersonController, part: ScrapComponent, side: Vector3) -> bool:
 	var tool := player.tool
 	var line := tool.town.line
@@ -72,6 +124,12 @@ func _take_and_drop(player: FirstPersonController, part: ScrapComponent, side: V
 	await _aim(player, player.global_position + side * 1.4)
 	if part.id == "device_1/board":
 		await _capture("held_board")
+	if part.data.get("module", "") in ["heating_element", "transformer"]:
+		_component_faces(part)
+		if part.data.module == "heating_element":
+			await _capture_held_heater(player, part)
+		else:
+			await _capture("held_transformer")
 	if not tool.drop():
 		return false
 	await physics_frame

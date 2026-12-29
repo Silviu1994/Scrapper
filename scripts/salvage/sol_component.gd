@@ -10,9 +10,10 @@ const BRASS := "d29a4a"
 const INK := "242524"
 
 static func plate(root: Node3D, size: Vector3, pos: Vector3, color: String, radius: float,
-		corroded := true) -> void:
-	Sol.Finish.metal(Geo.rounded_box(root, size, pos, color, radius), color,
-			0.0, true, 0.0, corroded and color not in [BRASS, COPPER])
+		corroded := true) -> MeshInstance3D:
+	var mesh := Geo.rounded_box(root, size, pos, color, radius)
+	Sol.Finish.metal(mesh, color, 0.0, true, 0.0, corroded and color not in [BRASS, COPPER])
+	return mesh
 
 static func cylinder(root: Node3D, radius: float, length: float, pos: Vector3, color: String,
 		rotation := Vector3(90, 0, 0), sides := 32, corroded := true) -> void:

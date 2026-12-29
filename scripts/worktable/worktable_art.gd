@@ -31,6 +31,7 @@ static func open(parent: Node3D, body: CollisionObject3D) -> void:
 			for z: float in [-LEG_Z, LEG_Z]:
 				_solid(body, Vector3(0.08, UNDER, 0.08), Vector3(side * LEG_X, UNDER * 0.5, z))
 	Geo.batch_static(parent)
+	Geo.clean_salvage_finish(parent)
 	if body:
 		_solid(body, Vector3(SIZE.x, SLAB, SIZE.z), Vector3(0, SIZE.y - SLAB * 0.5, 0))
 
@@ -44,6 +45,7 @@ static func folded(parent: Node3D, body: CollisionObject3D) -> void:
 			_bar(table, Vector3(side * 0.6, UNDER - 0.014, z), Vector3(side * 0.27, UNDER - 0.014, z))
 			Geo.drum(table, 0.022, 0.05, Vector3(side * 0.44, UNDER - 0.022, z), Sol.ORANGE, Vector3(90, 0, 0))
 	Geo.batch_static(table)
+	Geo.clean_salvage_finish(table)
 	if body:
 		_solid(body, Vector3(SIZE.x, SIZE.z, THICK), Vector3(0, SIZE.z * 0.5, THICK * 0.5))
 

@@ -67,6 +67,8 @@ func mount(catalog: Dictionary, instance_id: String, origin: Vector3, yaw: float
 		frame.brackets = []
 	for entry: Dictionary in parts:
 		var spec: Dictionary = catalog[prefix + entry.key]
+		# Covers are panels by default. Frames and other metal casing pieces opt in.
+		spec.shell_metal = entry.get("shell_metal", spec.kind == "panel")
 		if spec.bolts > 0:
 			spec.hardware = _library().hardware[entry.connection]
 		# One part can be screwed from below on its own, marked "from_below".

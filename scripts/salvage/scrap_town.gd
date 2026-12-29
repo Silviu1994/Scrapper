@@ -45,6 +45,8 @@ func setup(model: ScrapLine, base: Node3D, tool: Node3D, station: Scrapper, kit:
 	scrapper = station
 	inlet = station.inlet if station else null
 	_add_fittings(kit)
+	# The truck and its fittings are clean before any salvaged cargo is restored.
+	Geo.clean_salvage_finish(crawler)
 	for id: String in line.catalog:
 		_spawn(id)
 	# Loose things still where they were put lock what they stand on.
@@ -142,7 +144,7 @@ func _spawn(id: String) -> void:
 		_stow(part)
 		if id == line.held:
 			_carry(part)
-		elif id == line.shredding:
+		elif id == line.shredding and line.shredding_shell_scrap < 0:
 			_load_hopper(part)
 
 func sync_storage(rows: Dictionary) -> void:
@@ -460,15 +462,47 @@ func _load_hopper(part: ScrapComponent) -> void:
 	scrapper.stage_load(feed_load, fallback_bounds)
 
 func _finish(id: String) -> void:
-	var part := parts[id]
 	if is_instance_valid(feed_load):
 		inlet.remove_child(feed_load)
 		feed_load.queue_free()
 		feed_load = null
-	part.bundle.reparent(part, false)
-	part.bundle.show()
+	var part := parts.get(id) as ScrapComponent
+	if part and part.bundle and part.bundle.get_parent() == inlet:
+		part.bundle.reparent(part, false)
+		part.bundle.show()
 	cue.emit("pickup")
 	notice.emit("Scrap tank   /   %d / %d" % [line.scrap, line.workshop.storage])
+
+func shell_recycler_blocker(shell: Dictionary) -> String:
+	if shell.blocker:
+		return shell.blocker
+	if not scrapper.is_down():
+		return "Fold the rollers down first"
+	var no_room := line.storage_blocker_for(shell.scrap)
+	if no_room:
+		return no_room
+	return "Recycler busy   /   Keep holding the shell" if line.shredding else ""
+
+func _feed_shell() -> bool:
+	var blocker := shell_recycler_blocker(line.held_shell())
+	if blocker:
+		notice.emit(blocker)
+		return false
+	if not line.deposit_shell():
+		return false
+	feed_load = Geo.group(inlet, Vector3.ZERO, "FeedLoad")
+	for member in device.members:
+		var visual := member.shell.duplicate(0) as Node3D
+		feed_load.add_child(visual)
+		visual.transform = member.transform * visual.transform
+		member.reparent(self, false)
+		_stow(member)
+	device.preview(Vector3.INF, false)
+	device.forget()
+	scrapper.stage_load(feed_load, device.bounds)
+	notice.emit("Shredding   /   " + line.shredding_title())
+	cue.emit("deposit")
+	return true
 
 func press_furnace(slot := 0) -> bool:
 	if not line.press_furnace(slot):
@@ -484,7 +518,9 @@ func smelter_refusal() -> String:
 
 # "tray" is the smelter tray aimed at, or -1 for the machine itself.
 func use_machine(title: String, tray := -1) -> bool:
-	if line.held_device or line.held_gear:
+	if line.held_device:
+		return _feed_shell() if title == "Recycler" and scrapper else false
+	if line.held_gear:
 		return false
 	var waste := line.waste_destination(line.held)
 	if ScrapLine.WASTE_STATIONS.has(title):

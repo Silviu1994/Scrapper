@@ -10,6 +10,7 @@ const ORANGE := "d5832b"
 const ENAMEL := preload("res://data/materials/paint.gdshader")
 const ENAMEL_TWO_SIDED := preload("res://data/materials/salvage_clean_two_sided.gdshader")
 const PRESSED_STEEL := preload("res://data/materials/washer.gdshader")
+const PRESSED_STEEL_TWO_SIDED := preload("res://data/materials/washer_two_sided.gdshader")
 const CORROSION := preload("res://data/materials/salvage_rust.gdshader")
 const CORROSION_TWO_SIDED := preload("res://data/materials/salvage_rust_two_sided.gdshader")
 const WEAR := preload("res://data/materials/wear.png")
@@ -155,7 +156,7 @@ static func _without_corrosion(source: Material) -> Material:
 			finish.shader = ENAMEL if shader_source.shader == CORROSION else ENAMEL_TWO_SIDED
 			for parameter: StringName in [&"wear", &"paint", &"box_face", &"use_instance_finish"]:
 				finish.set_shader_parameter(parameter, shader_source.get_shader_parameter(parameter))
-		PRESSED_STEEL:
+		PRESSED_STEEL, PRESSED_STEEL_TWO_SIDED:
 			if not shader_source.get_shader_parameter("corroded"):
 				return source
 			finish = shader_source.duplicate() as ShaderMaterial

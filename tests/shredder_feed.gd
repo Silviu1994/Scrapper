@@ -3,7 +3,10 @@ extends "res://tests/play_fixture.gd"
 # The Recycler folded out of the workshop's side and the smelter behind it: folding both ways and
 # every refusal, a 3 m sheet through the rollers at its real size, and one ingot to the rack.
 const FeedClip := preload("res://scripts/factory/feed_clip.gd")
+const KeyBar := preload("res://scripts/ui/key_bar.gd")
 const WALL := "plot_000_wall_front_2"
+const WASHER := "device_2"
+const CHAIR := "device_9"
 const GROUND := -1.07 # Of the yard, under the workshop's own origin.
 
 var town: ScrapTown
@@ -23,8 +26,11 @@ func run() -> void:
 		finish()
 		return
 	layout.items[0].fittings["front:2:0"] = "panel"
+	layout.floor_devices[WASHER] = {"key": "washer", "x": -200, "z": -760, "turn": 2}
+	layout.floor_devices[CHAIR] = {"key": "chair", "x": -150, "z": -760, "turn": 2}
 	var model := layout.catalog()
-	check(model.has(WALL) and layout.save(slot).is_empty(), "Save the isolated fitted wall fixture")
+	check(model.has(WALL) and model.has(WASHER + "/base") and layout.save(slot).is_empty(),
+		"Save the fitted wall and washer fixtures")
 	if failures:
 		finish()
 		return
@@ -44,7 +50,94 @@ func run() -> void:
 	await _refusals()
 	await _feed()
 	await _furnace()
+	await _appliance_shell()
 	finish()
+
+func _unfasten(key: String) -> bool:
+	var part: ScrapComponent = parts[WASHER + "/" + key]
+	for index in part.bolts.size():
+		if not town.turn(part, index, 10.0):
+			return false
+	return part.id in line.ready
+
+func _take_off(key: String) -> bool:
+	var part: ScrapComponent = parts[WASHER + "/" + key]
+	return ((part.id in line.ready or _unfasten(key)) and town.pick_up(part)
+		and town.drop_at(part.global_position + Vector3.RIGHT * 3))
+
+func _appliance_shell() -> void:
+	var base: ScrapComponent = parts[WASHER + "/base"]
+	var left: ScrapComponent = parts[WASHER + "/left"]
+	var right: ScrapComponent = parts[WASHER + "/right"]
+	var board := WASHER + "/board"
+	check(town.pick_up_device(base), "Lift the washer whole")
+	await _stand(machine_approach(scrapper))
+	look(machine_target(scrapper))
+	said.clear()
+	press_e()
+	check(tool.target == scrapper and line.held_device == WASHER and line.shredding.is_empty()
+		and "Remove Washer door first" in said, "The Recycler names the mixed door and leaves the washer in hand")
+	town.drop_at(base.data.origin, Worktable.ID)
+	for key in ["top", "rear", "door", "front", "console"]:
+		check(_take_off(key), "Remove the washer's " + key)
+	check(_unfasten("board") and town.pick_up_device(base), "Carry with a disconnected board still at its mount")
+	look(machine_target(scrapper))
+	said.clear()
+	press_e()
+	check(line.held_device == WASHER and board in line.ready and "Take Motherboard first" in said,
+		"The board must be taken away before the shell is eligible")
+	town.drop_at(base.data.origin, Worktable.ID)
+	for key in ["board", "motor", "drum", "pump", "heating_element"]:
+		check(_take_off(key), "Remove the washer's " + key)
+	check(_unfasten("left") and town.pick_up_device(base), "The two side panels and base stay together")
+	look(machine_target(scrapper))
+	var wanted := ScrapLine.scrap_for(base.data) + ScrapLine.scrap_for(left.data) + ScrapLine.scrap_for(right.data)
+	var shell := line.held_shell()
+	check(shell.blocker.is_empty() and shell.members.size() == 3 and shell.scrap == wanted,
+		"An unfastened metal panel still in place counts toward the shell")
+	right.data.material = "glass"
+	check(line.held_shell().blocker == "Remove Right panel first" and not line.deposit_shell(),
+		"An attached non-metal load is refused even if it is a panel")
+	right.data.erase("material")
+	left.data.occupied = true
+	check(line.held_shell().blocker == "Take the load off the top first" and not line.deposit_shell(),
+		"A load on the shell blocks recycling")
+	left.data.erase("occupied")
+	line.scrap = line.workshop.storage - wanted + 1
+	press_e()
+	check(line.held_device == WASHER and line.shredding.is_empty() and not said.is_empty()
+		and said[-1].contains("This load brings %d" % wanted),
+		"The Recycler refuses the shell when its total will not fit")
+	line.scrap = 0
+	var top := WASHER + "/top"
+	check(line.feed_dropped(top), "A removed panel can still start an individual feed")
+	press_e()
+	check(line.held_device == WASHER and line.shredding == top and not said.is_empty()
+		and said[-1].begins_with("Recycler busy"),
+		"An active feed keeps the shell in hand")
+	line.advance(10.0)
+	line.scrap = line.workshop.storage - wanted
+	check(KeyBar.entries(tool).any(func(entry: Dictionary) -> bool:
+		return entry.text == "Deposit" and entry.caps == ["E"]), "The key bar offers E to deposit the eligible shell")
+	press_e()
+	var visual := scrapper.inlet.get_node_or_null("FeedLoad") as Node3D
+	check(line.held_device.is_empty() and not line.shredding.is_empty() and line.shredding_title() == "Washing machine shell"
+		and visual != null and visual.get_child_count() == 3 and uses_roller_cut(visual),
+		"E feeds the assembled steel pieces through the same cutting rolls")
+	check(line.scrap == line.workshop.storage - wanted and line.storage_blocker(top).contains("%d coming" % wanted),
+		"The shell reserves all its scrap before crediting any of it")
+	check(not line.pick_up(left.id) and not line.can_lift_device(WASHER) and left.id not in line.ready
+		and not base.visible and not left.visible and not right.visible,
+		"The accepted shell is gone from the yard and its parts cannot be taken back")
+	line.advance(10.0)
+	await process_frame
+	line.advance(10.0)
+	check(line.scrap == line.workshop.storage and line.shredding.is_empty() and not is_instance_valid(visual)
+		and not line.deposit_shell() and line.dropped.has(board) and line.is_valuable(board),
+		"The complete shell pays once and the removed board stays intact")
+	var chair: ScrapComponent = parts[CHAIR + "/chair_frame"]
+	check(town.pick_up_device(chair) and not line.deposit_shell() and line.held_device == CHAIR,
+		"Carried furniture cannot enter the Recycler whole")
 
 func _check_rust_clip() -> void:
 	var disposable := Node3D.new()

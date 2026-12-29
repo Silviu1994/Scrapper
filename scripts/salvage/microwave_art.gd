@@ -113,11 +113,11 @@ static func _door(root: Node3D, spec: Dictionary) -> void:
 	var face := size.z * 0.5
 	var seat := ScrapComponent.seat_plane(spec)
 	var pressing := Oven._sheet_pressing(size, WINDOW, WINDOW_ROLL, spec.points, seat, Vector2(0.008, 0.014), true)
-	Press._place(root, "EnamelDoor", pressing, Vector3.ZERO, Washer._enamel)
+	Press._place(root, "EnamelDoor", pressing, Vector3.ZERO, Oven._enamel_sheet)
 	Routing._mold(root, "DoorInnerLiner", [
 		Vector4(0.333, -0.185, 0.185, -0.014), Vector4(0.330, -0.182, 0.182, -0.020),
 		Vector4(0.220, -0.146, 0.128, -0.020), Vector4(0.208, -0.134, 0.116, -0.012)
-	], 0.030, Wash.steel)
+	], 0.030, Wash.sheet_steel)
 	Routing._mold(root, "WindowGasket", [
 		Vector4(0.219, -0.146, 0.128, 0.008), Vector4(0.2175, -0.1445, 0.1265, 0.010),
 		Vector4(0.210, -0.137, 0.119, 0.010), Vector4(0.206, -0.133, 0.115, 0.003)

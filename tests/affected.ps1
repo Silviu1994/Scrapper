@@ -46,7 +46,7 @@ function Get-Suites([string] $File) {
         '^(docs|\.claude|\.codex|\.agents|output|tools)/|\.md$|^\.git|^Play\.cmd$|^export_presets\.cfg$' { , @(); break }
         '^tests/(verify|affected|affected_check)\.ps1$|^tests/(render|render_car|render_cart|render_truck|profile|grid_render)\.gd$' { , @(); break }
         '^Test Yard\.cmd$' { 'empty_plot'; break }
-        '^tests/testing_(mode|stage|pieces)\.gd$' { 'testing:toy_box', 'testing:mirror', 'testing:kettle', 'testing:washer', 'testing:dryer', 'testing:dishwasher', 'testing:oven', 'testing:countertop_oven', 'testing:microwave', 'testing:chest_freezer', 'testing:air_conditioner', 'testing:television', 'testing:indoor_ac', 'testing:water_heater', 'testing:boiler'; $homeBattery; if ($path -ne 'tests/testing_mode.gd') { 'empty_plot' }; break }
+        '^tests/testing_(mode|stage|pieces)\.gd$' { 'testing:toy_box', 'testing:mirror', 'testing:kettle', 'testing:washer', 'testing:dryer', 'testing:dishwasher', 'testing:oven', 'testing:countertop_oven', 'testing:microwave', 'testing:fridge', 'testing:chest_freezer', 'testing:air_conditioner', 'testing:television', 'testing:indoor_ac', 'testing:water_heater', 'testing:boiler'; $homeBattery; if ($path -ne 'tests/testing_mode.gd') { 'empty_plot' }; break }
         '^tests/play_fixture\.gd$' { $shared; break }
         '^tests/smoke_base\.gd$' { 'plot_smoke', 'appliance_smoke'; break }
         '^tests/(audio|empty_plot|furniture|stacking|lids|bench|family_house|pipes|street|plot_smoke|appliance_smoke|crafting_smoke|panel_library|countertop_clearance|shredder_feed|car|ladder|contract|mechanic_view|sol_yard|sol_booth|tool_shop|key_bar|smelter|truck|ramp|radio|cart|throwing)\.gd$' { $Matches[1]; break }
@@ -68,7 +68,8 @@ function Get-Suites([string] $File) {
         '^(scripts/salvage/microwave(_cavity)?_art\.gd|scripts/salvage/microwave_screen\.gdshader|data/objects/microwave\.tres)$' { $appliance; 'testing:microwave'; break }
         '^scripts/salvage/oven_art\.gd$' { $appliance; 'testing:oven', 'testing:countertop_oven', 'testing:microwave'; break }
         '^(scripts/salvage/countertop_oven(_cavity)?_art\.gd|data/objects/countertop_oven\.tres)$' { $appliance; 'testing:countertop_oven'; break }
-        '^(scripts/salvage/oven_cavity_art\.gd|data/objects/electric_oven\.tres)$' { $appliance; 'testing:oven'; break }
+        '^scripts/salvage/oven_cavity_art\.gd$' { $appliance; 'testing:oven', 'testing:countertop_oven'; break }
+        '^data/objects/electric_oven\.tres$' { $appliance; 'testing:oven'; break }
         '^(scripts/salvage/chest_freezer_art\.gd|data/objects/chest_freezer\.tres)$' { $furniture; 'bench'; 'testing:chest_freezer'; break }
         '^(scripts/salvage/air_conditioner_art\.gd|data/objects/air_conditioner\.tres)$' { $furniture; 'testing:air_conditioner'; break }
         '^(scripts/salvage/television_art\.gd|data/objects/television\.tres)$' { $furniture; 'testing:television'; break }
@@ -93,7 +94,10 @@ function Get-Suites([string] $File) {
         '^scripts/salvage/boiler_art\.gd$' { 'furniture', 'lids', 'testing:boiler'; break }
         '^scripts/salvage/kitchen_unit_art\.gd$' { 'furniture', 'street'; break }
         '^scripts/salvage/fridge(_interior|_chassis)?_art\.gd$' { $appliance; 'testing:chest_freezer'; break }
-        '^scripts/salvage/(appliance_art|kitchen_art|service_art|device_module_art|dishwasher_wash_art|dryer_air_art|sol_drive_art|sol_electronics|porthole_panel|washer_(art|chassis_art|drive_art|casing|finish|window))\.gd$|^scripts/salvage/washer_(glass|liner)\.gdshader$|^data/materials/(washer\.gdshader|sol_washer\.svg)$' { $appliance; break }
+        '^data/materials/washer(\.gdshader|_two_sided\.gdshader|_finish\.gdshaderinc)$' { $appliance; 'testing:washer', 'testing:dryer', 'testing:water_heater'; break }
+        '^scripts/salvage/washer_(finish|window)\.gd$' { $appliance; 'testing:washer', 'testing:dryer', 'testing:water_heater'; break }
+        '^scripts/salvage/dishwasher_wash_art\.gd$' { $appliance; 'testing:dishwasher', 'testing:oven', 'testing:countertop_oven', 'testing:microwave'; break }
+        '^scripts/salvage/(appliance_art|kitchen_art|service_art|device_module_art|dryer_air_art|sol_drive_art|sol_electronics|porthole_panel|washer_(art|chassis_art|drive_art|casing))\.gd$|^scripts/salvage/washer_(glass|liner)\.gdshader$|^data/materials/sol_washer\.svg$' { $appliance; break }
         '^scripts/salvage/sol_component\.gd$' { 'testing:microwave'; break }
 
         # Loose things, and what hangs in a house.
@@ -167,13 +171,15 @@ function Get-Suites([string] $File) {
 
         # Shared code with no suite of its own: the testing mode on one simple object.
         # The HUD and the key bar at its foot.
-        '^scripts/ui/key_bar\.gd$' { 'key_bar'; break }
-        '^scripts/ui/hud\.gd$' { 'key_bar', 'empty_plot'; $shared; break }
+        '^scripts/ui/key_bar\.gd$' { 'key_bar', 'shredder_feed'; break }
+        '^scripts/ui/hud\.gd$' { 'key_bar', 'empty_plot', 'shredder_feed'; $shared; break }
         '^scripts/player/wrench\.gd$' { 'testing:radiator'; break }
-        '^scripts/salvage/connections\.gd$|^scripts/player/salvage_tool\.gd$' { 'tool_shop', 'testing:toy_box', 'empty_plot'; break }
+        '^scripts/player/salvage_tool\.gd$' { 'tool_shop', 'testing:toy_box', 'empty_plot', 'shredder_feed'; break }
+        '^scripts/salvage/connections\.gd$' { 'tool_shop', 'testing:toy_box', 'empty_plot'; break }
         '^scripts/salvage/device_carry\.gd$' { 'testing:low_table'; break }
-        '^scripts/player/screwdriver\.gd$|^scripts/salvage/(appliance|modular_object|scrap_component|scrap_town)\.gd$' { $shared; break }
-        '^scripts/factory/(scrap_line|station)\.gd$|^scripts/systems/geometry\.gd$|^scenes/(salvage/scrap_component|ui/hud)\.tscn$' { $shared; break }
+        '^scripts/salvage/(appliance|scrap_town)\.gd$|^scripts/factory/scrap_line\.gd$' { 'shredder_feed'; $shared; break }
+        '^scripts/player/screwdriver\.gd$|^scripts/salvage/(modular_object|scrap_component)\.gd$' { $shared; break }
+        '^scripts/factory/station\.gd$|^scripts/systems/geometry\.gd$|^scenes/(salvage/scrap_component|ui/hud)\.tscn$' { $shared; break }
         '^data/materials/salvage_clean_two_sided\.gdshader$' { 'testing:chest_freezer', 'testing:countertop_oven', 'shredder_feed'; break }
         '^data/materials/salvage_rust(_two_sided)?\.gdshader(inc)?$' { 'testing:television', 'testing:chest_freezer', 'testing:sofa', 'testing:washer'; break }
         '^data/materials/(paint\.gdshader|paint_finish\.gdshaderinc|wear\.png)$' { $shared; break }

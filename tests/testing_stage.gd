@@ -1,7 +1,7 @@
 extends RefCounted
 
 # Sets the named pieces out on the bare yard: objects in a row by the workshop, a short piece of
-# wall behind what hangs, a kitchen unit under what stands on one. Nothing else is placed.
+# wall behind what hangs, a kitchen unit under what stands on one, and the requested buildings.
 const PlotLayout := preload("res://scripts/salvage/plot_layout.gd")
 const Devices := preload("res://scripts/salvage/device_catalog.gd")
 const Decor := preload("res://scripts/salvage/decor.gd")
@@ -27,6 +27,7 @@ const BAY := Vector2i.ONE # Hung things are built on the rear wall of one bay.
 const MANUAL_START := Vector2(-22.0, -81.0)
 const ARRIVAL := Vector3(-21.5, 0.02, -85.0)
 const ROW_SPACING := 5.0
+const MANUAL_HOUSE_CELL := Vector2i(18, 6) # East of the rows, with space to circle the house.
 const MANUAL_ROWS := [
 	["washer", "dryer", "dishwasher", "fridge", "chest_freezer", "oven", "countertop_oven", "microwave"],
 	["television", "air_conditioner", "water_heater", "boiler"],
@@ -65,6 +66,13 @@ func set_out_manual() -> PackedStringArray:
 			var problem := add(Pieces.piece(key))
 			if not problem.is_empty():
 				errors.append(problem)
+	_room_cell = MANUAL_HOUSE_CELL
+	var house := Pieces.piece("house:bathroom")
+	house.bare = true # The same shell without a second copy of the appliances and fixtures.
+	house.turn = 2 # The door faces the workshop end of the yard.
+	var problem := add(house)
+	if not problem.is_empty():
+		errors.append(problem)
 	return errors
 
 # Returns what could not be set out, or nothing.
@@ -183,7 +191,7 @@ func _room(entry: Dictionary) -> String:
 		plan = _one_room(source, entry.bare)
 	if not plan:
 		return entry.name
-	var item := {"key": "frame", "cell": _room_cell, "turn": 0, "size": Vector2i(plan.width, plan.depth),
+	var item := {"key": "frame", "cell": _room_cell, "turn": entry.get("turn", 0), "size": Vector2i(plan.width, plan.depth),
 			"fittings": plan.fittings.duplicate()}
 	if not layout.place(item):
 		return "%s (no space for it)" % entry.name
@@ -258,7 +266,9 @@ func finish(game: Node, clean := false) -> void:
 	if rooms:
 		for entry: Dictionary in rooms:
 			game.plot.recipes["testing_" + entry.name] = {"source": entry.plan}
-		game.get_node("RoomFloors").free()
+		var floors := game.get_node_or_null("RoomFloors")
+		if floors:
+			floors.free()
 		RoomFloor.build(game, game.plot)
 	for entry: Dictionary in pieces:
 		if entry.kind == "object":

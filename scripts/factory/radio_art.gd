@@ -22,6 +22,7 @@ func build(root: Node3D) -> void:
 	_speaker(fixed)
 	_controls(fixed, root)
 	Geo.batch_static(fixed)
+	Geo.clean_salvage_finish(fixed)
 
 # "dial" is the station's place on the scale: 0 for the first, 1 for the last.
 func display(power: bool, level: int, station: String, dial: float) -> void:

@@ -14,7 +14,7 @@ screw_line = 0.435
 variant = {
 "template": ExtResource("3"),
 "parts": {
-"door": {"title": "Dishwasher door", "center": Vector3(0, 0.4, 0.455), "size": Vector3(0.95, 0.68, 0.09), "seat_depth": 0.034, "points": PackedVector2Array(-0.435, -0.28, 0.435, -0.28)},
+"door": {"shell_metal": true, "title": "Dishwasher door", "center": Vector3(0, 0.4, 0.455), "size": Vector3(0.95, 0.68, 0.09), "seat_depth": 0.034, "points": PackedVector2Array(-0.435, -0.28, 0.435, -0.28)},
 "front": null,
 "drum": null,
 "console": {"center": Vector3(0, 0.85, 0.485)},

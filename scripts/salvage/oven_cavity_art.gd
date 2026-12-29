@@ -17,6 +17,7 @@ const WIRE_COLORS := ["a24937", "ba8b57", "476f78"]
 
 const ENAMEL := "33322e"
 static var _enamel := Geo.rust_material(ENAMEL)
+static var _liner_enamel := Geo.rust_material(ENAMEL, false, false, true)
 static var _gasket := Finish.finish("302826", 0.02, 0.65)
 static var _chrome := Geo.rust_material("b5b8b5", true)
 static var _heater := Finish.finish("756f61", 0.65, 0.40)
@@ -106,7 +107,7 @@ static func _cavity(cage: Node3D) -> void:
 		Vector4(0.440, 0.096, 0.735, 0.395), Vector4(0.440, 0.096, 0.735, 0.407),
 		Vector4(0.427, 0.106, 0.725, 0.411), Vector4(0.397, 0.124, 0.700, 0.411),
 		Vector4(0.386, 0.134, 0.691, 0.402), Vector4(0.386, 0.134, 0.691, 0.389)
-	], 0.030, _enamel)
+	], 0.030, _liner_enamel)
 	Routing._mold(cavity, "DoorGasket", [
 		Vector4(0.421, 0.126, 0.706, 0.407), Vector4(0.421, 0.126, 0.706, 0.414),
 		Vector4(0.415, 0.132, 0.700, 0.418), Vector4(0.409, 0.138, 0.694, 0.414),

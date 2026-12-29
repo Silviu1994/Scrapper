@@ -19,5 +19,5 @@ assembly = Array[Dictionary]([
 {"key":"board", "module":"motherboard", "center":Vector3(-0.14,0.43,0), "rotation":Vector3(-90,0,0), "requires":["top"]},
 {"key":"transformer", "module":"transformer", "center":Vector3(0.31,0.35,-0.029), "rotation":Vector3(-90,0,0), "requires":["top"]},
 {"key":"magnetron", "module":"magnetron", "center":Vector3(0.31,0.14,-0.102), "rotation":Vector3(0,180,0), "requires":["rear"]},
-{"key":"shell", "kind":"part", "title":"Microwave frame", "center":Vector3(0,0.025,0), "size":Vector3(1,0.05,0.5), "freestanding":true, "scrap":2, "scrap_yield":10}
+{"key":"shell", "shell_metal": true, "kind":"part", "title":"Microwave frame", "center":Vector3(0,0.025,0), "size":Vector3(1,0.05,0.5), "freestanding":true, "scrap":2, "scrap_yield":10}
 ])

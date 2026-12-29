@@ -7,6 +7,8 @@ signal smelted(amount: int)
 const SETTINGS: LineSettings = preload("res://data/line.tres")
 const Slots := preload("res://scripts/factory/workshop_slots.gd")
 const WASTE_STATIONS := {"Burner": ["wood", "fabric", "ceramic", "glass"]}
+const APPLIANCE_SYMBOLS := ["washer", "dryer", "dishwasher", "oven", "countertop_oven", "microwave",
+	"refrigerator", "television", "water_heater", "chest_freezer", "air_conditioner", "boiler", "home_battery"]
 static var SCRAP_PER_INGOT: int:
 	get: return SETTINGS.scrap_per_ingot
 
@@ -35,6 +37,7 @@ var device_turns: Dictionary = {}
 # Objects standing upside down.
 var device_flips: Dictionary = {}
 var shredding := ""
+var shredding_shell_scrap := -1
 var shred_fraction := 0.0
 # One place in the smelter: what melts in it and whether its tray holds the ingot.
 class Slot:
@@ -111,8 +114,8 @@ static func portable(spec: Dictionary) -> bool:
 static func device_part(spec: Dictionary) -> bool:
 	if spec.get("storage", false):
 		return false
-	return spec.has("hardware") or spec.get("map_symbol", "") in ["washer", "dryer", "dishwasher", "oven", "countertop_oven", "microwave",
-		"refrigerator", "furniture", "television", "water_heater", "chest_freezer", "air_conditioner", "boiler", "vehicle", "home_battery"]
+	var symbol: String = spec.get("map_symbol", "")
+	return spec.has("hardware") or symbol in APPLIANCE_SYMBOLS or symbol in ["furniture", "vehicle"]
 
 # Applied to metal loads only. Intake still protects intact valuables.
 static func scrap_for(spec: Dictionary) -> int:
@@ -209,12 +212,64 @@ func press_furnace(slot := 0) -> bool:
 
 # Why the tank has no room for this load. The one still being shredded counts too.
 func storage_blocker(id: String) -> String:
-	var load_scrap := scrap_for(catalog[id])
-	var coming := scrap_for(catalog[shredding]) if shredding else 0
+	return storage_blocker_for(scrap_for(catalog[id]))
+
+func storage_blocker_for(load_scrap: int) -> String:
+	var coming := _pending_scrap() if shredding else 0
 	if load_scrap == 0 or scrap + coming + load_scrap <= workshop.storage:
 		return ""
 	return "Scrap tank %d / %d%s   /   This load brings %d" % [scrap, workshop.storage,
 		", %d coming" % coming if coming else "", load_scrap]
+
+func _pending_scrap() -> int:
+	return shredding_shell_scrap if shredding_shell_scrap >= 0 else scrap_for(catalog[shredding])
+
+func shredding_title() -> String:
+	var spec: Dictionary = catalog[shredding]
+	return spec.object_title + " shell" if shredding_shell_scrap >= 0 else spec.title
+
+# Unfastened parts still at their mounts count. Parts that were taken away never do.
+func held_shell() -> Dictionary:
+	var members: Array[String] = []
+	var load := {"members": members, "scrap": 0, "blocker": "Bring a stripped appliance shell"}
+	if held_device.is_empty():
+		return load
+	for id: String in catalog:
+		var spec: Dictionary = catalog[id]
+		if spec.get("object_id") != held_device or (detached(id) and id not in ready):
+			continue
+		if spec.get("map_symbol", "") not in APPLIANCE_SYMBOLS or spec.get("fixed", false):
+			return load
+		if spec.get("occupied", false):
+			load.blocker = load_blocker(id)
+			return load
+		if not spec.get("shell_metal", false) or is_valuable(id) or spec.get("material", "metal") != "metal":
+			load.blocker = "%s %s first" % ["Take" if id in ready else "Remove", spec.title]
+			return load
+		members.append(id)
+		load.scrap += scrap_for(spec)
+	if not members.is_empty():
+		load.blocker = ""
+	return load
+
+func deposit_shell() -> bool:
+	var load := held_shell()
+	if load.blocker or shredding or storage_blocker_for(load.scrap):
+		return false
+	for id: String in load.members:
+		var work := []
+		work.resize(catalog[id].bolts)
+		work.fill(1.0)
+		bolts[id] = work
+		ready.erase(id)
+	shredding = load.members[0]
+	shredding_shell_scrap = load.scrap
+	device_positions.erase(held_device)
+	device_turns.erase(held_device)
+	device_flips.erase(held_device)
+	held_device = ""
+	state.inventory_changed.emit()
+	return true
 
 func can_lift_device(object_id: String) -> bool:
 	if object_id.is_empty() or hands_full() or object_id in carted_devices:
@@ -432,8 +487,9 @@ func advance(delta: float) -> void:
 		shred_fraction += delta * shred_rate
 		if shred_fraction >= 1.0 - 1e-9:
 			var id := shredding
+			scrap += _pending_scrap()
 			shredding = ""
+			shredding_shell_scrap = -1
 			shred_fraction = 0.0
-			scrap += scrap_for(catalog[id])
 			state.inventory_changed.emit()
 			shredded.emit(id)

@@ -121,7 +121,7 @@ static func _jacket(root: Node3D, front: bool) -> void:
 	mesh.generate_normals()
 	var skin := Geo.mesh_node(root, mesh.commit(), Vector3.ZERO, Sol.CREAM, Vector3.ZERO, false)
 	skin.name = "PressedJacket"
-	Enamel.metal(skin, Sol.CREAM, 0.0, true)
+	Enamel.metal(skin, Sol.CREAM, 0.0, true, 0.0, true, true)
 	if front:
 		_rim(root)
 		Sol.tag(root, Vector3(0, 1.22, 0.301) - JACKET, 0.152, "H1")

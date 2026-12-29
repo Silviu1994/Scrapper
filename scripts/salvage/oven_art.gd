@@ -17,6 +17,7 @@ const WINDOW_BOTTOM := -0.241
 const WINDOW_TOP := 0.214
 const WINDOW_ROLL := Vector2(0.015, 0.014)
 static var _sheet_pressings: Dictionary = {}
+static var _enamel_sheet := Geo.rust_material(Washer.ENAMEL, false, false, true)
 static var _range_glass := Routing._glass("75848f3b")
 static var _brushed_chrome := Geo.rust_material("cbc8c0", true)
 static var _cast_iron := Geo.rust_material("35332e", true)
@@ -137,7 +138,7 @@ static func _range_door(root: Node3D, spec: Dictionary) -> void:
 	var seat := ScrapComponent.seat_plane(spec)
 	var points: PackedVector2Array = spec.points
 	Fridge._place(root, "EnamelDoor", _sheet_pressing(size, Vector4(WINDOW_HALF_WIDTH, WINDOW_BOTTOM, WINDOW_TOP, 0.055),
-		WINDOW_ROLL, points, seat), Vector3.ZERO, Washer._enamel)
+		WINDOW_ROLL, points, seat), Vector3.ZERO, _enamel_sheet)
 	for side: int in [-1, 1]:
 		var suffix := "Left" if side < 0 else "Right"
 		var hinge_x := side * 0.435
@@ -148,7 +149,7 @@ static func _range_door(root: Node3D, spec: Dictionary) -> void:
 	Routing._mold(root, "DoorInnerLiner", [
 		Vector4(0.453, -0.322, 0.317, -face + 0.006), Vector4(0.453, -0.322, 0.317, -face),
 		Vector4(0.366, -0.217, 0.188, -face), Vector4(0.351, -0.200, 0.172, -face + 0.012)
-	], 0.039, Wash.steel)
+	], 0.039, Wash.sheet_steel)
 	# The glazing gasket seats on the rolled return behind the cream face.
 	Routing._mold(root, "WindowGasket", [
 		Vector4(0.374, -0.229, 0.202, face - 0.017), Vector4(0.374, -0.229, 0.202, face - 0.011),
