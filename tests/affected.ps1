@@ -42,7 +42,7 @@ function Get-Suites([string] $File) {
     $found = switch -Regex ($path) {
         # Godot writes these itself, also on a plain import. Whatever they belong to counts.
         '\.(uid|import)$' { , @(); break }
-        '^(docs|\.claude|\.codex|\.agents|output|tools)/|\.md$|^\.git|^Play\.cmd$' { , @(); break }
+        '^(docs|\.claude|\.codex|\.agents|output|tools)/|\.md$|^\.git|^Play\.cmd$|^export_presets\.cfg$' { , @(); break }
         '^tests/(verify|affected|affected_check)\.ps1$|^tests/(render|render_car|render_cart|render_truck|profile|grid_render)\.gd$' { , @(); break }
         '^tests/testing_(mode|stage|pieces)\.gd$' { 'testing:toy_box', 'testing:mirror', 'testing:kettle', 'testing:washer', 'testing:dryer', 'testing:dishwasher', 'testing:oven', 'testing:countertop_oven', 'testing:microwave', 'testing:chest_freezer', 'testing:air_conditioner'; break }
         '^tests/play_fixture\.gd$' { $shared; break }

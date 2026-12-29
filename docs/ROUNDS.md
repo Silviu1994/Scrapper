@@ -188,14 +188,25 @@ is kept, move it to Done as one line.
 14. **Small fixes** (noted, no requirements yet except the [rooms](requirements/family-house-rooms.md)): bathroom
     layout, grass through the garden table, machine hints while holding the ladder.
 
-**Part 4, the end of the demo**
+**Part 4, the land: the end of the demo** (29 December)
 
+- **A rank gives the land.** At a certain rank (step 12) Sol gives the player a free piece of land. They drive there, find a bare steel frame,
+  and the demo ends with a closing screen that shows what the full game has. Which rank is open.
+  Its requirements are round 3 of [A house of your own](requirements/own-house.md) (draft). Needs steps 11 and 12.
+
+**Stop:** play the whole demo from start to end, and time it.
+
+**After the demo: the full game**
+
+- **A room of your own** (draft, [requirements](requirements/own-house.md)): one room for living, bought new from Sol and built by hand. Its first round, one wall,
+  needs nothing before it and can be tried at any time.
 15. **The drone** (planned, choices open): a bought frame with a motherboard, a car battery and a tool.
     [Requirements](requirements/neighborhood.md#drones)
 16. **The cul-de-sac** (started and paused): the last map, the top rank's contract.
     [Requirements](requirements/neighborhood.md#map-2-the-cul-de-sac)
-17. **The debt is paid: end of the demo** (draft): the workshop is yours, a short closing screen, and you may go on.
+17. **The debt is paid: end of the full game** (draft): the workshop is yours, a short closing screen, and you may go on.
     [Requirements](requirements/sol-base.md#17-the-debt-is-paid-end-of-the-demo)
+18. **The welding torch** (agreed, no requirements): joins new steel to your own house, so it can grow beyond the first room.
 
 Build only what a requirements file asks for. If its status is still waiting or draft, get a yes on its choices first.
 
@@ -208,6 +219,14 @@ Build only what a requirements file asks for. If its status is still waiting or 
 - More than one drone, through a workshop upgrade. [Drones](requirements/neighborhood.md#drones)
 - **Sol news channel** (agreed 29 December, voice samples first): a third station on the radio. A calm newsreader in gibberish, only names such as
   Sol and Sunfinch can be understood, between a short jingle and soft music.
+- **The scrapper's family picture** (agreed 29 December, not started): a picture in the truck's cab, near the radio, that can be taken in hand.
+  Silhouettes of a man, a woman holding a girl by the hand, and a boy in her arms. It is the scrapper's own family; the game never explains it.
+  It is also in the [trailer](TRAILER.md).
+- **A house of your own** (the developer's idea, 29 December, [requirements](requirements/own-house.md) in draft): the scrapper builds a house of their own. It begins as a
+  bare steel frame. Every piece is put in by hand, the reverse of taking it apart. Every part of it, appliances and furniture too, is bought
+  new from Sol with what the old houses earn. The appliances in the old houses are rusted. It starts as one room for living, and the frame is that big. It stands on its own land, a map of its own, not at the
+  Sol yard. The land is free and comes with a rank; getting it ends the demo, and the building is in the full game. A bare steel frame stands
+  there from the start. A welding torch lets the player add more steel later. Open: which rank gives the land, and when the room counts as finished.
 - **Keepsake shelf** (liked by the developer on 28 December, not planned yet): keep one small thing from each house, such as a radio, a
   lamp or a photo, on a shelf in the truck. It stays there for good and earns nothing.
 - **Parts tester** (future idea, for the atmosphere): a spot in the workshop where a salvaged motor or motherboard is plugged in and

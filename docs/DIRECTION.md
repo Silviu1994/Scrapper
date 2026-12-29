@@ -5,6 +5,11 @@ needs a yes before it is built.
 
 ## Agreed
 
+- **The story** (29 December, the developer's words): "the sol corporation had a colony here, it failed now they want to start again". The player
+  is "one of the many tasked to clear the old parts", and builds a home of their own with new parts from Sol. The game tells the player why
+  the colony failed. "the old colony was for mining only, this new one is for settling".
+- **Why the player builds here** (29 December): this time it is theirs, and it can live without Sol. In the old colony Sol owned everything
+  and it lived only on the mine. The new one must look and work differently, or "it may fail again".
 - The goal is a neighborhood of family homes, emptied house by house.
 - The game needs more personality. That matters more than new appliances or systems.
 - The player should feel that the colony is gone and that real people lived here.
@@ -12,6 +17,12 @@ needs a yes before it is built.
 - Buildings should look like homes, not iron-sheet warehouses. Wood panels inside are the first step.
 - Relaxed play. No combat, hunger or deadlines.
 - Sol Corporation made everything, so machines share parts, fasteners and a look.
+
+## Proposed: how the new colony differs
+
+- A small garden beside the player's house. The old colony is bare dirt; here something grows.
+- The player's house gets wood outside and a colour they choose, so it doesn't look like the old Sol boxes.
+- Full game: streets the player cleared come back to life, with a new home and a light on.
 
 ## Proposed: two layers in every house
 
@@ -48,7 +59,7 @@ Furniture comes apart in 2 to 4 loads. Appliances are the puzzles.
 - Objects and a few words. No long diaries, no audio logs.
 - Hide some of it behind panels and inside machines, so unscrewing things reveals it.
 - Never explain the connections. The same people can appear in a neighbor's photo.
-- Whether the colony failed or was only unprofitable stays an open question.
+- The colony failed (agreed, 29 December). The game tells why (agreed, same day). The reason itself, and how it is told, are open.
 
 ## Proposed: the Marins, the first family
 

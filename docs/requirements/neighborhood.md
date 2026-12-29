@@ -1,5 +1,7 @@
 # Goal: a neighborhood
 
+> **Changed on 29 December:** the demo now ends when the player reaches a certain rank and gets a free piece of land. The drone and the cul-de-sac belong to the full game. See Part 4 in [ROUNDS](../ROUNDS.md#next).
+
 **Status:** map 1 (the one-house street) and its contract are built. Map 2 (the cul-de-sac) is started and paused. The
 choice of maps, selling, buying and drones are not built. **Agreed** below is what the developer decided on 26 and
 27 Dec; **Open choices** wait for a yes. Each step starts when the developer says go.

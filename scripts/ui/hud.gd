@@ -118,7 +118,7 @@ func _draw() -> void:
 		draw_rect(Rect2(Vector2.ZERO, size), Color("09151ddc"))
 		draw_rect(Rect2(mid - Vector2(206, 164), Vector2(412, 333)), Color("10232e"))
 		draw_rect(Rect2(mid - Vector2(206, 164), Vector2(412, 4)), ACCENT)
-		_text(mid - Vector2(300, 118), "SCRAP TOWN   /   " + place.title.to_upper(), 18, ACCENT, true, 600)
+		_text(mid - Vector2(300, 118), "COLONY SALVAGE   /   " + place.title.to_upper(), 18, ACCENT, true, 600)
 		_text(mid - Vector2(300, 64), "Paused", 44, WHITE, true, 600)
 		var kept := ("Your credits are kept. Quitting now loses this contract's ingots." if state.line.contract
 				else "Your credits and your iron are kept.")

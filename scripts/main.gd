@@ -60,7 +60,7 @@ func _ready() -> void:
 	hud.process_mode = Node.PROCESS_MODE_ALWAYS
 	# Fixtures only save when given an isolated path.
 	if interactive and DisplayServer.get_name() != "headless":
-		get_window().title = "Scrap Town"
+		get_window().title = "Colony Salvage"
 		plot_path = PlotLayout.PATH
 		save_path = SolSave.PATH if scene_file_path == GAME else SolSave.PREVIEW_PATH
 	# The one place that says where a scene opens and whether a contract runs there.

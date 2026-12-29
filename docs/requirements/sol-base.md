@@ -1,5 +1,7 @@
 # The Sol base: selling and buying between contracts
 
+> **Changed on 29 December:** the demo now ends when the player reaches a certain rank and gets a free piece of land. Paying off the debt (step 17) belongs to the full game. See Part 4 in [ROUNDS](../ROUNDS.md#next).
+
 **Status:** rounds 1 to 4 are built and kept (28 December). Round 5 is replaced by the [truck workshop](truck-workshop.md).
 The other rounds are drafts and wait.
 

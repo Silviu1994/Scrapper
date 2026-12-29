@@ -140,6 +140,23 @@ in [ROUNDS](ROUNDS.md).
   Picked: each electric tool replaces its hand tool; chunky cordless tools in Sol cream, dark steel and orange; about six
   contracts to buy all three (250, 250 and 400 credits). (28 Dec)
 - **Old saves don't matter.** "I don't care about save compatibility." (25 Dec)
+- **The name: Colony Salvage.** Replaces Scrap Town: "the person why wants to see the game must know what to expect". The player is "a contractor paid by
+  sol corporation to retrieve the metal and all goods from old sites on another planet". (29 Dec)
+- **The logo.** Of three sketches, "B, the plate": a cream and orange metal plate hanging by its last screw. "Keep it plain", so no house on it.
+  Files in `docs/logo/`. (29 Dec)
+- **A reason to play on.** "i could have an entire town created but it will be more of the same", "the player needs a reason to put more effort and
+  grind". Their answer: "we have the parts, we could build a house". By hand or by itself? "yes, add each piece by hand". Where? Picked: "On its own land",
+  over a place next to the Sol yard. How do you get the land? Picked: "Buy it from Sol", on the bill after the first house. On the land: "A bare steel frame. after the demo we will unlock the welding torch, the player
+  can get more steel in the full game". How much of it in the demo? Picked: "One room", and which?
+  "One room for living", over a kitchen. Then: "i changed my mind, the appliances we will dismantle in the game will be rusted, we will need to
+  buy new ones from SOL for the house". The bed, table and lamp from the houses? "No, buy those too". The panels? "the pannels
+  will be from sol too". Doors and windows from the houses? "everything, we will dismantle old stuff": nothing is kept for the house. (29 Dec)
+- **The story of the game.** "the sol corporation had a colony here, it failed now they want to start again". Should the player find out why? "Yes, tell it",
+  over only small hints. "the player is one of the many tasked to clear the old parts". "the old colony was for mining only, this new one is for settling". "i want the player to have a reason to build something here, if it is
+  the same as the old one it may fail again". The reason "this time it's ours, and it can live without Sol": "good". And so the land is not on the bill any more: "lets make the land free then". When? "player gets to a rank then will get the land and the demo ends": this
+  replaces a demo that ends with the finished room. (29 Dec)
+- **The demo.** A free demo is planned. "i have the entire game in the demo, there is nothing to add except the drone": where should it stop?
+  "Yes, end there": when the one room of your own is finished. The drone, the cul-de-sac and paying off the debt move to the full game. "the game changes in my mind as we develop :D". (29 Dec)
 
 ## Said: working together
 

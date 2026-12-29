@@ -388,7 +388,7 @@ func _draw() -> void:
 		return
 	draw_rect(Rect2(Vector2.ZERO, size), PAPER)
 	draw_set_transform(_offset())
-	_label(74, 44, "SCRAP TOWN    /    SITE PLAN", 16, AMBER, true)
+	_label(74, 44, "COLONY SALVAGE    /    SITE PLAN", 16, AMBER, true)
 	_label(72, 85, "Plot editor", 36, WHITE, true)
 	_label(328, 44, "In first person, use F then 4 for storage or 6 for devices.", 18, MUTED)
 	var span := BuildingModules.FRAME_CELL
