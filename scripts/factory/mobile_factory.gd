@@ -97,6 +97,10 @@ func stand(thing: String) -> float:
 func radio_spot() -> Vector3:
 	return Vector3(0, 0, Layout.cab_start(_panels)) + Cabin.RADIO
 
+# And the picture's, beside it.
+func picture_spot() -> Vector3:
+	return Vector3(0, 0, Layout.cab_start(_panels)) + Cabin.PICTURE
+
 func show_tools(purchased: Array) -> void:
 	if tool_wall:
 		tool_wall.show_owned(purchased)

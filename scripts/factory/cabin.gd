@@ -17,6 +17,7 @@ const BACK := Layout.WALL_END # The inner face of the rear wall.
 const BED_MIDDLE := 1.42 # Along the cab.
 const DASH := 2.89 # The console stands under the windscreen.
 const RADIO := Vector3(-IW + 0.43, 1.45, 1.35)
+const PICTURE := Vector3(-IW + 0.33, 1.38, 2.16) # Nose side of the radio, short of the curtain.
 
 static func build(cab: Node3D) -> void:
 	# All dimensions are local to the cab: the floor in the middle of its rear face, +Z to the nose.

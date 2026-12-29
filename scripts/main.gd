@@ -194,6 +194,7 @@ func _ready() -> void:
 	radio = WorkshopRadio.new()
 	radio.sounds = sounds
 	town.add_radio(radio, map.kit)
+	town.add_picture(map.kit)
 	_apply_upgrades()
 	player.tool.station_used.connect(use_station)
 	player.tool.focus_changed.connect(hud.focus)

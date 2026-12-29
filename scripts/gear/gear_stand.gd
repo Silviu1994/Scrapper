@@ -7,6 +7,7 @@ const Sol := preload("res://scripts/salvage/washer_casing.gd")
 
 var gear: Gear # Null where the tool is only seen.
 var hang := Vector3.ZERO # Where the tool hangs, from here.
+var turned := 0.0 # And how far it is turned from the stand's own front.
 
 # Seen but never used: a tool that only hangs there, and nothing to aim at.
 func decorate() -> void:

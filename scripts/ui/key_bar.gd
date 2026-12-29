@@ -41,7 +41,7 @@ static func _tools(tool: SalvageTool) -> Array[Dictionary]:
 				"icon": ("electric_" if Connections.electric(mode, purchased) else "") + mode,
 				"text": Connections.label(tool.active_tool, purchased) if lit else ""})
 	found.append({"caps": ["V"], "text": "Mechanic view", "lit": tool.mechanic.on})
-	if tool.target is WorkshopRadio and tool.target.portable:
+	if tool.target is StandingGear and tool.target.portable:
 		found.append(_row(["G"], "Pick up"))
 	return found
 

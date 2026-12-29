@@ -40,7 +40,7 @@ func fetch_blocker() -> String:
 		return ""
 	if _touching(global_transform, _above(), []).has(player):
 		return "Step off the worktable first"
-	var laden: bool = not load_on_top().is_empty() or town.shelf_loads.get(WorkshopRadio.ID, "") == ID
+	var laden: bool = not load_on_top().is_empty() or ID in town.shelf_loads.values()
 	return "Clear the worktable first" if laden else ""
 
 func top() -> AABB:
@@ -79,7 +79,7 @@ func load_on_top() -> Array[ScrapComponent]:
 	return found
 
 func _set_on(surfaces: Array) -> Array:
-	# The radio is a load too, but no part.
+	# The radio and the picture are loads too, but no parts.
 	return town.shelf_loads.keys().filter(func(id: String) -> bool:
 		return town.shelf_loads[id] in surfaces and town.parts.has(id)).map(
 			func(id: String) -> ScrapComponent: return town.parts[id])

@@ -332,6 +332,8 @@ func contract_prompt() -> String:
 func _gear_card(mid: Vector2, gear: Gear) -> void:
 	var held := state.line.held_gear == gear.title
 	var action := "[ E ]   Pick up"
+	if gear is StandingGear:
+		action = "[ G ]   Pick up" if (gear as StandingGear).portable else ""
 	if target is GearStand:
 		action = ("[ E ]   Put the %s back" if gear.worked else "[ E ]   Hang the %s up") % gear.title if held else (
 				"The %s is here" % gear.title if gear.at_home() else "[ E ]   Bring the %s back" % gear.title)

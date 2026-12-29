@@ -2,10 +2,11 @@ extends "res://tests/play_fixture.gd"
 
 # The radio: its stations' songs in turn, worked on its shelf in the cab, carried with G, stood on the ground, the worktable, a
 # washing machine, a counter and the cab's floor, and always brought home again.
+# The family picture beside it is carried and set down the same way.
 # With -- --pictures and a window it also saves demo_radio_*.png.
 const KeyBar := preload("res://scripts/ui/key_bar.gd")
-const Spot := preload("res://scripts/factory/radio_spot.gd")
 const TABLE := Vector3(-12, 0, -70)
+const Layout := preload("res://scripts/factory/truck_layout.gd")
 
 var radio: WorkshopRadio
 var crawler: Node3D
@@ -39,6 +40,7 @@ func run() -> void:
 	await _cab_floor()
 	await _shelf()
 	await _support_gone()
+	await _family()
 	await _finished()
 	finish()
 
@@ -230,7 +232,7 @@ func _place_it(label: String) -> bool:
 	return ok
 
 func _sole() -> float:
-	return radio.global_position.y + Spot.BOUNDS.position.y
+	return radio.global_position.y + radio.bounds.position.y
 
 func _take() -> void:
 	look(radio.global_position)
@@ -310,7 +312,7 @@ func _cab_floor() -> void:
 	await _from(_cab(0.3, 0.02, -0.4), _cab(0.3, 0.0, 1.0))
 	if not await _place_it("on the cab floor"):
 		return
-	check(absf(crawler.to_local(radio.global_position).y + Spot.BOUNDS.position.y) < 0.02
+	check(absf(crawler.to_local(radio.global_position).y + radio.bounds.position.y) < 0.02
 			and radio.get_parent() == game.town, "It stands on the floor of the cab")
 	# Muffled from outside the walls, clear again beside it.
 	var heard: Array[float] = []
@@ -339,7 +341,79 @@ func _support_gone() -> void:
 			await physics_frame
 		check(radio.at_home() and not game.town.shelf_loads.has("radio"), "With its stand gone it goes back to its shelf")
 
+# In front of the picture's shelf, at its end of the radio's.
+func _before_picture() -> void:
+	var at := crawler.picture_spot() as Vector3
+	await _from(crawler.to_global(Vector3(-0.95, 0.02, at.z - 0.35)), crawler.to_global(at))
+
+func _set_picture(label: String) -> bool:
+	var picture: FamilyPicture = game.town.picture
+	await physics_frame
+	tool.scan(0)
+	var problem: String = picture.spot.get("problem", "no spot")
+	select_key(KEY_G)
+	for i in 14:
+		await physics_frame
+	var towards := (player.global_position - picture.global_position).slide(Vector3.UP).normalized()
+	var ok := not picture.carried and not picture.at_home() and line.held_gear.is_empty()
+	check(ok and picture.global_basis.y.is_equal_approx(Vector3.UP) and picture.global_basis.z.dot(towards) > 0.6,
+			"The picture stands %s, upright and facing the player: %s" % [label, problem])
+	return ok
+
+func _family() -> void:
+	var picture: FamilyPicture = game.town.picture
+	var home := crawler.to_global(crawler.picture_spot())
+	check(picture.at_home() and picture.global_position.is_equal_approx(home), "The picture starts on its shelf in the cab")
+	var credits: int = game.save.credits
+	await _before_picture()
+	check(tool.target == picture and _bar().has("G Pick up"), "Aimed at, the picture offers G: %s" % [_bar()])
+	press_e()
+	check(picture.at_home() and not line.hands_full(), "E does nothing with it")
+	await _picture("family_shelf")
+	select_key(KEY_G)
+	check(picture.carried and line.held_gear == "picture", "G takes it into the hands")
+	await _from(_cab(0.0, 0.02, -0.4), _cab(0.0, 1.5, 2.0))
+	await _picture("family_hands")
+	tool.throw_held()
+	check(picture.carried and not game.town.use_machine("Recycler") and not game.town.use_machine("Burner")
+			and not game.town.use_machine("Smelter") and game.save.credits == credits,
+			"It is not thrown, no machine takes it and it pays nothing")
+	await _from(_cab(0.3, 0.02, -0.4), _cab(0.3, 0.0, 0.9))
+	if await _set_picture("on the cab floor"):
+		check(absf(crawler.to_local(picture.global_position).y + picture.bounds.position.y) < 0.02, "Its foot is on the floor")
+		look(picture.global_position)
+		select_key(KEY_G)
+	var table: Worktable = game.town.worktable
+	table.stand(false, Transform3D(Basis.IDENTITY, TABLE))
+	await _from(TABLE + Vector3(0, 0.02, 1.2), TABLE + Vector3(0, 0.6, 0))
+	if await _set_picture("on the worktable"):
+		check(absf(picture.global_position.y + picture.bounds.position.y - 0.6) < 0.02
+				and table.fetch_blocker() == "Clear the worktable first", "The table holds it and is not taken from under it")
+		await _from(TABLE + Vector3(0.1, 0.02, 0.9), picture.global_position)
+		await _picture("family_table")
+		table.go_home()
+		for i in 30:
+			await physics_frame
+		check(picture.at_home(), "With its stand gone it goes back to its shelf")
+		await _before_picture()
+		select_key(KEY_G)
+	await _from(_cab(-0.95, 0.02, 0.46), home)
+	check(tool.target == picture.hooks and _bar().has("G Set down"), "At its empty shelf: %s" % [_bar()])
+	select_key(KEY_G)
+	check(picture.at_home() and not line.hands_full(), "G puts it back")
+	await _picture_from_door()
+
+func _picture_from_door() -> void:
+	await _from(crawler.to_global(Vector3(0, 0.02, Layout.cab_start(crawler.sections.size()) + 0.3)),
+			crawler.to_global(Vector3(-1.0, 1.25, crawler.picture_spot().z + 0.4)))
+	await _picture("family_door")
+
 func _finished() -> void:
+	# Left out on the floor, to be found at home again.
+	await _before_picture()
+	select_key(KEY_G)
+	await _from(Vector3(-18, 0.02, -66), Vector3(-18, 0, -67.2))
+	await _set_picture("outside before FINISH")
 	await _before_shelf()
 	select_key(KEY_G)
 	await _from(Vector3(-16, 0.02, -66), Vector3(-16, 0, -67.6))
@@ -371,6 +445,9 @@ func _finished() -> void:
 	await physics_frame
 	check(radio.at_home() and radio.powered and radio.level == 4 and radio.station_index == 1,
 			"The radio is back in the cab, set as it was")
+	var picture: FamilyPicture = game.town.picture
+	check(picture.at_home() and picture.global_position.is_equal_approx(crawler.to_global(crawler.picture_spot()))
+			and not picture.portable, "The picture is back on its shelf")
 	game.sounds.playback_enabled = true
 	radio.sync_sound()
 	check(_playing(1) and radio.speaker.get_playback_position() >= 20.0,

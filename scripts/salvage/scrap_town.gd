@@ -10,6 +10,8 @@ const COMPONENT := preload("res://scenes/salvage/scrap_component.tscn")
 const LadderStand := preload("res://scripts/ladder/ladder_stand.gd")
 const WorktableStand := preload("res://scripts/worktable/worktable_stand.gd")
 const RadioStand := preload("res://scripts/factory/radio_stand.gd")
+const PictureStand := preload("res://scripts/gear/picture_stand.gd")
+var picture: FamilyPicture
 var radio: WorkshopRadio
 var ladder: Ladder # Null on a map without the kit, as is the worktable.
 var worktable: Worktable
@@ -86,21 +88,28 @@ func _add_gear(gear: Gear, hooks: GearStand) -> void:
 	gear.notice.connect(notice.emit)
 	gear.cue.connect(cue.emit)
 
-# The radio and its shelf in the cab. It can be carried where the workshop's kit can be used.
+# The radio and the picture, each on its shelf in the cab. They can be carried where the workshop's
+# kit can be used.
 func add_radio(receiver: WorkshopRadio, movable: bool) -> void:
-	var shelf := RadioStand.new()
-	crawler.add_child(shelf)
-	shelf.position = crawler.radio_spot()
 	radio = receiver
-	radio.portable = movable
-	_add_gear(radio, shelf)
-	# Only seen: nothing to aim at where the radio never leaves it.
+	_add_standing(radio, RadioStand.new(), crawler.radio_spot(), movable)
+
+func add_picture(movable: bool) -> void:
+	picture = FamilyPicture.new()
+	_add_standing(picture, PictureStand.new(), crawler.picture_spot(), movable)
+
+func _add_standing(gear: StandingGear, shelf: GearStand, at: Vector3, movable: bool) -> void:
+	crawler.add_child(shelf)
+	shelf.position = at
+	gear.portable = movable
+	_add_gear(gear, shelf)
+	# Only seen: nothing to aim at where it never leaves it.
 	if not movable:
 		shelf.collision_layer = 0
 
 # The workshop's tool in the hands, or null.
 func held_gear() -> Gear:
-	for gear: Gear in [ladder, worktable, radio]:
+	for gear: Gear in [ladder, worktable, radio, picture]:
 		if gear and gear.title == line.held_gear:
 			return gear
 	return null

@@ -1,7 +1,7 @@
 class_name Gear
 extends Station
 
-# A thing of the workshop's that is carried: the ladder, the worktable and the radio. It has a home on
+# A thing of the workshop's that is carried: the ladder, the worktable, the radio and the picture. It has a home on
 # the workshop, shows where it would stand and is set down there. Not salvage: it has no parts,
 # nothing takes it and it is never saved. `title` is its name in every message.
 signal notice(message: String)
@@ -12,7 +12,7 @@ var town: ScrapTown
 var hooks: GearStand
 # Where it hangs, wherever the workshop is by then.
 var home: Transform3D:
-	get: return hooks.global_transform.translated_local(hooks.hang)
+	get: return hooks.global_transform * Transform3D(Basis(Vector3.UP, hooks.turned), hooks.hang)
 var turn := 0 # Quarter turns where it stands, chosen with R.
 var carried := false
 # E works it where it stands, and only G takes it into the hands. The others are taken with E.

@@ -1,13 +1,11 @@
 class_name WorkshopRadio
-extends Gear
+extends StandingGear
 
 # The radio: E, the wheel and R work it where it stands, G picks it up, and it plays on in the hands.
 # Each station plays its songs in turn and round again, and goes on while nobody listens.
 # Its home is the shelf in the cab. Where the workshop has no kit it stays there.
 const SETTINGS := preload("res://data/radio.tres")
 const Art := preload("res://scripts/factory/radio_art.gd")
-const Spot := preload("res://scripts/factory/radio_spot.gd")
-const ID := "radio"
 const QUIET_DB := -100.0
 # Where the sound comes from: its grille, or by the player's side while carried.
 const GRILLE := Vector3(-0.201, 0, 0.21)
@@ -37,7 +35,6 @@ var station_index := _station_choice:
 var station_name: String:
 	get: return settings.stations[station_index].title
 var song_index := 0
-var portable := false
 var sounds: GameAudio
 # A child of the town, so that moving the set never stops the programme.
 var speaker := AudioStreamPlayer3D.new()
@@ -47,13 +44,13 @@ var _filter := AudioEffectLowPassFilter.new()
 var _bus := ""
 var _ray := PhysicsRayQueryParameters3D.new()
 var _obstruction := 0.0
-var _check := 0.0
 
 func _init() -> void:
-	title = ID
+	super()
+	title = "radio"
 	name = "WorkshopRadio"
-	worked = true
-	home_word = "shelf"
+	bounds = AABB(Vector3(-0.41, -0.245, -0.16), Vector3(0.82, 0.465, 0.385))
+	feet = [Vector2(-0.33, -0.1), Vector2(0.33, -0.1), Vector2(-0.33, 0.1), Vector2(0.33, 0.1)]
 
 func setup(world: ScrapTown, on: GearStand) -> void:
 	speaker.name = "Speaker"
@@ -68,36 +65,18 @@ func setup(world: ScrapTown, on: GearStand) -> void:
 	_ray.exclude = [get_rid(), on.get_rid(), player.get_rid()]
 	_tune()
 
-func at_home() -> bool:
-	return not carried and get_parent() == hooks
-
-func go_home() -> void:
-	town._lift_from_shelf(ID)
-	_stand(true, home)
-
-# On its shelf, or standing wherever it was set down.
-func _stand(shelved: bool, pose: Transform3D) -> void:
+func _draw_stood(parent: Node3D) -> void:
 	_face = Art.new()
-	_face.build(_place(pose, shelved))
+	_face.build(parent)
 	_show(_face)
-	var box := BoxShape3D.new()
-	box.size = Spot.BOUNDS.size
-	var hit := CollisionShape3D.new()
-	hit.shape = box
-	hit.position = Spot.BOUNDS.get_center()
-	add_child(hit)
-	speaker.global_position = _mouth()
-	_placed()
 
-func take_blocker() -> String:
-	return ScrapTown.TOO_BIG if player.ladder else ""
+func _stand(shelved: bool, pose: Transform3D) -> void:
+	super(shelved, pose)
+	speaker.global_position = _mouth()
 
 func take() -> bool:
-	if not portable or not super():
+	if not super():
 		return false
-	# It comes to face the player again.
-	turn = 0
-	town._lift_from_shelf(ID)
 	_show(_held_face)
 	speaker.global_position = _mouth()
 	return true
@@ -109,22 +88,8 @@ func _draw_held(parent: Node3D) -> void:
 	_held_face = Art.new()
 	_held_face.build(parent)
 
-func _find_spot() -> Dictionary:
-	return Spot.find(self)
-
 func _draw_preview(parent: Node3D) -> void:
 	Art.new().build(parent)
-
-func _spot_shape() -> String:
-	return ID
-
-func _set_down() -> void:
-	if spot.get("home", false):
-		go_home()
-		return
-	_stand(false, spot.pose)
-	if spot.on:
-		town._rest_on_shelf(ID, spot.on)
 
 func toggle() -> void:
 	powered = not powered
@@ -233,13 +198,7 @@ func _mouth() -> Vector3:
 	return player.eyes.global_transform * AT_SIDE if carried else global_transform * GRILLE
 
 func _physics_process(delta: float) -> void:
-	_check -= delta
-	if _check <= 0 and not carried and not at_home():
-		_check = 0.2
-		if not Spot.supported(self, global_transform):
-			go_home()
-			cue.emit("detach")
-			notice.emit("The radio is back on its shelf")
+	super(delta)
 	speaker.global_position = _mouth()
 	airtime += delta
 	if powered:
