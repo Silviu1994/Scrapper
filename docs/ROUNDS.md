@@ -164,7 +164,7 @@ is kept, move it to Done as one line.
 **Part 1, the loop**
 
 1. **Sol yard and contract board:** done. To be remade (29 December) as a **depot seen from the truck**: "a depo but we dont explore it at all, everything is done from the truck via a interface".
-   No walking outside. "we go only to sell and buy": iron, tools, the bill and later house parts, on one screen in the cab. "we can do contract one after
+   No walking outside. "we go only to sell and buy": iron, components, tools, the bill and later house parts, on one screen in the cab, with "a list with all our parts". "we can do contract one after
    another": the next job starts straight from the last one, and unsold ingots stay in the truck between jobs. This replaces "sell before the next contract".
    Suggested: jobs are picked on the same screen wherever the truck stands; a full ingot rack (54) is what sends the player to the depot. No requirements yet.
    Settle it before steps 6 and 7, which were planned on foot in the yard.
@@ -241,6 +241,22 @@ Build only what a requirements file asks for. If its status is still waiting or 
 - **The scrapper's family picture** (agreed 29 December, done): a picture in the truck's cab, near the radio, that can be taken in hand.
   Silhouettes of a man holding a toddler in his arms, and a woman holding a small girl by the hand. It is the scrapper's own family; the game never explains it.
   It is also in the [trailer](TRAILER.md).
+- **Usable cab doors** (asked for on 29 December: "the doors of the truck cant be used, we need to change the way everything fits").
+  The two side doors are only drawn on: the dashboard and the foot of the bunk stand behind them. Agreed ("yes, make the cab longer"), built, tested and kept: a cab about 1.2 m longer
+  (3.8 to 5.0 m), with the bunk and the radio at the back, a free strip from door to door in the middle, and the wheel, seat and dashboard in front.
+  The small truck becomes 13.0 m, and the street keeps 13.5 m clear. Comes before sitting down.
+  The bunk and the radio swap sides, so that the bunk's end doesn't close off the seat.
+  In the Sol yard the doors stay locked, because the cab stands outside the fence there.
+- **Dust through the truck** (found 29 December, older than the longer cab): the windblown dust drifts through the truck's walls and floor, also inside
+  the cab, and leaves a hard edge that looks like the ground shining through. Wanted: no dust inside, and soft edges where it meets something solid.
+- **The minimum of a job** (agreed 29 December, next after the cab doors, [requirements](requirements/job-minimum.md)): "yes, finish the job first then leave here we need to have a minimum required to end the task", "all the components and half of the iron or something like this", "each job will tell you want the full yield is".
+  Replaces the minimum of 20 iron. It is worked out from what stands in the place, so generated jobs get it too. "Half" may still change.
+  Counted on the starting street, without the steel frame: 37 components and 91 iron, so the minimum would be 37 and 45. The small truck's rack holds
+  54 ingots, so the whole yield doesn't fit in it, nor do two such houses in a row.
+- **A driver's seat at the wheel** (asked for on 29 December, made, goes in with the longer cab). Next: **sit down in it** (agreed, "Yes, sit down"): E sits, the view
+  looks out over the wheel, and any walking key or E stands up again. Sitting down opens the **travel menu**: "that will open the meniu to go to other jobs, go to the house or the depo".
+  So jobs are chosen here, wherever the truck stands. The house shows once the player has the land. A job is finished before
+  the truck leaves (agreed 29 December). Also open: whether selling and buying at the depot use this seat too (suggested).
 - **A teddy bear and a small car in the truck** (asked for on 29 December, done): the bear on the bunk, the toy car on the dashboard. The game never
   explains them.
 - **A house of your own** (the developer's idea, 29 December, [requirements](requirements/own-house.md) in draft): the scrapper builds a house of their own. It begins as a
@@ -259,6 +275,12 @@ Build only what a requirements file asks for. If its status is still waiting or 
 - **Generated jobs** (the developer's goal for the end, 29 December, no requirements yet): "in the end i want to procedural generate each job". So every new place,
   room and object goes into its library with the rules for where it may stand, never built for one job only. Agreed, "Yes, a mix": the places that teach or tell the story stay handmade, the jobs between them are generated.
   Suggested handmade: the fridge tutorial, Family house, truck garage, old cul-de-sac and mine entrance. It starts after four or five handmade places.
+- **Orders from Sol** (agreed 29 December as the use for kept parts, no requirements yet): Sol asks for certain components and the player delivers
+  them from the truck. Suggested: an extra beside the jobs, paid above the normal price, shown on the depot's screen, never needed to finish a job.
+  Whether the jobs themselves become orders is the next point, and stays undecided.
+- **Kept parts and drones** (the developer, 29 December: "and drone slots"). Left open: "we will see in future what else we can do". It may mean the
+  slots of the drone itself, a bought frame with a salvaged motherboard, battery and tool ([drones](requirements/neighborhood.md#drones)), or places for drones
+  on the truck. Don't build from it.
 - **Contracts are orders** (an idea, don't build from it: "my plan may change, still thinking about it", 29 December): "the contract will be for iron, steel and compoents, its up to the player from were it takes them".
   An order and a place are two things: the order says what Sol wants, the player picks where to work. Open: what gives steel and what gives iron (there is only
   iron today; "steel is for the full game, we will not be able to cut the frame of the house for now"), whether one order may take several places, and how an order is handed in. Changes the minimum of 20 iron per place, and steps 10 to 12.
