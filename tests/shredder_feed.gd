@@ -7,6 +7,7 @@ const KeyBar := preload("res://scripts/ui/key_bar.gd")
 const WALL := "plot_000_wall_front_2"
 const WASHER := "device_2"
 const CHAIR := "device_9"
+const INDOOR_AC := "plot_001_indoor_ac_rear_2_"
 const GROUND := -1.07 # Of the yard, under the workshop's own origin.
 
 var town: ScrapTown
@@ -22,15 +23,31 @@ func run() -> void:
 	var layout := PlotLayout.new()
 	check(layout.place({"key": "frame", "cell": Vector2i(1, 5), "turn": 0, "size": Vector2i.ONE}),
 		"Prepare a 6 m bay for a salvaged wall sheet")
+	check(layout.place({"key": "frame", "cell": Vector2i(4, 5), "turn": 0, "size": Vector2i.ONE}),
+		"Prepare a second bay for a wall-mounted air conditioner")
 	if failures:
 		finish()
 		return
 	layout.items[0].fittings["front:2:0"] = "panel"
+	layout.items[1].fittings = {"lining": "wood", "rear:2:0": "panel", "indoor_ac:rear:2": "indoor_ac"}
 	layout.floor_devices[WASHER] = {"key": "washer", "x": -200, "z": -760, "turn": 2}
 	layout.floor_devices[CHAIR] = {"key": "chair", "x": -150, "z": -760, "turn": 2}
+	var appliances := Devices.KEYS.filter(func(key: String) -> bool:
+		return key not in Devices.FURNITURE and key not in Devices.VEHICLES)
+	var other_appliances := appliances.filter(func(key: String) -> bool: return key != "washer")
+	check(appliances.size() >= 15 and Devices.HOME_BATTERIES.all(func(key: String) -> bool: return key in appliances),
+		"The floor fixture includes every appliance, including all three home batteries")
+	for i in other_appliances.size():
+		var key: String = other_appliances[i]
+		@warning_ignore("integer_division")
+		var device := {"key": key, "x": -100 + i % 8 * 50, "z": -760 + i / 8 * 40, "turn": 2}
+		var issue := layout.floor_problem(device)
+		check(issue.is_empty(), "Place %s in the Recycler fixture: %s" % [key, issue])
+		if issue.is_empty():
+			layout.floor_devices[device_id(key)] = device
 	var model := layout.catalog()
-	check(model.has(WALL) and model.has(WASHER + "/base") and layout.save(slot).is_empty(),
-		"Save the fitted wall and washer fixtures")
+	check(model.has(WALL) and model.has(WASHER + "/base") and model.has(INDOOR_AC + "backplate")
+		and layout.save(slot).is_empty(), "Save the walls and appliance fixtures")
 	if failures:
 		finish()
 		return
@@ -51,19 +68,35 @@ func run() -> void:
 	await _feed()
 	await _furnace()
 	await _appliance_shell()
+	for key: String in other_appliances:
+		_floor_shell(key)
+	await _indoor_ac()
+	var chair: ScrapComponent = parts[CHAIR + "/chair_frame"]
+	check(town.pick_up_device(chair) and not town.use_machine("Recycler") and line.held_device == CHAIR,
+		"Carried furniture cannot enter the Recycler whole")
 	finish()
 
-func _unfasten(key: String) -> bool:
-	var part: ScrapComponent = parts[WASHER + "/" + key]
+func _unfasten(id: String) -> bool:
+	if not parts.has(id):
+		return false
+	var part: ScrapComponent = parts[id]
 	for index in part.bolts.size():
 		if not town.turn(part, index, 10.0):
 			return false
 	return part.id in line.ready
 
-func _take_off(key: String) -> bool:
-	var part: ScrapComponent = parts[WASHER + "/" + key]
-	return ((part.id in line.ready or _unfasten(key)) and town.pick_up(part)
-		and town.drop_at(part.global_position + Vector3.RIGHT * 3))
+func _take_off(id: String) -> bool:
+	if line.detached(id) and id not in line.ready:
+		return true
+	for required: String in line.catalog[id].requires:
+		if not _take_off(required):
+			return false
+	var part: ScrapComponent = parts[id]
+	var pile := line.dropped.size()
+	@warning_ignore("integer_division")
+	var drop := Vector3(-28 + pile % 12 * 2, 0.3, -95 + pile / 12 * 2)
+	return ((id in line.ready or part.bolts.is_empty() or _unfasten(id))
+		and town.pick_up(part) and town.drop_at(drop))
 
 func _appliance_shell() -> void:
 	var base: ScrapComponent = parts[WASHER + "/base"]
@@ -76,28 +109,31 @@ func _appliance_shell() -> void:
 	said.clear()
 	press_e()
 	check(tool.target == scrapper and line.held_device == WASHER and line.shredding.is_empty()
-		and "Remove Washer door first" in said, "The Recycler names the mixed door and leaves the washer in hand")
+		and "Remove Motherboard first" in said, "The Recycler names the first intact component and leaves the washer in hand")
 	town.drop_at(base.data.origin, Worktable.ID)
-	for key in ["top", "rear", "door", "front", "console"]:
-		check(_take_off(key), "Remove the washer's " + key)
-	check(_unfasten("board") and town.pick_up_device(base), "Carry with a disconnected board still at its mount")
+	check(_take_off(WASHER + "/top") and _unfasten(board) and town.pick_up_device(base),
+		"Carry with a disconnected board still at its mount")
 	look(machine_target(scrapper))
 	said.clear()
 	press_e()
 	check(line.held_device == WASHER and board in line.ready and "Take Motherboard first" in said,
 		"The board must be taken away before the shell is eligible")
 	town.drop_at(base.data.origin, Worktable.ID)
-	for key in ["board", "motor", "drum", "pump", "heating_element"]:
-		check(_take_off(key), "Remove the washer's " + key)
-	check(_unfasten("left") and town.pick_up_device(base), "The two side panels and base stay together")
+	for key in ["board", "motor", "pump", "heating_element"]:
+		check(_take_off(WASHER + "/" + key), "Remove the washer's " + key + " and its prerequisites")
+	check(_unfasten(left.id) and town.pick_up_device(base), "Carry the washer with its drum, console and remaining casing")
 	look(machine_target(scrapper))
-	var wanted := ScrapLine.scrap_for(base.data) + ScrapLine.scrap_for(left.data) + ScrapLine.scrap_for(right.data)
+	var members := [base.id, left.id, right.id, WASHER + "/console", WASHER + "/drum"]
+	var wanted := _scrap_total(members)
 	var shell := line.held_shell()
-	check(shell.blocker.is_empty() and shell.members.size() == 3 and shell.scrap == wanted,
-		"An unfastened metal panel still in place counts toward the shell")
+	check(shell.blocker.is_empty() and shell.members.size() == members.size() and shell.scrap == wanted
+		and members.all(func(id: String) -> bool: return id in shell.members),
+		"The steel drum, console and released side panel all count toward the shell")
 	right.data.material = "glass"
-	check(line.held_shell().blocker == "Remove Right panel first" and not line.deposit_shell(),
-		"An attached non-metal load is refused even if it is a panel")
+	said.clear()
+	press_e()
+	check(line.waste_destination(right.id) == "Burner" and line.held_device == WASHER and line.shredding.is_empty()
+		and "Remove Right panel first" in said, "The Recycler refuses a shell with an attached waste load")
 	right.data.erase("material")
 	left.data.occupied = true
 	check(line.held_shell().blocker == "Take the load off the top first" and not line.deposit_shell(),
@@ -122,7 +158,7 @@ func _appliance_shell() -> void:
 	press_e()
 	var visual := scrapper.inlet.get_node_or_null("FeedLoad") as Node3D
 	check(line.held_device.is_empty() and not line.shredding.is_empty() and line.shredding_title() == "Washing machine shell"
-		and visual != null and visual.get_child_count() == 3 and uses_roller_cut(visual),
+		and visual != null and visual.get_child_count() == members.size() and uses_roller_cut(visual),
 		"E feeds the assembled steel pieces through the same cutting rolls")
 	check(line.scrap == line.workshop.storage - wanted and line.storage_blocker(top).contains("%d coming" % wanted),
 		"The shell reserves all its scrap before crediting any of it")
@@ -135,9 +171,87 @@ func _appliance_shell() -> void:
 	check(line.scrap == line.workshop.storage and line.shredding.is_empty() and not is_instance_valid(visual)
 		and not line.deposit_shell() and line.dropped.has(board) and line.is_valuable(board),
 		"The complete shell pays once and the removed board stays intact")
-	var chair: ScrapComponent = parts[CHAIR + "/chair_frame"]
-	check(town.pick_up_device(chair) and not line.deposit_shell() and line.held_device == CHAIR,
-		"Carried furniture cannot enter the Recycler whole")
+
+func _scrap_total(ids: Array) -> int:
+	var total := 0
+	for id: String in ids:
+		total += ScrapLine.scrap_for(line.catalog[id])
+	return total
+
+func _floor_shell(key: String) -> void:
+	var appliance := device_id(key)
+	var ids := line.catalog.keys().filter(func(id: String) -> bool: return line.catalog[id].object_id == appliance)
+	var protected := ids.filter(func(id: String) -> bool:
+		return line.is_valuable(id) or not line.waste_destination(id).is_empty())
+	if ids.is_empty():
+		check(false, "Find the restored floor appliance " + key)
+		return
+	var first: ScrapComponent = parts[ids[0]]
+	if not protected.is_empty():
+		if not town.pick_up_device(first):
+			check(false, "Lift the complete " + key)
+			return
+		said.clear()
+		check(not town.use_machine("Recycler") and line.held_device == appliance and line.shredding.is_empty()
+			and "Remove %s first" % line.catalog[protected[0]].title in said,
+			"The Recycler refuses %s while its first protected part is still mounted" % key)
+		if not town.drop_at(first.data.origin, Worktable.ID):
+			check(false, "Set down " + key)
+			return
+	for id: String in protected:
+		if not _take_off(id):
+			check(false, "Take off %s before recycling %s" % [id, key])
+			return
+	var remaining := ids.filter(func(id: String) -> bool: return not line.detached(id))
+	if remaining.is_empty() or not town.pick_up_device(parts[remaining[0]]):
+		check(false, "Lift the remaining " + key)
+		return
+	var wanted := _scrap_total(remaining)
+	var shell := line.held_shell()
+	check(shell.blocker.is_empty() and shell.scrap == wanted and shell.members.size() == remaining.size()
+		and remaining.all(func(id: String) -> bool: return id in shell.members),
+		"%s can keep all its remaining metal, worth %d scrap" % [key, wanted])
+	line.scrap = 0
+	if not town.use_machine("Recycler"):
+		check(false, "Feed the " + key + " shell into the Recycler: " + shell.blocker)
+		town.drop_at(first.data.origin, Worktable.ID)
+		return
+	check(line.held_device.is_empty() and line.shredding in remaining and line.scrap == 0,
+		"The Recycler starts the %s shell without crediting its scrap early" % key)
+	line.advance(10.0)
+	line.advance(10.0)
+	check(line.scrap == wanted and line.shredding.is_empty() and not line.can_lift_device(appliance)
+		and remaining.all(func(id: String) -> bool: return not line.pick_up(id) and not parts[id].visible)
+		and protected.all(func(id: String) -> bool: return line.dropped.has(id)),
+		"%s shell pays exactly once and every protected part stays intact" % key)
+
+func _indoor_ac() -> void:
+	var back := INDOOR_AC + "backplate"
+	var lining := line.catalog.keys().filter(func(id: String) -> bool:
+		return line.catalog[id].kind == "lining" and back in line.catalog[id].requires)
+	check(parts.has(back) and lining.size() == 1, "The installed indoor air conditioner holds a real lining board")
+	if not parts.has(back) or lining.size() != 1:
+		return
+	check(not town.pick_up_device(parts[back]) and not town.turn(parts[back], 0, 10.0)
+		and line.blocker(lining[0], 0) == "Remove Indoor air conditioner backplate first",
+		"The wall unit stays attached and holds the lining at the start")
+	for key in ["motor", "board"]:
+		if not _take_off(INDOOR_AC + key):
+			check(false, "Take off the indoor air conditioner %s and its prerequisites" % key)
+			return
+	check(["cover", "coil", "fan", "motor", "board"].all(func(key: String) -> bool:
+		return line.dropped.has(INDOOR_AC + key)), "Both intact parts and all three prerequisites are off the wall")
+	check(not town.pick_up_device(parts[back]) and _unfasten(back)
+		and line.blocker(lining[0], 0) == "Take Indoor air conditioner backplate first",
+		"The remaining backplate must be unbolted as a normal part")
+	line.scrap = 0
+	var wanted := ScrapLine.scrap_for(line.catalog[back])
+	check(town.pick_up(parts[back]) and process_load(back, wanted),
+		"The Recycler accepts the loose indoor air conditioner backplate for its normal %d scrap" % wanted)
+	line.advance(10.0)
+	check(line.scrap == wanted and not line.pick_up(back) and line.blocker(lining[0], 0).is_empty()
+		and line.dropped.has(INDOOR_AC + "board") and line.dropped.has(INDOOR_AC + "motor"),
+		"The backplate pays once, the lining is clear and the valuable parts stay separate")
 
 func _check_rust_clip() -> void:
 	var disposable := Node3D.new()

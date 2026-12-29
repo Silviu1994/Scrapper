@@ -20,5 +20,5 @@ assembly = Array[Dictionary]([
 {"key":"board", "module":"motherboard", "title":"Thermostat board", "center":Vector3(0.44,0.24,0.28), "requires":["control"]},
 {"key":"cover", "panel":"small_sheet", "title":"Service cover", "center":Vector3(0.408,0.24,-0.34), "size":Vector3(0.456,0.38,0.02), "rotation":Vector3(0,180,0), "connection":"screw", "points":PackedVector2Array(-0.205,0.16,0.205,0.16,0.205,-0.16,-0.205,-0.16), "scrap":1, "scrap_yield":5},
 {"key":"compressor", "module":"compressor", "center":Vector3(0.432,0.22,-0.1), "rotation":Vector3(0,180,0), "requires":["cover"]},
-{"key":"frame", "shell_metal": true, "kind":"part", "title":"Freezer frame", "center":Vector3(0,0.39,0), "size":Vector3(1.4,0.78,0.7), "freestanding":true, "scrap":4, "scrap_yield":15}
+{"key":"frame", "kind":"part", "title":"Freezer frame", "center":Vector3(0,0.39,0), "size":Vector3(1.4,0.78,0.7), "freestanding":true, "scrap":4, "scrap_yield":15}
 ])
