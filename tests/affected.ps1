@@ -99,7 +99,7 @@ function Get-Suites([string] $File) {
         '^data/materials/vehicle_paint\.gdshader$' { 'car'; break }
 
         # Throwing the part in the hands.
-        '^scripts/player/throwing\.gd$' { 'throwing'; break }
+        '^scripts/player/(throwing|roof_slide)\.gd$' { 'throwing'; break }
 
         # The push cart. The workshop's sizes say how big it is.
         '^scripts/cart/' { 'cart'; break }

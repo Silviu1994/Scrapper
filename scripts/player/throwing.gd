@@ -5,6 +5,7 @@ extends Node
 # there is only its art: the body stays stowed until the art arrives.
 const Surface := preload("res://scripts/player/support_surface.gd")
 const Platform := preload("res://scripts/sites/platform.gd")
+const RoofSlide := preload("res://scripts/player/roof_slide.gd")
 
 # Metres from the player on level ground, looking level: the smallest parts go farthest.
 const FAR := 5.0
@@ -21,10 +22,23 @@ const ROOM := 1.1 # Clear space needed in front, level with the eyes.
 const STEP := 1.0 / 30.0
 const LONGEST := 1.5 # Seconds in the air, shown faster when the way down is longer.
 const HAND_OFF := 0.2 # Seconds from the pose in the hands to the path.
-const SETTLE := 0.3 # Seconds from where it struck to where it lies.
+const SETTLE := 0.3 # The least seconds from where it struck to where it lies,
+const SLIDE := 4.0 # and the fastest it slides there, in metres a second.
+const FAST := 5.0 # The fastest a falling part travels over the ground,
+const DIP := 1.0 # how fast it may be heading down as it leaves an eave,
+const LEAVE := 0.5 # and how far beyond that it comes down, at least.
+const BEND := 1.0 # A spot this much farther than where it would strike bends the whole arc to it,
+const BEND_MOST := 5.0 # but no farther than this.
 const TURN := 0.7 # Radians it turns on the way.
-const SEARCH := 8.0 # How far from where it struck a free spot is looked for.
-const RING := 0.25
+const SEARCH := 30.0 # How far from where it struck a free spot is looked for,
+const BACK := 2.0 # and how far back the way it came.
+const RING := 0.4 # The spacing of the places tried, twice that farther out than
+const CLOSE := 4.0 # this, which is also as far as a second try from higher up looks.
+const TRIES := 150 # Overlap questions in one search,
+const GLANCES := 800 # and places whose ground is asked for,
+const ASIDE := 1.5 # A metre to the side counts as this many further on,
+const AGAIN := 2.5 # and a metre back as this many.
+const ROOM_FRAMES := 12 # The key bar asks for room this often, in physics frames.
 const GAP := 0.005
 const EDGE := 0.2 # Kept clear along the inside of the fence.
 const NO_ROOM := "No room to throw   /   Step back"
@@ -33,6 +47,7 @@ const NOWHERE := "Nowhere for it to land   /   Aim elsewhere"
 const TRUCK_SIDE := 3.4
 const RAMP_END := -4.6
 const CAB_LONG := 4.5
+const DOORWAY := AABB(Vector3(-2.1, -0.2, -0.35), Vector3(4.2, 0.6, 0.85)) # Where the ramp closes.
 # Looking at the lowered rollers or the Burner's opening, this near to them and no farther off than
 # the part flies plus EXTRA, the arc is bent into them.
 const AIM_MARGIN := 0.4
@@ -49,6 +64,11 @@ const UNDER_ROLLERS := AABB(Vector3(-0.1, -1.4, -1.1), Vector3(2.6, 1.3, 2.2)) #
 var tool: SalvageTool
 var yard := Rect2() # World X and Z inside the plot's fence. Nothing lands past it.
 var flights: Array[Dictionary] = []
+var _asked := 0 # Overlap questions so far.
+var _room := false
+var _room_held := ""
+var _room_asked := 0
+static var _places: Array[Vector2] = [] # Sideways and onward from where it struck, the best first.
 
 # True when it left the hands.
 func launch() -> bool:
@@ -61,9 +81,8 @@ func launch() -> bool:
 	if path.is_empty():
 		town.notice.emit(NO_ROOM)
 		return false
-	var box := (part.shape.shape as BoxShape3D).size
-	var spot := _find(part, path, town.player.rotation.y + TURN * 0.35)
-	if spot.is_empty() or not line.drop_at(spot.point):
+	var plan := _plan(part, path)
+	if plan.is_empty() or not line.drop_at(plan.spot.point):
 		town.notice.emit(NOWHERE)
 		return false
 	var mover := Geo.group(town, Vector3.ZERO, "Thrown")
@@ -71,18 +90,146 @@ func launch() -> bool:
 	var start := mover.global_transform
 	part.bundle.reparent(mover, false)
 	part.bundle.transform = Transform3D.IDENTITY
-	part.global_position = spot.point
-	var lie: Basis = spot.basis
-	if path.hit and _rollers(path.hit.get("collider"), path.points.back()):
+	part.global_position = plan.spot.point
+	var lie: Basis = plan.spot.basis
+	if plan.at_rollers:
 		# It comes in lengthwise.
+		var box := (part.shape.shape as BoxShape3D).size
 		var along := town.scrapper.global_basis.x
 		lie = Basis(Vector3.UP, atan2(along.x, along.z) + (PI / 2 if box.x > box.z else 0.0))
-	flights.append({"part": part, "id": part.id, "mover": mover, "start": start, "path": path, "spot": spot,
-			"lie": lie, "time": 0.0})
+	plan.merge({"part": part, "id": part.id, "mover": mover, "start": start, "lie": lie, "time": 0.0})
+	flights.append(plan)
 	town.cue.emit("pickup")
 	town.notice.emit("")
 	tool.clear_focus()
 	return true
+
+# Where it will lie and the way there: the arc, then "tail", gone along no faster than SLIDE.
+func _plan(part: ScrapComponent, path: Dictionary) -> Dictionary:
+	var line := tool.town.line
+	var points: Array = path.points
+	var impact: Vector3 = points.back()
+	var normal: Vector3 = path.hit.get("normal", Vector3.UP)
+	var struck: Object = path.hit.get("collider")
+	var at_rollers := struck != null and _rollers(struck, impact)
+	var at_burner := struck != null and _burner(struck)
+	var taken: bool = (at_burner and line.waste_destination(part.id) == "Burner"
+			or at_rollers and not line.shredding and not line.is_valuable(part.id)
+			and line.waste_destination(part.id).is_empty() and line.storage_blocker(part.id).is_empty())
+	var prefer: Vector3 = path.ahead
+	if at_rollers:
+		prefer = tool.town.scrapper.global_basis.x
+	elif path.hit and absf(normal.y) < 0.5:
+		prefer = -prefer
+	var from := impact + normal * 0.1 + Vector3.UP * 0.3
+	var slide := {}
+	if not at_rollers and not at_burner and path.hit:
+		slide = RoofSlide.way_off(line.catalog, points, normal, path.ahead,
+				func(a: Vector3, b: Vector3) -> bool: return _ray(a, b, part).is_empty())
+	if slide:
+		points = points.slice(0, slide.upto)
+		prefer = slide.out
+		from = slide.tail.back() + prefer * 0.6
+	var spot := _find(part, from, prefer)
+	if spot.is_empty():
+		return {}
+	var end: Vector3 = spot.point
+	var over := Vector3(end.x, spot.from.y, end.z)
+	var tail: Array = []
+	var fall := {}
+	if slide:
+		tail = slide.tail
+		fall = _off_the_edge(part, tail, end, slide.out)
+		if fall.is_empty():
+			tail = tail + [spot.from, over, end]
+	elif not taken:
+		var bent := _bend(part, points[0], impact, end, path.ahead)
+		var lifted := impact + Vector3.UP * 0.15
+		if bent:
+			points = bent
+		elif impact.y - end.y < 0.3 and _ray(lifted, end + Vector3.UP * 0.15, part).is_empty():
+			tail = [end]
+		else:
+			# Down off a wall it simply falls; over something low it is lobbed.
+			var up := _lob(lifted, end).y
+			fall = _fall(part, lifted, end, Vector3.ZERO, [0.0, up] if impact.y - end.y >= 0.3 else [up, up * 1.5])
+			if fall.is_empty():
+				tail = [spot.from, over, end]
+	return {"points": points, "tail": tail, "fall": fall, "spot": spot, "prefer": prefer, "taken": taken,
+			"at_rollers": at_rollers, "at_burner": at_burner}
+
+# The fall from the eave. Where a lower roof is in the way, it slides on over that and falls from its
+# edge: those places are added to "tail".
+func _off_the_edge(part: ScrapComponent, tail: Array, end: Vector3, out: Vector3) -> Dictionary:
+	for i in 14:
+		var fall := _fall(part, tail.back(), end, out, [-DIP, 0.0])
+		if fall:
+			return fall
+		var here: Vector3 = tail.back()
+		var next := here + out * 0.25
+		var under := _ray(next + Vector3.UP * 0.3, next + Vector3.DOWN * 1.2, part)
+		next.y = minf(here.y, under.position.y + RoofSlide.OVER) if under else here.y - 0.1
+		if _ray(here, next, part):
+			break
+		tail.append(next)
+	return {}
+
+# One arc under gravity, leaving with one of these upward speeds, to the place or, where that is too
+# far for FAST, part of the way there, the rest slid. {"from", "velocity", "time", "land"}, or {}
+# where something is in the way. "out" is the way it has to leave, or none.
+func _fall(part: ScrapComponent, from: Vector3, end: Vector3, out: Vector3, ups: Array) -> Dictionary:
+	for up: float in ups:
+		var under := up * up + 2.0 * GRAVITY * (from.y - end.y)
+		if under < 0.0:
+			continue
+		var time := (up + sqrt(under)) / GRAVITY
+		var flat := Vector3(end.x - from.x, 0, end.z - from.z)
+		if out and flat.dot(out) < LEAVE:
+			flat += out * (LEAVE - flat.dot(out))
+		flat = flat.limit_length(FAST * time)
+		var land := Vector3(from.x + flat.x, end.y, from.z + flat.z)
+		var velocity := flat / time + Vector3.UP * up
+		var last := from
+		var clear := true
+		for i in range(1, ceili(time / 0.08) + 1):
+			var t := minf(i * 0.08, time)
+			var point := from + velocity * t + Vector3.DOWN * GRAVITY * t * t * 0.5
+			var hit := _ray(last, point, part)
+			if not _inside(point) or hit and hit.position.distance_to(land) > 0.3:
+				clear = false
+				break
+			last = point
+		if clear and (land.distance_to(end) < 0.3
+				or _ray(land + Vector3.UP * 0.15, end + Vector3.UP * 0.15, part).is_empty()):
+			return {"from": from, "velocity": velocity, "time": time, "land": land}
+	return {}
+
+# The arc that goes straight to a spot well away from where it would have struck, or nothing where
+# that is behind the player or something is in the way.
+func _bend(part: ScrapComponent, start: Vector3, impact: Vector3, end: Vector3, ahead: Vector3) -> Array:
+	var off := impact.distance_to(end)
+	if off < BEND or off > BEND_MOST or (end - start).dot(ahead) <= 0.0:
+		return []
+	var target := end + Vector3.UP * 0.05
+	var velocity := _lob(start, target)
+	var time := velocity.y / GRAVITY + sqrt(2.0 * maxf(0.0, start.y + velocity.y * velocity.y / (2.0 * GRAVITY) - target.y) / GRAVITY)
+	var points: Array = [start]
+	for i in range(1, ceili(time / STEP) + 1):
+		var t := minf(i * STEP, time)
+		var point := start + velocity * t + Vector3.DOWN * GRAVITY * t * t * 0.5
+		var hit := _ray(points.back(), point, part)
+		if not _inside(point) or hit and hit.position.distance_to(target) > 0.3:
+			return []
+		points.append(point)
+	return points
+
+# The speed of an arc from one point that comes down on another.
+func _lob(start: Vector3, target: Vector3) -> Vector3:
+	var over := target - start
+	var peak := maxf(start.y, target.y) + RISE + RISE_PER_METRE * Vector2(over.x, over.z).length()
+	var up := sqrt(2.0 * GRAVITY * (peak - start.y))
+	var time := up / GRAVITY + sqrt(2.0 * (peak - target.y) / GRAVITY)
+	return Vector3(over.x / time, up, over.z / time)
 
 func _ray(from: Vector3, to: Vector3, part: ScrapComponent) -> Dictionary:
 	var ray := PhysicsRayQueryParameters3D.create(from, to, 3, [part.get_rid()])
@@ -136,11 +283,20 @@ func _aimed_at(part: ScrapComponent, station: Node3D, box: AABB, target: Rect2, 
 	return station.to_global(Vector3(clampf(at.x, target.position.x, target.end.x), top - 0.05,
 			clampf(at.z, target.position.y, target.end.y)))
 
-# The points of the arc every STEP, and what it struck. Empty without room to let go.
-func _path(part: ScrapComponent) -> Dictionary:
+# Would a click throw what is in the hands? Asked a few times a second.
+func ready_to_throw() -> bool:
+	var held := tool.town.line.held
+	var now := Engine.get_physics_frames()
+	if held != _room_held or now - _room_asked >= ROOM_FRAMES:
+		_room_held = held
+		_room_asked = now
+		_room = held != "" and not _release(tool.town.parts[held]).is_empty()
+	return _room
+
+# Where it leaves the hands, which way, and where a bent arc ends. Empty without room to let go.
+func _release(part: ScrapComponent) -> Dictionary:
 	var eyes := tool.eyes
 	var origin := eyes.global_position
-	var look := -eyes.global_basis.z
 	var ahead := Vector3(-eyes.global_basis.z.x, 0, -eyes.global_basis.z.z)
 	# Looking straight up or down, the body still says where ahead is.
 	ahead = ahead.normalized() if ahead.length() > 0.05 else -tool.town.player.global_basis.z
@@ -153,6 +309,18 @@ func _path(part: ScrapComponent) -> Dictionary:
 		return {}
 	if _ray(origin, start, part):
 		return {}
+	return {"start": start, "ahead": ahead, "target": target}
+
+# The points of the arc every STEP, and what it struck. Empty without room to let go.
+func _path(part: ScrapComponent) -> Dictionary:
+	var release := _release(part)
+	if release.is_empty():
+		return {}
+	var eyes := tool.eyes
+	var look := -eyes.global_basis.z
+	var ahead: Vector3 = release.ahead
+	var start: Vector3 = release.start
+	var target: Vector3 = release.target
 	var reach := _distance(part) - AHEAD
 	# The speed that lands it there, from where the hands are over the feet.
 	var high := eyes.position.y - BELOW
@@ -160,12 +328,7 @@ func _path(part: ScrapComponent) -> Dictionary:
 	var pitch := clampf(asin(clampf(look.y, -1.0, 1.0)) + LOFT, LOWEST, HIGHEST)
 	var velocity := (ahead * cos(pitch) + Vector3.UP * sin(pitch)) * speed
 	if target.is_finite():
-		var over := target - start
-		var peak := maxf(start.y, target.y) + RISE + RISE_PER_METRE * Vector2(over.x, over.z).length()
-		var up := sqrt(2.0 * GRAVITY * (peak - start.y))
-		var time := up / GRAVITY + sqrt(2.0 * (peak - target.y) / GRAVITY)
-		# A little past the target, so the arc is sure to strike.
-		velocity = Vector3(over.x / time, up, over.z / time)
+		velocity = _lob(start, target)
 	var points: Array[Vector3] = [start]
 	var hit := {}
 	while hit.is_empty() and points.size() * STEP < 3.0:
@@ -195,46 +358,115 @@ func _rollers(collider: Object, point: Vector3) -> bool:
 func _burner(collider: Object) -> bool:
 	return collider is Station and (collider as Station).title == "Burner"
 
-# The nearest free, level place to where it struck: {"point", "basis", "shelf"}, or {}.
-func _find(part: ScrapComponent, path: Dictionary, yaw: float) -> Dictionary:
-	var hit: Dictionary = path.hit
-	var impact: Vector3 = path.points.back()
-	var normal: Vector3 = hit.get("normal", Vector3.UP)
-	var prefer: Vector3 = path.ahead
-	if hit and _rollers(hit.get("collider"), impact):
-		prefer = tool.town.scrapper.global_basis.x
-	elif hit and absf(normal.y) < 0.5:
-		prefer = -prefer
-	var from := impact + normal * 0.1 + Vector3.UP * 0.3
+# The best free, level place from where it struck: {"point", "basis", "shelf", "bounds", "from"},
+# or {}. Places further on the way it is going, and close to that line, come first.
+func _find(part: ScrapComponent, from: Vector3, prefer: Vector3) -> Dictionary:
 	var space := part.get_world_3d().direct_space_state
-	var side := atan2(prefer.x, prefer.z)
+	# Struck from under something, as under the cart's deck: a ray that starts in or on a body goes
+	# nowhere, so the search starts above it.
+	var ball := SphereShape3D.new()
+	ball.radius = 0.03
+	var inside := PhysicsShapeQueryParameters3D.new()
+	inside.shape = ball
+	inside.collision_mask = 3
+	inside.exclude = [part.get_rid()]
+	inside.transform.origin = from
+	for lift in 20:
+		if space.intersect_shape(inside, 1).is_empty():
+			break
+		inside.transform.origin += Vector3.UP * 0.15
+	from = inside.transform.origin
 	# Struck down among walls, as in the cart's bin, the search goes again from higher up, under
 	# whatever roof there is.
 	for height: float in [0.0, 0.8, 1.6]:
 		var start := from + Vector3.UP * height
 		if height and _ray(from, start, part):
 			break
-		var spot := _around(space, part, start, side, yaw)
+		var spot := _around(space, part, start, prefer, CLOSE if height else SEARCH)
 		if spot:
+			spot.from = start
 			return spot
 	return {}
 
-func _around(space: PhysicsDirectSpaceState3D, part: ScrapComponent, from: Vector3, side: float, yaw: float) -> Dictionary:
-	for ring in int(SEARCH / RING) + 1:
-		for i in (12 if ring else 1):
-			# The preferred way first, then further to either side of it.
-			var angle := side + ceilf(i * 0.5) * TAU / 12.0 * (1 if i % 2 else -1)
-			var over := from + Vector3(sin(angle), 0, cos(angle)) * ring * RING
-			if ring and _ray(from, over, part):
-				continue
-			var floor_hit := _ray(over, Vector3(over.x, -1.0, over.z), part)
-			if floor_hit.is_empty() or not _holds(floor_hit):
-				continue
-			for quarter in 2:
-				var spot := _rest(space, part, floor_hit, Basis(Vector3.UP, yaw + quarter * PI / 2))
-				if spot:
-					return spot
+static func _order() -> Array[Vector2]:
+	if _places.is_empty():
+		var wide := int(SEARCH / RING)
+		for x in range(-wide, wide + 1):
+			for z in range(-int(BACK / RING), wide + 1):
+				var at := Vector2(x, z) * RING
+				if at.length() <= CLOSE or x % 2 == 0 and z % 2 == 0:
+					_places.append(at)
+		var cost := func(at: Vector2) -> float: return absf(at.x) * ASIDE + (at.y if at.y >= 0 else -at.y * AGAIN)
+		_places.sort_custom(func(a: Vector2, b: Vector2) -> bool: return cost.call(a) < cost.call(b))
+	return _places
+
+func _around(space: PhysicsDirectSpaceState3D, part: ScrapComponent, from: Vector3, prefer: Vector3,
+		far: float) -> Dictionary:
+	var onward := Vector3(prefer.x, 0, prefer.z).normalized()
+	var aside := onward.cross(Vector3.UP)
+	var yaw := atan2(onward.x, onward.z)
+	# Grown by what a part covers either way round, or where it lies askew by what it always covers.
+	var size := (part.shape.shape as BoxShape3D).size
+	var least := minf(size.x, size.z) * 0.5
+	var square := minf(absf(onward.x), absf(onward.z)) < 0.01
+	var taken: Array = [[], []]
+	var lying := _taken(part)
+	for quarter in 2:
+		var turned := Basis(Vector3.UP, yaw + quarter * PI / 2)
+		var half := Vector2(absf(turned.x.x) * size.x + absf(turned.z.x) * size.z,
+				absf(turned.x.z) * size.x + absf(turned.z.z) * size.z) * 0.5 if square else Vector2(least, least)
+		for rect in lying:
+			taken[quarter].append(rect.grow_individual(half.x, half.y, half.x, half.y))
+	var glances := 0
+	var asked := _asked
+	var share := 1 if far == SEARCH else 4 # A second try gets less.
+	for at: Vector2 in _order():
+		var over := from + aside * at.x + onward * at.y
+		if at.length() > far or not _inside(over):
+			continue
+		var flat := Vector2(over.x, over.z)
+		var ways: Array[int] = []
+		for quarter in 2:
+			if not _covered(taken[quarter], flat):
+				ways.append(quarter)
+		if ways.is_empty():
+			continue
+		glances += 1
+		if glances > GLANCES / share or _asked - asked >= TRIES / share:
+			break
+		var floor_hit := _ray(over, Vector3(over.x, -1.0, over.z), part)
+		if floor_hit.is_empty() or not _holds(floor_hit) or at != Vector2.ZERO and _ray(from, over, part):
+			continue
+		for quarter in ways:
+			var spot := _rest(space, part, floor_hit, Basis(Vector3.UP, yaw + quarter * PI / 2))
+			if spot:
+				return spot
 	return {}
+
+static func _covered(rects: Array, point: Vector2) -> bool:
+	for rect: Rect2 in rects:
+		if rect.has_point(point):
+			return true
+	return false
+
+# Where the ground is already covered by what lies or will lie there: known without asking the
+# world, so a full yard costs little.
+func _taken(part: ScrapComponent) -> Array[Rect2]:
+	var town := tool.town
+	var found: Array[Rect2] = []
+	var boxes: Array[AABB] = []
+	for id: String in town.line.dropped:
+		var other: ScrapComponent = town.parts.get(id)
+		if other and other != part and other.visible and other.collision_layer:
+			var size := (other.shape.shape as BoxShape3D).size
+			boxes.append(other.shape.global_transform * AABB(size * -0.5, size))
+	for flight: Dictionary in flights:
+		if flight.part != part:
+			boxes.append(flight.spot.bounds)
+	for box in boxes:
+		if box.get_center().y < 1.0:
+			found.append(Rect2(box.position.x, box.position.z, box.size.x, box.size.z))
+	return found
 
 # May a part lie on what this ray found?
 func _holds(hit: Dictionary) -> bool:
@@ -272,9 +504,18 @@ func _rest(space: PhysicsDirectSpaceState3D, part: ScrapComponent, floor_hit: Di
 			var corner := floor_point + turn * Vector3(size.x * x, 0, size.z * z)
 			if not _inside(corner):
 				return {}
-			var under := _ray(corner + Vector3.UP * 0.05, corner + Vector3.DOWN * 0.05, part)
-			if under.is_empty() or absf(under.position.y - floor_point.y) > 0.02 or not _holds(under):
-				return {}
+	var bounds := Transform3D(turn, middle) * AABB(-size * 0.5, size)
+	# The ground under the lowered rollers is no place for a part: it would be in the way of their legs.
+	var scrapper := tool.town.scrapper
+	if scrapper and scrapper.is_down() and (scrapper.global_transform * UNDER_ROLLERS).intersects(bounds):
+		return {}
+	# A sheet on its way in would end up in the closing ramp.
+	var crawler := tool.town.crawler
+	if crawler.ramp.goal > 0.0 and (crawler.global_transform * DOORWAY).intersects(bounds):
+		return {}
+	for other: Dictionary in flights:
+		if other.part != part and bounds.intersects(other.spot.bounds):
+			return {}
 	var shape := BoxShape3D.new()
 	shape.size = size + Vector3(0.02, -0.004, 0.02)
 	var query := PhysicsShapeQueryParameters3D.new()
@@ -282,16 +523,15 @@ func _rest(space: PhysicsDirectSpaceState3D, part: ScrapComponent, floor_hit: Di
 	query.collision_mask = 7
 	query.transform = Transform3D(turn, middle + Vector3.UP * 0.002)
 	query.exclude = [part.get_rid()]
+	_asked += 1
 	if not space.intersect_shape(query, 1).is_empty():
 		return {}
-	var bounds := Transform3D(turn, middle) * AABB(-size * 0.5, size)
-	# The ground under the lowered rollers is no place for a part: it would be in the way of their legs.
-	var scrapper := tool.town.scrapper
-	if scrapper and scrapper.is_down() and (scrapper.global_transform * UNDER_ROLLERS).intersects(bounds):
-		return {}
-	for other: Dictionary in flights:
-		if other.part != part and bounds.intersects(other.spot.bounds):
-			return {}
+	for x: float in [-0.48, 0.48]:
+		for z: float in [-0.48, 0.48]:
+			var corner := floor_point + turn * Vector3(size.x * x, 0, size.z * z)
+			var under := _ray(corner + Vector3.UP * 0.05, corner + Vector3.DOWN * 0.05, part)
+			if under.is_empty() or absf(under.position.y - floor_point.y) > 0.02 or not _holds(under):
+				return {}
 	var base := floor_hit.collider as CollisionObject3D
 	var shelf := ""
 	if base is Worktable:
@@ -309,34 +549,49 @@ func _physics_process(delta: float) -> void:
 			flight.mover.queue_free()
 			continue
 		flight.time += delta
-		var points: Array[Vector3] = flight.path.points
-		var flown := (points.size() - 1) * STEP
-		var shown := minf(flown, LONGEST)
-		var struck: Object = flight.path.hit.get("collider") if is_instance_valid(flight.path.hit.get("collider")) else null
-		var taken: bool = struck != null and (_rollers(struck, points.back()) or _burner(struck))
-		var total := shown if taken else shown + SETTLE
-		if flight.time >= total:
-			_arrive(flight, struck)
+		var points: Array = flight.points
+		# Struck as it left the hands, it still takes that long to leave them.
+		var shown := clampf((points.size() - 1) * STEP, HAND_OFF, LONGEST)
+		var way: Array = [points.back()] + flight.tail
+		var long := 0.0
+		for i in flight.tail.size():
+			long += (way[i] as Vector3).distance_to(way[i + 1])
+		var fall: Dictionary = flight.fall
+		var air: float = fall.get("time", 0.0)
+		var skid: float = (fall.land as Vector3).distance_to(flight.spot.point) / SLIDE if fall else 0.0
+		var sliding: float = long / SLIDE if fall or long == 0.0 else maxf(long / SLIDE, SETTLE)
+		if flight.time >= shown + sliding + air + skid:
+			_arrive(flight)
 			continue
-		var spot: Dictionary = flight.spot
-		var rest := Transform3D(flight.lie, spot.point)
-		var u: float = flight.time / total
+		var rest := Transform3D(flight.lie, flight.spot.point)
+		var u := minf(flight.time / (shown + minf(sliding + air, SETTLE)), 1.0)
 		var mover: Node3D = flight.mover
-		var at: Vector3
+		var at: Vector3 = way.back()
 		if flight.time < shown:
 			var index: float = flight.time / shown * (points.size() - 1)
-			var i := mini(int(index), points.size() - 2)
-			at = points[i].lerp(points[i + 1], index - i)
-		else:
-			var v: float = (flight.time - shown) / SETTLE
-			at = (points.back() as Vector3).lerp(spot.point, v) + Vector3.UP * sin(v * PI) * 0.12
+			var i := clampi(int(index), 0, maxi(points.size() - 2, 0))
+			at = (points[i] as Vector3).lerp(points[mini(i + 1, points.size() - 1)], index - i)
+		elif flight.time < shown + sliding:
+			var gone: float = (flight.time - shown) * SLIDE if fall else (flight.time - shown) / sliding * long
+			for i in flight.tail.size():
+				var leg := (way[i] as Vector3).distance_to(way[i + 1])
+				if gone <= leg:
+					at = (way[i] as Vector3).lerp(way[i + 1], gone / maxf(leg, 0.001))
+					break
+				gone -= leg
+		elif fall:
+			var t: float = flight.time - shown - sliding
+			if t < air:
+				at = fall.from + fall.velocity * t + Vector3.DOWN * GRAVITY * t * t * 0.5
+			else:
+				at = (fall.land as Vector3).lerp(flight.spot.point, (t - air) / skid)
 		var turning := rest
 		turning.basis = Basis(Vector3.UP, TURN * (1.0 - u)) * Basis(Vector3.RIGHT, sin(u * PI) * 0.25) * rest.basis
 		var pose: Transform3D = (flight.start as Transform3D).interpolate_with(turning, smoothstep(0.0, 1.0, u))
 		pose.origin = (flight.start as Transform3D).origin.lerp(at, minf(flight.time / HAND_OFF, 1.0))
 		mover.global_transform = pose
 
-func _arrive(flight: Dictionary, struck: Object) -> void:
+func _arrive(flight: Dictionary) -> void:
 	var town := tool.town
 	var line := town.line
 	var part: ScrapComponent = flight.part
@@ -346,12 +601,12 @@ func _arrive(flight: Dictionary, struck: Object) -> void:
 	part.bundle.transform = Transform3D.IDENTITY
 	flight.mover.queue_free()
 	var material: String = part.data.get("material", "metal")
-	if struck and _burner(struck) and line.burn_dropped(id):
+	if flight.taken and flight.at_burner and line.burn_dropped(id):
 		town.cue.emit("deposit")
 		town.notice.emit("%s %s" % [material.capitalize(), "discarded" if material in ["ceramic", "glass"] else "burned"])
 		return
-	if struck and _rollers(struck, flight.path.points.back()):
-		if line.feed_dropped(id):
+	if flight.at_rollers:
+		if flight.taken and line.feed_dropped(id):
 			town._load_hopper(part)
 			town.cue.emit("deposit")
 			return
@@ -365,7 +620,7 @@ func _arrive(flight: Dictionary, struck: Object) -> void:
 	var spot: Dictionary = flight.spot
 	var floor_hit := _ray(spot.point + Vector3.UP * 0.02, spot.point + Vector3.DOWN * 2.0, part)
 	if floor_hit.is_empty() or _rest(part.get_world_3d().direct_space_state, part, floor_hit, spot.basis).is_empty():
-		var again := _find(part, flight.path, spot.basis.get_euler().y)
+		var again := _find(part, spot.from, flight.prefer)
 		if again:
 			spot = again
 			line.dropped[id] = [spot.point.x, spot.point.y, spot.point.z]

@@ -58,7 +58,7 @@ static func _carried(tool: SalvageTool) -> Array[Dictionary]:
 	for row: Array in town.cart.keys(target) if town.cart else []:
 		found.append(_row(row[0], row[1], row[2]))
 	if found:
-		if line.held:
+		if tool.throwing.ready_to_throw():
 			found.append(_row([CLICK], "Throw"))
 		return found
 	if line.held_gear:
@@ -91,7 +91,8 @@ static func _carried(tool: SalvageTool) -> Array[Dictionary]:
 			found.append(_row(["E", "G"], "Set down"))
 		if ScrapLine.device_part(town.parts[line.held].data):
 			found.append(_row(["R"], "Rotate"))
-		found.append(_row([CLICK], "Throw"))
+		if tool.throwing.ready_to_throw():
+			found.append(_row([CLICK], "Throw"))
 	return found
 
 # E is the only key for an ingot. Away from where it works, say where that is.

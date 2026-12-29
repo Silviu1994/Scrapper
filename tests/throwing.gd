@@ -18,6 +18,10 @@ func run() -> void:
 	else:
 		await _distances()
 		await _roof()
+		await _clear_roof("front", [0, 1, 2])
+		await _clear_roof("rear", [2, 1, 0])
+		await _clear_roof("front", [2, 1, 0])
+		await _clear_roof("rear", [0, 1, 2])
 		await _wall()
 		await _rollers()
 		await _aimed()
@@ -85,7 +89,7 @@ func _click_throw() -> void:
 	_click_button(false)
 
 func _settle() -> void:
-	for i in 240:
+	for i in 900:
 		await physics_frame
 		if tool.throwing.flights.is_empty():
 			break
@@ -236,6 +240,104 @@ func _roof() -> void:
 	check(indoors.is_empty(), "Each lands in the yard or on the porch: %s" % [indoors])
 	check(kept == thrown, "Each is picked up again: %d of %d" % [kept, thrown])
 
+# One whole slope taken off bay by bay and thrown straight outwards from where each sheet was, on
+# the iron or, once it is gone, on whatever is under it.
+func _clear_roof(side: String, order: Array) -> void:
+	await _load()
+	var frame: Transform3D = game.plot.pose(0)
+	var ids: Array[String] = []
+	var places := {}
+	for bay in 6:
+		for row: int in order:
+			var id := "plot_000_gable_sheet_%s_%d_%d" % [side, bay, row]
+			ids.append(id)
+			places[id] = parts[id].global_position
+	var out := frame.basis * (Vector3.BACK if side == "front" else Vector3.FORWARD)
+	var up: Array[String] = []
+	var bad: Array[String] = []
+	var longest := 0.0
+	var fastest := 0.0
+	var falls := 0
+	var floated: Array[String] = []
+	var uneven: Array[String] = []
+	for id in ids:
+		var part := _take(id)
+		var above: Vector3 = places[id] + Vector3.UP * 4.0
+		var under := player.get_world_3d().direct_space_state.intersect_ray(
+				PhysicsRayQueryParameters3D.create(above, above + Vector3.DOWN * 9.0, 3, [part.get_rid()]))
+		await _stand(under.position + Vector3.UP * 0.05)
+		_aim(atan2(-out.x, -out.z), -0.15)
+		_click_throw()
+		if line.held == id:
+			bad.append("%s refused: %s" % [id, said.slice(-1)])
+			break
+		var flight: Dictionary = tool.throwing.flights[0]
+		var shown := clampf((flight.points.size() - 1) * Throwing.STEP, Throwing.HAND_OFF, Throwing.LONGEST)
+		var long := 0.0
+		var last: Vector3 = flight.points.back()
+		for point: Vector3 in flight.tail:
+			long += last.distance_to(point)
+			last = point
+		var fall: Dictionary = flight.fall
+		var tail: Array = flight.tail
+		if fall.is_empty() and tail.size() > 2 and _flat(tail[-1], tail[-2]) < 0.01:
+			floated.append(id.right(3))
+		var off: float = shown + long / Throwing.SLIDE # When it leaves the eave.
+		var down: float = off + fall.get("time", 0.0)
+		if fall:
+			falls += 1
+			long += (fall.land as Vector3).distance_to(flight.spot.point)
+			check(Vector2(fall.velocity.x, fall.velocity.z).length() <= Throwing.FAST + 0.01 and fall.velocity.y <= 0.0,
+					"It leaves the eave outward and down: %s" % fall.velocity)
+		longest = maxf(longest, long)
+		last = flight.mover.global_position
+		var before: float = flight.time
+		var falling := 0.0
+		while flight in tool.throwing.flights:
+			await physics_frame
+			if flight in tool.throwing.flights:
+				var now: Vector3 = flight.mover.global_position
+				var moved: float = now.distance_to(last) / (flight.time - before)
+				if before >= shown and (flight.time <= off or fall and before >= down):
+					fastest = maxf(fastest, moved)
+				if fall and before >= off and flight.time <= down:
+					# Lower each frame, and faster downwards than the frame before.
+					var drop: float = (last.y - now.y) / (flight.time - before)
+					if drop <= 0.0 or drop < falling - 0.01:
+						uneven.append("%s at %.2f: %.2f after %.2f" % [id.right(3), before, drop, falling])
+					falling = drop
+				if fall and before >= down and absf(now.y - flight.spot.point.y) > 0.01:
+					uneven.append("%s off the ground while sliding" % id.right(3))
+				last = now
+				before = flight.time
+		for i in 30:
+			await physics_frame
+		var issue := _lies(part)
+		if issue:
+			bad.append("%s: %s" % [id, issue])
+		if part.global_position.y > 1.0:
+			up.append("%s at %s" % [id.right(3), frame.affine_inverse() * part.global_position])
+	check(up.is_empty(), "%s %s: all 18 on the ground, not %s" % [side, order, up])
+	var lost: Array[String] = []
+	var spread: Array[Vector3] = []
+	for id in ids:
+		if line.dropped.has(id):
+			spread.append(frame.affine_inverse() * parts[id].global_position)
+			if not _pickable(parts[id]):
+				lost.append(id.right(3))
+	check(bad.is_empty() and lost.is_empty(), "%s %s: each lies well and is in reach: %s %s" % [side, order, bad, lost])
+	var low := Vector3.INF
+	var high := -Vector3.INF
+	for spot in spread:
+		low = low.min(spot)
+		high = high.max(spot)
+	print("%s %s: %d on the ground, longest slide %.1f m at %.1f m/s, between %s and %s" %
+			[side, order, spread.size() - up.size(), longest, fastest, low, high])
+	check(fastest > 0.0 and fastest <= Throwing.SLIDE * 1.1, "Nothing zips: %.1f m/s" % fastest)
+	print("%s %s: %d fell, %d let down level" % [side, order, falls, floated.size()])
+	check(falls > 0 and floated.is_empty() and uneven.is_empty(),
+			"Off the eave they fall: %s %s" % [floated, uneven.slice(0, 5)])
+
 func _wall() -> void:
 	await _load()
 	var frame: Transform3D = game.plot.pose(0)
@@ -249,9 +351,17 @@ func _wall() -> void:
 	_click_throw()
 	check(line.held == sheet.id and said.back() == Throwing.NO_ROOM and tool.throwing.flights.is_empty(),
 		"Against a wall it is refused: %s" % [said.slice(-1)])
+	check(not await _bar_throws(), "And the bar does not say Throw")
+	await _stand(wall + out * 2.0)
+	check(await _bar_throws(), "A step back it says it again")
 	await _throw_from(wall + out * 2.0, yaw, 0.0)
 	var spot := frame.affine_inverse() * sheet.shape.global_position
 	check(_lies(sheet).is_empty() and spot.x < -half.x, "A step back it strikes the wall and lies this side: %s %s" % [spot, _lies(sheet)])
+
+func _bar_throws() -> bool:
+	for i in Throwing.ROOM_FRAMES:
+		await physics_frame
+	return KeyBar.entries(tool).any(func(entry: Dictionary) -> bool: return entry.text == "Throw")
 
 # Stood at this place and looking at that one, both in the Recycler's frame, on open ground. True
 # when it went in.
@@ -502,7 +612,97 @@ func _pictures() -> void:
 	camera.look_at_from_position(roof.position + out * 7.0 + Vector3.UP * 9.0, roof.position + out * 1.0 + Vector3.DOWN * 3.5)
 	camera.make_current()
 	await _shot("yard")
+	await _picture_slide()
+	await _picture_fall()
 	await _picture_rollers()
+
+# A sheet going over the eave, then the front yard from eye height with the front slope off.
+func _picture_slide() -> void:
+	await _load()
+	camera = Camera3D.new()
+	game.add_child(camera)
+	var frame: Transform3D = game.plot.pose(0)
+	var out := frame.basis * Vector3.BACK
+	var eave := 0.0
+	for bay in 6:
+		for row in 3:
+			var id := "plot_000_gable_sheet_front_%d_%d" % [bay, row]
+			var at: Vector3 = parts[id].global_position
+			_take(id)
+			var above := at + Vector3.UP * 4.0
+			var under := player.get_world_3d().direct_space_state.intersect_ray(
+					PhysicsRayQueryParameters3D.create(above, above + Vector3.DOWN * 9.0, 3, [parts[id].get_rid()]))
+			await _stand(under.position + Vector3.UP * 0.05)
+			_aim(atan2(-out.x, -out.z), -0.15)
+			player.eyes.make_current()
+			_click_throw()
+			if bay == 2 and row == 2:
+				var flight: Dictionary = tool.throwing.flights[0]
+				var over: Vector3 = flight.tail[1]
+				eave = over.z
+				camera.look_at_from_position(over + Vector3(4.5, 1.6, 3.0), over + Vector3(0, -0.1, -0.8))
+				camera.make_current()
+				game.hud.hide()
+				while flight in tool.throwing.flights and flight.mover.global_position.z < over.z - 0.9:
+					await physics_frame
+				await _shot("eave")
+				game.hud.show()
+			await _settle()
+	var stand := Vector3(frame.origin.x - 10.9, 2.0, eave + 4.6)
+	camera.look_at_from_position(stand, Vector3(frame.origin.x, 0.2, eave + 1.2))
+	camera.make_current()
+	game.hud.hide()
+	await _shot("front_yard")
+	game.hud.show()
+	player.eyes.make_current()
+
+# One upper sheet from the slope to the ground in four frames, seen from the yard.
+func _picture_fall() -> void:
+	await _load()
+	camera = Camera3D.new()
+	game.add_child(camera)
+	var frame: Transform3D = game.plot.pose(0)
+	var out := frame.basis * Vector3.BACK
+	var id := "plot_000_gable_sheet_front_1_2"
+	var at: Vector3 = parts[id].global_position
+	_take(id)
+	var above := at + Vector3.UP * 4.0
+	var under := player.get_world_3d().direct_space_state.intersect_ray(
+			PhysicsRayQueryParameters3D.create(above, above + Vector3.DOWN * 9.0, 3, [parts[id].get_rid()]))
+	await _stand(under.position + Vector3.UP * 0.05)
+	_aim(atan2(-out.x, -out.z), -0.15)
+	_click_throw()
+	var flight: Dictionary = tool.throwing.flights[0]
+	var long := 0.0
+	var last: Vector3 = flight.points.back()
+	for point: Vector3 in flight.tail:
+		long += last.distance_to(point)
+		last = point
+	var shown := clampf((flight.points.size() - 1) * Throwing.STEP, Throwing.HAND_OFF, Throwing.LONGEST)
+	var off: float = shown + long / Throwing.SLIDE
+	var air: float = flight.fall.get("time", 0.0)
+	camera.look_at_from_position(Vector3(at.x, 6.8, last.z) + frame.basis * Vector3(6.5, 0, 6.5), Vector3(at.x, 2.4, last.z - 0.8))
+	camera.make_current()
+	game.hud.hide()
+	var frames: Array[Image] = []
+	for moment: float in [shown + 0.15, off - 0.05, off + air * 0.6, 99.0]:
+		while flight in tool.throwing.flights and flight.time < moment:
+			await physics_frame
+		if moment == 99.0:
+			await _settle()
+		await process_frame
+		await RenderingServer.frame_post_draw
+		frames.append(root.get_texture().get_image())
+	var size := frames[0].get_size()
+	var page := Image.create(size.x * 2, size.y * 2, false, frames[0].get_format())
+	for i in 4:
+		page.blit_rect(frames[i], Rect2i(Vector2i.ZERO, size), Vector2i(i % 2, i / 2) * size)
+	page.resize(size.x * 3 / 2, size.y * 3 / 2)
+	var file := ProjectSettings.globalize_path("user://demo_throw_fall.png")
+	print(file, " fell for %.2f s" % air)
+	page.save_png(file)
+	game.hud.show()
+	player.eyes.make_current()
 
 func _picture_rollers() -> void:
 	await _load()

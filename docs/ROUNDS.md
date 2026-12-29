@@ -143,6 +143,7 @@ is kept, move it to Done as one line.
 - **A radio to carry, and six songs.** G lifts the radio, it stands anywhere flat and plays on in the hands. Frontier FM and Orbit AM play three songs
   each, one after the other, made by `tools/radio/compose.py`.
 - **Throwing.** Left click throws the loose part in the hands: a sheet 3 m, a small part 5 m. Aimed at the open rollers or the Burner, it goes in.
+  Thrown outward from the roof, it slides down the slope and falls into the yard.
 
 ## Next
 
