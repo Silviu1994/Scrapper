@@ -26,10 +26,12 @@ var pay := Button.new()
 var status := Label.new()
 var amount := 0
 var _save: SolSave
+var _normal: Font
 var _held := 0 # -1 or 1 while minus or plus is down.
 var _wait := 0.0
 
 func setup(normal: Font, bold: Font) -> void:
+	_normal = normal
 	add_theme_constant_override("separation", 14)
 	_sheet(normal, bold)
 	ContractScreen.add_line(self, credits, bold, 24, Color("f5f5ec"))
@@ -52,7 +54,12 @@ func refresh(save: SolSave, error := "") -> void:
 		amount = 0
 	var bill := SolSave.BILL
 	var owed := save.owed()
-	made_out.text = "Made out to:  " + bill.customer
+	made_out.text = "Made out to:  " + PlayerName.current()
+	# A long name is written smaller, so the sheet keeps its width.
+	var px := 22
+	while px > 12 and _normal.get_string_size(made_out.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > WIDTH - 48:
+		px -= 1
+	made_out.add_theme_font_size_override("font_size", px)
 	rows["Total"].text = str(bill.total())
 	rows["Paid so far"].text = str(bill.total() - owed)
 	rows["Still owed"].text = "%d credits" % owed if owed else "PAID"

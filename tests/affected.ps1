@@ -49,7 +49,7 @@ function Get-Suites([string] $File) {
         '^tests/testing_(mode|stage|pieces)\.gd$' { 'testing:toy_box', 'testing:mirror', 'testing:kettle', 'testing:washer', 'testing:dryer', 'testing:dishwasher', 'testing:oven', 'testing:countertop_oven', 'testing:microwave', 'testing:fridge', 'testing:chest_freezer', 'testing:air_conditioner', 'testing:television', 'testing:indoor_ac', 'testing:water_heater', 'testing:boiler'; $homeBattery; if ($path -ne 'tests/testing_mode.gd') { 'empty_plot' }; break }
         '^tests/play_fixture\.gd$' { $shared; break }
         '^tests/smoke_base\.gd$' { 'plot_smoke', 'appliance_smoke'; break }
-        '^tests/(audio|empty_plot|furniture|stacking|lids|bench|family_house|pipes|street|plot_smoke|appliance_smoke|crafting_smoke|panel_library|countertop_clearance|shredder_feed|car|ladder|contract|mechanic_view|sol_yard|sol_booth|tool_shop|key_bar|smelter|truck|ramp|radio|cart|throwing)\.gd$' { $Matches[1]; break }
+        '^tests/(audio|empty_plot|furniture|stacking|lids|bench|family_house|pipes|street|plot_smoke|appliance_smoke|crafting_smoke|panel_library|countertop_clearance|shredder_feed|car|ladder|contract|mechanic_view|sol_yard|sol_booth|tool_shop|key_bar|smelter|truck|ramp|radio|cart|throwing|game_start)\.gd$' { $Matches[1]; break }
         '^project\.godot$' { 'empty_plot'; break }
 
         # Recipes and the component library.
@@ -140,8 +140,11 @@ function Get-Suites([string] $File) {
         # The plot, its editor and the workshop.
         '^scripts/salvage/plot_layout\.gd$|^scripts/ui/plot_editor\.gd$' { 'plot_smoke', 'empty_plot'; break }
         '^scripts/systems/safe_file\.gd$' { 'plot_smoke', 'empty_plot', 'sol_booth'; break }
-        '^scripts/main\.gd$' { 'empty_plot', 'contract', 'sol_yard', 'sol_booth'; break }
+        '^scripts/main\.gd$' { 'empty_plot', 'contract', 'sol_yard', 'sol_booth', 'game_start'; break }
         '^scenes/plot\.tscn$|^scripts/factory/waste_station\.gd$' { 'empty_plot'; break }
+
+        # The start of a game: the sheet, the name signed on it and the ID badge.
+        '^scripts/(systems/player_name|ui/agreement_sheet|factory/id_badge)\.gd$' { 'game_start'; break }
 
         # The booth, its screen, the bill and what it saves.
         '^scripts/factory/(sol_booth|sol_bill)\.gd$|^scripts/ui/(booth_screen|bill_page)\.gd$|^scripts/systems/sol_save\.gd$|^data/sol_bill\.tres$' { 'sol_booth', 'sol_yard'; break }

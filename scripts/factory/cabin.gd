@@ -139,6 +139,8 @@ static func _helm(cab: Node3D) -> void:
 	_plant(helm, Vector3(1.12, 0.07, 0.14))
 	# A child's wooden car by the plant, clear of the wheel, the screen and the dials.
 	_toy(helm, "toy_car", CAR, "ToyCar", Vector3(1.11, 0.07, -0.12), Vector3(0, -18, 0))
+	# Clipped to the edge of the dash, beside the wheel and below everything on top of it.
+	IdBadge.hang(helm, Vector3(1.29, -0.05, -0.272), 180.0)
 	Geo.batch_static(helm)
 
 static func _steering_wheel(helm: Node3D, at: Vector3) -> void:

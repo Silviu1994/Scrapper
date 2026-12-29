@@ -23,6 +23,8 @@ const GAME := "res://scenes/plot.tscn"
 @export var preview_iron := 0
 ## Made-up credits it starts with, to try the booth's tools.
 @export var preview_credits := 0
+## A preview of a new game: it asks for the name, and keeps to files of its own.
+@export var new_game := false
 # The map and the running contract, or null, of the next fresh scene. It reads them once.
 static var _next: Array = []
 static var _report := "" # How the last contract went, said on arriving.
@@ -34,6 +36,8 @@ var editor: PlotEditor
 var fitter: FrameTool
 var contract_screen: ContractScreen
 var booth_screen: BoothScreen
+var sheet: AgreementSheet
+var badge: IdBadge
 var board: ContractBoard
 var booth: SolBooth
 var save: SolSave
@@ -83,6 +87,13 @@ func _ready() -> void:
 		get_window().title = "Colony Salvage"
 		plot_path = PlotLayout.PATH
 		save_path = SolSave.PATH if scene_file_path == GAME else SolSave.PREVIEW_PATH
+		if new_game:
+			plot_path = "user://new_game_plot.json"
+			save_path = "user://new_game_sol.json"
+			# Every launch starts over. The reloads after signing keep what was saved.
+			if not PlayerName.signed():
+				DirAccess.remove_absolute(plot_path)
+				DirAccess.remove_absolute(save_path)
 	# The one place that says where a scene opens and whether a contract runs there.
 	var here: Array
 	if _test_yard:
@@ -121,7 +132,7 @@ func _ready() -> void:
 	if clean:
 		stage.clean_finish(state.line.catalog)
 	# The previews of single things own every tool, so that everything comes apart there.
-	if _test_yard or (scene_file_path != GAME and not preview_iron):
+	if _test_yard or (scene_file_path != GAME and not preview_iron and not new_game):
 		spare_tools = GameState.booth_tools()
 	for id: String in save.upgrades + spare_tools:
 		if id not in state.purchased:
@@ -204,7 +215,7 @@ func _ready() -> void:
 	player.tool.station_used.connect(use_station)
 	player.tool.focus_changed.connect(hud.focus)
 	player.tool.notice.connect(hud.notify)
-	hud.resume_requested.connect(set_paused.bind(false))
+	hud.resume_requested.connect(_resume)
 	hud.quit_requested.connect(_quit)
 	hud.sound_requested.connect(_toggle_sound)
 	hud.place = map
@@ -229,6 +240,14 @@ func _ready() -> void:
 	booth_screen.sell_requested.connect(_sell)
 	booth_screen.pay_requested.connect(_pay)
 	booth_screen.buy_requested.connect(_buy)
+	sheet = AgreementSheet.new()
+	add_child(sheet)
+	sheet.setup(hud.font, hud.heavy)
+	sheet.signed.connect(_signed)
+	badge = $Crawler.find_child("IdBadge", true, false)
+	# The name can only be changed between jobs, when nothing is lost by saving.
+	if not state.line.contract:
+		badge.make_renamable()
 	if map.keeps_layout:
 		fitter = FrameTool.new()
 		fitter.process_mode = Node.PROCESS_MODE_PAUSABLE
@@ -253,6 +272,9 @@ func _ready() -> void:
 	if _report:
 		hud.notify(_report, 8.0)
 		_report = ""
+	# Last, over everything: a game that nobody has signed for yet.
+	if (new_game or interactive and scene_file_path == GAME) and not PlayerName.signed():
+		_ask_name()
 
 static func requested_test_yard(arguments: PackedStringArray) -> String:
 	for finish_name: String in TEST_YARD_FINISHES:
@@ -324,6 +346,28 @@ func _open_booth() -> void:
 	_hold_for_screen()
 	booth_screen.open(save)
 
+func _ask_name() -> void:
+	_hold_for_screen()
+	sheet.open(PlayerName.current() if PlayerName.signed() else "")
+
+func _signed(typed: String) -> void:
+	var error := PlayerName.sign_as(typed)
+	if error:
+		sheet.show_error(error)
+		return
+	badge.show_name()
+	_close_screen()
+
+# Back from the menu: to the sheet, if it still waits for a name.
+func _resume() -> void:
+	if not sheet.waiting:
+		set_paused(false)
+		return
+	hud.show_pause(false)
+	hud.hide()
+	sheet.show()
+	sheet.write()
+
 # A screen of its own pauses the game and frees the mouse.
 func _hold_for_screen() -> void:
 	player.tool.stop()
@@ -335,11 +379,13 @@ func _hold_for_screen() -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 func _screen_open() -> bool:
-	return (contract_screen and contract_screen.visible) or (booth_screen and booth_screen.visible)
+	return ((contract_screen and contract_screen.visible) or (booth_screen and booth_screen.visible)
+			or (sheet and sheet.visible))
 
 func _close_screen() -> void:
 	contract_screen.hide()
 	booth_screen.hide()
+	sheet.close()
 	hud.show()
 	set_paused(false)
 
@@ -430,6 +476,9 @@ func use_station(station: Station) -> void:
 	if station is SolBooth:
 		_open_booth()
 		return
+	if station is IdBadge:
+		_ask_name()
+		return
 	if station is SideDoor:
 		_press_fold(station)
 		return
@@ -468,6 +517,20 @@ func _input(event: InputEvent) -> void:
 	if editor and editor.visible:
 		if event.is_action_pressed("ui_cancel"):
 			_cancel_edit()
+			get_viewport().set_input_as_handled()
+		return
+	# While the sheet waits, keys only type. Esc opens the menu and closes it, and never signs.
+	# Once signed, Esc leaves the name as it was.
+	if sheet and sheet.waiting:
+		if event.is_action_pressed("ui_cancel"):
+			if PlayerName.signed():
+				_close_screen()
+			elif sheet.visible:
+				sheet.hide()
+				hud.show()
+				set_paused(true)
+			else:
+				_resume()
 			get_viewport().set_input_as_handled()
 		return
 	if _screen_open():

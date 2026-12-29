@@ -10,6 +10,8 @@ const WHITE := Color("f5f5ec")
 const ACCENT := Color("ff9c46")
 const MUTED := Color("bdd2d8")
 const TEAL := Color("7fdfce")
+## The screens' own letters, also on the ID badge.
+const FONTS: Array[String] = ["Bahnschrift", "Arial"]
 const Devices := preload("res://scripts/salvage/device_catalog.gd")
 const KeyBar := preload("res://scripts/ui/key_bar.gd")
 const FIT_OPTIONS := {
@@ -43,7 +45,7 @@ func initialize(cutter: SalvageTool, pilot: FirstPersonController) -> void:
 	player = pilot
 	state = tool.state
 	state.inventory_changed.connect(_inventory_changed)
-	font.font_names = PackedStringArray(["Bahnschrift", "Arial"])
+	font.font_names = FONTS
 	heavy.font_names = font.font_names
 	heavy.font_weight = 700
 	add_child(buttons)
@@ -225,6 +227,8 @@ func _draw_idle(mid: Vector2) -> void:
 		_booth_card(mid, target)
 	elif target is SideDoor:
 		_door_card(mid, target)
+	elif target is IdBadge:
+		_badge_card(mid, target)
 	_draw_messages(mid, hint)
 
 # From the bottom up: the key bar, the hint, the message, then any card that sits low.
@@ -635,6 +639,12 @@ func fold_prompt(fold: Folding) -> String:
 func _door_card(mid: Vector2, door: SideDoor) -> void:
 	if fold_prompt(door):
 		_fold_card(mid, door)
+
+func _badge_card(mid: Vector2, badge: IdBadge) -> void:
+	var pos := mid + Vector2(-204, -144) # Above, so the badge stays in sight.
+	_panel(Rect2(pos, Vector2(408, 76)))
+	_text(pos + Vector2(17, 30), badge.title, 21, WHITE, true)
+	_text(pos + Vector2(17, 58), badge.prompt(), 18, WHITE)
 
 func _fold_card(mid: Vector2, fold: Folding) -> void:
 	var pos := mid + Vector2(-204, -144)
