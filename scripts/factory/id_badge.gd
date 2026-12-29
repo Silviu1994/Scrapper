@@ -41,7 +41,7 @@ func _ready() -> void:
 	Geo.box(art, Vector3(0.05, 0.022, 0.018), Vector3(0, SIZE.y * 0.5 + 0.004, -0.001), Finish.STEEL)
 	Geo.box(art, Vector3(0.018, 0.014, 0.02), Vector3(0, SIZE.y * 0.5 + 0.017, -0.001), Geo.DARK)
 	Geo.batch_static(art)
-	name_label = _print("", Vector3(0, -0.026, FACE), NAME_HEIGHT, Sol.INK)
+	name_label = _print("", Vector3(0, -0.021, FACE), NAME_HEIGHT, Sol.INK)
 	job_label = _print(job, Vector3(0, -0.062, FACE), 0.029, "8a4a22")
 	var shape := BoxShape3D.new()
 	shape.size = Vector3(SIZE.x, SIZE.y, 0.03)

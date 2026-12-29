@@ -15,6 +15,7 @@ const MODULES := preload("res://data/objects/building_modules.tres")
 const Pieces := preload("res://tests/testing_pieces.gd")
 const SUPPORT := "kitchen_base"
 const ROW := Vector2(-19.0, -79.0) # West end of the row. The pieces face the ramp.
+const BADGE_HEIGHT := 1.2
 const UTILITY_ROW_Z := -73.0 # Leave the battery fronts and their approach clear of the lot fence.
 # Leave room for a standing player to back away from low screws on both sides.
 const GAP := 1.65
@@ -85,6 +86,9 @@ func add(found: Dictionary) -> String:
 			_built(entry)
 		"room":
 			return _room(entry)
+		"badge":
+			entry.origin = Vector3(ROW.x, BADGE_HEIGHT, ROW.y)
+			pieces.append(entry)
 		"road":
 			for x in ROAD_LENGTH:
 				if not layout.place({"key": "road", "cell": ROAD_CELL + Vector2i(x, 0), "turn": 0,
@@ -257,7 +261,9 @@ func finish(game: Node, clean := false) -> void:
 	for entry: Dictionary in pieces:
 		if not _manual and entry.name in Devices.HOME_BATTERIES:
 			_utility_wall(game, entry)
-		if entry.kind in ["hung", "loose"]:
+		if entry.kind == "badge": # A thing of the workshop, not salvage: it only hangs there.
+			entry.badge = IdBadge.hang(game, entry.origin, 180.0)
+		elif entry.kind in ["hung", "loose"]:
 			var mounted := {}
 			entry.recipe.mount(mounted, entry.id, entry.origin, PI)
 			if clean:

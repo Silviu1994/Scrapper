@@ -85,6 +85,7 @@ func run() -> void:
 		match entry.kind:
 			"road": await _road(entry)
 			"room": await _show_room(entry)
+			"badge": await _show_badge(entry)
 			_: await _take_apart(entry)
 	finish()
 
@@ -1894,6 +1895,19 @@ func _road(entry: Dictionary) -> void:
 	var to: float = from + tiles.size() * PlotLayout.CELL
 	await _view(entry.name + "_along", Vector3(from - 1.5, 1.7, z), Vector3(to, 0.3, z))
 	await _view(entry.name + "_above", Vector3((from + to) * 0.5, 12, z - 7), Vector3((from + to) * 0.5, 0, z))
+
+# The ID badge is only seen: the longest name stays on the card.
+func _show_badge(entry: Dictionary) -> void:
+	var badge: IdBadge = entry.badge
+	for row: Array in [["name", "Ionuț Gîrjă"], ["longest", "Alexandru-Ștefan Ţîţ"]]:
+		PlayerName.sign_as(row[1])
+		badge.show_name()
+		var wide := badge.font.get_string_size(row[1], HORIZONTAL_ALIGNMENT_LEFT, -1, IdBadge.PIXELS).x
+		check(badge.name_label.text == row[1] and wide * badge.name_label.pixel_size <= IdBadge.SIZE.x,
+				"The badge shows %s on the card" % row[1])
+		if pictures:
+			await _view("%s_%s" % [entry.name, row[0]], entry.origin + Vector3(-0.1, 0.05, -0.55), entry.origin)
+	PlayerName.forget()
 
 # A wall, floor or roof change is looked at, not taken apart: the house suites do that.
 func _show_room(entry: Dictionary) -> void:

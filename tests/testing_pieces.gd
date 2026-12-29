@@ -8,7 +8,7 @@ const Kitchenware := preload("res://scripts/salvage/kitchenware.gd")
 const ALIASES := {
 	"coat_rack": "coats", "curtains": "curtain", "pictures": "picture", "radiators": "radiator",
 	"cupboards": "cupboard", "hung_cupboard": "cupboard", "hung_cupboards": "cupboard",
-	"cooking_pot": "pot", "plate_stack": "plates", "books": "bookshelf", "ground": "road",
+	"cooking_pot": "pot", "plate_stack": "plates", "books": "bookshelf", "ground": "road", "badge": "id_badge",
 }
 const HUNG := ["curtain", "picture", "mirror", "towel_rail", "coats", "clock", "calendar", "radiator", "cupboard", "indoor_ac"]
 const LOOSE := ["rug", "lamp", "plant"]
@@ -41,6 +41,8 @@ static func piece(written: String) -> Dictionary:
 		return {"name": name, "kind": "ware"}
 	if name == "road":
 		return {"name": name, "kind": "road"}
+	if name == "id_badge":
+		return {"name": name, "kind": "badge"}
 	var parts := name.split(":")
 	if parts.size() == 2:
 		var folder: String = {"room": "rooms", "walls": "rooms", "house": "houses"}.get(parts[0], "")
@@ -119,6 +121,7 @@ static func _pieces_of(path: String, base: String) -> Array:
 		"radiators", "radiator_art": return ["radiator"]
 		"indoor_ac", "indoor_ac_art": return ["indoor_ac"]
 		"hung_cupboards": return ["cupboard"]
+		"id_badge": return ["id_badge"]
 		"kitchenware", "kitchenware_art": return Kitchenware.PIECES.keys()
 	if path.begins_with("data/objects/") and path.ends_with(".tres"):
 		if path.begins_with("data/objects/components/"):

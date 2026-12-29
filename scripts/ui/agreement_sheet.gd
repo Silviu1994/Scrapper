@@ -17,6 +17,7 @@ var button := Button.new()
 var status := Label.new()
 var rows := {} # A line of the bill, or "You owe", to its figure.
 var handwriting := SystemFont.new()
+var _held := "" # What stood on the line before its latest change.
 
 func setup(normal: Font, bold: Font) -> void:
 	var column := ContractScreen.column_on(self, 14)
@@ -63,6 +64,7 @@ func open(current := "") -> void:
 	waiting = true
 	status.hide()
 	field.text = current
+	_held = current
 	show()
 	write()
 	field.select_all()
@@ -93,7 +95,6 @@ func _signature(page: Container, normal: Font) -> void:
 	var caption := _line(row, "Signed:", normal, 22, BillPage.INK)
 	caption.size_flags_vertical = Control.SIZE_SHRINK_END
 	field.custom_minimum_size = Vector2(NAME_WIDTH, 52)
-	field.max_length = PlayerName.MAX_LENGTH
 	field.context_menu_enabled = false
 	field.keep_editing_on_text_submit = true
 	field.caret_blink = true
@@ -118,13 +119,19 @@ func _signature(page: Container, normal: Font) -> void:
 			write.call_deferred())
 	row.add_child(field)
 
-# Anything a name can't have is not typed.
+# Anything a name can't have is not typed, and a full line takes no more. The field itself has no
+# limit, so that a pasted name is cleaned before it is cut.
 func _typed(text_typed: String) -> void:
 	var kept := PlayerName.clean(text_typed)
+	var caret_at := field.caret_column
+	if _held.length() == PlayerName.MAX_LENGTH and text_typed.length() == _held.length() + 1 \
+			and caret_at > 0 and text_typed.erase(caret_at - 1) == _held:
+		kept = _held # One more letter on a full line.
 	if kept != text_typed:
 		var caret := field.caret_column - (text_typed.length() - kept.length())
 		field.text = kept
 		field.caret_column = maxi(0, caret)
+	_held = kept
 	_fit()
 
 # A long name is written smaller, so that all of it stays on the line.

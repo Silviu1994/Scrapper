@@ -43,7 +43,8 @@ func _letters() -> void:
 func _names() -> void:
 	for row: Array in [["", "Contractor"], ["     ", "Contractor"], ["123 456", "Contractor"], ["  Ana 7  ", "Ana"],
 			["Jean-Luc O'Neil", "Jean-Luc O'Neil"], ["abcdefghijklmnopqrst", "abcdefghijklmnopqrst"],
-			["abcdefghijklmnopqrstu", "abcdefghijklmnopqrst"], [LETTERS, LETTERS]]:
+			["abcdefghijklmnopqrstu", "abcdefghijklmnopqrst"], [LETTERS, LETTERS],
+			["   Maria Magdalena Popescu   ", "Maria Magdalena Pope"]]:
 		PlayerName.sign_as(row[0])
 		check(PlayerName.current() == row[1], "\"%s\" signs as \"%s\", got \"%s\"" % [row[0], row[1], PlayerName.current()])
 	PlayerName.forget()
@@ -70,6 +71,30 @@ func _key(code: Key) -> void:
 	key.physical_keycode = code
 	key.pressed = true
 	root.push_input(key)
+
+# A real press and release of the mouse.
+func _click(at: Vector2) -> void:
+	var move := InputEventMouseMotion.new()
+	move.position = at
+	move.global_position = at
+	root.push_input(move, true)
+	for down: bool in [true, false]:
+		var click := InputEventMouseButton.new()
+		click.button_index = MOUSE_BUTTON_LEFT
+		click.position = at
+		click.global_position = at
+		click.pressed = down
+		root.push_input(click, true)
+		await process_frame
+
+# What the field does on a paste, without touching the computer's clipboard.
+func _paste(text: String) -> String:
+	var field: LineEdit = game.sheet.field
+	field.clear()
+	game.sheet._typed("")
+	field.insert_text_at_caret(text)
+	field.text_changed.emit(field.text)
+	return field.text
 
 func _badge_name() -> String:
 	return game.badge.name_label.text
@@ -120,8 +145,16 @@ func _signing() -> void:
 	var written: int = game.sheet.field.get_theme_font_size("font_size")
 	check(game.sheet.handwriting.get_string_size(LONGEST, HORIZONTAL_ALIGNMENT_LEFT, -1, written).x
 			<= AgreementSheet.NAME_WIDTH, "The longest name fits on the signature line")
-	game.sheet.button.pressed.emit()
-	check(PlayerName.current() == LONGEST, "The button signs")
+	# A letter more in the middle of a full line is refused, not pushing the last one off.
+	game.sheet.field.caret_column = 3
+	await _type("x")
+	check(game.sheet.field.text == LONGEST and game.sheet.field.caret_column == 3, "A full line takes no more")
+	for row: Array in [["   Maria Magdalena Popescu   ", "Maria Magdalena Pope"], ["No. 1234567890123456 Ana", "No  Ana"]]:
+		var pasted := _paste(row[0])
+		check(pasted == row[1], "Pasting \"%s\" writes \"%s\", got \"%s\"" % [row[0], row[1], pasted])
+	_paste(LONGEST)
+	await _click(game.sheet.button.get_global_rect().get_center())
+	check(not game.sheet.visible and PlayerName.current() == LONGEST, "A click on the button signs")
 	var badge: IdBadge = game.badge
 	check(badge.font.get_string_size(LONGEST, HORIZONTAL_ALIGNMENT_LEFT, -1, IdBadge.PIXELS).x
 			* badge.name_label.pixel_size <= IdBadge.SIZE.x, "The longest name fits on the badge")

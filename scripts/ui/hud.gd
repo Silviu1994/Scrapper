@@ -641,7 +641,7 @@ func _door_card(mid: Vector2, door: SideDoor) -> void:
 		_fold_card(mid, door)
 
 func _badge_card(mid: Vector2, badge: IdBadge) -> void:
-	var pos := mid + Vector2(-204, -144) # Above, so the badge stays in sight.
+	var pos := Vector2(mid.x - 204, _top - 76) # Low, so the whole badge stays in sight.
 	_panel(Rect2(pos, Vector2(408, 76)))
 	_text(pos + Vector2(17, 30), badge.title, 21, WHITE, true)
 	_text(pos + Vector2(17, 58), badge.prompt(), 18, WHITE)
