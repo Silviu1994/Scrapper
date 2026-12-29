@@ -541,16 +541,16 @@ The HUD should communicate the targeted component, required tool, remaining fast
 3. Technical implementation
 The current Godot project already contains several systems we can extend.
 Existing system	Planned changes
-[ScrapComponent](D:/GitHub/Alone/scripts/salvage/scrap_component.gd)	Configurable geometry and attachment points
-[Connections](D:/GitHub/Alone/scripts/salvage/connections.gd)	Screwdriver and screw compatibility
-[SalvageTool](D:/GitHub/Alone/scripts/player/salvage_tool.gd)	Tool targeting, selection and animations
-[ScrapLine](D:/GitHub/Alone/scripts/factory/scrap_line.gd)	Component ownership and material processing
-[ScrapTown](D:/GitHub/Alone/scripts/salvage/scrap_town.gd)	Physical transfers and Workbench integration
-[GameState](D:/GitHub/Alone/scripts/systems/game_state.gd)	Simplified resource accounting
-[SaveManager](D:/GitHub/Alone/scripts/systems/save_manager.gd)	New component states and save migration
+[ScrapComponent](C:/OLD_D/Alone/scripts/salvage/scrap_component.gd)	Configurable geometry and attachment points
+[Connections](C:/OLD_D/Alone/scripts/salvage/connections.gd)	Screwdriver and screw compatibility
+[SalvageTool](C:/OLD_D/Alone/scripts/player/salvage_tool.gd)	Tool targeting, selection and animations
+[ScrapLine](C:/OLD_D/Alone/scripts/factory/scrap_line.gd)	Component ownership and material processing
+[ScrapTown](C:/OLD_D/Alone/scripts/salvage/scrap_town.gd)	Physical transfers and Workbench integration
+[GameState](C:/OLD_D/Alone/scripts/systems/game_state.gd)	Simplified resource accounting
+[SaveManager](C:/OLD_D/Alone/scripts/systems/save_manager.gd)	New component states and save migration
 [Building blueprint](scripts/salvage/building_blueprint.gd)	Shared generator for steel frames, attachments and dismantling dependencies
-[Town layout](D:/GitHub/Alone/scripts/salvage/town_layout.gd)	Place generated buildings by blueprint, instance ID, position and rotation
-[First Block](D:/GitHub/Alone/scripts/sites/first_block.gd)	Environment and object placement
+[Town layout](C:/OLD_D/Alone/scripts/salvage/town_layout.gd)	Place generated buildings by blueprint, instance ID, position and rotation
+[First Block](C:/OLD_D/Alone/scripts/sites/first_block.gd)	Environment and object placement
 
 
 Proposed new reusable systems

@@ -29,7 +29,7 @@ Both managers share the [manager procedure](.claude/skills/manager/SKILL.md), pr
 ## Commands (PowerShell, from the project root)
 
 - Testing mode, for agents, through the queue:
-  `powershell -NoProfile -ExecutionPolicy Bypass -File D:\GitHub\Alone\.claude\scripts\godot_queue.ps1 -Project . -GodotArgs "--path . --script res://tests/testing_mode.gd -- --pieces <thing>"`
+  `powershell -NoProfile -ExecutionPolicy Bypass -File C:\OLD_D\Alone\.claude\scripts\godot_queue.ps1 -Project . -GodotArgs "--path . --script res://tests/testing_mode.gd -- --pieces <thing>"`
   (`-- --changed` picks the things from the changed files). Only those pieces stand in the yard; each is taken apart with reach, order and payout checked. With a window it also saves
   pictures (see the `look` skill); `--headless` only checks. Names: catalog keys, decor, `radiator`, `cupboard`, kitchen
   things, `road`, `room:<name>` or `walls:<name>` from `data/rooms`, `house:<name>`
