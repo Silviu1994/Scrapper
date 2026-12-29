@@ -4,6 +4,7 @@ const Reach := preload("res://scripts/player/reach.gd")
 const PlotLayout := preload("res://scripts/salvage/plot_layout.gd")
 const Devices := preload("res://scripts/salvage/device_catalog.gd")
 const PLOT := preload("res://scenes/plot.tscn")
+const Slots := preload("res://scripts/factory/workshop_slots.gd")
 const STEP := 1.0 / 60.0
 
 var game: Node
@@ -46,6 +47,42 @@ func check(ok: bool, label: String) -> void:
 	else:
 		failures += 1
 		printerr("FAIL: ", label)
+
+# Every component of the place not on the parts rack yet goes there, as if taken off and stored, the
+# largest first, as a player packs them. False: one of them found no room.
+func rack_components() -> bool:
+	var waiting := line.catalog.keys().filter(func(id: String) -> bool:
+		return line.is_valuable(id) and id not in line.racked_parts)
+	waiting.sort_custom(func(a: String, b: String) -> bool: return _bulk(a) > _bulk(b))
+	for id: String in waiting:
+		var size := Slots.size_of(line.catalog[id])
+		var slot := []
+		for row in Slots.HEIGHTS.size():
+			if Slots.fits(size, row):
+				slot = Slots.nearest(line.racked_parts, line.catalog, row, -Slots.WIDTH * 0.5, size, 0)
+			if slot:
+				break
+		if not slot:
+			return false
+		var work := []
+		work.resize(line.catalog[id].bolts)
+		work.fill(1.0)
+		line.bolts[id] = work
+		line.ready.erase(id)
+		line.dropped[id] = [0.0, 0.0, 0.0]
+		line.racked_parts[id] = slot
+		game.town.place_on_rack(game.town.parts[id])
+	line.state.inventory_changed.emit()
+	return true
+
+func _bulk(id: String) -> float:
+	var size := Slots.size_of(line.catalog[id])
+	return size.x * size.y * size.z
+
+# A job of a suite's own, that asks for iron and no components, whatever stands in the place.
+func iron_job(minimum: int) -> void:
+	line.job = {"kinds": {}, "components": 0, "iron": 2 * minimum, "minimum_iron": minimum}
+	line.state.inventory_changed.emit()
 
 func press_e() -> void:
 	var key := InputEventKey.new()

@@ -2,7 +2,6 @@ class_name ScrapLine
 extends RefCounted
 
 signal shredded(id: String)
-signal smelted(amount: int)
 
 const SETTINGS: LineSettings = preload("res://data/line.tres")
 const Slots := preload("res://scripts/factory/workshop_slots.gd")
@@ -65,6 +64,8 @@ var melt_fraction: float:
 var melted := 0
 # The contract that is running, or null. With none, nothing is counted or taken apart.
 var contract: ContractTerms = preload("res://data/contracts.tres").opening
+# What the place held when the contract started, and what it asks for. See JobRule.tally.
+var job := {}
 # Ingots are in the trays, in the hands or on the rack, all within the same spendable
 # Metal balance. A tray and the hands each hold one at most.
 var racked_iron := 0
@@ -180,9 +181,17 @@ func return_blocker(tray := -1) -> String:
 		return "Melting"
 	return "The tray is taken" if slots[tray].ingot else ""
 
-# Iron still to melt before the contract can end.
-func iron_missing() -> int:
-	return maxi(0, contract.minimum_iron - melted)
+# Counts the place once, as the contract starts there. The numbers then stay.
+func start_job() -> void:
+	job = JobRule.tally(catalog, contract.iron_share)
+
+# Components not yet on the rack and iron not yet melted. See JobRule.missing.
+func still_missing() -> Dictionary:
+	return JobRule.missing(job, catalog, racked_parts, melted)
+
+func job_met() -> bool:
+	var lacking := still_missing()
+	return not lacking.components and not lacking.iron
 
 # Ingots that leave with the contract: on the rack, in the trays, in the hands and still melting.
 func iron_to_sell() -> int:
@@ -482,7 +491,6 @@ func advance(delta: float) -> void:
 			state.refined.metal += 1
 			melted += 1
 			state.inventory_changed.emit()
-			smelted.emit(1)
 	if shredding != "":
 		shred_fraction += delta * shred_rate
 		if shred_fraction >= 1.0 - 1e-9:

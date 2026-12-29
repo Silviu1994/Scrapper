@@ -8,13 +8,8 @@
 script = ExtResource("2")
 title = "One house"
 map = ExtResource("3")
-minimum_iron = 20
+iron_share = 0.5
 iron_price = 10
-found = [
-["Motors", "Electric motor"],
-["Motherboards", "Motherboard"],
-["Car batteries", "Battery pack"]
-]
 
 [resource]
 script = ExtResource("1")

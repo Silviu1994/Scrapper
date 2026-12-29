@@ -418,7 +418,8 @@ func _finished() -> void:
 	select_key(KEY_G)
 	await _from(Vector3(-16, 0.02, -66), Vector3(-16, 0, -67.6))
 	await _place_it("outside before FINISH")
-	for i in line.contract.minimum_iron:
+	check(rack_components(), "The washer's components go on the rack")
+	for i in line.job.minimum_iron:
 		if line.ready_iron:
 			line.take_iron(false)
 			line.put_iron(true)

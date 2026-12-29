@@ -161,7 +161,7 @@ function Get-Suites([string] $File) {
         # The smelter, its slots and trays, the scrap tank and the workshop sizes.
         '^scripts/factory/(smelter|smelter_slot|smelter_tray|furnace_button|scrap_tank|workshop_size)\.gd$' { 'smelter', 'shredder_feed'; if ($path -match 'workshop_size') { 'cart' }; break }
         '^scripts/factory/push_button\.gd$' { 'shredder_feed', 'contract'; break }
-        '^scripts/factory/(contract_button|contract_terms)\.gd$|^scripts/ui/contract_screen\.gd$|^data/contracts?\.tres$' { 'contract', 'sol_yard', 'sol_booth'; break }
+        '^scripts/factory/(contract_button|contract_terms|job_rule)\.gd$|^scripts/ui/contract_screen\.gd$|^data/contracts?\.tres$' { 'contract', 'sol_yard', 'sol_booth'; break }
         '^scripts/factory/line_settings\.gd$|^data/line\.tres$' { $processing; 'smelter'; 'cart'; break }
         '^scripts/factory/upgrade_definition\.gd$|^scripts/systems/game_state\.gd$' { 'tool_shop', 'crafting_smoke'; break }
         '^scripts/factory/(radio_art|radio_settings|radio_spot|radio_stand|radio_station|workshop_radio)\.gd$|^data/radio\.tres$|^audio/radio/' { 'radio', 'plot_smoke'; break }

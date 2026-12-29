@@ -54,7 +54,9 @@ func _cast(seconds := 60.0) -> void:
 	line.advance(seconds)
 
 # Press FINISH and confirm, twice, then wait for the next scene. False: the game stayed.
+# The booth is paid for iron alone, so its contracts ask for 20 ingots and nothing else.
 func _finish() -> bool:
+	iron_job(20)
 	var button := game.get_node("Crawler/ContractButton") as ContractButton
 	game.use_station(button)
 	check(game.contract_screen.visible, "FINISH asks first")
@@ -131,7 +133,7 @@ func _sale() -> void:
 		and screen.values["Credits"].text == "0" and not screen.sell.disabled, "The screen shows the sale")
 	check(screen.values["Sol's share"].text == "50 credits" and screen.values["You keep"].text == "150 credits"
 		and screen.values["Still owed"].text == "750 credits", "with Sol's share, what is kept and what is owed")
-	check("Sol keeps 50 for your debt" in _board_says() and "Minimum payment 200 credits" in _board_says(),
+	check("Sol keeps 113 for your debt" in _board_says() and "Minimum payment 450 credits" in _board_says(),
 		"The board shows the full payment and Sol's share: %s" % [_board_says()])
 	screen.see_bill.pressed.emit()
 	var page := screen.bill_page

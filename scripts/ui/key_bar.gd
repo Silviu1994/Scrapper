@@ -126,7 +126,7 @@ static func _presses(town: ScrapTown, button: PushButton) -> bool:
 		return button.fold.blocker().is_empty()
 	if button is FurnaceButton:
 		return town.line.furnace_blocker((button as FurnaceButton).slot).is_empty()
-	return button is ContractButton and town.line.iron_missing() == 0
+	return button is ContractButton and town.line.job_met()
 
 static func _door(door: SideDoor) -> String:
 	return "" if door.blocker() else ("Close" if door.goal > 0.0 else "Open")

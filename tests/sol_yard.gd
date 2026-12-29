@@ -102,7 +102,8 @@ func _adopt(old: int) -> bool:
 	return true
 
 func _finish_contract() -> bool:
-	for i in line.contract.minimum_iron:
+	check(rack_components(), "Every component of the street fits on the parts rack")
+	for i in line.job.minimum_iron:
 		if line.ready_iron:
 			line.take_iron(false)
 			line.put_iron(true)
@@ -148,7 +149,7 @@ func _arrival() -> void:
 	check(player.global_position.distance_to(YARD.arrival) < 0.1, "The player stands beside the ramp")
 	check(not line.hands_full() and tool.stowed() and not tool.wrench.visible and not tool.screwdriver.visible
 		and not tool.cutter.visible, "Hands are empty")
-	check("20 iron melted" in game.hud.message and "0 above" in game.hud.message, "The result is said: " + game.hud.message)
+	check("45 iron melted" in game.hud.message and "0 above" in game.hud.message, "The result is said: " + game.hud.message)
 	check(game.editor == null and game.fitter == null, "There is nothing to edit or fit with")
 	check(line.catalog.is_empty() and parts.is_empty(), "Nothing stands there to take apart")
 	check(state.refined.metal == 0 and line.melted == 0, "No ingots come along")
@@ -361,18 +362,11 @@ func _board_text() -> void:
 	var said := []
 	for label: Label3D in get_nodes_in_group("board_text"):
 		said.append(label.text)
-	var expected := [terms.title.to_upper(), "Deliver at least %d iron" % terms.minimum_iron,
-		"Minimum payment 200 credits", "Sol keeps 50 for your debt", "FOUND THERE"]
-	for row: Array in terms.found:
-		expected.append(row[0])
-	check(said == expected, "The board says what the contract's data says: %s" % [said])
-	var street := PlotLayout.new()
-	street.build_street()
-	var there := {}
-	for spec: Dictionary in street.catalog().values():
-		there[spec.title] = true
-	for row: Array in terms.found:
-		check(there.has(row[1]), "%s are on that map" % row[0])
+	var expected := [terms.title.to_upper(), "Bring all components and 45 iron", "Minimum payment 450 credits",
+		"Sol keeps 113 for your debt", "FOUND THERE: 37 COMPONENTS, 91 IRON", "12 motherboards", "6 heating elements",
+		"4 electric motors", "3 pumps", "3 battery packs", "2 compressors", "1 transformer", "1 magnetron",
+		"1 gas burner", "1 charger", "1 drive unit", "1 cooling fan", "1 driving computer"]
+	check(said == expected, "The board lists what stands on the street and what is needed: %s" % [said])
 
 # Switched on, tuned on and turned up.
 func _radio_on() -> void:
@@ -397,13 +391,14 @@ func _without_the_car() -> void:
 	for id: String in game.plot.floor_devices.keys():
 		if game.plot.floor_devices[id].key == "car":
 			game.plot.floor_devices.erase(id)
+	check(game.plot.save(slot).is_empty() and line.job.components == 37, "The car leaves the plot, the job keeps its numbers")
 	if not await _finish_contract():
 		return
 	var said := []
 	for label: Label3D in get_nodes_in_group("board_text"):
 		said.append(label.text)
-	check("Motors" in said and "Motherboards" in said and "Car batteries" not in said,
-		"Without the car the board says nothing of car batteries: %s" % [said])
+	check("12 motherboards" in said and "4 electric motors" in said and "3 battery packs" not in said and "1 drive unit" not in said,
+		"Without the car the board lists none of its parts: %s" % [said])
 
 # A contract may have the yard as its place. The machines then work there.
 func _contract_in_the_yard() -> void:

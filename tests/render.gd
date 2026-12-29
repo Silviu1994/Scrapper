@@ -1558,7 +1558,9 @@ func _yard_shot(game: Node, label: String) -> void:
 
 # The contract: the button dark and lit, the count and the question.
 func _contract() -> void:
-	var game := _open(Fixture.PlotLayout.new())
+	var street := Fixture.PlotLayout.new()
+	street.build_street()
+	var game := _open(street)
 	await physics_frame
 	await physics_frame
 	var pilot: FirstPersonController = game.player
@@ -1568,13 +1570,14 @@ func _contract() -> void:
 	var line: ScrapLine = game.state.line
 	pilot.global_position = crawler.to_global(Vector3(-2.3, -1.06, -1.7))
 	await physics_frame
-	line.melted = 12
+	line.melted = line.job.minimum_iron - 1
 	game.state.inventory_changed.emit()
 	game.hud.timer = 0
 	_aim(pilot, button.global_position)
 	game.hud.focus(pilot.tool.target)
 	await capture("contract_dark")
-	line.melted = 20
+	line.melted = line.job.minimum_iron
+	line.job.kinds = {} # As if every component were on the rack.
 	game.state.inventory_changed.emit()
 	await capture("contract_lit")
 	# The back of the workshop, with the CAST button on the other side.

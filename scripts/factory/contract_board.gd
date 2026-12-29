@@ -7,15 +7,14 @@ const Finish := Sol.Finish
 const WIDTH := 1.7
 
 var terms: ContractTerms
+var job := {} # What its place holds. See JobRule.tally.
 ## Lit and taking a contract. Dark while the last one still has iron to sell.
 var open := true
-var _there: Array = []
 var _keeps := 0 # What Sol would keep of the minimum payment. None once the debt is paid.
 
-# "there" holds the titles of the parts on the street as last left. Empty: not known, so all are listed.
-func setup(contract: ContractTerms, there: Array, takes: bool, keeps: int) -> void:
+func setup(contract: ContractTerms, counted: Dictionary, takes: bool, keeps: int) -> void:
 	terms = contract
-	_there = there
+	job = counted
 	open = takes
 	_keeps = keeps
 	name = "ContractBoard"
@@ -63,19 +62,16 @@ func _draw_board() -> void:
 	Sol.badge(frame, Vector3(-0.65, 2.07, 0.0305), 0.19)
 	Geo.label(frame, "SOL   CONTRACTS", Vector3(0.09, 2.07, 0.027), 0.11, Geo.PAINT if open else "8d877a")
 	var ink := Sol.INK if open else "1d1b18"
-	# With a share to show, the lines above it close up and the list moves down a little.
+	# With a share to show, the lines above the list close up.
 	var owes := _keeps > 0
-	_line(terms.title.to_upper(), 1.8 if owes else 1.79, 0.15, ink)
-	_line("Deliver at least %d iron" % terms.minimum_iron, 1.65 if owes else 1.63, 0.082, ink)
-	_line("Minimum payment %d credits" % (terms.minimum_iron * terms.iron_price), 1.545 if owes else 1.52, 0.082, ink)
+	_line(terms.title.to_upper(), 1.83, 0.12, ink)
+	_line("Bring all components and %d iron" % job.minimum_iron, 1.72 if owes else 1.71, 0.075, ink)
+	_line("Minimum payment %d credits" % (job.minimum_iron * terms.iron_price), 1.63 if owes else 1.605, 0.062, ink)
 	if owes:
-		_line("Sol keeps %d for your debt" % _keeps, 1.455, 0.062, "8a3a0c" if open else ink)
-	var found := terms.found.filter(func(row: Array) -> bool: return _there.is_empty() or row[1] in _there)
-	if not found.is_empty():
-		Geo.box(frame, Vector3(WIDTH - 0.5, 0.012, 0.004), Vector3(0, 1.39 if owes else 1.43, 0.02), header)
-		_line("FOUND THERE", 1.31 if owes else 1.34, 0.065, "8a3a0c" if open else ink)
-	for i in found.size():
-		_line(found[i][0], (1.195 - 0.108 * i) if owes else (1.22 - 0.115 * i), 0.078 if owes else 0.08, ink)
+		_line("Sol keeps %d for your debt" % _keeps, 1.55, 0.055, "8a3a0c" if open else ink)
+	Geo.box(frame, Vector3(WIDTH - 0.5, 0.012, 0.004), Vector3(0, 1.495, 0.02), header)
+	_backed(_line("FOUND THERE: %d COMPONENTS, %d IRON" % [job.components, job.iron], 1.43, 0.06, "8a3a0c" if open else ink), sheet)
+	_list(ink, sheet)
 	_back(frame)
 	Geo.batch_static(frame)
 
@@ -91,5 +87,23 @@ func _back(frame: Node3D) -> void:
 		for y: float in [1.1, 1.82]:
 			Geo.drum(frame, 0.022, 0.012, Vector3(x, y, -0.147), Geo.DARK, Sol.AXIS, 6)
 
-func _line(text: String, height: float, size: float, color: String) -> void:
-	Geo.label(self, text, Vector3(0, height, 0.026), size, color).add_to_group("board_text")
+# Every kind of component with its number, down two columns. Many kinds stand closer.
+func _list(color: String, sheet: String) -> void:
+	var titles: Array = job.kinds.keys()
+	var rows := ceili(titles.size() / 2.0)
+	var step := minf(0.072, 0.43 / maxf(rows - 1, 1))
+	for i in titles.size():
+		@warning_ignore("integer_division")
+		var across := -0.33 if i < rows else 0.33
+		_backed(_line(JobRule.counted(titles[i], job.kinds[titles[i]]), 1.355 - step * (i % rows), minf(0.064, step * 0.9),
+				color, across), sheet)
+
+# The small lines carry the sheet's own colour round each letter, so no number is lost in the rust.
+func _backed(label: Label3D, sheet: String) -> void:
+	label.outline_size = 14
+	label.outline_modulate = Color(sheet)
+
+func _line(text: String, height: float, size: float, color: String, across := 0.0) -> Label3D:
+	var label := Geo.label(self, text, Vector3(across, height, 0.026), size, color)
+	label.add_to_group("board_text")
+	return label

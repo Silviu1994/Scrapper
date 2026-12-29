@@ -12,14 +12,17 @@ components and half of the iron or something like this", "each job will tell you
 - A job is done when **every component** of the place is on the parts rack and **half of its iron** is melted.
 - Both numbers are worked out from what stands in the place when the job starts, so an edited plot and a generated job get theirs
   too. They stay the same until the job ends. The share, one half, is one number in the contract's data. Halves round down.
+  Only the [fridge job](game-start.md#the-job-minimum-here) at the start asks for the whole, because half of one ingot is zero.
+- The iron asked for is never more than the ingot rack holds (54 today), so a very big plot can still be finished.
+- While a job runs, nothing that holds components can be removed with the plot tools.
 - **Component:** any part that comes off whole, as the parts rack takes it.
 - **Iron:** all metal scrap in the place, divided by one ingot's scrap, rounded down. The steel frame of a house is left out ("we will not be able to
   cut the frame of the house for now").
 - A component counts "On the truck's rack" (29 December). In the hands or on the cart it doesn't count yet. Taking one off the rack takes it off the count.
 - **Sol pays for each component** ("Yes, pay for each", 29 December). The prices are open.
 - They are sold at the depot, on a screen: "we will have a interface for selling", "we will have a list with all our parts" (29 December).
-  A part can also be kept: "Yes, keep some". So each kind sells on its own, and kept parts are back on the rack at the next job, as in
-  [round 10](sol-base.md#10-keep-your-parts-and-sell-them). That is a round of its own, after the minimum.
+  A part can also be kept: "Yes, keep some". So each kind sells on its own, and kept parts are back on the rack at the next job. Those are rounds
+  [B2](depot.md#b2-your-parts-stay-yours) and [B3](depot.md#b3-sell-your-components) of the depot, after the minimum.
   Kept parts are for "Orders from Sol" and "drone slots": see [ROUNDS](../ROUNDS.md#later-in-no-fixed-order).
 - At the minimum the player may leave or stay, as today. Finishing still happens at the workshop.
 
@@ -51,7 +54,7 @@ The selling screen and the money for components (the next round), keeping parts,
 
 ## Open
 
-- **Prices** of the components. First values are ours, tuned by playing.
+- **Prices** of the components. First values are ours, tuned by playing: [the list](depot.md#first-prices).
 - **Kept parts and the minimum.** Suggested: only components from this place count, never ones kept from an earlier job.
 - **Full rack.** Kept parts take room that the next job's components need, and all of those must fit. Suggested: say so before the job is taken.
 - **Length.** One ingot takes 60 s in the small truck, one at a time, so 45 iron is at least 45 minutes. Play it, then change the share, the melting

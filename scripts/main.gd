@@ -26,7 +26,6 @@ const GAME := "res://scenes/plot.tscn"
 # The map and the running contract, or null, of the next fresh scene. It reads them once.
 static var _next: Array = []
 static var _report := "" # How the last contract went, said on arriving.
-static var _there: Array = [] # The titles of the parts on the street as last left, for the board.
 var map: MapPlan
 var _leaving := false
 var plot: PlotLayout
@@ -43,6 +42,7 @@ var plot_path := ""
 var save_path := ""
 var test_yard_finish := ""
 var _test_yard := false
+var _job_announced := false
 
 @onready var player: FirstPersonController = $Player
 @onready var sites: SiteManager = $SiteManager
@@ -95,7 +95,7 @@ func _ready() -> void:
 		# Every launch of the preview starts over.
 		var opening := CONTRACTS.opening
 		save.credits = preview_credits
-		save.finish(preview_iron, preview_iron, opening.minimum_iron, opening.iron_price)
+		save.finish(preview_iron, preview_iron, _job_at(opening).minimum_iron, opening.iron_price)
 	else:
 		save.read()
 	if here.is_empty():
@@ -120,6 +120,10 @@ func _ready() -> void:
 	state.line.catalog = plot.catalog()
 	if clean:
 		stage.clean_finish(state.line.catalog)
+	if state.line.contract:
+		state.line.start_job()
+		# A place that asks for nothing has nothing to announce.
+		_job_announced = state.line.job_met()
 	# The previews of single things own every tool, so that everything comes apart there.
 	if _test_yard or (scene_file_path != GAME and not preview_iron):
 		spare_tools = GameState.booth_tools()
@@ -142,7 +146,9 @@ func _ready() -> void:
 		add_child(board)
 		board.position = map.board
 		board.rotation.y = deg_to_rad(map.board_yaw)
-		board.setup(CONTRACTS.contracts[0], _there, save.unsold() == 0, _board_share(CONTRACTS.contracts[0]))
+		var offered := CONTRACTS.contracts[0]
+		var job := _job_at(offered)
+		board.setup(offered, job, save.unsold() == 0, _board_share(offered, job))
 	if map.booth != Vector3.ZERO:
 		booth = SolBooth.new()
 		add_child(booth)
@@ -183,7 +189,7 @@ func _ready() -> void:
 		# On the rear wall beside the ramp, on the Burner's side, away from the CAST button.
 		finish.position = Vector3(-2.5, 0.2, -0.085)
 		finish.setup(state.line)
-		state.line.smelted.connect(_announce_contract)
+		state.inventory_changed.connect(_announce_contract)
 	player.tool.town = town
 	player.tool.quick_removal = _test_yard
 	player.tool.throwing.yard = map.boards()
@@ -268,6 +274,13 @@ func _test_yard_map(arrival: Vector3) -> MapPlan:
 	yard.arrival_yaw = 180.0
 	return yard
 
+# What stands in a contract's place now: for a kept layout, what is saved of it.
+func _job_at(terms: ContractTerms) -> Dictionary:
+	var there := PlotLayout.new()
+	if terms.map.keeps_layout and not there.read(plot_path):
+		_report = there.read_error
+	return JobRule.tally(there.catalog(), terms.iron_share)
+
 func _rebuild_floors() -> void:
 	var old := $RoomFloors
 	remove_child(old)
@@ -305,20 +318,20 @@ func _apply_layout() -> void:
 		get_tree().paused = true
 		editor.show_error("Layout saved. Reopen the game to play it.")
 
-func _announce_contract(_amount: int) -> void:
-	# The count only goes up, so this is true once.
-	if state.line.melted == state.line.contract.minimum_iron:
+func _announce_contract() -> void:
+	# Said once, however often a component leaves the rack and comes back.
+	if not _job_announced and state.line.job_met():
+		_job_announced = true
 		hud.notify("Contract met   /   Finish it at the workshop", 5.0)
 
 func _press_contract() -> void:
-	var missing := state.line.iron_missing()
-	if missing:
-		hud.notify("Contract not met   /   %d more iron" % missing)
+	if not state.line.job_met():
+		hud.notify(JobRule.still_to_bring(state.line.still_missing()), 6.0)
 		return
 	_hold_for_screen()
 	@warning_ignore("integer_division")
 	var spare := state.line.scrap / ScrapLine.SCRAP_PER_INGOT
-	contract_screen.ask(state.line.melted, state.line.contract.minimum_iron, spare)
+	contract_screen.ask(state.line.job, state.line.still_missing(), state.line.melted, spare)
 
 func _open_booth() -> void:
 	_hold_for_screen()
@@ -362,11 +375,11 @@ func _booth_done(error: String) -> void:
 		sounds.cue("upgrade", false, true)
 		_apply_upgrades()
 		if board:
-			board.update(save.unsold() == 0, _board_share(board.terms))
+			board.update(save.unsold() == 0, _board_share(board.terms, board.job))
 	booth_screen.refresh(save, error)
 
-func _board_share(terms: ContractTerms) -> int:
-	return save.share_of(terms.minimum_iron * terms.iron_price)
+func _board_share(terms: ContractTerms, job: Dictionary) -> int:
+	return save.share_of(job.minimum_iron * terms.iron_price)
 
 func _end_contract() -> void:
 	if _test_yard or not contract_screen.visible or _leaving:
@@ -374,15 +387,13 @@ func _end_contract() -> void:
 	var line := state.line
 	# The ingots still melting were paid for in scrap, so they count too.
 	var melted := line.melted + line.melting_count
-	var error := save.finish(line.iron_to_sell(), melted, line.contract.minimum_iron, line.contract.iron_price)
+	var error := save.finish(line.iron_to_sell(), melted, line.job.minimum_iron, line.contract.iron_price)
 	if error:
 		_close_screen()
 		hud.notify(error + "   The contract is still open.", 8.0)
 		return
 	contract_screen.hide()
-	_report = "Contract complete   /   %d iron melted, %d above" % [melted, melted - line.contract.minimum_iron]
-	if map.keeps_layout:
-		_there = plot.catalog().values().map(func(spec: Dictionary) -> String: return spec.title)
+	_report = "Contract complete   /   %d iron melted, %d above" % [melted, melted - line.job.minimum_iron]
 	_leave(SOL_YARD, null)
 
 # A fresh scene holds nothing of this one. The saved layout is only read.

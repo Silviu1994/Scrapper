@@ -114,7 +114,8 @@ func _buttons() -> void:
 	check(_at(rollers)[0] == "E Press", "A waiting bed is sent back")
 	scrapper.snap(false)
 	check(_at(finish)[0] == "G Drop", "No Press before the contract is met")
-	line.melted = line.contract.minimum_iron
+	iron_job(20)
+	line.melted = 20
 	check(_at(finish)[0] == "E Press", "Press once it is met")
 	line.melted = 0
 	check(_at(cast)[0] == "G Drop", "Nor at the furnace button without scrap")

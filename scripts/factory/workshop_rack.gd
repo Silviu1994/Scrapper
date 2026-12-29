@@ -179,6 +179,8 @@ func store(town: ScrapTown, hit: Dictionary) -> bool:
 		return false
 	line.racked_parts[id] = _slot
 	town.place_on_rack(town.parts[id])
+	# Only now does it count.
+	line.state.inventory_changed.emit()
 	clear_preview()
 	town.cue.emit("deposit")
 	return true

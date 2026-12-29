@@ -10,6 +10,8 @@ const WHITE := Color("f5f5ec")
 const ACCENT := Color("ff9c46")
 const MUTED := Color("bdd2d8")
 const TEAL := Color("7fdfce")
+const MESSAGE_WIDTH := 840.0 # A longer message with commas takes more lines,
+const MESSAGE_LINE := 26.0 # this far apart.
 const Devices := preload("res://scripts/salvage/device_catalog.gd")
 const KeyBar := preload("res://scripts/ui/key_bar.gd")
 const FIT_OPTIONS := {
@@ -142,9 +144,9 @@ func _draw() -> void:
 		return
 	if tool.mechanic.on:
 		# Right under the contract count, as wide and on the same right edge.
-		_panel(Rect2(size.x - 359, 87, 323, 45))
-		_text(Vector2(size.x - 340, 116), "MECHANIC VIEW", 17, ACCENT, true)
-		_text(Vector2(size.x - 102, 116), mechanic_key(), 17, WHITE, true)
+		_panel(Rect2(size.x - 359, 118, 323, 45))
+		_text(Vector2(size.x - 340, 147), "MECHANIC VIEW", 17, ACCENT, true)
+		_text(Vector2(size.x - 102, 147), mechanic_key(), 17, WHITE, true)
 	var carrying_device := not state.line.held_device.is_empty()
 	var hands_free := not state.line.hands_full()
 	# A yard with a contract of its own has no layout to edit.
@@ -230,7 +232,7 @@ func _draw_idle(mid: Vector2) -> void:
 # From the bottom up: the key bar, the hint, the message, then any card that sits low.
 func _stack_messages(hint: String) -> void:
 	_floor = size.y - 36 - (KeyBar.HEIGHT + 8 if _bar else 0.0)
-	_top = _floor - (59 if hint else 0) - (56 if timer > 0 else 0)
+	_top = _floor - (59 if hint else 0) - (_message_height() + 8 if timer > 0 else 0.0)
 
 func _draw_messages(mid: Vector2, hint: String) -> void:
 	KeyBar.draw(self, _bar, mid.x, size.y - 36 - KeyBar.HEIGHT)
@@ -240,11 +242,34 @@ func _draw_messages(mid: Vector2, hint: String) -> void:
 		draw_rect(Rect2(mid.x - width / 2, _floor - 51, width, 51), PANEL)
 		_text(Vector2(mid.x - width / 2, _floor - 18), hint, 20, WHITE, false, width)
 	if timer > 0:
-		var y := _floor - (107 if hint else 48)
-		var width := maxf(496, heavy.get_string_size(message, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x + 32)
-		draw_rect(Rect2(mid.x - width / 2, y, width, 48), PANEL)
-		_text(Vector2(mid.x - width / 2, y + 31), message, 20, WHITE, true, width)
+		var lines := _message_lines()
+		var y := _floor - (59 if hint else 0) - _message_height()
+		var width := 496.0
+		for line in lines:
+			width = maxf(width, _message_width(line) + 32)
+		draw_rect(Rect2(mid.x - width / 2, y, width, _message_height()), PANEL)
+		for i in lines.size():
+			_text(Vector2(mid.x - width / 2, y + 31 + i * MESSAGE_LINE), lines[i], 20, WHITE, true, width)
 	_crosshair(mid, ACCENT if target else WHITE)
+
+func _message_width(text: String) -> float:
+	return heavy.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
+
+# A long list, as what a contract still lacks, is broken after a comma.
+func _message_lines() -> PackedStringArray:
+	var lines := PackedStringArray()
+	var line := ""
+	for piece in message.split(", "):
+		var longer := piece if line.is_empty() else line + ", " + piece
+		if line and _message_width(longer) > MESSAGE_WIDTH:
+			lines.append(line + ",")
+			longer = piece
+		line = longer
+	lines.append(line)
+	return lines
+
+func _message_height() -> float:
+	return 48.0 + (_message_lines().size() - 1) * MESSAGE_LINE
 
 func _draw_fitting(mid: Vector2) -> void:
 	_crosshair(mid, TEAL)
@@ -290,17 +315,20 @@ func _stock(bottom: float) -> void:
 
 func _contract_count() -> void:
 	var line := state.line
+	var job := line.job
+	var lacking := line.still_missing()
 	var pos := Vector2(size.x - 359, 34)
-	_panel(Rect2(pos, Vector2(323, 45)))
-	_text(pos + Vector2(19, 30), "Contract %d / %d iron" % [line.melted, line.contract.minimum_iron],
-			21, TEAL if line.iron_missing() == 0 else WHITE, true)
+	_panel(Rect2(pos, Vector2(323, 76)))
+	_text(pos + Vector2(19, 30), "Components %d / %d" % [job.components - lacking.components, job.components],
+			21, WHITE if lacking.components else TEAL, true)
+	_text(pos + Vector2(19, 60), "Iron %d / %d" % [line.melted, job.minimum_iron], 21, WHITE if lacking.iron else TEAL, true)
 
 func _board_card(mid: Vector2, board: ContractBoard) -> void:
 	var terms := board.terms
 	var pos := Vector2(mid.x - 204, minf(size.y - 208, _top - 76))
 	_panel(Rect2(pos, Vector2(408, 76)))
 	_text(pos + Vector2(17, 30), terms.title, 21, WHITE, true)
-	_text(pos + Vector2(203, 30), "at least %d iron" % terms.minimum_iron, 17, TEAL, false, 190)
+	_text(pos + Vector2(203, 30), "all components, %d iron" % board.job.minimum_iron, 17, TEAL, false, 190)
 	var held := state.line.held_gear
 	_text(pos + Vector2(17, 58), "Put the %s down first" % held if held else board.prompt(), 18,
 			ACCENT if held or not board.open else WHITE)
@@ -319,17 +347,19 @@ func booth_prompt(booth: SolBooth) -> String:
 func _contract_card(mid: Vector2) -> void:
 	var line := state.line
 	var pos := mid + Vector2(-204, 52)
-	var missing := line.iron_missing()
 	_panel(Rect2(pos, Vector2(408, 76)))
 	_text(pos + Vector2(17, 30), "Contract", 21, WHITE, true)
-	_text(pos + Vector2(203, 30), "%d / %d iron" % [line.melted, line.contract.minimum_iron], 17, TEAL, false, 190)
-	var usable := not missing and not line.held_gear
+	_text(pos + Vector2(203, 30), "%d / %d iron" % [line.melted, line.job.minimum_iron], 17, TEAL, false, 190)
+	var usable := line.job_met() and not line.held_gear
 	_text(pos + Vector2(17, 58), contract_prompt(), 18, WHITE if usable else ACCENT)
 
 func contract_prompt() -> String:
-	var missing := state.line.iron_missing()
-	if missing:
-		return "%d more iron to melt" % missing
+	var lacking := state.line.still_missing()
+	if lacking.components:
+		var parts := "%d component%s" % [lacking.components, "" if lacking.components == 1 else "s"]
+		return parts + (" and %d iron to go" % lacking.iron if lacking.iron else " to go")
+	if lacking.iron:
+		return "%d more iron to melt" % lacking.iron
 	# E sets the ladder down first, whatever is aimed at.
 	var held := state.line.held_gear
 	return "Put the %s down first" % held if held else "[ E ]   End the contract"

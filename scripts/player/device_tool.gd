@@ -135,6 +135,9 @@ func _existing(id: String, click: MouseButton) -> String:
 	var loaded := town.line.loaded_part(id)
 	if loaded:
 		return town.line.load_blocker(loaded)
+	# What the job counted on stays. A thing placed since then may go again.
+	if town.line.contract and town.line.job.get("holders", {}).has(id):
+		return "Finish the job first: it needs these parts"
 	var title := Devices.recipe(plot.floor_devices[id].key).title
 	if click == MOUSE_BUTTON_RIGHT:
 		_change(id, {})

@@ -1,7 +1,7 @@
 class_name ContractButton
 extends PushButton
 
-# Ends the contract, from the ground beside the ramp. Dark until the minimum is melted.
+# Ends the contract, from the ground beside the ramp. Dark until the job's minimum is met.
 var line: ScrapLine
 
 func setup(source: ScrapLine) -> void:
@@ -12,4 +12,4 @@ func setup(source: ScrapLine) -> void:
 	_refresh()
 
 func _refresh() -> void:
-	set_lit(line.contract != null and line.iron_missing() == 0)
+	set_lit(line.contract != null and line.job_met())

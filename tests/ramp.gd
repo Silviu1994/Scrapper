@@ -224,7 +224,7 @@ func _the_rest() -> void:
 	check(tool.target == burner, "The Burner too")
 	current_scene = game
 	game.save = SolSave.new(slot + ".sol")
-	line.melted = line.contract.minimum_iron
+	line.melted = line.job.minimum_iron
 	await _stand(_spot(-2.5, -1.3, -1.06))
 	look(finish_button.global_position)
 	press_e()

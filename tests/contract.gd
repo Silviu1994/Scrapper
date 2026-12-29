@@ -13,30 +13,41 @@ func _initialize() -> void:
 	super()
 
 func run() -> void:
+	_counting()
+	await _empty_plot()
 	var layout := PlotLayout.new()
-	layout.floor_devices["device_1"] = {"key": "microwave", "x": -80, "z": -800, "turn": 0}
-	check(layout.save(slot).is_empty(), "Save an isolated layout with one microwave")
+	layout.build_street()
+	check(layout.save(slot).is_empty(), "Save an isolated street")
 	await restore()
 	current_scene = game
 	button = game.get_node("Crawler/ContractButton")
-	check(line.contract.minimum_iron == 20 and line.melted == 0 and not button.lit,
-		"A new contract asks for 20 iron, counts none and keeps the button dark")
+	check(line.job.components == 37 and line.job.kinds.size() == 13 and line.job.iron == 91 and line.job.minimum_iron == 45
+		and line.melted == 0 and not button.lit,
+		"The street holds 37 components of 13 kinds and 91 iron, so it asks for all 37 and 45: %s" % [line.job])
+	_nothing_lost()
+	_rack_limit()
+	_removing()
 	await _placed()
-	_melt(19)
-	check(line.melted == 19 and line.iron_missing() == 1 and not button.lit, "19 iron leaves the button dark")
+	_melt(45)
+	check(line.still_missing().components == 37 and not line.still_missing().iron and not button.lit,
+		"45 iron with no components leaves the button dark")
+	line.melted = 44
+	check(rack_components() and line.still_missing().components == 0 and line.still_missing().iron == 1 and not button.lit,
+		"All 37 fit on the rack, and with 44 iron the button is still dark")
 	_press()
-	check(not game.contract_screen.visible and not paused and "1 more iron" in game.hud.message,
-		"Pressing at 19 says one is missing and ends nothing")
+	check(not game.contract_screen.visible and not paused and game.hud.message == "Still to bring: 1 iron",
+		"Pressing then says what is missing and ends nothing: " + game.hud.message)
 	_moving()
 	game.hud.notify("")
-	_melt(1)
-	check(line.melted == 20 and button.lit and "Contract met" in game.hud.message,
-		"The 20th ingot lights the button and says the contract is met")
+	line.melted = 45
+	state.inventory_changed.emit()
+	check(button.lit and "Contract met" in game.hud.message and game.hud.timer > 4.0,
+		"With all of it the button lights and the contract is said to be met")
+	await _off_the_rack()
 	game.hud.notify("")
 	_melt(1)
-	check(line.melted == 21 and button.lit and game.hud.message.is_empty() and not game.contract_screen.visible,
+	check(line.melted == 46 and button.lit and game.hud.message.is_empty() and not game.contract_screen.visible,
 		"Going on counts on, says nothing again and ends nothing")
-	_announced()
 	await _scrap_left()
 	await _ladder_in_hand()
 	await _confirm_and_cancel()
@@ -95,20 +106,108 @@ func _moving() -> void:
 	line.scrap = 90
 	check(line.melted == before, "Loose scrap does not count")
 
-# The 20th ingot's message.
-func _announced() -> void:
-	var melted := line.melted
-	line.melted = line.contract.minimum_iron - 1
+# The rule on its own.
+func _counting() -> void:
+	var said := JobRule.still_to_bring({"kinds": {"Motherboard": 2, "Pump": 1}, "components": 3, "iron": 12})
+	check(said == "Still to bring: 2 motherboards, 1 pump, 12 iron", "What is missing is said by kind: " + said)
+	var parts := {"a": {"title": "Motherboard"}, "b": {"title": "Motherboard"}}
+	var lacking := JobRule.missing({"kinds": {"Motherboard": 1, "Pump": 1}, "minimum_iron": 0}, parts, {"a": [], "b": []}, 0)
+	check(lacking.components == 1 and lacking.kinds == {"Pump": 1}, "A second board stands in for no pump")
+	var one := {}
+	var two := {}
+	var washer := Devices.recipe("washer")
+	washer.mount(one, "device_1", Vector3.ZERO, 0)
+	washer.mount(two, "device_1", Vector3.ZERO, 0)
+	washer.mount(two, "device_2", Vector3.RIGHT * 2, 0)
+	var single := JobRule.tally(one, 0.5)
+	var pair := JobRule.tally(two, 0.5)
+	check(single.components > 0 and pair.components == 2 * single.components and pair.iron >= 2 * single.iron
+		and single.minimum_iron == single.iron / 2, "A plot with more in it gets its own numbers: %s %s" % [single, pair])
+
+# The street twice over holds more iron than the rack could take half of.
+func _rack_limit() -> void:
+	var twice := line.catalog.duplicate()
+	for id: String in line.catalog:
+		twice[id + "#2"] = line.catalog[id]
+	var job := JobRule.tally(twice, line.contract.iron_share)
+	check(job.iron > 112 and job.minimum_iron == ScrapLine.SETTINGS.iron_capacity,
+		"A place with %d iron asks for no more than the rack holds: %d" % [job.iron, job.minimum_iron])
+
+# F then 6, right-click, during a job.
+func _removing() -> void:
+	var devices: Node3D = game.fitter._devices
+	var placed: Dictionary = game.plot.floor_devices
+	var counted := ""
+	var bare := ""
+	for id: String in placed:
+		if placed[id].key == "washer":
+			counted = id
+		elif not line.job.holders.has(id):
+			bare = id
+	var said: String = devices._existing(counted, MOUSE_BUTTON_RIGHT)
+	check(said == "Finish the job first: it needs these parts" and game.plot.floor_devices.has(counted),
+		"An appliance the job counted can't be removed: " + said)
+	var row: Dictionary = game.plot.floor_devices[bare]
+	devices._existing(bare, MOUSE_BUTTON_RIGHT)
+	check(not game.plot.floor_devices.has(bare), "A thing with no components is removed as before")
+	devices._change(bare, row)
+	devices._change("device_999", {"key": "washer", "x": -80, "z": -800, "turn": 0})
+	devices._existing("device_999", MOUSE_BUTTON_RIGHT)
+	check(game.plot.floor_devices.has(bare) and not game.plot.floor_devices.has("device_999"),
+		"A washer placed during the job may be removed again")
+
+# Neither the Recycler nor the Burner takes a component, and no shell goes in with one.
+func _nothing_lost() -> void:
+	var all := {}
+	for key: String in Devices.KEYS:
+		Devices.recipe(key).mount(all, key, Vector3.ZERO, 0)
+	all.merge(line.catalog)
+	var catalog := line.catalog
+	line.catalog = all
+	var unsafe := all.keys().filter(func(id: String) -> bool:
+		return line.is_valuable(id) and (line.waste_destination(id) != "" or all[id].get("shell_metal", false)))
+	check(unsafe.is_empty(), "No component anywhere burns or counts as an appliance's shell: %s" % [unsafe])
+	line.catalog = catalog
+
+# A plot with nothing on it asks for nothing.
+func _empty_plot() -> void:
+	check(PlotLayout.new().save(slot).is_empty(), "Save an empty plot")
+	await restore()
+	check(line.job.components == 0 and line.job.minimum_iron == 0 and line.job_met()
+		and game.get_node("Crawler/ContractButton").lit and game.hud.message.is_empty(),
+		"An empty plot asks for nothing and announces nothing")
+
+# One component off the rack, onto the cart and back again, by the game's own steps.
+func _off_the_rack() -> void:
+	var id := ""
+	for key: String in line.racked_parts:
+		if line.catalog[key].title == "Motherboard":
+			id = key
+	var rack: WorkshopRack = game.town.component_rack
+	var slot_taken: Array = line.racked_parts[id]
 	game.hud.notify("")
-	_melt(1)
-	check("Contract met" in game.hud.message and game.hud.timer > 4.0, "Contract met is announced")
+	check(game.town.pick_up(game.town.parts[id]) and line.still_missing().components == 1 and not button.lit,
+		"A board in the hands is off the count and the button goes dark")
+	_press()
+	check(game.hud.message == "Still to bring: 1 motherboard" and not game.contract_screen.visible,
+		"and FINISH names it: " + game.hud.message)
+	check(line.load_cart() and line.still_missing().components == 1 and not button.lit, "On the cart it does not count")
+	check(line.pick_up(id), "Back off the cart")
 	game.hud.notify("")
-	line.melted = melted
+	var centre := WorkshopRack.Slots.center(slot_taken, WorkshopRack.Slots.size_of(line.catalog[id]))
+	check(rack.store(game.town, {"collider": rack, "position": rack.to_global(centre)}) and line.still_missing().components == 0
+		and button.lit and game.hud.message.is_empty(), "Stored again it counts, and nothing is announced twice")
+	await physics_frame
 
 # The question names the ingots left in the tank, when there is at least one.
 func _scrap_left() -> void:
 	var scrap := line.scrap
 	await _stand()
+	line.scrap = 0
+	_press()
+	check("37 / 37 components on the rack.\n46 / 45 iron melted.\nFull yield there: 37 components, 91 iron."
+		in game.contract_screen.body.text, "The question shows both counts and the full yield: " + game.contract_screen.body.text)
+	game._close_screen()
 	var said: Array[String] = []
 	for amount: int in [99, 100, 320]:
 		line.scrap = amount
@@ -151,14 +250,14 @@ func _confirm_and_cancel() -> void:
 	var next: int
 	var screen: ContractScreen = game.contract_screen
 	check(screen.visible and paused and not game.hud.visible
-		and "Your ingots come with you. Everything else stays behind." in screen.body.text, "Pressing at 21 asks before ending")
+		and "Your ingots come with you. Everything else stays behind." in screen.body.text, "Pressing with the job met asks before ending")
 	press_escape()
-	check(not screen.visible and not paused and game.hud.visible and button.lit and line.melted == 21,
+	check(not screen.visible and not paused and game.hud.visible and button.lit and line.melted == 46,
 		"Esc keeps the contract going")
 	_press()
 	next = game.sounds.next_voice
 	await _click(screen.keep)
-	check(not screen.visible and not paused and line.melted == 21, "Keep going closes the question")
+	check(not screen.visible and not paused and line.melted == 46, "Keep going closes the question")
 	check(game.sounds.next_voice == next, "Keep going starts no sound")
 	game.sounds.silence()
 	game.sounds.playback_enabled = false
@@ -215,7 +314,7 @@ func _end_and_restart() -> void:
 	check(await _arrive(old), "End contract leads to another map")
 	check(not paused and line.contract == null and not game.contract_screen.visible and not button.lit,
 		"A double-click ends the contract once, in the Sol yard, with none running")
-	check("21 iron melted" in game.hud.message and "1 above" in game.hud.message,
+	check("46 iron melted" in game.hud.message and "1 above" in game.hud.message,
 		"The yard says how it went: " + game.hud.message)
 	game.use_station(game.booth)
 	game.booth_screen.sell.pressed.emit()

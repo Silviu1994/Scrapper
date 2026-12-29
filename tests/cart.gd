@@ -597,8 +597,8 @@ func _finished() -> void:
 	var fridge: ScrapComponent = parts[device_id("dryer") + "/drum"]
 	_take(["dryer", "rear"])
 	check(cart.load_held(), "And another")
-	line.state.refined.metal = line.contract.minimum_iron
-	line.melted = line.contract.minimum_iron
+	line.state.refined.metal = line.job.minimum_iron
+	line.melted = line.job.minimum_iron
 	var old := game.get_instance_id()
 	game.contract_screen.show()
 	game._end_contract()
