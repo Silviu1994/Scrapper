@@ -259,6 +259,9 @@ Build only what a requirements file asks for. If its status is still waiting or 
 - **Generated jobs** (the developer's goal for the end, 29 December, no requirements yet): "in the end i want to procedural generate each job". So every new place,
   room and object goes into its library with the rules for where it may stand, never built for one job only. Agreed, "Yes, a mix": the places that teach or tell the story stay handmade, the jobs between them are generated.
   Suggested handmade: the fridge tutorial, Family house, truck garage, old cul-de-sac and mine entrance. It starts after four or five handmade places.
+- **Contracts are orders** (the developer, 29 December, no requirements yet): "the contract will be for iron, steel and compoents, its up to the player from were it takes them".
+  An order and a place are two things: the order says what Sol wants, the player picks where to work. Open: what gives steel and what gives iron (there is only
+  iron today), whether one order may take several places, and how an order is handed in. Changes the minimum of 20 iron per place, and steps 10 to 12.
 - **Keepsake shelf** (liked by the developer on 28 December, not planned yet): keep one small thing from each house, such as a radio, a
   lamp or a photo, on a shelf in the truck. It stays there for good and earns nothing.
 - **Parts tester** (future idea, for the atmosphere): a spot in the workshop where a salvaged motor or motherboard is plugged in and

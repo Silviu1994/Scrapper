@@ -4,6 +4,8 @@
 
 > **Also changed on 29 December:** the yard becomes a depot the player only sees from the truck: "a depo but we dont explore it at all, everything is done from the truck via a interface".
 > The player goes there "only to sell and buy", and "we can do contract one after another" without a visit, so iron no longer has to be sold before the next contract.
+> A contract becomes an order: "the contract will be for iron, steel and compoents, its up to the player from were it takes them".
+> See Contracts are orders in [ROUNDS](../ROUNDS.md#later-in-no-fixed-order).
 > The walk-in yard, board and booth below are what is built today. Rounds 6 and 7 (tutorial, the workshop drives in) wait for the new concept.
 
 **Status:** rounds 1 to 4 are built and kept (28 December). Round 5 is replaced by the [truck workshop](truck-workshop.md).
