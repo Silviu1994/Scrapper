@@ -1,4 +1,4 @@
-[gd_resource type="Resource" load_steps=29 format=3]
+[gd_resource type="Resource" load_steps=35 format=3]
 
 [ext_resource type="Script" path="res://scripts/salvage/component_library.gd" id="1"]
 [ext_resource type="Resource" path="res://data/objects/components/motherboard.tres" id="2"]
@@ -28,6 +28,12 @@
 [ext_resource type="Resource" path="res://data/objects/components/steel_shell.tres" id="steel_shell"]
 [ext_resource type="Resource" path="res://data/objects/components/wire_grate.tres" id="wire_grate"]
 [ext_resource type="Resource" path="res://data/objects/components/ground_post.tres" id="27"]
+[ext_resource type="Resource" path="res://data/objects/components/vise.tres" id="vise"]
+[ext_resource type="Resource" path="res://data/objects/components/bench_frame.tres" id="bench_frame"]
+[ext_resource type="Resource" path="res://data/objects/components/drawer_unit.tres" id="drawer_unit"]
+[ext_resource type="Resource" path="res://data/objects/components/hook_panel.tres" id="hook_panel"]
+[ext_resource type="Resource" path="res://data/objects/components/steel_shelf.tres" id="steel_shelf"]
+[ext_resource type="Resource" path="res://data/objects/components/tool_drawer.tres" id="tool_drawer"]
 
 [resource]
 script = ExtResource("1")
@@ -62,5 +68,6 @@ components = {
 "cupboard_front": ExtResource("26"),
 "ground_post": ExtResource("27"),
 "steel_shell": ExtResource("steel_shell"),
-"wire_grate": ExtResource("wire_grate")
+"wire_grate": ExtResource("wire_grate"),
+"vise": ExtResource("vise"), "bench_frame": ExtResource("bench_frame"), "drawer_unit": ExtResource("drawer_unit"), "hook_panel": ExtResource("hook_panel"), "steel_shelf": ExtResource("steel_shelf"), "tool_drawer": ExtResource("tool_drawer")
 }

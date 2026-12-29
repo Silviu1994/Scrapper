@@ -1,9 +1,9 @@
 extends RefCounted
 
-const KEYS := ["microwave", "washer", "fridge", "dryer", "dishwasher", "oven", "countertop_oven", "dining_table", "chair", "bed", "double_bed", "low_table", "sofa", "armchair", "toilet", "sink", "television", "shower", "wardrobe", "dressing", "chest_of_drawers", "counter", "sink_counter", "bookshelf", "shoe_rack", "desk", "bedside_table", "water_heater", "boiler", "air_conditioner", "chest_freezer", "tv_cabinet", "kitchen_base", "kitchen_drawers", "kitchen_sink", "kitchen_tall", "washing_line", "garden_table", "garden_chair", "grill", "porch_bench", "toy_box", "car", "home_battery", "home_battery_2", "home_battery_3"]
+const KEYS := ["microwave", "washer", "fridge", "dryer", "dishwasher", "oven", "countertop_oven", "dining_table", "chair", "bed", "double_bed", "low_table", "sofa", "armchair", "toilet", "sink", "television", "shower", "wardrobe", "dressing", "chest_of_drawers", "counter", "sink_counter", "bookshelf", "shoe_rack", "desk", "bedside_table", "water_heater", "boiler", "air_conditioner", "chest_freezer", "tv_cabinet", "kitchen_base", "kitchen_drawers", "kitchen_sink", "kitchen_tall", "washing_line", "garden_table", "garden_chair", "grill", "porch_bench", "toy_box", "workbench", "tool_cabinet", "car", "home_battery", "home_battery_2", "home_battery_3"]
 const HOME_BATTERIES := ["home_battery", "home_battery_2", "home_battery_3"]
 const VEHICLES := ["car"]
-const FURNITURE := ["dining_table", "chair", "bed", "double_bed", "low_table", "sofa", "armchair", "toilet", "sink", "shower", "wardrobe", "dressing", "chest_of_drawers", "counter", "sink_counter", "bookshelf", "shoe_rack", "desk", "bedside_table", "tv_cabinet", "kitchen_base", "kitchen_drawers", "kitchen_sink", "kitchen_tall", "washing_line", "garden_table", "garden_chair", "grill", "porch_bench", "toy_box"]
+const FURNITURE := ["dining_table", "chair", "bed", "double_bed", "low_table", "sofa", "armchair", "toilet", "sink", "shower", "wardrobe", "dressing", "chest_of_drawers", "counter", "sink_counter", "bookshelf", "shoe_rack", "desk", "bedside_table", "tv_cabinet", "kitchen_base", "kitchen_drawers", "kitchen_sink", "kitchen_tall", "washing_line", "garden_table", "garden_chair", "grill", "porch_bench", "toy_box", "workbench", "tool_cabinet"]
 const FLOOR := {
 	"microwave": preload("res://data/objects/microwave.tres"),
 	"washer": preload("res://data/objects/washing_machine.tres"),
@@ -47,6 +47,8 @@ const FLOOR := {
 	"grill": preload("res://data/objects/grill.tres"),
 	"porch_bench": preload("res://data/objects/porch_bench.tres"),
 	"toy_box": preload("res://data/objects/toy_box.tres"),
+	"workbench": preload("res://data/objects/workbench.tres"),
+	"tool_cabinet": preload("res://data/objects/tool_cabinet.tres"),
 	"car": preload("res://data/vehicles/sol_hatchback.tres"),
 	"home_battery": preload("res://data/objects/home_battery.tres"),
 	"home_battery_2": preload("res://data/objects/home_battery_2.tres"),

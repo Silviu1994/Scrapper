@@ -88,6 +88,9 @@ func mount(catalog: Dictionary, instance_id: String, origin: Vector3, yaw: float
 				var side := signf(point.y)
 				return {"rim": local * Vector3(point.x, side * spec.rim, 0),
 					"out": local.basis * Vector3(0, side, 0), "height": spec.size.z})
+		# What the card says instead of "Aim at a fastener", where they are out of sight.
+		if entry.has("hint"):
+			spec.hint = entry.hint
 		if entry.has("units"):
 			spec.module = entry.module
 			spec.art = ModuleArt

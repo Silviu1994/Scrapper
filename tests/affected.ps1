@@ -89,6 +89,8 @@ function Get-Suites([string] $File) {
         '^scripts/salvage/bed_(linen|frame)_art\.gd$|^data/materials/bed_linen\.gdshader$' { $furniture; break }
         '^scripts/salvage/(upholstery|seating_frame)_art\.gd$|^data/materials/upholstery\.gdshader$' { $furniture; break }
         '^scripts/salvage/(home_furniture|cabinet|bedside|wardrobe|dressing|garden_chair|garden_table|grill|porch_bench|shoe_rack|washing_line)_art\.gd$|^data/materials/furniture_wood\.gdshader$' { $furniture; break }
+        # The garage's bench and tool cabinet.
+        '^scripts/salvage/(workbench|tool_cabinet)_art\.gd$' { $furniture; break }
         # The toys also lie about in the truck's cab.
         '^scripts/salvage/toy_box_art\.gd$' { $furniture; 'truck'; break }
         '^scripts/salvage/boiler_art\.gd$' { 'furniture', 'lids', 'testing:boiler'; break }

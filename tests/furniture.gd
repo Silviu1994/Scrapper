@@ -44,6 +44,7 @@ func run() -> void:
 	await _grill()
 	await _porch_bench()
 	await _toy_box()
+	await _garage()
 	finish()
 
 func _stage() -> void:
@@ -1185,3 +1186,136 @@ func _toy_box() -> void:
 		_burn_wood(id)
 	_burn_wood(trough)
 	check(not game.town.pick_up(parts[trough]), "The box burns once")
+
+# The mine workshop's bench and tool cabinet: order, fasteners and scrap as the garage's table
+# says, a top to set things on, and both carried whole to where there is room.
+func _garage() -> void:
+	var bench := Devices.bounds("workbench")
+	check(absf(bench.size.x - 2.0) < 0.02 and is_equal_approx(bench.size.y, 1.6) and is_equal_approx(bench.size.z, 0.7),
+		"The workbench takes up 2 by 0.7 m, its top at 0.9 and its panel up to 1.6: %s" % bench.size)
+	check(Devices.bounds("tool_cabinet").is_equal_approx(AABB(Vector3(-0.5, 0, -0.25), Vector3(1, 1.8, 0.5))),
+		"The tool cabinet takes up 1 by 0.5 m and is 1.8 m high")
+	await _garage_piece("workbench", [["vise", 10], ["hook_panel", 15], ["drawer_unit", 10], ["shelf", 10],
+			["legs", 15], ["top", 0]], 14, "legs")
+	await _garage_piece("tool_cabinet", [["left_door", 10], ["right_door", 10], ["shelf", 5], ["top_drawer", 5],
+			["middle_drawer", 5], ["bottom_drawer", 5], ["back", 15], ["box", 25]], 8, "box")
+	await _nothing_hangs("workbench")
+	await _nothing_hangs("tool_cabinet")
+	await _on_the_bench()
+	await _garage_yard()
+
+# Each row: a part and its scrap, in an order that takes them apart. `locked` waits for others.
+func _garage_piece(key: String, rows: Array, fasteners: int, locked: String) -> void:
+	await _stage_one(key)
+	var count := 0
+	var mounted := 0
+	for id: String in parts:
+		if line.catalog[id].object_id == TABLE:
+			mounted += 1
+			count += parts[id].bolts.size()
+	check(mounted == rows.size() and count == fasteners,
+		"The %s is %d loads with %d fasteners: %d and %d" % [key, rows.size(), fasteners, mounted, count])
+	check(not line.blocker(TABLE + "/" + locked).is_empty(), "The %s of the %s waits its turn" % [locked, key])
+	var total := 0
+	for row: Array in rows:
+		var id: String = TABLE + "/" + row[0]
+		if row[0] == "legs":
+			check(line.blocker(id) == "Turn it over first", "The bench legs are screwed on from below")
+			await _turn_over(Vector3(0, 0, -66))
+		var scrap := ScrapLine.scrap_for(line.catalog[id])
+		check(strip(id) and scrap == row[1], "Take the %s off the %s for %d scrap: %d" % [row[0], key, row[1], scrap])
+		total += scrap
+		if line.catalog[id].get("material", "") == "wood":
+			_burn_wood_held(id)
+		else:
+			check(line.accept_component(id), "The Recycler takes the " + row[0])
+			line.advance(30)
+	check(total == (60 if key == "workbench" else 80), "The %s gives %d scrap in all" % [key, total])
+
+func _burn_wood_held(id: String) -> void:
+	var collected := line.scrap
+	game.use_station(game.get_node("Crawler/Burner"))
+	check(line.held.is_empty() and line.scrap == collected and line.detached(id), "The wood burns and pays nothing")
+
+# What is screwed on touches another part, and what only rests has one right under it.
+func _nothing_hangs(key: String) -> void:
+	await _stage_one(key)
+	var boxes := {}
+	for id: String in parts:
+		boxes[id] = _drawn(parts[id])
+	var hanging: Array[String] = []
+	for id: String in boxes:
+		var rests: bool = parts[id].bolts.is_empty()
+		if boxes[id].any(func(own: AABB) -> bool: return own.position.y < 0.002):
+			continue
+		if not boxes.keys().any(func(other: String) -> bool: return other != id and boxes[id].any(
+				func(own: AABB) -> bool: return boxes[other].any(
+				func(under: AABB) -> bool: return _holds(own, under, rests)))):
+			hanging.append(parts[id].data.key)
+	check(hanging.is_empty(), "Nothing on the %s hangs in the air: %s" % [key, hanging])
+
+static func _holds(own: AABB, under: AABB, rests: bool) -> bool:
+	if not rests:
+		return own.grow(0.002).intersects(under)
+	return (absf(own.position.y - under.end.y) < 0.002 and own.position.x < under.end.x
+			and under.position.x < own.end.x and own.position.z < under.end.z and under.position.z < own.end.z)
+
+# The space each drawn piece of a part takes.
+func _drawn(part: ScrapComponent) -> Array[AABB]:
+	var boxes: Array[AABB] = []
+	for node: Node in part.shell.find_children("*", "GeometryInstance3D", true, false):
+		var mesh := node as MeshInstance3D
+		if mesh:
+			boxes.append(mesh.global_transform * mesh.get_aabb())
+			continue
+		var batch := node as MultiMeshInstance3D
+		if batch:
+			for i in batch.multimesh.instance_count:
+				boxes.append(batch.global_transform * batch.multimesh.get_instance_transform(i)
+						* batch.multimesh.mesh.get_aabb())
+	return boxes
+
+func _on_the_bench() -> void:
+	var layout := PlotLayout.new()
+	layout.floor_devices[TABLE] = {"key": "workbench", "x": 0, "z": -700, "turn": 0}
+	layout.floor_devices["device_2"] = {"key": "microwave", "x": 30, "z": -700, "turn": 0}
+	layout.floor_devices["device_3"] = {"key": "tool_cabinet", "x": -30, "z": -700, "turn": 0}
+	check(layout.save(slot).is_empty(), "Stage a microwave and the cabinet beside the bench")
+	await restore()
+	check(game.town.pick_up_device(parts["device_2/shell"]), "Carry the microwave to the bench")
+	var over: Vector3 = parts[TABLE + "/top"].global_position + Vector3(0.35, 0.025, 0)
+	player.global_position = Vector3(over.x, 0.01, over.z + 1.2)
+	await physics_frame
+	look(over)
+	press_e()
+	await physics_frame
+	await physics_frame
+	check(line.held_device.is_empty() and line.load_blocker(TABLE + "/top") == "Take the load off the top first"
+		and not game.town.pick_up_device(parts[TABLE + "/legs"]), "The microwave rests on the bench top")
+	var whole: ScrapComponent = parts["device_3/box"]
+	check(game.town.pick_up_device(whole) and game.town.device.members.size() == 8, "The cabinet is carried whole")
+	for goal: Array in [[Vector3(0, 0, -70), false, "into the bench"], [Vector3(-3, 0, -66), true, "on open ground"]]:
+		player.global_position = goal[0] + Vector3(0, 0.01, 1.8)
+		look(goal[0] + Vector3.UP * 0.5)
+		await physics_frame
+		check(game.town.drop_at(goal[0]) == goal[1], "The cabinet %s %s" %
+				["is set down" if goal[1] else "is not set down", goal[2]])
+	await physics_frame
+
+# The preview yard holds both and reads and writes only its own layout.
+func _garage_yard() -> void:
+	game.queue_free()
+	await process_frame
+	var yard := (load("res://tools/garage_preview.tscn") as PackedScene).instantiate()
+	yard.interactive = false
+	yard.yard_path = folder + "/yard.json"
+	root.add_child(yard)
+	game = yard.game
+	player = game.player
+	await physics_frame
+	await physics_frame
+	var objects := {}
+	for spec: Dictionary in game.state.line.catalog.values():
+		objects[spec.object_title] = true
+	check(objects.keys() == ["Workbench", "Tool cabinet"] and game.plot_path == yard.yard_path
+		and game.save.path.is_empty(), "The garage furniture yard holds both and touches no save of the player's")
