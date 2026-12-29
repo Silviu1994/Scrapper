@@ -121,12 +121,14 @@ func _finish_contract() -> bool:
 	game.contract_screen.confirm.pressed.emit()
 	return await _adopt(old)
 
-# The board takes no contract before the booth has the iron.
+# The truck is too full for the next job until the booth has had what is in it.
 func _sell() -> void:
 	game.use_station(game.booth)
-	game.booth_screen.sell.pressed.emit()
+	game.booth_screen.sell_page.everything.pressed.emit()
+	game.booth_screen.sell_page.confirm.pressed.emit()
 	game.booth_screen.close.pressed.emit()
-	check((game.get_node("ContractBoard") as ContractBoard).open and not paused, "Selling the iron lights the board")
+	check((game.get_node("ContractBoard") as ContractBoard).open and not paused and line.racked_parts.is_empty()
+		and line.racked_iron == 0, "Selling everything empties the racks and lights the board")
 
 func _start_contract() -> bool:
 	var board := game.get_node("ContractBoard") as ContractBoard
@@ -151,8 +153,10 @@ func _arrival() -> void:
 		and not tool.cutter.visible, "Hands are empty")
 	check("45 iron melted" in game.hud.message and "0 above" in game.hud.message, "The result is said: " + game.hud.message)
 	check(game.editor == null and game.fitter == null, "There is nothing to edit or fit with")
-	check(line.catalog.is_empty() and parts.is_empty(), "Nothing stands there to take apart")
-	check(state.refined.metal == 0 and line.melted == 0, "No ingots come along")
+	check(line.catalog.size() == 37 and line.racked_parts.size() == 37 and parts.size() == 37
+		and line.catalog.values().all(func(spec: Dictionary) -> bool: return spec.kept),
+		"Only the kept components are there, on the rack")
+	check(state.refined.metal == 45 and line.racked_iron == 45 and line.melted == 0, "The ingots come along")
 
 # Every key and station that works a contract, with none running.
 func _idle() -> void:
@@ -425,7 +429,7 @@ func _preview() -> void:
 	await physics_frame
 	check(game.map == YARD and game.state.line.contract == null and game.has_node("ContractBoard"),
 		"Sol base.cmd opens straight in the yard")
-	check(game.save.unsold() == 27 and game.save.credits == 650 and game.save.owed() == 750,
+	check(game.save.iron == 27 and game.save.credits == 650 and game.save.owed() == 750,
 		"With made-up ingots to sell and the whole debt")
 	game.queue_free()
 	await process_frame

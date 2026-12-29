@@ -36,7 +36,7 @@ func setup(source: SolSave) -> void:
 	add_child(collider)
 
 func prompt() -> String:
-	return "[ E ]   Sell your iron" if save.unsold() else "[ E ]   Open"
+	return "[ E ]   Sell from the truck" if save.has_stock() else "[ E ]   Open"
 
 func _cabin(frame: Node3D) -> void:
 	Finish.plate(frame, Vector3(WIDTH, 0.16, DEPTH), Vector3(0, 0.08, 0), Finish.IRON, 0.02)

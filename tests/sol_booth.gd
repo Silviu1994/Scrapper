@@ -1,8 +1,8 @@
 extends "res://tests/play_fixture.gd"
 
-# The booth: FINISH hands every ingot over once, the booth pays it once less Sol's share of the debt,
-# the bill takes extra payments, the board waits for the sale, and the Sol save holds it all through a
-# restart. Only the test's own files are used.
+# The booth: FINISH keeps every ingot, the booth pays each ingot and component once less Sol's share of
+# the debt, one, a row or everything, the bill takes extra payments, the board waits while the truck is
+# too full, and the Sol save holds it all through a restart. Only the test's own files are used.
 const YARD := preload("res://data/maps/sol_yard.tres")
 const STREET := preload("res://data/maps/street.tres")
 
@@ -29,6 +29,8 @@ func run() -> void:
 	await _failed_saves()
 	await _paying_extra()
 	await _last_of_the_debt()
+	await _components()
+	await _one_by_one()
 	await _bad_saves()
 	check(FileAccess.get_file_as_bytes(slot) == layout_bytes, "The map layout file is unchanged")
 	_clean()
@@ -98,15 +100,15 @@ func _first_contract() -> void:
 	check(line.racked_iron == 18 and line.held_iron == 1 and line.ready_iron == 1 and line.iron_to_sell() == 20,
 		"Iron on the rack, in the tray and in the hands counts once each")
 	check(await _finish(), "FINISH leads on")
-	check(game.map == YARD and game.save.unsold() == 20 and game.save.melted == 20 and game.save.credits == 0,
-		"Twenty ingots wait at the booth, none paid yet")
-	check(_stored().get("contract", {}).get("iron") == 20.0 and _stored().get("credits") == 0.0
+	check(game.map == YARD and game.save.iron == 20 and game.save.last.melted == 20 and game.save.credits == 0,
+		"Twenty ingots are kept, none paid yet")
+	check(_stored().get("iron") == 20.0 and _stored().get("money", {}).get("credits") == 0.0
 		and not FileAccess.file_exists(sol + ".tmp"), "FINISH saved them, in one piece")
-	check("Sol booth" in game.hud.message, "Arriving points at the booth: " + game.hud.message)
+	check("20 iron melted" in game.hud.message and not "Sell" in game.hud.message,
+		"Arriving says how it went and forces no sale: " + game.hud.message)
 	await _reopen()
-	check(game.map == YARD and line.contract == null and game.save.unsold() == 20 and game.save.credits == 0,
-		"Closed before selling, the game opens in the yard with the iron waiting")
-	check("Sell your iron at the Sol booth" in game.hud.message, "and says so")
+	check(game.map == YARD and line.contract == null and game.save.iron == 20 and line.racked_iron == 20,
+		"Closed before selling, the game opens in the yard with the iron on the rack")
 
 func _aim_at(station: Node3D, front: float) -> void:
 	player.global_position = station.to_global(Vector3(0, 0.02, front))
@@ -114,30 +116,42 @@ func _aim_at(station: Node3D, front: float) -> void:
 	await physics_frame
 	look(station.global_position + Vector3.UP * 1.4)
 
+func _page() -> SellPage:
+	return game.booth_screen.sell_page
+
+func _row(kind := SolSave.IRON) -> Dictionary:
+	return _page().rows[kind]
+
+func _everything() -> void:
+	_page().everything.pressed.emit()
+	_page().confirm.pressed.emit()
+
 func _sale() -> void:
 	var board: ContractBoard = game.board
 	await _aim_at(board, 2.0)
 	var old := game.get_instance_id()
-	check(tool.target == board and not board.open and board.prompt() == "Sell your iron at the booth first",
-		"The board is dark and says to sell first")
+	check(tool.target == board and not board.open
+		and board.prompt() == "Room for 34 more ingots, this job needs 45. Sell first.",
+		"The board is dark and says why: " + board.prompt())
 	press_e()
 	check(not await _arrived(old) and game.hud.message == board.prompt(), "E on the dark board starts nothing")
 
 	await _aim_at(game.booth, 2.6)
-	check(tool.target == game.booth and game.booth.prompt() == "[ E ]   Sell your iron", "The booth is aimed at")
+	check(tool.target == game.booth and game.booth.prompt() == "[ E ]   Sell from the truck", "The booth is aimed at")
 	var screen: BoothScreen = game.booth_screen
 	press_e()
-	check(screen.visible and paused and screen.values["Ingots brought"].text == "20"
-		and screen.values["Price per ingot"].text == "10 credits" and screen.values["Total"].text == "200 credits"
-		and screen.values["Iron melted"].text == "20" and screen.values["Above the contract"].text == "0"
-		and screen.values["Credits"].text == "0" and not screen.sell.disabled, "The screen shows the sale")
-	check(screen.values["Sol's share"].text == "50 credits" and screen.values["You keep"].text == "150 credits"
-		and screen.values["Still owed"].text == "750 credits", "with Sol's share, what is kept and what is owed")
+	var list := _page()
+	check(screen.visible and paused and list.rows.keys() == [SolSave.IRON] and _row().count.text == "x 20"
+		and not _row().one.disabled and _row().all.text == "Sell all 20"
+		and list.last_job.text == "Last job: 20 iron melted, 0 above the minimum", "The screen lists the ingots")
+	check(list.total.text == "Everything: 200 credits   /   Sol keeps 50   /   You get 150"
+		and list.account.text == "Still owed: 750 credits   /   Your credits: 0",
+		"with Sol's share, what is kept and what is owed: " + list.total.text)
 	check("Sol keeps 113 for your debt" in _board_says() and "Minimum payment 450 credits" in _board_says(),
 		"The board shows the full payment and Sol's share: %s" % [_board_says()])
 	screen.see_bill.pressed.emit()
 	var page := screen.bill_page
-	check(page.is_visible_in_tree() and not screen.sale_page.visible and page.made_out.text.ends_with("Contractor")
+	check(page.is_visible_in_tree() and not screen.sell_page.visible and page.made_out.text.ends_with("Contractor")
 		and page.rows["Mobile workshop"].text == "600" and page.rows["Ladder"].text == "50"
 		and page.rows["Radio"].text == "40" and page.rows["Screwdriver"].text == "30" and page.rows["Wrench"].text == "30"
 		and page.rows["Total"].text == "750" and page.rows["Paid so far"].text == "0"
@@ -146,39 +160,47 @@ func _sale() -> void:
 	press_escape()
 	check(not screen.visible and not paused, "Esc closes the bill too")
 	press_e()
-	check(screen.sale_page.visible and not page.visible, "The booth opens on the sale again")
+	check(screen.sell_page.visible and not page.visible, "The booth opens on selling again")
 	screen.see_bill.pressed.emit()
 	screen.back.pressed.emit()
-	check(screen.sale_page.visible and not page.visible, "and the bill leads back to it")
+	check(screen.sell_page.visible and not page.visible, "and the bill leads back to it")
 	screen.close.pressed.emit()
 	press_e()
 	_key(KEY_E)
-	check(not screen.visible and not paused and game.hud.visible and game.save.unsold() == 20, "E closes it")
+	check(not screen.visible and not paused and game.hud.visible and game.save.iron == 20, "E closes it")
 	press_e()
 	press_escape()
 	check(not screen.visible and not paused, "Esc closes it")
 
 	press_e()
-	screen.sell.pressed.emit()
-	screen.sell.pressed.emit()
-	check(game.save.credits == 150 and game.save.paid == 50 and game.save.unsold() == 0 and game.save.sell().is_empty()
+	list.everything.pressed.emit()
+	check(list.question.visible and list.question.text.begins_with("Sell 20 ingots and 0 components?")
+		and "200 credits, Sol keeps 50, you get 150." in list.question.text and game.save.iron == 20,
+		"Sell everything asks first, with the numbers: " + list.question.text)
+	list.keep.pressed.emit()
+	check(not list.question.visible and list.everything.visible and game.save.iron == 20, "and keeping them sells nothing")
+	_everything()
+	list.confirm.pressed.emit()
+	check(game.save.credits == 150 and game.save.paid == 50 and game.save.iron == 0 and game.save.sell_all().is_empty()
 		and game.save.credits == 150 and game.save.paid == 50, "Twenty ingots are sold once: 150 kept, 50 to Sol")
 	_adds_up(200)
-	check(screen.values["Still owed"].text == "700 credits" and screen.values["Sol's share"].text == "50 credits",
-		"The screen shows what was taken and what is left")
-	check(screen.sell.disabled and screen.status.text == "Contract finished" and screen.values["Credits"].text == "150",
-		"The button is spent and the contract finished")
-	check(_stored().get("credits") == 150.0 and _stored().get("paid") == 50.0 and _stored().get("iron_sold") == 20.0
-		and _stored().get("contract", {}).get("sold") == true, "One write holds the credits, the debt and the sold iron")
+	check(list.status.text == "Sold 20 x iron ingot for 200 credits. Sol kept 50."
+		and list.account.text == "Still owed: 700 credits   /   Your credits: 150",
+		"The screen shows what was taken and what is left: " + list.status.text)
+	check(_row().all.disabled and _row().one.disabled and _row().all.text == "Sold" and list.everything.disabled
+		and list.total.text == "Nothing to sell" and line.racked_iron == 0 and state.refined.metal == 0,
+		"The row is spent and the rack is empty")
+	check(_stored().get("money") == {"credits": 150.0, "paid": 50.0, "iron_sold": 20.0, "earned": 200.0}
+		and _stored().get("iron") == 0.0, "One write holds the credits, the debt and the sold iron")
 	check(board.open and board.prompt() == "[ E ]   Start the contract", "The board lights")
 	screen.close.pressed.emit()
 
 	await _reopen()
-	check(game.map == YARD and game.save.credits == 150 and game.save.owed() == 700 and game.save.unsold() == 0
+	check(game.map == YARD and game.save.credits == 150 and game.save.owed() == 700 and game.save.iron == 0
 		and game.board.open, "Closed after selling, the credits and the debt are still there")
 	game.use_station(game.booth)
-	check(game.booth_screen.sell.disabled and game.booth_screen.values["Credits"].text == "150"
-		and game.booth_screen.values["Sol's share"].text == "50 credits", "Nothing left to sell")
+	check(_page().rows.is_empty() and _page().total.text == "Nothing to sell" and _page().everything.disabled
+		and game.booth.prompt() == "[ E ]   Open", "Nothing left to sell")
 	game.booth_screen.close.pressed.emit()
 
 func _key(code: Key) -> void:
@@ -199,11 +221,11 @@ func _board_start() -> bool:
 func _second_contract() -> void:
 	check(await _board_start(), "The lit board starts a contract")
 	check(game.map == STREET and line.racked_iron == 0 and state.refined.metal == 0 and line.melted == 0,
-		"The next contract starts with an empty rack")
+		"The next contract starts with what was not sold, here nothing")
 	var before := FileAccess.get_file_as_bytes(sol)
 	_melt_to_rack(5)
 	await _reopen()
-	check(game.map == YARD and game.save.credits == 150 and game.save.unsold() == 0
+	check(game.map == YARD and game.save.credits == 150 and game.save.iron == 0
 		and FileAccess.get_file_as_bytes(sol) == before, "Quitting during a contract loses only its own iron")
 	check(await _board_start(), "Start it again")
 	_melt_to_rack(20)
@@ -211,11 +233,11 @@ func _second_contract() -> void:
 	_cast(0.1)
 	check(line.melting and line.held_iron == 1 and line.racked_iron == 19 and line.iron_to_sell() == 21,
 		"Rack, hands and the melt in progress count once each")
-	check(await _finish() and game.save.unsold() == 21 and game.save.melted == 21, "All 21 leave the contract")
+	check(await _finish() and game.save.iron == 21 and game.save.last.melted == 21, "All 21 leave the contract")
 	game.use_station(game.booth)
-	game.booth_screen.sell.pressed.emit()
-	check(game.save.credits == 307 and game.save.paid == 103 and game.booth_screen.values["Above the contract"].text == "1",
-		"They fetch 210: Sol's quarter is rounded up to 53")
+	check(_page().last_job.text == "Last job: 21 iron melted, 1 above the minimum", "One above the minimum")
+	_everything()
+	check(game.save.credits == 307 and game.save.paid == 103, "They fetch 210: Sol's quarter is rounded up on 410 in all")
 	_adds_up(410)
 	game.booth_screen.close.pressed.emit()
 
@@ -229,24 +251,27 @@ func _failed_saves() -> void:
 		and "still open" in game.hud.message and FileAccess.get_file_as_bytes(sol) == before,
 		"A failed save at FINISH keeps the contract open and says so: " + game.hud.message)
 	DirAccess.remove_absolute(sol + ".tmp")
-	check(await _finish() and game.save.unsold() == 20, "FINISH works once it can save")
+	check(await _finish() and game.save.iron == 20, "FINISH works once it can save")
 	before = FileAccess.get_file_as_bytes(sol)
 	DirAccess.make_dir_absolute(sol + ".tmp")
 	game.use_station(game.booth)
-	game.booth_screen.sell.pressed.emit()
-	check(game.save.credits == 307 and game.save.paid == 103 and game.save.unsold() == 20 and not game.board.open
-		and "Could not save" in game.booth_screen.status.text and not game.booth_screen.sell.disabled
+	_row().one.pressed.emit()
+	_row().all.pressed.emit()
+	_everything()
+	check(game.save.credits == 307 and game.save.paid == 103 and game.save.iron == 20 and not game.board.open
+		and "Could not save" in _page().status.text and not _row().all.disabled and line.racked_iron == 20
 		and FileAccess.get_file_as_bytes(sol) == before, "A failed sale changes nothing and says so")
 	DirAccess.remove_absolute(sol + ".tmp")
-	game.booth_screen.sell.pressed.emit()
-	check(game.save.credits == 457 and game.save.paid == 153 and game.save.unsold() == 0 and game.board.open,
-		"and sells once it can")
+	_row().all.pressed.emit()
+	_row().all.pressed.emit()
+	check(game.save.credits == 457 and game.save.paid == 153 and game.save.iron == 0 and game.board.open,
+		"and sells once it can, once")
 	_adds_up(610)
 	game.booth_screen.close.pressed.emit()
 
 # The credits kept and the debt paid off are together what all the iron was worth.
 func _adds_up(worth: int) -> void:
-	var stored := _stored()
+	var stored: Dictionary = _stored().get("money", {})
 	check(game.save.credits + game.save.paid == worth and game.save.iron_sold * 10 == worth
 		and stored.get("credits") == float(game.save.credits) and stored.get("paid") == float(game.save.paid),
 		"Credits and paid debt make %d: %d + %d" % [worth, game.save.credits, game.save.paid])
@@ -307,10 +332,10 @@ func _paying_extra() -> void:
 	check(game.save.credits == 407 and game.save.owed() == 547 and game.save.iron_sold == 61,
 		"After closing the game the payment holds")
 
-# A save with this much paid off, its last twenty ingots sold or still waiting.
-func _set_up(credits: int, paid: int, waiting := false) -> void:
-	_write(JSON.stringify({"version": 3, "credits": credits, "paid": paid, "iron_sold": 0, "upgrades": [], "contract":
-		{"iron": 20, "melted": 20, "minimum": 20, "price": 10, "sold": not waiting, "taken": 0}}))
+# A save with this much paid off and these ingots waiting.
+func _set_up(credits: int, paid: int, iron := 0) -> void:
+	_write(JSON.stringify({"version": 4, "money": {"credits": credits, "paid": paid}, "iron": iron,
+		"jobs": {"One house": 1}}))
 	await _reopen()
 
 func _last_of_the_debt() -> void:
@@ -341,23 +366,96 @@ func _last_of_the_debt() -> void:
 	check(game.save.pay(10).is_empty() and game.save.paid == 750 and game.save.credits == 993, "Nothing more is taken")
 	game.booth_screen.close.pressed.emit()
 	# A sale with less owed than the share.
-	await _set_up(5, 720, true)
+	await _set_up(5, 720, 20)
 	check("Sol keeps 30 for your debt" in _board_says(), "With 30 owed Sol keeps 30")
 	game.use_station(game.booth)
-	check(game.booth_screen.values["Sol's share"].text == "30 credits", "and the sale says so")
-	game.booth_screen.sell.pressed.emit()
+	check("Sol keeps 30 /" in _page().total.text.replace("   /", " /"), "and the sale says so: " + _page().total.text)
+	_everything()
 	check(game.save.credits == 175 and game.save.paid == 750 and game.save.owed() == 0
-		and game.booth_screen.values["Still owed"].text == "Paid"
+		and _page().account.text.begins_with("Debt paid")
 		and not "Sol keeps" in " ".join(_board_says()), "That sale takes 30 and ends the debt")
 	game.booth_screen.close.pressed.emit()
 	await _reopen()
-	check(game.save.credits == 175 and game.save.owed() == 0 and game.save.share() == 30, "and it stays ended")
-	await _set_up(5, 750, true)
+	check(game.save.credits == 175 and game.save.owed() == 0, "and it stays ended")
+	await _set_up(5, 750, 20)
 	game.use_station(game.booth)
-	game.booth_screen.sell.pressed.emit()
-	check(game.save.credits == 205 and game.save.paid == 750 and game.booth_screen.values["Sol's share"].text == "0 credits",
+	_everything()
+	check(game.save.credits == 205 and game.save.paid == 750 and "Sol kept 0." in _page().status.text,
 		"With the debt paid Sol takes nothing")
 	game.booth_screen.close.pressed.emit()
+
+# Every body on the parts rack, by kind.
+func _on_rack() -> Dictionary:
+	var found := {}
+	for child: Node in game.town.component_rack.get_children():
+		if child is ScrapComponent and not child.is_queued_for_deletion():
+			var kind: String = child.data.get("module", child.data.get("vehicle_part", ""))
+			found[kind] = found.get(kind, 0) + 1
+	return found
+
+# The list and the rack hold the same.
+func _listed_as_racked() -> bool:
+	var goods: Dictionary = game.save.stock()
+	var ingots: int = goods.get(SolSave.IRON, 0)
+	goods.erase(SolSave.IRON)
+	return goods == _on_rack() and line.racked_iron == ingots and line.racked_parts.size() == game.save.components.size()
+
+func _kept(kinds: Dictionary, iron: int) -> void:
+	var entries := []
+	for kind: String in kinds:
+		for i in kinds[kind]:
+			entries.append({"kind": kind, "place": []})
+	_write(JSON.stringify({"version": 4, "iron": iron, "components": entries, "jobs": {"One house": 1}}))
+	await _reopen()
+
+# One, a row and everything, each part paid once.
+func _components() -> void:
+	await _kept({"motherboard": 6, "motor": 2, "battery_pack": 1}, 3)
+	game.use_station(game.booth)
+	var list := _page()
+	check(list.rows.keys() == ["iron", "motherboard", "motor", "battery_pack"] and _listed_as_racked()
+		and list.total.text == "Everything: 134 credits   /   Sol keeps 34   /   You get 100",
+		"One row for each kind, as on the rack: " + list.total.text)
+	_row("motherboard").one.pressed.emit()
+	check(game.save.count_of("motherboard") == 5 and _listed_as_racked() and game.save.credits == 7
+		and game.save.paid == 3 and list.status.text == "Sold 1 x motherboard for 10 credits. Sol kept 3."
+		and _row("motherboard").count.text == "x 5", "Sell 1 takes one off the rack and pays it")
+	_row("motherboard").all.pressed.emit()
+	_row("motherboard").all.pressed.emit()
+	check(game.save.count_of("motherboard") == 0 and game.save.credits == 45 and game.save.paid == 15
+		and list.rows.size() == 4 and _row("motherboard").all.disabled and _listed_as_racked()
+		and game.save.count_of("motor") == 2,
+		"The row goes once, stays in its place and a second click sells nothing else")
+	list.everything.pressed.emit()
+	check(list.question.text.begins_with("Sell 3 ingots and 3 components?"), "Everything is counted: " + list.question.text)
+	list.confirm.pressed.emit()
+	list.confirm.pressed.emit()
+	check(game.save.stock().is_empty() and game.save.credits == 100 and game.save.paid == 34 and _listed_as_racked()
+		and game.town.parts.is_empty(), "Everything goes once: 134 in all, 34 of it to Sol")
+	game.booth_screen.close.pressed.emit()
+	await _reopen()
+	check(_listed_as_racked() and line.racked_parts.is_empty() and game.save.credits == 100, "and it stays sold")
+	await _kept({"motherboard": 3, "motor": 2}, 2)
+	game.use_station(game.booth)
+	_row("motor").one.pressed.emit()
+	await _reopen()
+	check(_listed_as_racked() and game.save.count_of("motor") == 1 and line.racked_parts.size() == 4,
+		"After a restart the rack and the save agree")
+
+# Ten sold one by one cost what ten in a row do.
+func _one_by_one() -> void:
+	var ends := []
+	for one_at_a_time: bool in [true, false]:
+		await _kept({"heating_element": 10}, 0)
+		game.use_station(game.booth)
+		if one_at_a_time:
+			for i in 10:
+				_row("heating_element").one.pressed.emit()
+		else:
+			_row("heating_element").all.pressed.emit()
+		ends.append([game.save.credits, game.save.paid, game.save.owed()])
+		game.booth_screen.close.pressed.emit()
+	check(ends[0] == ends[1] and ends[0] == [37, 13, 737], "Ten one by one and ten in a row leave the same: %s" % [ends])
 
 func _write(text: String) -> void:
 	var file := FileAccess.open(sol, FileAccess.WRITE)
@@ -365,7 +463,7 @@ func _write(text: String) -> void:
 	file.close()
 
 func _bad_saves() -> void:
-	for text: String in ["not a save", '{"version":99}', '{"version":3,"credits":-5}']:
+	for text: String in ["not a save", '{"version":99}', '{"version":4,"iron":-5}']:
 		_write(text)
 		await _reopen()
 		check(game.map == STREET and "protected" in game.hud.message, "An unreadable save is reported: " + text)

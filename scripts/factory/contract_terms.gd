@@ -7,5 +7,3 @@ extends Resource
 @export var map: MapPlan
 ## How much of the place's iron has to be melted.
 @export_range(0.0, 1.0) var iron_share := 0.5
-## What Sol pays for one ingot, in credits.
-@export_range(1, 1000) var iron_price := 10

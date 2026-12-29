@@ -18,12 +18,18 @@ func setup(normal: Font, bold: Font) -> void:
 	add_button(column, keep, "Keep going", bold, "294552", "f5f5ec", cancelled.emit)
 	hide()
 
-# "spare" is the ingots the scrap in the tank would still make.
-func ask(job: Dictionary, lacking: Dictionary, melted: int, spare := 0) -> void:
+# "spare" is the ingots the scrap in the tank would still make. "no_room" is a component in the hands that
+# the parts rack can't take, and "shredding" a load still in the Recycler.
+func ask(job: Dictionary, lacking: Dictionary, melted: int, spare := 0, no_room := "", shredding := false) -> void:
 	heading.text = "End the contract?"
 	body.text = "%d / %d components on the rack.\n%d / %d iron melted.\nFull yield there: %d components, %d iron." % [
 		job.components - lacking.components, job.components, melted, job.minimum_iron, job.components, job.iron]
-	body.text += "\nYour ingots come with you. Everything else stays behind."
+	body.text += "\nYour ingots and the components on the rack or in your hands come with you."
+	body.text += " Everything else stays behind."
+	if no_room:
+		body.text += "\nThe rack is full: the %s in your hands stays behind." % no_room.to_lower()
+	if shredding:
+		body.text += "\nThe load in the Recycler stays behind."
 	if spare > 0:
 		body.text += "\nScrap for %d more ingot%s stays in the tank." % [spare, "" if spare == 1 else "s"]
 	show()

@@ -181,6 +181,15 @@ func sync_frame(id: String, mounted: Dictionary) -> void:
 			line.catalog[key] = mounted[key]
 			_spawn(key)
 
+# Removes a part for good, with its body.
+func discard(id: String) -> void:
+	var part := parts[id]
+	part.collision_layer = 0
+	part.hide()
+	part.queue_free()
+	parts.erase(id)
+	line.forget(id)
+
 # Keep stairs under any loads left on the roof, including machines
 # that are still partly assembled.
 func _cargo_points() -> Array[Vector3]:

@@ -138,6 +138,31 @@ static func scrap_for(spec: Dictionary) -> int:
 func hands_full() -> bool:
 	return held != "" or held_device != "" or held_iron > 0 or held_gear != ""
 
+# Ingots already owned: on the rack, and in the trays where it holds no more.
+func set_iron(count: int) -> void:
+	state.refined.metal = count
+	racked_iron = mini(count, SETTINGS.iron_capacity)
+	for i in slots.size():
+		slots[i].ingot = count - racked_iron > i
+	state.inventory_changed.emit()
+
+# A loose part with every fastener out that already lies at this place on the parts rack.
+func own_loose(id: String, place: Array) -> void:
+	var work := []
+	work.resize(catalog[id].bolts)
+	work.fill(1.0)
+	bolts[id] = work
+	dropped[id] = [0.0, 0.0, 0.0]
+	racked_parts[id] = place
+
+# A part that leaves the game, sold off the rack.
+func forget(id: String) -> void:
+	catalog.erase(id)
+	bolts.erase(id)
+	dropped.erase(id)
+	racked_parts.erase(id)
+	state.inventory_changed.emit()
+
 # With no tray named, the first that has one.
 func take_iron(from_rack: bool, tray := -1) -> bool:
 	if hands_full():

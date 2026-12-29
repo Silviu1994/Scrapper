@@ -123,8 +123,8 @@ func _draw() -> void:
 		draw_rect(Rect2(mid - Vector2(206, 164), Vector2(412, 4)), ACCENT)
 		_text(mid - Vector2(300, 118), "COLONY SALVAGE   /   " + place.title.to_upper(), 18, ACCENT, true, 600)
 		_text(mid - Vector2(300, 64), "Paused", 44, WHITE, true, 600)
-		var kept := ("Your credits are kept. Quitting now loses this contract's ingots." if state.line.contract
-				else "Your credits and your iron are kept.")
+		var kept := ("Your credits are kept. Quitting now brings the truck back as this job began." if state.line.contract
+				else "Your credits, iron and components are kept.")
 		if test_yard:
 			kept = "The yard resets each time you open it."
 		_text(mid + Vector2(-325, 201), kept, 19, MUTED, true, 650)
@@ -325,12 +325,15 @@ func _contract_count() -> void:
 
 func _board_card(mid: Vector2, board: ContractBoard) -> void:
 	var terms := board.terms
-	var pos := Vector2(mid.x - 204, minf(size.y - 208, _top - 76))
-	_panel(Rect2(pos, Vector2(408, 76)))
+	var held := state.line.held_gear
+	var text := "Put the %s down first" % held if held else board.prompt()
+	# Why a job can't be taken is longer than the card.
+	var width := maxf(408, font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x + 34)
+	var pos := Vector2(mid.x - width / 2, minf(size.y - 208, _top - 76))
+	_panel(Rect2(pos, Vector2(width, 76)))
 	_text(pos + Vector2(17, 30), terms.title, 21, WHITE, true)
 	_text(pos + Vector2(203, 30), "all components, %d iron" % board.job.minimum_iron, 17, TEAL, false, 190)
-	var held := state.line.held_gear
-	_text(pos + Vector2(17, 58), "Put the %s down first" % held if held else board.prompt(), 18,
+	_text(pos + Vector2(17, 58), text, 18,
 			ACCENT if held or not board.open else WHITE)
 
 func _booth_card(mid: Vector2, booth: SolBooth) -> void:

@@ -13,6 +13,9 @@ static func tally(catalog: Dictionary, share: float) -> Dictionary:
 	var holders := {}
 	var scrap := 0
 	for spec: Dictionary in catalog.values():
+		# Kept from an earlier job: no part of this place.
+		if spec.get("kept", false):
+			continue
 		if Slots.accepts(spec):
 			found[spec.title] = found.get(spec.title, 0) + 1
 			holders[spec.object_id] = true
@@ -36,6 +39,8 @@ static func tally(catalog: Dictionary, share: float) -> Dictionary:
 static func missing(job: Dictionary, catalog: Dictionary, racked: Dictionary, melted: int) -> Dictionary:
 	var kinds: Dictionary = job.get("kinds", {}).duplicate()
 	for id: String in racked:
+		if catalog[id].get("kept", false):
+			continue
 		var title: String = catalog[id].title
 		if kinds.has(title):
 			kinds[title] -= 1

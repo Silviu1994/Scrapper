@@ -1,0 +1,175 @@
+extends RefCounted
+
+# What stays in the truck from one job to the next: the ingots and the components on the two racks. A kept
+# component has no appliance or car around it any more. It is made straight from its library, by the
+# library's key, and is an ordinary loose part whose fasteners are all out.
+const Slots := preload("res://scripts/factory/workshop_slots.gd")
+const Appliances := preload("res://data/objects/standard_components.tres")
+const Vehicles := preload("res://data/vehicles/vehicle_parts.tres")
+const ModuleArt := preload("res://scripts/salvage/device_module_art.gd")
+const CarArt := preload("res://scripts/vehicles/car_art.gd")
+
+# The library key of a part, whichever library it came from.
+static func kind_of(spec: Dictionary) -> String:
+	return spec.get("module", spec.get("vehicle_part", ""))
+
+static func title_of(kind: String) -> String:
+	for library: Resource in [Appliances, Vehicles]:
+		if library.components.has(kind):
+			return library.components[kind].definition.title
+	return kind
+
+# The catalog entry of a loose component, or an empty one for a kind no library keeps whole.
+static func spec_for(kind: String, id: String) -> Dictionary:
+	var vehicle: bool = Vehicles.components.has(kind)
+	var library: Resource = Vehicles if vehicle else Appliances
+	if not library.components.has(kind):
+		return {}
+	var part: Dictionary = library.component(kind)
+	if not Slots.accepts(part):
+		return {}
+	var size: Vector3 = part.size
+	var points: PackedVector2Array = part.points
+	var turn: Vector3 = part.get("drawn", Vector3.ZERO)
+	var basis := Basis.from_euler(turn * (PI / 180.0))
+	var connections: Array[String] = []
+	for i in points.size():
+		connections.append(part.connection)
+	var spec := {"object_id": id.get_slice("/", 0), "object_title": "Kept", "map_symbol": "kept", "kept": true,
+		"origin": Vector3.ZERO, "object_basis": Basis.IDENTITY, "art": CarArt if vehicle else ModuleArt,
+		"weathered": true, "key": kind, "title": part.title, "kind": part.kind, "center": Vector3.ZERO,
+		"basis": basis, "size": size, "approach": basis.z, "release": Vector3.ZERO, "requires": [],
+		"points": points, "bolts": points.size(), "connections": connections,
+		"hardware": library.hardware[part.connection], "recovery": part.recovery,
+		"metal": int(part.get("scrap", 0)), "electronics": int(part.get("electronics", 0))}
+	spec["vehicle_part" if vehicle else "module"] = kind
+	var fitted := Slots.standard_size(spec)
+	if not fitted.is_equal_approx(size):
+		# The drawing keeps its own size and is stretched, as on the mounted part.
+		var stretched := points.duplicate()
+		for i in stretched.size():
+			stretched[i] *= Vector2(fitted.x / size.x, fitted.y / size.y)
+		spec.source_size = size
+		spec.source_points = points
+		spec.size = fitted
+		spec.points = stretched
+	return spec
+
+# Brings what was kept aboard, before the place is built.
+static func restore(line: ScrapLine, save: SolSave) -> void:
+	line.set_iron(save.iron)
+	for i in save.components.size():
+		var entry := save.components[i]
+		var id := "kept_%d/%s" % [i, entry.kind]
+		var spec := spec_for(entry.kind, id)
+		if spec.is_empty():
+			continue
+		var size := Slots.size_of(spec)
+		var place: Variant = _checked(entry.place, size, line.racked_parts, line.catalog)
+		if place == null:
+			place = _free_place(line.racked_parts, line.catalog, size)
+		# Without room it stays in the save, to be sold.
+		if place.is_empty():
+			continue
+		entry.place = place
+		line.catalog[id] = spec
+		line.own_loose(id, place)
+
+# What leaves a finished job: the parts rack and a component in the hands.
+static func components(line: ScrapLine) -> Array[Dictionary]:
+	var kept: Array[Dictionary] = []
+	for id: String in line.racked_parts:
+		kept.append({"kind": kind_of(line.catalog[id]), "place": line.racked_parts[id]})
+	if line.held and line.is_valuable(line.held):
+		var place := _free_place(line.racked_parts, line.catalog, Slots.size_of(line.catalog[line.held]))
+		if not place.is_empty():
+			kept.append({"kind": kind_of(line.catalog[line.held]), "place": place})
+	return kept
+
+# The title of a component in the hands that the rack has no room left for, or nothing.
+static func left_in_hand(line: ScrapLine) -> String:
+	if not line.held or not line.is_valuable(line.held):
+		return ""
+	var size := Slots.size_of(line.catalog[line.held])
+	return "" if _free_place(line.racked_parts, line.catalog, size) else line.catalog[line.held].title
+
+# Why a job can't be taken with what is kept, or nothing. "catalog" is the place's parts as it stands.
+static func refusal(save: SolSave, job: Dictionary, catalog: Dictionary) -> String:
+	var capacity := ScrapLine.SETTINGS.iron_capacity
+	if job.minimum_iron > 0 and save.iron + job.minimum_iron > capacity:
+		var room := maxi(0, capacity - save.iron)
+		return "Room for %d more ingot%s, this job needs %d. Sell first." % [room, "" if room == 1 else "s",
+			job.minimum_iron]
+	# With nothing kept, selling would free no room.
+	if job.components == 0 or save.components.is_empty() or _all_fit(save.components, catalog):
+		return ""
+	return "No room on the rack for this job's %d components. Sell first." % job.components
+
+# Takes off the racks what the save no longer holds, after a sale.
+static func sold(line: ScrapLine, town: ScrapTown, save: SolSave) -> void:
+	var left := save.components.map(func(entry: Dictionary) -> String: return _mark(entry.kind, entry.place))
+	for id: String in line.racked_parts.keys():
+		var mark := _mark(kind_of(line.catalog[id]), line.racked_parts[id])
+		if mark in left:
+			left.erase(mark)
+		else:
+			town.discard(id)
+	line.set_iron(save.iron)
+
+static func _mark(kind: String, place: Array) -> String:
+	return "%s %d %d %d" % [kind, place[0], place[1], place[2]]
+
+# The kept parts where they lie, then the place's own, the largest first, as a player packs them.
+static func _all_fit(kept: Array[Dictionary], place_catalog: Dictionary) -> bool:
+	var catalog := {}
+	var taken := {}
+	for i in kept.size():
+		var spec := spec_for(kept[i].kind, "kept_%d/%s" % [i, kept[i].kind])
+		if spec.is_empty():
+			continue
+		var id := "kept_%d" % i
+		var size := Slots.size_of(spec)
+		var place: Variant = _checked(kept[i].place, size, taken, catalog)
+		if place == null:
+			place = _free_place(taken, catalog, size)
+		if place:
+			catalog[id] = spec
+			taken[id] = place
+	var waiting := place_catalog.keys().filter(func(id: String) -> bool: return Slots.accepts(place_catalog[id]))
+	waiting.sort_custom(func(a: String, b: String) -> bool:
+		return _bulk(place_catalog[a]) > _bulk(place_catalog[b]))
+	for id: String in waiting:
+		var place := _free_place(taken, catalog, Slots.size_of(place_catalog[id]))
+		if place.is_empty():
+			return false
+		catalog[id] = place_catalog[id]
+		taken[id] = place
+	return true
+
+static func _bulk(spec: Dictionary) -> float:
+	var size := Slots.size_of(spec)
+	return size.x * size.y * size.z
+
+# A saved place with whole numbers, if the part still fits there. Null where it doesn't.
+static func _checked(saved: Array, size: Vector3, taken: Dictionary, catalog: Dictionary) -> Variant:
+	if saved.size() < 3 or not saved.slice(0, 3).all(func(n: Variant) -> bool: return n is float or n is int):
+		return null
+	var place := [int(saved[0]), int(saved[1]), int(saved[2]), "unit"]
+	if (place[0] < 0 or place[0] >= Slots.HEIGHTS.size() or not Slots.fits(size, place[0])
+			or place[1] < 0 or place[1] + Slots.span(size) > Slots.COLUMNS
+			or place[2] < 0 or place[2] > Slots.max_depth(place[0], size)):
+		return null
+	var mine := Slots._footprint(place, size)
+	for id: String in taken:
+		if taken[id][0] == place[0] and mine.intersects(Slots._footprint(taken[id], Slots.size_of(catalog[id]))):
+			return null
+	return place
+
+# The first free place from the bottom shelf up, or an empty array.
+static func _free_place(taken: Dictionary, catalog: Dictionary, size: Vector3) -> Array:
+	for row in Slots.HEIGHTS.size():
+		if Slots.fits(size, row):
+			var place := Slots.nearest(taken, catalog, row, -Slots.WIDTH * 0.5, size, 0)
+			if place:
+				return place
+	return []

@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="SolPrices" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/factory/sol_prices.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+iron = 10
+components = Dictionary[String, int]({
+"motherboard": 10,
+"heating_element": 5,
+"motor": 12,
+"pump": 6,
+"generic_pump": 6,
+"compressor": 15,
+"heat_pump": 15,
+"transformer": 8,
+"gas_burner": 8,
+"magnetron": 10,
+"battery_pack": 20,
+"charger": 12,
+"cooling_fan": 5,
+"drive_unit": 30,
+"driving_computer": 20
+})

@@ -684,7 +684,7 @@ func _key_bar() -> void:
 	strip.call(WASHER + "/board")
 	await shot.call("part", yard, Vector3(0, 0, -63))
 	var inside := func(z: float) -> Vector3: return crawler.to_global(Vector3(0, 0.02, z))
-	game.hud.notify("Contract complete   /   27 iron melted, 7 above   /   Sell your iron at the Sol booth", 60.0)
+	game.hud.notify("Contract complete   /   27 iron melted, 7 above", 60.0)
 	var rack: Node3D = town.component_rack
 	await shot.call("card_hint_message", inside.call(rack.position.z - 0.85), rack.to_global(Vector3(0.2, 1.3, 0.4)))
 	var smelter: Node3D = crawler.get_node("Smelter")
@@ -707,7 +707,7 @@ func _key_bar() -> void:
 	await shot.call("worktable", yard, Vector3(0, 0, -63))
 	town.worktable.go_home()
 	tool._equip()
-	game.hud.notify("Contract complete   /   27 iron melted, 7 above   /   Sell your iron at the Sol booth", 60.0)
+	game.hud.notify("Contract complete   /   27 iron melted, 7 above", 60.0)
 	await shot.call("radio_message", crawler.to_global(Vector3(0.8, 0.02, crawler.radio_spot().z)), game.radio.global_position)
 	game.hud.notify("")
 	var scrapper: Scrapper = town.scrapper
@@ -729,7 +729,7 @@ func _key_bar() -> void:
 	for i in 8:
 		await process_frame
 	await capture("bar_sol_yard_%d" % DisplayServer.window_get_size().y)
-	game.hud.notify("Contract complete   /   27 iron melted, 7 above   /   Sell your iron at the Sol booth", 60.0)
+	game.hud.notify("Contract complete   /   27 iron melted, 7 above", 60.0)
 	var booth: Node3D = game.booth
 	game.player.global_position = booth.to_global(Vector3(0, 0.02, 2.6))
 	await physics_frame
@@ -1474,7 +1474,7 @@ func _sol_yard() -> void:
 	root.add_child(game)
 	var pilot: FirstPersonController = game.player
 	pilot.set_physics_process(false)
-	game.hud.notify("Contract complete   /   27 iron melted, 7 above   /   Sell your iron at the Sol booth", 60.0)
+	game.hud.notify("Contract complete   /   27 iron melted, 7 above", 60.0)
 	await _yard_shot(game, "yard_arrival")
 	game.hud.notify("")
 	var board: Node3D = game.get_node("ContractBoard")
@@ -1491,7 +1491,8 @@ func _sol_yard() -> void:
 	await _yard_shot(game, "yard_booth_close")
 	game.use_station(booth)
 	await _yard_shot(game, "booth_screen_before")
-	game.booth_screen.sell.pressed.emit()
+	game.booth_screen.sell_page.everything.pressed.emit()
+	game.booth_screen.sell_page.confirm.pressed.emit()
 	await _yard_shot(game, "booth_screen_after")
 	game.booth_screen.see_bill.pressed.emit()
 	await _yard_shot(game, "bill")

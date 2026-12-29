@@ -8,14 +8,16 @@ const WIDTH := 1.7
 
 var terms: ContractTerms
 var job := {} # What its place holds. See JobRule.tally.
-## Lit and taking a contract. Dark while the last one still has iron to sell.
+## Lit and taking a contract. Dark while the truck has no room for it.
 var open := true
+var refusal := "" # Why it is dark.
 var _keeps := 0 # What Sol would keep of the minimum payment. None once the debt is paid.
 
-func setup(contract: ContractTerms, counted: Dictionary, takes: bool, keeps: int) -> void:
+func setup(contract: ContractTerms, counted: Dictionary, why_not: String, keeps: int) -> void:
 	terms = contract
 	job = counted
-	open = takes
+	refusal = why_not
+	open = refusal.is_empty()
 	_keeps = keeps
 	name = "ContractBoard"
 	title = "Contract board"
@@ -28,10 +30,11 @@ func setup(contract: ContractTerms, counted: Dictionary, takes: bool, keeps: int
 	_draw_board()
 
 # Draws the board again after a sale or a payment changed what it says.
-func update(takes: bool, keeps: int) -> void:
-	if takes == open and keeps == _keeps:
+func update(why_not: String, keeps: int) -> void:
+	refusal = why_not
+	if refusal.is_empty() == open and keeps == _keeps:
 		return
-	open = takes
+	open = refusal.is_empty()
 	_keeps = keeps
 	for child in get_children():
 		if not child is CollisionShape3D:
@@ -39,7 +42,7 @@ func update(takes: bool, keeps: int) -> void:
 	_draw_board()
 
 func prompt() -> String:
-	return "[ E ]   Start the contract" if open else "Sell your iron at the booth first"
+	return "[ E ]   Start the contract" if open else refusal
 
 func _draw_board() -> void:
 	var sheet := Finish.CREAM if open else "4c4940"
@@ -66,7 +69,7 @@ func _draw_board() -> void:
 	var owes := _keeps > 0
 	_line(terms.title.to_upper(), 1.83, 0.12, ink)
 	_line("Bring all components and %d iron" % job.minimum_iron, 1.72 if owes else 1.71, 0.075, ink)
-	_line("Minimum payment %d credits" % (job.minimum_iron * terms.iron_price), 1.63 if owes else 1.605, 0.062, ink)
+	_line("Minimum payment %d credits" % (job.minimum_iron * SolSave.PRICES.iron), 1.63 if owes else 1.605, 0.062, ink)
 	if owes:
 		_line("Sol keeps %d for your debt" % _keeps, 1.55, 0.055, "8a3a0c" if open else ink)
 	Geo.box(frame, Vector3(WIDTH - 0.5, 0.012, 0.004), Vector3(0, 1.495, 0.02), header)

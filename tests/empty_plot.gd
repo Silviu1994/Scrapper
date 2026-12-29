@@ -60,7 +60,7 @@ func _test_yard() -> void:
 		and state.purchased == GameState.booth_tools() and not tool.stowed(),
 		"The player can use the workshop, ladder and every tool")
 	check(game.plot_path.is_empty() and game.save.path.is_empty() and game.save.credits == 0 and not game.save.found
-		and not game.plot.save(game.plot_path).is_empty() and not game.save.finish(1, 1, 1, 1).is_empty(),
+		and not game.plot.save(game.plot_path).is_empty() and not game.save.finish("One house", 1, [], 1, 1).is_empty(),
 		"Both save paths are disconnected from disk")
 	game._leave(game.SOL_YARD, null)
 	check(not game._leaving, "The yard cannot leave for Sol")
