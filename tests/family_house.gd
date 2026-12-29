@@ -20,6 +20,7 @@ func run() -> void:
 	_bathroom_wall()
 	_frame_edit()
 	_radiators()
+	_indoor_ac()
 	await _door()
 	_porch_order()
 	await _walk_up()
@@ -59,7 +60,7 @@ func _saved() -> void:
 	var fasteners := 0
 	for spec: Dictionary in line.catalog.values():
 		fasteners += spec.bolts
-	check(parts.size() == 420 and fasteners == 939, "420 loads and 939 fasteners: got %d and %d" % [parts.size(), fasteners])
+	check(parts.size() == 426 and fasteners == 955, "426 loads and 955 fasteners: got %d and %d" % [parts.size(), fasteners])
 	_lining()
 	await _siding()
 	_insulation()
@@ -510,6 +511,25 @@ func _coat_rack() -> void:
 		and game.town.drop_at(Vector3(-24 - coats.find(id), 0.3, -62)))), "Every coat can be reached and lifted off")
 	check(sight(rail, 0) and sight(rail, 1), "Both rail screws can be reached standing")
 	check(strip(rail) and game.town.drop_at(Vector3(-28, 0.3, -62)), "Unscrew the rail and carry it out")
+
+func _indoor_ac() -> void:
+	var prefix := "plot_000_indoor_ac_rear_7_"
+	var installed := parts.keys().filter(func(id: String) -> bool: return id.begins_with(prefix))
+	var back := prefix + "backplate"
+	var boards := parts.keys().filter(func(id: String) -> bool:
+		return parts[id].data.kind == "lining" and back in parts[id].data.requires)
+	check(installed.size() == 6 and boards.size() == 1, "The living room AC anchors to one rear lining")
+	if not parts.has(back) or boards.is_empty():
+		return
+	check(line.blocker(boards[0], 0) == "Remove Indoor air conditioner backplate first"
+		and line.blocker(back, 0) == "Remove Indoor air conditioner cover first",
+		"The lining waits for the backplate, which waits for the cover and internals")
+	var cover := prefix + "cover"
+	var seen := []
+	for bolt in parts[cover].bolts.size():
+		if not sight(cover, bolt):
+			seen.append(bolt)
+	check(seen.is_empty(), "Both AC cover screws can be reached in the living room: %s" % [seen])
 
 # A steel radiator under each window, on two bolts, holding the board behind it.
 func _radiators() -> void:

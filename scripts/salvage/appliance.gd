@@ -8,6 +8,9 @@ const ModuleArt := preload("res://scripts/salvage/device_module_art.gd")
 func _library() -> Resource:
 	return Library
 
+func _component(id: String) -> Dictionary:
+	return _library().component(id)
+
 # Resolve once, so placement, previews, physics and salvage see the same sizes.
 @export var assembly: Array[Dictionary]:
 	set(value):
@@ -21,7 +24,7 @@ func _library() -> Resource:
 				if not entry.has("scrap_yield"):
 					part.scrap_yield = PanelLibrary.scrap_for(part)
 			if entry.has("module"):
-				part.merge(_library().component(entry.module), true)
+				part.merge(_component(entry.module), true)
 			parts.append(part)
 		# The final entry is the supporting frame. A new component always
 		# locks it, even if a designer adds that component to an existing recipe.

@@ -5,14 +5,16 @@ extends RefCounted
 const PlotLayout := preload("res://scripts/salvage/plot_layout.gd")
 const Devices := preload("res://scripts/salvage/device_catalog.gd")
 const Decor := preload("res://scripts/salvage/decor.gd")
+const IndoorAC := preload("res://scripts/salvage/indoor_ac.gd")
 const Radiators := preload("res://scripts/salvage/radiators.gd")
 const Hung := preload("res://scripts/salvage/hung_cupboards.gd")
 const Kitchenware := preload("res://scripts/salvage/kitchenware.gd")
 const RoomFloor := preload("res://scripts/sites/room_floor.gd")
 const MODULES := preload("res://data/objects/building_modules.tres")
 const SUPPORT := "kitchen_base"
-const ROW := Vector2(-6.0, -79.0) # West end of the row. The pieces face the ramp.
-const GAP := 0.9
+const ROW := Vector2(-19.0, -79.0) # West end of the row. The pieces face the ramp.
+# Leave room for a standing player to back away from low screws on both sides.
+const GAP := 1.65
 const WALL_MARGIN := 0.5
 const ROOM_CELL := Vector2i(0, 8)
 const ROAD_CELL := Vector2i(4, 12)
@@ -65,6 +67,17 @@ func _floor(entry: Dictionary) -> String:
 	entry.id = "device_%d" % _devices
 	layout.floor_devices[entry.id] = device
 	_cursor += box.size.x + GAP
+	if key == "television":
+		var cabinet := device.duplicate()
+		cabinet.key = "tv_cabinet"
+		cabinet.x += roundi(3.2 / PlotLayout.SNAP)
+		problem = layout.floor_problem(cabinet)
+		if problem:
+			return "TV cabinet (%s)" % problem
+		_devices += 1
+		entry.cabinet = "device_%d" % _devices
+		layout.floor_devices[entry.cabinet] = cabinet
+		_cursor += 3.2
 	pieces.append(entry)
 	return ""
 
@@ -81,6 +94,8 @@ func _built(entry: Dictionary) -> void:
 	match entry.name:
 		"radiator":
 			Radiators.attach(recipe, "radiator:rear:2", BAY, held)
+		"indoor_ac":
+			IndoorAC.attach(recipe, "indoor_ac:rear:2", BAY, held)
 		"cupboard":
 			Hung.attach(recipe, "hung:rear:2", BAY, held)
 		_:
@@ -181,7 +196,7 @@ func _one_room(library: Room, bare: bool) -> HousePlan:
 	return plan
 
 static func _busy(room: Room, side: String) -> int:
-	return room.windows.get(side, []).size() + room.radiators.get(side, []).size() \
+	return room.windows.get(side, []).size() + room.radiators.get(side, []).size() + room.air_conditioners.get(side, []).size() \
 			+ room.cupboards.get(side, []).size()
 
 static func _strip(size: Vector2i, at: Vector2i) -> Dictionary:
@@ -192,6 +207,8 @@ static func _strip(size: Vector2i, at: Vector2i) -> Dictionary:
 # After the plot is loaded: the built things, and each room's own floor.
 func finish(game: Node) -> void:
 	for entry: Dictionary in pieces:
+		if entry.name in Devices.HOME_BATTERIES:
+			_utility_wall(game, entry)
 		if entry.kind in ["hung", "loose"]:
 			var mounted := {}
 			entry.recipe.mount(mounted, entry.id, entry.origin, PI)
@@ -205,9 +222,25 @@ func finish(game: Node) -> void:
 		if entry.kind == "object":
 			entry.ids = _ids(game, entry.id + "/")
 			entry.holder = ""
+			if entry.has("cabinet"):
+				entry.cabinet_ids = _ids(game, entry.cabinet + "/")
 		elif entry.kind == "ware":
 			entry.ids = _ids(game, entry.id + "_ware")
 			entry.holder = game.state.line.catalog[entry.ids[0]].rests_on
+
+# These units stand beside a normal lining panel with only the front exposed for service.
+func _utility_wall(game: Node, entry: Dictionary) -> void:
+	var wall := ModularBuilding.new()
+	wall.title = "Utility wall"
+	wall.map_symbol = "building"
+	wall.art = MODULES.art
+	wall.parts = [MODULES.lining("rear", 2, Vector3(0, 0, -0.38), 2.0, 0.18)]
+	var pose := layout.floor_pose(layout.floor_devices[entry.id])
+	var mounted := {}
+	var id: String = entry.id + "_wall"
+	wall.mount(mounted, id, pose.origin, PI)
+	game.town.sync_frame(id, mounted)
+	entry.backdrop = mounted.keys()
 
 static func _ids(game: Node, prefix: String) -> Array:
 	return game.town.parts.keys().filter(func(id: String) -> bool: return id.begins_with(prefix))

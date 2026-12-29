@@ -128,6 +128,16 @@ is kept, move it to Done as one line.
 
 - **Sol microwave.** A continuous cream enamel door with perforated smoked glass sits flush with the controls. The rounded cavity has a driven glass turntable, and a waveguide connects the magnetron to the cavity. Independent service routes preserve ten loads, 28 fasteners, 40 scrap and three intact components.
 
+- **Sol television.** Convex smoked glass and a physical speaker grille sit in a rounded enamel case. The four-screw rear cover exposes a docked motherboard. Three loads yield 15 scrap and the intact board. The assembled TV fits on its cabinet.
+
+- **Sol home battery.** Three floor-standing models hold one, two or three of the same battery packs used in the car. A front service cover exposes two bolts per pack and the shared motherboard, so the packs can be removed independently and stored intact.
+
+- **Sol indoor air conditioner.** The living-room unit hangs from the lining. Its cover opens access to the coil, blower and control board. The backplate comes off last and frees the lining. Six loads yield 25 scrap plus the intact motor and board.
+
+- **Sol water heater.** A front service cover protects the board and heating element. Two jacket halves lift away from a welded steel tank with keyed pipe fittings. Six loads and 14 fasteners yield 40 scrap and two intact parts.
+
+- **Sol boiler.** The console, front door and rear panel give independent access to the board, burner and pump. The pipework and clipped wiring stay on the heat exchanger frame. Ten loads and 26 fasteners yield 65 scrap and three intact parts.
+
 - **Sol chest freezer.** Rounded cream enamel, a chrome grip and a seamless stepped liner with a removable wire basket. The front thermostat and rear compressor have independent service access. Dismantling yields 40 scrap and two intact parts across seven loads and 14 fasteners.
 
 - **Sol outdoor air conditioner.** Rounded cream enamel surrounds a recessed wire grille and shaft-mounted fan. The rear condenser connects to a vibration-mounted compressor and service ports, with clipped wiring to the upper control board. Independent service routes preserve ten loads, 29 fasteners, 55 scrap and three intact components.

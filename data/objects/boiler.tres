@@ -1,18 +1,17 @@
-[gd_resource type="Resource" load_steps=3 format=3]
+[gd_resource type="Resource" load_steps=2 format=3]
 
-[ext_resource type="Script" path="res://scripts/salvage/appliance.gd" id="1"]
-[ext_resource type="Script" path="res://scripts/salvage/boiler_art.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/salvage/boiler_art.gd" id="1"]
 
 [resource]
 script = ExtResource("1")
 title = "Heating boiler"
 map_symbol = "boiler"
-art = ExtResource("2")
+art = ExtResource("1")
 assembly = Array[Dictionary]([
-{"key":"lid", "kind":"part", "title":"Top lid", "center":Vector3(0,1.485,0), "size":Vector3(0.7,0.6,0.03), "rotation":Vector3(-90,0,0), "connection":"screw", "edge_screws":true, "points":PackedVector2Array(-0.305,0.27,0.305,0.27,-0.305,-0.27,0.305,-0.27), "scrap":1, "scrap_yield":5},
-{"key":"console", "kind":"part", "title":"Control panel", "center":Vector3(0,1.315,0.285), "size":Vector3(0.7,0.31,0.03), "connection":"screw", "points":PackedVector2Array(-0.305,0,0.305,0), "scrap":1, "scrap_yield":5},
+{"key":"lid", "kind":"part", "title":"Top lid", "center":Vector3(0,1.485,0), "size":Vector3(0.7,0.6,0.03), "rotation":Vector3(-90,0,0), "connection":"screw", "edge_screws":true, "points":PackedVector2Array(-0.305,0.3,0.305,0.3,-0.305,-0.3,0.305,-0.3), "scrap":1, "scrap_yield":5},
+{"key":"console", "kind":"part", "title":"Control panel", "center":Vector3(0,1.315,0.285), "size":Vector3(0.69,0.31,0.03), "connection":"screw", "points":PackedVector2Array(-0.305,0,0.305,0), "scrap":1, "scrap_yield":5},
 {"key":"board", "module":"motherboard", "title":"Control board", "center":Vector3(0,1.315,0.23), "requires":["console"]},
-{"key":"door", "kind":"part", "title":"Front door", "center":Vector3(0,0.6,0.285), "size":Vector3(0.7,1.12,0.03), "connection":"bolt", "points":PackedVector2Array(-0.305,0.4,-0.305,-0.4), "scrap":1, "scrap_yield":10},
+{"key":"door", "kind":"part", "title":"Front door", "center":Vector3(0,0.6,0.285), "size":Vector3(0.69,1.104,0.03), "connection":"bolt", "points":PackedVector2Array(-0.305,0.4,-0.305,-0.4), "scrap":1, "scrap_yield":10},
 {"key":"burner", "module":"gas_burner", "center":Vector3(0,0.56,0.155), "requires":["door"]},
 {"key":"back", "kind":"part", "title":"Back panel", "center":Vector3(0,0.755,-0.285), "size":Vector3(0.68,1.43,0.03), "rotation":Vector3(0,180,0), "connection":"screw", "points":PackedVector2Array(-0.305,0.66,0.305,0.66,0.305,-0.66,-0.305,-0.66), "scrap":1, "scrap_yield":10},
 {"key":"pump", "module":"generic_pump", "center":Vector3(0.1,0.19,-0.14), "rotation":Vector3(0,180,0), "requires":["back"]},

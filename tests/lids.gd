@@ -1,5 +1,7 @@
 extends "res://tests/play_fixture.gd"
 
+const SharedBattery := preload("res://data/vehicles/parts/battery_pack.tres")
+
 # Every appliance lid has a clean top. Its screws go through the rim into the frame.
 func run() -> void:
 	for key: String in Devices.KEYS:
@@ -42,7 +44,17 @@ func _check_corner_lines(key: String) -> void:
 	var sides := {-1: {}, 1: {}} # Depth, on the left and right faces.
 	var flat: Array[Dictionary] = [] # Upright panels, with the heights of their screws.
 	var flank: Array[Dictionary] = []
+	var packs := 0
+	var pack_cover := "carpet" if key in Devices.VEHICLES else "cover"
 	for spec: Dictionary in catalog.values():
+		# Pack bolts fasten an internal module under the car carpet or behind the home battery cover.
+		if spec.get("vehicle_part", "") == "battery_pack":
+			packs += 1
+			check(not spec.has("module") and spec.recovery == "intact"
+				and spec.connections == ["bolt", "bolt"] and spec.points == SharedBattery.definition.points
+				and spec.requires == [key + "/" + pack_cover],
+				"%s: %s keeps its two shared battery pack bolts behind %s" % [key, spec.key, pack_cover])
+			continue
 		if spec.has("module"):
 			continue
 		var pose := Transform3D(spec.basis, spec.center)
@@ -71,6 +83,8 @@ func _check_corner_lines(key: String) -> void:
 			levels.sort()
 			var panel := {"key": spec.key, "height": spec.size.y, "levels": levels}
 			(flank if absf(out.x) > 0.9 else flat).append(panel)
+	if key in Devices.HOME_BATTERIES:
+		check(packs == Devices.HOME_BATTERIES.find(key) + 1, key + " keeps each shared battery pack")
 	check(across.size() <= 1, "%s: front, back, lid and bottom hinge fasteners share one line %s" % [key, across.keys()])
 	for side: int in sides:
 		check(sides[side].size() <= 2, "%s: each side has one line at the front and one at the back %s" %

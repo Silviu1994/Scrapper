@@ -5,6 +5,7 @@ extends "res://tests/play_fixture.gd"
 #   -- --pieces toy_box,mirror,kettle      -- --changed      add --check-only to skip the pictures
 const Pieces := preload("res://tests/testing_pieces.gd")
 const Stage := preload("res://tests/testing_stage.gd")
+const SharedBattery := preload("res://data/vehicles/parts/battery_pack.tres")
 const PICTURES := "user://testing_mode"
 const FOV := 35.0
 const FRONT_TOLERANCE := 0.001
@@ -12,6 +13,7 @@ const FRONT_TOLERANCE := 0.001
 # Named skins use the rendered geometry. The other pairs use the cabinet
 # planes from their catalog entries, without glass, handles, buttons or trim.
 const APPLIANCE_FRONTS := {
+	"boiler": [["door", "console", 0.0, "EnamelDoor", "EnamelConsole"]],
 	"washer": [["front", "console", 0.0, "EnamelFront", "EnamelConsole"]],
 	"dryer": [["front", "console", 0.0, "EnamelFront", "EnamelConsole"]],
 	"dishwasher": [["door", "console", 0.0, "EnamelDoor", "EnamelFascia"]],
@@ -88,7 +90,7 @@ func _check_alone() -> void:
 		return
 	var allowed := {}
 	for entry: Dictionary in stage.pieces:
-		for id: String in entry.get("ids", []):
+		for id: String in entry.get("ids", []) + entry.get("cabinet_ids", []) + entry.get("backdrop", []):
 			allowed[id] = true
 		var holder: String = entry.get("holder", "")
 		if holder:
@@ -108,10 +110,26 @@ func _take_apart(entry: Dictionary) -> void:
 	var expected_total := 0
 	var total_before := _scrap_total()
 	_check_holder_locked(entry)
-	if name == "air_conditioner":
+	var battery := name in Devices.HOME_BATTERIES
+	if battery:
+		_home_battery_details(entry)
+		await _home_battery_view(entry, "front")
+	elif name == "air_conditioner":
 		_air_conditioner_details(entry)
 		await _air_conditioner_view(entry, "front")
 		await _air_conditioner_view(entry, "rear_coil")
+	elif name == "television":
+		_television_details(entry)
+		if not await _television_on_cabinet(entry):
+			return
+		await _television_view(entry, "front")
+		await _television_view(entry, "rear")
+	elif name == "indoor_ac":
+		_indoor_ac_details(entry)
+		await _whole(entry, "exterior", false)
+	elif name == "water_heater":
+		_water_heater_details(entry)
+		await _water_heater_view(entry, "exterior")
 	else:
 		await _whole(entry, "front", false)
 		await _whole(entry, "back", true)
@@ -129,6 +147,8 @@ func _take_apart(entry: Dictionary) -> void:
 		_microwave_details(entry)
 	if name == "chest_freezer":
 		_freezer_details(entry)
+	if name == "boiler":
+		_boiler_details(entry)
 	var tool_shot := false
 	while left:
 		_check_order(name, left)
@@ -161,7 +181,8 @@ func _take_apart(entry: Dictionary) -> void:
 				await _tool_shot(entry, id, low, "chest_freezer_low_bolt")
 		for i in part.bolts.size():
 			if _reach(id, i):
-				if pictures and not tool_shot and name != "air_conditioner":
+				if pictures and not tool_shot and not battery \
+						and name not in ["air_conditioner", "television", "indoor_ac", "boiler"]:
 					tool_shot = true
 					await _tool_shot(entry, id, i)
 				turn_bolt(10)
@@ -179,19 +200,95 @@ func _take_apart(entry: Dictionary) -> void:
 			check(not (drum.shell.get_node("DriveBelt") as Node3D).visible
 				and (drum.shell.get_node("SlackBelt") as Node3D).visible,
 				"Dryer belt falls slack when the motor comes away")
-		if name == "chest_freezer":
+		if name == "television":
+			match part.data.key:
+				"back": await _television_view(entry, "exposed_board")
+				"board":
+					var casing: Node3D = parts[entry.id + "/case"].shell
+					check(casing.has_node("ServiceBay/BoardMount/BoardBore")
+						and casing.has_node("ServiceBay/Harness/EmptySocketRecess")
+						and casing.has_node("ServiceBay/Harness/HarnessClip"),
+						"The empty board seats and clipped, supported sockets stay on the display case")
+					await _television_view(entry, "stripped")
+		elif name == "chest_freezer":
 			await _freezer_step(entry, part.data.key, left)
+		elif name == "boiler":
+			await _boiler_step(entry, part.data.key, left)
 		elif name == "air_conditioner":
 			var views := {"top": "top_board", "grille": "grille_off", "fan": "motor", "cover": "right_compressor"}
 			if left == [entry.id + "/chassis"]:
 				await _air_conditioner_view(entry, "stripped")
 			elif views.has(part.data.key):
 				await _air_conditioner_view(entry, views[part.data.key])
+		elif battery:
+			if left == [entry.id + "/frame"]:
+				await _home_battery_view(entry, "stripped")
+			elif part.data.key == "cover":
+				await _home_battery_view(entry, "open")
+		elif name == "indoor_ac":
+			if part.data.key.ends_with("_cover"):
+				await _indoor_ac_view(entry, "open")
+			elif left.size() == 1:
+				await _indoor_ac_view(entry, "stripped")
+		elif name == "water_heater":
+			if part.data.key == "cover":
+				_check_heater_cover(entry, false)
+				await _water_heater_view(entry, "open")
+			elif left == [entry.id + "/tank"]:
+				await _water_heater_view(entry, "stripped")
 		else:
 			await _step(entry, String(part.data.title).to_snake_case())
 	check(_scrap_total() - total_before == expected_total,
 			"%s pays %d scrap in all" % [name, expected_total])
 	_check_holder_free(entry)
+
+func _home_battery_details(entry: Dictionary) -> void:
+	var prefix: String = entry.id + "/"
+	var count: int = Devices.HOME_BATTERIES.find(entry.name) + 1
+	var frame: Dictionary = line.catalog[prefix + "frame"]
+	check(entry.ids.size() == count + 3 and frame.requires.size() == count + 2,
+		entry.name + " has the selected pack count and the frame comes away last")
+	for i in count:
+		var id := prefix + "pack_%d" % (i + 1)
+		var pack: Dictionary = line.catalog[id]
+		check(pack.vehicle_part == "battery_pack" and pack.title == SharedBattery.definition.title
+			and pack.size.is_equal_approx(SharedBattery.definition.size)
+			and pack.points == SharedBattery.definition.points and pack.connections == ["bolt", "bolt"]
+			and pack.requires == [prefix + "cover"] and pack.no_upgrade and line.is_valuable(id),
+			"%s has two front bolts, independent access and the shared intact pack" % id)
+	var board: Dictionary = line.catalog[prefix + "board"]
+	check(board.module == "motherboard" and board.requires == [prefix + "cover"],
+		entry.name + " controller uses the shared motherboard behind the service cover")
+
+func _indoor_ac_details(entry: Dictionary) -> void:
+	var ids: Array = entry.ids
+	var bounds := _bounds(ids)
+	var cover: String = ids.front()
+	var backplate: String = ids.back()
+	var scrap := 0
+	var intact: Array[String] = []
+	for id: String in ids:
+		if line.is_valuable(id):
+			intact.append(line.catalog[id].module)
+		else:
+			scrap += ScrapLine.scrap_for(line.catalog[id])
+	check(ids.size() == 6 and bounds.size.is_equal_approx(Vector3(1, 0.3, 0.35)),
+		"Indoor AC has six loads in a one metre by 30 cm by 35 cm case")
+	check(cover.ends_with("_cover") and ids.filter(func(id: String) -> bool:
+		return line.blocker(id).is_empty()) == [cover], "The cover is the only first step")
+	check(backplate.ends_with("_backplate") and line.catalog[backplate].requires == ids.slice(0, -1)
+		and line.catalog[entry.holder].requires == [backplate],
+		"The backplate waits for every load and keeps the lining up")
+	check(intact == ["motor", "motherboard"] and scrap == 25,
+		"The motor and board stay intact, with 25 scrap from the other loads")
+
+func _indoor_ac_view(entry: Dictionary, label: String) -> void:
+	if not pictures:
+		return
+	var box: AABB = entry.frame
+	var target := box.get_center()
+	var eye := target + Vector3(-0.49, -0.22, -1.58)
+	await _view("indoor_ac_%s" % label, eye, target)
 
 # A part that still waits for another is refused, by hand and by tool.
 func _check_order(name: String, left: Array) -> void:
@@ -326,6 +423,17 @@ func _dispose(entry: Dictionary, id: String) -> int:
 	if line.is_valuable(id):
 		check(not game.town.use_machine("Recycler") and line.held == id and _scrap_total() == before,
 				title + " is kept whole and the Recycler refuses it")
+		if part.data.get("vehicle_part", "") == "battery_pack" and entry.name in Devices.HOME_BATTERIES:
+			var rack: WorkshopRack = game.town.component_rack
+			for row: float in WorkshopRack.Slots.HEIGHTS:
+				for x: float in [-0.5, 0.5]:
+					if line.held == id:
+						rack.store(game.town, {"collider": rack, "position": rack.to_global(Vector3(x, row, 0.4))})
+			check(line.racked_parts.has(id) and line.dropped.has(id) and not line.hands_full()
+				and part.get_parent() == rack and id not in line.ready and not line.accept_component(id),
+				title + " keeps its original identity and has one stored owner")
+			if line.racked_parts.has(id):
+				return 0
 		check(game.town.drop_at(Vector3(-24 + line.dropped.size() % 20, 0.4, -99)) and line.dropped.has(id),
 				title + " has one place after it is set down")
 		part.hide()
@@ -926,6 +1034,222 @@ func _air_conditioner_view(entry: Dictionary, view: String) -> void:
 			eye = target + Vector3(1.13, 0.77, 1.33)
 	await _view(entry.name + "_" + view, pose * eye, pose * target)
 
+func _television_details(entry: Dictionary) -> void:
+	var prefix: String = entry.id + "/"
+	var back := parts[prefix + "back"] as ScrapComponent
+	var board := parts[prefix + "board"] as ScrapComponent
+	var casing := parts[prefix + "case"] as ScrapComponent
+	check(entry.ids.size() == 3 and _bounds(entry.ids).size.is_equal_approx(Vector3(1, 0.7, 0.4)),
+		"The television is three loads in the original 1.0 x 0.7 x 0.4 m envelope")
+	check(back.bolts.size() == 4 and board.bolts.size() == 2 and casing.bolts.is_empty()
+		and back.data.requires.is_empty() and board.data.requires == [back.id]
+		and casing.data.requires.has(back.id) and casing.data.requires.has(board.id),
+		"Four rear cover screws, then two board screws, then the case")
+	check(ScrapLine.scrap_for(back.data) == 5 and ScrapLine.scrap_for(casing.data) == 10
+		and ScrapLine.scrap_for(board.data) == 0 and line.is_valuable(board.id) and board.data.module == "motherboard",
+		"The original 15 scrap and shared intact motherboard are preserved")
+
+	var glass := casing.shell.get_node_or_null("ConvexSmokedGlass") as MeshInstance3D
+	if glass:
+		var arrays := glass.mesh.surface_get_arrays(0)
+		var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+		check(_oven_door_depth(vertices, indices, Vector2.ZERO)
+			> _oven_door_depth(vertices, indices, Vector2(0.320, 0.0)) + 0.006,
+			"The screen glass has a shallow convex face")
+	else:
+		check(false, "The screen has smoked glass")
+	check(casing.shell.has_node("RolledEnamelHousing") and casing.shell.has_node("SpeakerGrille")
+		and casing.shell.has_node("OrangePowerIndicator") and casing.shell.has_node("SolBadge"),
+		"The rounded shell, physical grille, power lamp and Sol badge are on the front")
+	check(back.shell.has_node("RearLouvres") and casing.data.back_tabs.size() == 4
+		and _oven_mesh_contact(back.shell.get_node_or_null("CornerScrewBoss"),
+			casing.shell.get_node_or_null("ServiceBay/CoverTabs/ThreadedCup")),
+		"The ventilated cover seats on the four matching corner tabs")
+	var wiring := casing.shell.get_node("ServiceBay/Harness")
+	check(_oven_mesh_contact(wiring.get_node_or_null("DockSocket"), board.shell.get_node_or_null("DockTongue"))
+		and wiring.has_node("ShieldSocketBracket") and wiring.has_node("DisplayLead") and wiring.has_node("ControlLead")
+		and wiring.has_node("DisplayTerminal") and wiring.has_node("ControlTerminal"),
+		"The recoverable board docks into a fixed socket with clipped leads to the display and controls")
+
+func _television_on_cabinet(entry: Dictionary) -> bool:
+	var casing := parts[entry.id + "/case"] as ScrapComponent
+	var top := parts[entry.cabinet + "/tv_top"] as ScrapComponent
+	var floor_point: Vector3 = casing.data.origin
+	var original_bounds := _bounds(entry.ids)
+	var carried: bool = game.town.pick_up_device(casing)
+	check(carried, "Carry the assembled television to the cabinet")
+	if not carried:
+		return false
+	var over := top.global_position + Vector3.UP * 0.020
+	player.global_position = Vector3(over.x, 0.01, over.z - 1.3)
+	await physics_frame
+	look(over)
+	press_e()
+	await physics_frame
+	var mounted := line.held_device.is_empty()
+	check(mounted and absf(casing.global_position.y - 0.85) < 0.02
+		and line.load_blocker(top.id) == "Take the load off the top first",
+		"The television stands on the existing TV cabinet and holds its top in place")
+	if mounted and pictures:
+		var cabinet_bounds := _bounds(entry.cabinet_ids)
+		var box := cabinet_bounds.merge(_bounds(entry.ids))
+		var pose := Transform3D(casing.data.object_basis, cabinet_bounds.get_center())
+		await _view("television_on_cabinet", pose * Vector3(1.05, 0.93, 2.26), box.get_center())
+	if mounted and not game.town.pick_up_device(casing):
+		check(false, "Lift the television back off the cabinet")
+		return false
+	player.global_position = floor_point + Vector3(0, 0.01, -1.60)
+	await physics_frame
+	look(original_bounds.get_center())
+	var returned: bool = game.town.drop_at(floor_point)
+	await physics_frame
+	check(returned and line.load_blocker(top.id).is_empty(), "Return the television to the floor and free the cabinet")
+	return returned
+
+func _television_view(entry: Dictionary, view: String) -> void:
+	if not pictures:
+		return
+	var spec: Dictionary = line.catalog[entry.id + "/case"]
+	var pose := Transform3D(spec.object_basis, spec.origin)
+	var target := Vector3(0, 0.36, 0)
+	var eye := Vector3(0.67, 0.83, 1.64)
+	match view:
+		"rear": eye = Vector3(0.53, 0.81, -1.64)
+		"exposed_board", "stripped":
+			target = Vector3(0, 0.36, -0.07)
+			eye = Vector3(-0.31, 0.68, -1.56)
+	await _view("television_" + view, pose * eye, pose * target)
+
+func _water_heater_details(entry: Dictionary) -> void:
+	var prefix: String = entry.id + "/"
+	var fasteners := 0
+	var intact: Array[String] = []
+	var scrap := 0
+	for id: String in entry.ids:
+		var part: ScrapComponent = parts[id]
+		fasteners += part.bolts.size()
+		if line.is_valuable(id):
+			intact.append(part.data.key)
+		else:
+			scrap += ScrapLine.scrap_for(part.data)
+	check(entry.ids.size() == 6 and fasteners == 14 and intact == ["board", "element"] and scrap == 40,
+		"The water heater has six loads, 14 fasteners, 40 scrap, and the board and element recover intact")
+	var tank := parts[prefix + "tank"] as ScrapComponent
+	check(tank.data.requires.size() == 5 and not line.blocker(tank.id).is_empty(),
+		"The tank carries both jacket halves and both service mounts until everything comes off")
+	var body := tank.shell.get_node("TankBody")
+	check(body.has_node("WeldedSteelVessel") and body.has_node("HotUnion") and body.has_node("ColdUnion"),
+		"The bare steel vessel carries both keyed pipe fittings")
+	_check_heater_cover(entry, true)
+
+func _check_heater_cover(entry: Dictionary, closed: bool) -> void:
+	var prefix: String = entry.id + "/"
+	var space := player.get_world_3d().direct_space_state
+	for key: String in ["board", "element"]:
+		var part := parts[prefix + key] as ScrapComponent
+		var expected: ScrapComponent = parts[prefix + "cover"] if closed else part
+		for head: Node3D in part.bolts:
+			var point := head.global_position
+			var out := part.global_basis.z
+			var ray := PhysicsRayQueryParameters3D.create(point + out * 0.6, point - out * 0.02, 3)
+			check(space.intersect_ray(ray).get("collider") == expected,
+				"%s fastener meets the %s on a straight front approach" % [key, expected.data.title.to_lower()])
+
+func _water_heater_view(entry: Dictionary, view: String) -> void:
+	if not pictures:
+		return
+	var spec: Dictionary = line.catalog[entry.id + "/tank"]
+	var pose := Transform3D(spec.object_basis, spec.origin)
+	var target := Vector3(0, 0.85, 0)
+	var eye := Vector3(1.12, 1.65, 2.92)
+	match view:
+		"open":
+			target = Vector3(0, 0.482, 0.218)
+			eye = Vector3(0.19, 0.84, 1.56)
+		"stripped":
+			eye = Vector3(1.04, 1.61, 2.77)
+	await _view(entry.name + "_" + view, pose * eye, pose * target)
+
+func _boiler_details(entry: Dictionary) -> void:
+	var prefix: String = entry.id + "/"
+	var fasteners := 0
+	var scrap := 0
+	var intact: Array[String] = []
+	for id: String in entry.ids:
+		var spec: Dictionary = line.catalog[id]
+		fasteners += spec.bolts
+		if line.is_valuable(id):
+			intact.append(spec.key)
+		else:
+			scrap += ScrapLine.scrap_for(spec)
+	intact.sort()
+	check(entry.ids.size() == 10 and fasteners == 26 and scrap == 65 and intact == ["board", "burner", "pump"],
+		"Boiler has ten loads, 26 fasteners, 65 scrap and three intact components")
+	check(_bounds(entry.ids).size.is_equal_approx(Vector3(0.7, 1.5, 0.6))
+		and line.catalog[prefix + "frame"].requires.size() == 9,
+		"Boiler retains its envelope and the exchanger frame comes off last")
+	for route: Array in [["console", "board"], ["door", "burner"], ["back", "pump"]]:
+		check(line.catalog[prefix + route[0]].requires.is_empty()
+			and line.catalog[prefix + route[1]].requires == [prefix + route[0]],
+			"Boiler %s independently opens the way to %s" % route)
+
+	var stand: Node3D = parts[prefix + "frame"].shell.get_node("SteelStand")
+	var links := [
+		["board", "BoardSocket", "BoardPlug"],
+		["burner", "BurnerSocket", "BurnerPlug"],
+		["burner", "BurnerSpigot", "CombustionSeat"],
+		["pump", "PumpSocket", "PumpPlug"],
+		["pump", "PumpDischargeFace", "PumpDischargeUnion"],
+		["pump", "PumpReturnFace", "PumpReturnUnion"],
+	]
+	for link: Array in links:
+		var module: Node3D = parts[prefix + link[0]].shell
+		check(_oven_mesh_contact(module.get_node_or_null(link[1]), stand.get_node_or_null(link[2])),
+			"Boiler %s meets the frame-mounted %s" % [link[0], link[2]])
+	check(_oven_mesh_contact(stand.get_node("ExchangerFeed"), stand.get_node("ExchangerInletUnion"))
+		and _oven_mesh_contact(stand.get_node("ExchangerFeed"), stand.get_node("PumpDischargeUnion"))
+		and _oven_mesh_contact(stand.get_node("ReturnFeed"), stand.get_node("ReturnPipeSaddle"))
+		and _oven_mesh_contact(stand.get_node("ReturnFeed"), stand.get_node("ReturnBulkhead")),
+		"The return line is supported at the rail and the pump outlet reaches the cast exchanger")
+	check(stand.has_node("HarnessCrossRail") and stand.has_node("HarnessClip")
+		and stand.has_node("BurnerLoomRail") and stand.has_node("SideLoomRail")
+		and _oven_mesh_contact(stand.get_node("ControlLoom"), stand.get_node("BoardPlug"))
+		and _oven_mesh_contact(stand.get_node("IgnitionLoom"), stand.get_node("BurnerPlug"))
+		and _oven_mesh_contact(stand.get_node("PumpLoom"), stand.get_node("PumpPlug")),
+		"The clipped electrical loom reaches the board, burner and pump plugs")
+
+func _boiler_step(entry: Dictionary, key: String, left: Array) -> void:
+	if not pictures:
+		return
+	var spec: Dictionary = line.catalog[entry.id + "/frame"]
+	var pose := Transform3D(spec.object_basis, spec.origin)
+	var target: Vector3
+	var eye: Vector3
+	var view: String
+	match key:
+		"console":
+			view = "board"
+			target = Vector3(0, 1.31, 0.23)
+			eye = target + Vector3(0.25, 0.19, 0.81)
+		"door":
+			view = "front_open"
+			target = Vector3(0, 0.67, 0.10)
+			eye = target + Vector3(0.37, 0.29, 1.64)
+		"back":
+			view = "rear_open"
+			target = Vector3(0.0, 0.36, -0.12)
+			eye = target + Vector3(-0.15, 0.39, -1.32)
+		_:
+			if left != [entry.id + "/frame"]:
+				return
+			view = "stripped"
+			target = Vector3(0, 0.735, 0)
+			eye = target + Vector3(1.04, 0.55, 2.45)
+			await _view(entry.name + "_stripped_rear",
+				pose * (target + Vector3(0.96, 0.55, -2.52)), pose * target)
+	await _view(entry.name + "_" + view, pose * eye, pose * target)
+
 func _freezer_details(entry: Dictionary) -> void:
 	var prefix: String = entry.id + "/"
 	var fasteners := 0
@@ -1234,6 +1558,15 @@ func _step(entry: Dictionary, label: String) -> void:
 	var distance := radius / sin(deg_to_rad(FOV * 0.5)) * 1.05
 	await _view("%s_%02d_%s" % [entry.name, _shot, label],
 			box.get_center() + Vector3(-0.45, 0.9, -1.0).normalized() * distance, box.get_center())
+
+# Keep the front service chamber in view below the cap in all three stages.
+func _home_battery_view(entry: Dictionary, label: String) -> void:
+	if not pictures:
+		return
+	var box := _bounds(entry.ids)
+	var target := box.get_center()
+	var distance := maxf(box.size.y, box.size.x * 0.66) * 0.57 / tan(deg_to_rad(FOV * 0.5))
+	await _view(entry.name + "_" + label, target + Vector3(-0.21, 0.11, -1.0).normalized() * distance, target)
 
 # What the player sees while working the first fastener, up close with the tool in hand.
 func _tool_shot(entry: Dictionary, id: String, bolt: int, label := "") -> void:

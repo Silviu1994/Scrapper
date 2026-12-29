@@ -6,7 +6,7 @@ const Stand := preload("res://scripts/worktable/worktable_stand.gd")
 const Art := preload("res://scripts/worktable/worktable_art.gd")
 const Spot := preload("res://scripts/worktable/worktable_spot.gd")
 const Platform := preload("res://scripts/sites/platform.gd")
-const SMALL := ["washer", "dryer", "dishwasher", "oven", "countertop_oven", "microwave", "dining_table", "chair", "low_table", "armchair", "sink", "television", "water_heater", "boiler", "air_conditioner", "chest_freezer", "desk", "bedside_table", "tv_cabinet", "chest_of_drawers", "kitchen_base", "kitchen_drawers", "kitchen_sink", "kitchen_tall", "garden_table", "garden_chair", "grill", "porch_bench", "shoe_rack", "toy_box"]
+const SMALL := ["washer", "dryer", "dishwasher", "oven", "countertop_oven", "microwave", "dining_table", "chair", "low_table", "armchair", "sink", "television", "water_heater", "boiler", "air_conditioner", "chest_freezer", "home_battery", "desk", "bedside_table", "tv_cabinet", "chest_of_drawers", "kitchen_base", "kitchen_drawers", "kitchen_sink", "kitchen_tall", "garden_table", "garden_chair", "grill", "porch_bench", "shoe_rack", "toy_box"]
 const SIDES := [Vector3(0, 0, 1), Vector3(1, 0, 0), Vector3(0, 0, -1), Vector3(-1, 0, 0)]
 const MIDDLE := Vector3(-8, 0, -55) # Open yard, where the table stands for the work.
 var table: Worktable

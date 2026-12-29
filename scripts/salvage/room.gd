@@ -15,6 +15,8 @@ extends Resource
 @export var cupboards: Dictionary = {}
 ## Windows with a radiator under them, listed like windows. Leave out those with furniture against them.
 @export var radiators: Dictionary = {}
+## Indoor air conditioners on solid outer wall metres, listed like windows.
+@export var air_conditioners: Dictionary = {}
 ## A pair of curtains at every window that goes in.
 @export var curtains := false
 ## ["rug" or "lamp", metres from the middle of the room, quarter turns] or

@@ -8,7 +8,7 @@ const WorkshopSlots := preload("res://scripts/factory/workshop_slots.gd")
 @export var title: String
 @export_enum("washer", "dryer", "dishwasher", "oven", "countertop_oven", "refrigerator", "microwave",
 		"building", "furniture", "television", "water_heater",
-		"chest_freezer", "air_conditioner", "boiler", "vehicle") var map_symbol := "washer"
+		"chest_freezer", "air_conditioner", "boiler", "vehicle", "home_battery") var map_symbol := "washer"
 @export var art: Script
 @export var parts: Array[Dictionary]
 @export var panel_inset := 0.095

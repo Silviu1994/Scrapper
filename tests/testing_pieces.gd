@@ -10,7 +10,7 @@ const ALIASES := {
 	"cupboards": "cupboard", "hung_cupboard": "cupboard", "hung_cupboards": "cupboard",
 	"cooking_pot": "pot", "plate_stack": "plates", "books": "bookshelf", "ground": "road",
 }
-const HUNG := ["curtain", "picture", "mirror", "towel_rail", "coats", "clock", "calendar", "radiator", "cupboard"]
+const HUNG := ["curtain", "picture", "mirror", "towel_rail", "coats", "clock", "calendar", "radiator", "cupboard", "indoor_ac"]
 const LOOSE := ["rug", "lamp", "plant"]
 # The smallest room of the library stands for a change to walls, floors or roofs.
 const ROOM := "bathroom"
@@ -107,6 +107,8 @@ static func names_for(files: Array) -> Array:
 	return rooms.keys() if rooms else tools.keys()
 
 static func _pieces_of(path: String, base: String) -> Array:
+	if base in ["battery_pack", "car_parts_art"]:
+		return Devices.VEHICLES + Devices.HOME_BATTERIES
 	if path.begins_with("data/vehicles/") or path.begins_with("scripts/vehicles/") or base == "vehicle_paint":
 		return Devices.VEHICLES
 	match base:
@@ -115,6 +117,7 @@ static func _pieces_of(path: String, base: String) -> Array:
 		"wall_paper_art": return ["clock", "calendar"]
 		"coat_rack": return ["coats"]
 		"radiators", "radiator_art": return ["radiator"]
+		"indoor_ac", "indoor_ac_art": return ["indoor_ac"]
 		"hung_cupboards": return ["cupboard"]
 		"kitchenware", "kitchenware_art": return Kitchenware.PIECES.keys()
 	if path.begins_with("data/objects/") and path.ends_with(".tres"):

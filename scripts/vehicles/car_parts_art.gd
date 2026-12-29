@@ -6,6 +6,9 @@ const PARTS := ["battery_pack", "drive_unit", "charger", "driving_computer", "co
 const METAL := "abb5b3"
 const CABLE := "e0771f"
 const SCREEN := "7ff0d8"
+# The pack drawing lies flat in vehicle axes. Its service face turns towards local +Z.
+const BATTERY_SERVICE_BASIS := Basis(Vector3(1, 0, 0), Vector3(0, 0, 1), Vector3(0, -1, 0))
+const BATTERY_DOCK := Vector3(0.27, -0.075, 0)
 
 static func draw(m: M, id: String) -> void:
 	match id:
@@ -28,8 +31,15 @@ static func _battery(m: M) -> void:
 			m.box(M.TRIM, Vector3(side * 0.39, 0.008, z - 0.018), Vector3(side * 0.445, 0.04, z + 0.018), 0.008)
 		m.box(M.TRIM, Vector3(side * 0.42, 0.008, -0.14), Vector3(side * 0.452, 0.04, 0.14), 0.012)
 	m.box(M.TRIM, Vector3(0.2, 0.05, -0.065), Vector3(0.34, 0.064, 0.065), 0.008)
-	m.box(CABLE, Vector3(0.22, 0.058, -0.045), Vector3(0.32, 0.075, 0.045), 0.012)
+	m.box(CABLE, Vector3(0.22, 0.058, -0.045), Vector3(0.32, 0.0735, 0.045), 0.012)
 	m.text("SOL CELL", Vector3(-0.1, -0.01, 0.196), 0.045, M.TRIM)
+	# A flush two-contact shoe docks onto a connector on the host frame.
+	m.box(M.TRIM, BATTERY_DOCK + Vector3(-0.055, 0.0015, -0.042), BATTERY_DOCK + Vector3(0.055, 0.017, 0.042), 0.006)
+	for side: int in [-1, 1]:
+		var terminal := BATTERY_DOCK + Vector3(side * 0.023, 0, 0)
+		m.box("b68a51", terminal + Vector3(-0.010, 0, -0.019), terminal + Vector3(0.010, 0.002, 0.019), 0.001)
+	for x: float in [0.24, 0.27, 0.30]:
+		m.box(M.TRIM, Vector3(x - 0.004, 0.072, -0.025), Vector3(x + 0.004, 0.075, 0.025), 0.001)
 
 # 0.8 across, 0.35 high, 0.4 deep: casing, fins, four feet and an axle each side.
 static func _drive(m: M) -> void:

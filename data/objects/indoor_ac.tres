@@ -1,0 +1,18 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/salvage/appliance.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/salvage/indoor_ac_art.gd" id="2"]
+
+[resource]
+script = ExtResource("1")
+title = "Indoor air conditioner"
+map_symbol = "air_conditioner"
+art = ExtResource("2")
+assembly = Array[Dictionary]([
+{"key":"cover", "panel":"tall_sheet", "title":"Indoor air conditioner cover", "center":Vector3(0,0,0), "size":Vector3(1,0.3,0.35), "points":PackedVector2Array(-0.455,-0.109,0.455,-0.109)},
+{"key":"coil", "kind":"part", "title":"Evaporator coil", "center":Vector3(-0.244,0.096,0.087), "size":Vector3(0.45,0.076,0.094), "connection":"screw", "points":PackedVector2Array(-0.209,0,0.209,0), "requires":["cover"], "scrap":1, "scrap_yield":5},
+{"key":"fan", "kind":"part", "title":"Crossflow fan", "center":Vector3(-0.251,-0.020,0.004), "size":Vector3(0.441,0.154,0.154), "connection":"screw", "points":PackedVector2Array(-0.205,0.004,0.205,0.004), "requires":["cover"], "scrap":1, "scrap_yield":5},
+{"key":"motor", "module":"motor", "center":Vector3(0.135,-0.020,0.004), "rotation":Vector3(0,-90,0), "requires":["fan","coil"]},
+{"key":"board", "module":"motherboard", "center":Vector3(0.381,0,-0.070), "rotation":Vector3(25,0,90), "requires":["cover"]},
+{"key":"backplate", "kind":"part", "title":"Indoor air conditioner backplate", "center":Vector3(0,0,-0.012), "size":Vector3(0.986,0.298,0.326), "connection":"bolt", "points":PackedVector2Array(-0.34,0.071,0.34,0.071,-0.34,-0.067,0.34,-0.067), "seat_depth":0.301, "scrap":2, "scrap_yield":10}
+])

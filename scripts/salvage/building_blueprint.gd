@@ -6,6 +6,7 @@ const Partitions := preload("res://scripts/salvage/partitions.gd")
 const Hung := preload("res://scripts/salvage/hung_cupboards.gd")
 const Decor := preload("res://scripts/salvage/decor.gd")
 const Gable := preload("res://scripts/salvage/gable_roof.gd")
+const IndoorAC := preload("res://scripts/salvage/indoor_ac.gd")
 const Radiators := preload("res://scripts/salvage/radiators.gd")
 const Siding := preload("res://scripts/salvage/siding.gd")
 const Insulation := preload("res://scripts/salvage/insulation.gd")
@@ -65,6 +66,8 @@ static func valid_frame_slot(slot: String, kind: String, bays: Vector2i) -> bool
 		return Hung.valid(slot, kind, bays)
 	if Radiators.is_slot(slot):
 		return Radiators.valid(slot, kind, bays)
+	if IndoorAC.is_slot(slot):
+		return IndoorAC.valid(slot, kind, bays)
 	if Decor.is_slot(slot):
 		return Decor.valid(slot, kind, bays)
 	if slot.begins_with("stairs_"):
@@ -171,6 +174,8 @@ func expand() -> ModularBuilding:
 			Hung.attach(recipe, slot, Vector2i(width, depth), held)
 		elif Radiators.is_slot(slot):
 			Radiators.attach(recipe, slot, Vector2i(width, depth), held)
+		elif IndoorAC.is_slot(slot) and IndoorAC.supported(slot, fittings):
+			IndoorAC.attach(recipe, slot, Vector2i(width, depth), held)
 	var covers := _line(recipe, held) if fittings.has(LINING) else {}
 	var over := Gable.attach(recipe, Vector2i(width, depth)) if Gable.wanted(fittings, Vector2i(width, depth)) else {}
 	Insulation.attach(recipe, covers)
@@ -183,7 +188,7 @@ func expand() -> ModularBuilding:
 		if slot.begins_with("stairs_"):
 			Stairs.attach(recipe, modules, slot, kind == "stairs_reverse", Vector2i(width, depth), spans)
 			continue
-		if Hung.is_slot(slot) or Radiators.is_slot(slot) or Decor.is_slot(slot):
+		if Hung.is_slot(slot) or Radiators.is_slot(slot) or IndoorAC.is_slot(slot) or Decor.is_slot(slot):
 			continue
 		if Partitions.is_slot(slot):
 			Partitions.attach(recipe, modules, slot, kind, Vector2i(width, depth), spans)

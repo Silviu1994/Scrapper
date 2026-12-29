@@ -1,0 +1,10 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/salvage/home_battery_art.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Home battery (3 packs)"
+map_symbol = "home_battery"
+art = ExtResource("1")
+pack_count = 3

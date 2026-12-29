@@ -94,6 +94,8 @@ func _outer(room: Room, at: Vector2i, span: Vector2i) -> void:
 			fittings["%s:%d:0" % [side, start + metre]] = "window_panel"
 		for metre: int in room.radiators.get(side, []):
 			fittings["radiator:%s:%d" % [side, start + metre]] = "radiator"
+		for metre: int in room.air_conditioners.get(side, []):
+			fittings["indoor_ac:%s:%d" % [side, start + metre]] = "indoor_ac"
 		for metre: int in room.cupboards.get(side, []):
 			fittings["hung:%s:%d" % [side, start + metre]] = "cupboard"
 	_door("front", room.front_door, room, at, span)
