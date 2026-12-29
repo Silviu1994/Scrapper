@@ -17,7 +17,7 @@ The Steam gameplay trailer, about 57 seconds. The story is the developer's (29 D
 | Time | What we see | What we hear |
 | --- | --- | --- |
 | 0-3 s | At the steering wheel in the cab, empty hills through the windscreen. The house is not seen yet. | The radio, close and warm |
-| 3-7 s | Before leaving the truck, the scrapper takes a picture in hand. Only the silhouettes of a family: a man, a woman holding a girl by the hand, and a boy in the woman's arms. Then it goes back in its place. | The song. Nothing is said |
+| 3-7 s | Before leaving the truck, the scrapper takes a picture in hand. Only the silhouettes of a family: a man holding a toddler in his arms, and a woman holding a small girl by the hand. Then it goes back in its place. | The song. Nothing is said |
 | 7-11 s | Through the workshop and down the ramp. The house comes into view, the scrapper goes towards it. | The song gets quieter, then muffled. Footsteps, wind |
 | 11-13 s | Halfway there, a stop. The house ahead, almost silent. | The song is nearly gone |
 | 13-16 s | Back inside. Two hands lift the radio off its shelf. | The song comes back, full |

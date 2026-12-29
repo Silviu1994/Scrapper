@@ -2,6 +2,10 @@
 
 > **Changed on 29 December:** the demo now ends when the player reaches a certain rank and gets a free piece of land. Paying off the debt (step 17) belongs to the full game and doesn't end it: the game ends when the player's house is done. See Part 4 in [ROUNDS](../ROUNDS.md#next).
 
+> **Also changed on 29 December:** the yard becomes a depot the player only sees from the truck: "a depo but we dont explore it at all, everything is done from the truck via a interface".
+> The player goes there "only to sell and buy", and "we can do contract one after another" without a visit, so iron no longer has to be sold before the next contract.
+> The walk-in yard, board and booth below are what is built today. Rounds 6 and 7 (tutorial, the workshop drives in) wait for the new concept.
+
 **Status:** rounds 1 to 4 are built and kept (28 December). Round 5 is replaced by the [truck workshop](truck-workshop.md).
 The other rounds are drafts and wait.
 

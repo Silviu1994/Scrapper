@@ -163,7 +163,11 @@ is kept, move it to Done as one line.
 
 **Part 1, the loop**
 
-1. **Sol yard and contract board:** done.
+1. **Sol yard and contract board:** done. To be remade (29 December) as a **depot seen from the truck**: "a depo but we dont explore it at all, everything is done from the truck via a interface".
+   No walking outside. "we go only to sell and buy": iron, tools, the bill and later house parts, on one screen in the cab. "we can do contract one after
+   another": the next job starts straight from the last one, and unsold ingots stay in the truck between jobs. This replaces "sell before the next contract".
+   Suggested: jobs are picked on the same screen wherever the truck stands; a full ingot rack (54) is what sends the player to the depot. No requirements yet.
+   Settle it before steps 6 and 7, which were planned on foot in the yard.
 2. **The booth buys iron:** done.
 3. **The bill:** done.
 4. **Slow hand tools and the tool shop:** done.
@@ -234,8 +238,8 @@ Build only what a requirements file asks for. If its status is still waiting or 
 - More than one drone, through a workshop upgrade. [Drones](requirements/neighborhood.md#drones)
 - **Sol news channel** (agreed 29 December, voice samples first): a third station on the radio. A calm newsreader in gibberish, only names such as
   Sol and Sunfinch can be understood, between a short jingle and soft music.
-- **The scrapper's family picture** (agreed 29 December, not started): a picture in the truck's cab, near the radio, that can be taken in hand.
-  Silhouettes of a man, a woman holding a girl by the hand, and a boy in her arms. It is the scrapper's own family; the game never explains it.
+- **The scrapper's family picture** (agreed 29 December, done): a picture in the truck's cab, near the radio, that can be taken in hand.
+  Silhouettes of a man holding a toddler in his arms, and a woman holding a small girl by the hand. It is the scrapper's own family; the game never explains it.
   It is also in the [trailer](TRAILER.md).
 - **A teddy bear and a small car in the truck** (asked for on 29 December, done): the bear on the bunk, the toy car on the dashboard. The game never
   explains them.
@@ -248,6 +252,13 @@ Build only what a requirements file asks for. If its status is still waiting or 
   being built, part of the new colony. They grow while the player works: each time the player comes home from a contract, something is further along.
   The street is a cul-de-sac ("we could have a cul du sac"), a new place and not the old one built again. The layout planned for the [old cul-de-sac](requirements/neighborhood.md#map-2-the-cul-de-sac),
   four plots around a turning circle, could serve both (suggested). Open: whether anyone is seen there.
+- **Industrial places** (the developer's wish, 29 December, no requirements yet): "i want to go with something more industrial". They follow the old mine's work, and
+  each has something new to do. First pick, "Truck garage sounds fun": a mining truck on a lift, taken apart from below.
+  It is a job of its own; the small car job stays as planned.
+  Other ideas, not agreed: pump station, miners' canteen and dormitory, conveyor line, silos, mine entrance.
+- **Generated jobs** (the developer's goal for the end, 29 December, no requirements yet): "in the end i want to procedural generate each job". So every new place,
+  room and object goes into its library with the rules for where it may stand, never built for one job only. Agreed, "Yes, a mix": the places that teach or tell the story stay handmade, the jobs between them are generated.
+  Suggested handmade: the fridge tutorial, Family house, truck garage, old cul-de-sac and mine entrance. It starts after four or five handmade places.
 - **Keepsake shelf** (liked by the developer on 28 December, not planned yet): keep one small thing from each house, such as a radio, a
   lamp or a photo, on a shelf in the truck. It stays there for good and earns nothing.
 - **Parts tester** (future idea, for the atmosphere): a spot in the workshop where a salvaged motor or motherboard is plugged in and

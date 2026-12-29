@@ -25,7 +25,7 @@ Round 3 is Part 4 of the [plan](../ROUNDS.md#next), the end of the demo. The oth
 
 ## Choices
 
-Suggestions, not agreed. The first five shape the work most.
+Suggestions, not agreed. Where it says booth or board, read the screen in the cab: the yard becomes a depot that is not walked (29 December). The first five shape the work most.
 
 | # | Choice | Suggested default | By round |
 | --- | --- | --- | --- |
@@ -201,7 +201,7 @@ the "lining" switch.
 - A notice in the Sol yard shows the land before it can be bought. The offer comes with the promotion.
 - Signing is one save write: the land is yours. Credits, bill and Sol's share don't change.
 - Home has no job, minimum or FINISH. A button at the truck leads back to the Sol yard. The game still opens there.
-- Going Home changes nothing about unsold iron: the next contract still waits for the sale.
+- Unsold iron stays in the truck, also at Home. The next contract doesn't wait for a sale.
 
 **Pieces:** reused: map data, frame, truck, booth, board. New: the land as map data, a board that shows more than one
 place (shared with step 11), the notice, the button back.
