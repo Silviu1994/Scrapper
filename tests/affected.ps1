@@ -49,7 +49,7 @@ function Get-Suites([string] $File) {
         '^tests/testing_(mode|stage|pieces)\.gd$' { 'testing:toy_box', 'testing:mirror', 'testing:kettle', 'testing:washer', 'testing:dryer', 'testing:dishwasher', 'testing:oven', 'testing:countertop_oven', 'testing:microwave', 'testing:fridge', 'testing:chest_freezer', 'testing:air_conditioner', 'testing:television', 'testing:indoor_ac', 'testing:water_heater', 'testing:boiler'; $homeBattery; if ($path -ne 'tests/testing_mode.gd') { 'empty_plot' }; break }
         '^tests/play_fixture\.gd$' { $shared; break }
         '^tests/smoke_base\.gd$' { 'plot_smoke', 'appliance_smoke'; break }
-        '^tests/(audio|empty_plot|furniture|stacking|lids|bench|family_house|pipes|street|plot_smoke|appliance_smoke|crafting_smoke|panel_library|countertop_clearance|shredder_feed|car|ladder|contract|mechanic_view|sol_yard|sol_booth|tool_shop|key_bar|smelter|truck|ramp|radio|cart|throwing)\.gd$' { $Matches[1]; break }
+        '^tests/(audio|empty_plot|furniture|stacking|lids|bench|family_house|pipes|street|plot_smoke|appliance_smoke|crafting_smoke|panel_library|countertop_clearance|shredder_feed|car|ladder|contract|mechanic_view|sol_yard|sol_booth|tool_shop|key_bar|smelter|truck|ramp|radio|cart|throwing|depot)\.gd$' { $Matches[1]; break }
         '^project\.godot$' { 'empty_plot'; break }
 
         # Recipes and the component library.
@@ -117,11 +117,13 @@ function Get-Suites([string] $File) {
         '^scripts/player/(throwing|roof_slide)\.gd$' { 'throwing'; break }
 
         # The push cart. The workshop's sizes say how big it is.
+        '^scripts/cart/cart_stand\.gd$' { 'cart', 'depot'; break }
         '^scripts/cart/' { 'cart'; break }
 
         # The ladder, and how far the player reaches from it.
         '^scripts/ladder/' { 'ladder'; break }
         # What the ladder and the worktable share, then the worktable's own.
+        '^scripts/gear/gear_stand\.gd$' { 'ladder', 'bench', 'radio', 'depot'; break }
         '^scripts/gear/' { 'ladder', 'bench', 'radio'; break }
         '^scripts/worktable/' { 'bench'; break }
         '^scripts/player/reach\.gd$' { 'ladder', 'mechanic_view'; break }
@@ -133,14 +135,16 @@ function Get-Suites([string] $File) {
         # furniture.gd builds the two ready-made rooms of the plot editor.
         '^data/houses/(kitchen|bathroom)\.tres$' { $furniture; break }
         '^scripts/salvage/street\.gd$|^scripts/sites/(asphalt|driveway|fence|front_yard|grass|platform|room_floor)\.gd$|^data/materials/(asphalt|dirt|driveway|floor)\.gdshader$' { 'street'; break }
-        '^scripts/sites/plot_yard\.gd$' { 'empty_plot', 'sol_yard'; break }
-        '^scripts/sites/(desert|industrial_horizon)\.gd$|^scripts/systems/site_manager\.gd$' { 'testing:road', 'sol_yard'; break }
+        '^scripts/sites/plot_yard\.gd$' { 'empty_plot', 'sol_yard', 'depot'; break }
+        # The depot's loading bay: its map, floor and crane.
+        '^data/maps/depot\.tres$|^scripts/sites/(concrete_floor|crane)\.gd$|^data/materials/concrete\.gdshader$' { 'depot'; break }
+        '^scripts/sites/(desert|industrial_horizon)\.gd$|^scripts/systems/site_manager\.gd$' { 'testing:road', 'sol_yard', 'depot'; break }
         '^data/materials/(dust|dust_sky|rock|quarry)\.gdshader$|^data/materials/quarry\.png$' { 'testing:road'; break }
 
         # The plot, its editor and the workshop.
         '^scripts/salvage/plot_layout\.gd$|^scripts/ui/plot_editor\.gd$' { 'plot_smoke', 'empty_plot'; break }
         '^scripts/systems/safe_file\.gd$' { 'plot_smoke', 'empty_plot', 'sol_booth'; break }
-        '^scripts/main\.gd$' { 'empty_plot', 'contract', 'sol_yard', 'sol_booth'; break }
+        '^scripts/main\.gd$' { 'empty_plot', 'contract', 'sol_yard', 'sol_booth', 'depot'; break }
         '^scenes/plot\.tscn$|^scripts/factory/waste_station\.gd$' { 'empty_plot'; break }
 
         # The booth, its screen, the bill and what it saves.
@@ -151,9 +155,10 @@ function Get-Suites([string] $File) {
 
         # The Sol yard: maps as data, the contract list, the board, the gate and the way there and back.
         '^data/maps/street\.tres$' { 'empty_plot', 'sol_yard'; break }
-        '^data/maps/[^/]+\.tres$|^scripts/salvage/map_plan\.gd$|^scripts/factory/(contract_board|contract_list)\.gd$|^scripts/sites/(yard_gate|steel_fence)\.gd$' { 'sol_yard', 'sol_booth'; break }
+        '^scripts/salvage/map_plan\.gd$|^scripts/sites/(yard_gate|steel_fence)\.gd$' { 'sol_yard', 'sol_booth', 'depot'; break }
+        '^data/maps/[^/]+\.tres$|^scripts/factory/(contract_board|contract_list)\.gd$' { 'sol_yard', 'sol_booth'; break }
         '^scripts/factory/(cabin|cab_shell|mobile_factory|truck_layout|truck_chassis|trailer_front|tool_wall)\.gd$|^scenes/factory/mobile_factory\.tscn$' { 'truck', 'empty_plot', 'shredder_feed', 'ramp'; break }
-        '^scripts/factory/side_door(_art)?\.gd$' { 'truck', 'sol_yard', 'empty_plot'; break }
+        '^scripts/factory/side_door(_art)?\.gd$' { 'truck', 'sol_yard', 'empty_plot', 'depot'; break }
         '^scripts/factory/(scrapper|scrapper_art|feed_clip)\.gd$|^data/materials/shredder_(enamel|feed|rust)\.gdshader$' { 'shredder_feed'; break }
         # The ramp that closes the back, and what it shares with the rollers.
         '^scripts/factory/ramp_(door|art)\.gd$' { 'ramp'; break }

@@ -37,5 +37,8 @@ func _ready() -> void:
 func _word() -> String:
 	return "Ladder"
 
+func _bulk() -> AABB:
+	return AABB(Vector3(-0.35, -0.05, 0), Vector3(0.7, Art.FOLDED + 0.05, 0.33))
+
 func _draw_hung(parent: Node3D) -> void:
 	Art.folded(parent, null)

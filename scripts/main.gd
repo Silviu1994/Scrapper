@@ -159,10 +159,10 @@ func _ready() -> void:
 	scrapper.held_up.connect(hud.notify)
 	# The ramp closes the back. In the Sol yard it has no buttons and stays down.
 	$Crawler.ramp.held_up.connect(hud.notify)
-	# The cab's side doors stay locked without the kit, as that cab stands outside the fence.
+	# The cab's side doors stay locked where that cab stands outside the fence.
 	for door: SideDoor in $Crawler.side_doors:
 		door.held_up.connect(hud.notify)
-		if not map.kit:
+		if map.backed_in():
 			door.locked = "Locked in the Sol yard"
 	if map.kit:
 		$Crawler.ramp.add_buttons($World)
