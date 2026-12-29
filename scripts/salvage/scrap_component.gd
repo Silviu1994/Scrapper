@@ -87,6 +87,9 @@ func build(key: String, spec: Dictionary, line: ScrapLine) -> void:
 	if spec.art.has_method("finish"):
 		spec.art.finish(self)
 	Geo.batch_static(shell)
+	if spec.art.has_method("sync_assembly"):
+		_sync_recipe_art(line)
+		line.state.inventory_changed.connect(_sync_recipe_art.bind(line))
 	# Large shells cast the building silhouette. Skip tiny trim and hardware
 	# in the directional light's shadow cascades.
 	# The generated bays use 26.4 cm backing washers and 22.4 cm bolt
@@ -119,6 +122,9 @@ func build(key: String, spec: Dictionary, line: ScrapLine) -> void:
 	if spec.get("map_symbol", "") in ["washer", "dryer"] and spec.get("module", "") == "drum":
 		_sync_laundry_drive(line)
 		line.state.inventory_changed.connect(_sync_laundry_drive.bind(line))
+
+func _sync_recipe_art(line: ScrapLine) -> void:
+	data.art.sync_assembly(self, line)
 
 # Toggle the drum-owned belt when it slips off the motor pinion.
 func _sync_laundry_drive(line: ScrapLine) -> void:
@@ -325,9 +331,48 @@ func is_deck() -> bool:
 	return data.get("deck", false) and not packed
 
 func toggle_door() -> String:
-	if door_moving:
+	if door_moving or packed:
 		return ""
 	var closed := Transform3D(data.basis, data.center)
+	var width: float = data.size.x
+	var side := 1.0 if data.get("right_hinge", false) else -1.0
+	var hinge: Vector3 = data.get("house_hinge", Vector3(side * (width * 0.5 - 0.05), 0, 0.06))
+	if data.has("house_hinge"):
+		if _house_door_blocked(closed, hinge, side):
+			return "Clear the door's swing"
+	elif _frame_door_blocked(closed):
+		return "Clear the door's swing"
+	var angle := side * PI / 2 if door_open else 0.0
+	door_open = not door_open
+	door_moving = true
+	var tween := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	tween.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tween.tween_method(func(yaw: float): global_transform = _door_pose(closed, hinge, yaw),
+		angle, side * PI / 2 if door_open else 0.0, 0.32)
+	tween.tween_callback(func(): door_moving = false)
+	return ""
+
+static func _door_pose(closed: Transform3D, hinge: Vector3, yaw: float) -> Transform3D:
+	var turn := Basis(Vector3.UP, yaw)
+	return closed * Transform3D(turn, hinge - turn * hinge)
+
+func _house_door_blocked(closed: Transform3D, hinge: Vector3, side: float) -> bool:
+	var sweep := PhysicsShapeQueryParameters3D.new()
+	sweep.collision_mask = 7
+	sweep.exclude = [get_rid()]
+	var space := get_world_3d().direct_space_state
+	var box := BoxShape3D.new()
+	sweep.shape = box
+	for section: AABB in data.art.part_sections(data):
+		box.size = section.size - Vector3.ONE * 0.004
+		for step in range(25):
+			var pose := _door_pose(closed, hinge, side * PI * float(step) / 48.0)
+			sweep.transform = pose.translated_local(section.get_center())
+			if not space.intersect_shape(sweep, 1).is_empty():
+				return true
+	return false
+
+func _frame_door_blocked(closed: Transform3D) -> bool:
 	# Check the full outward swing, including the doorway on closing.
 	var sweep := PhysicsShapeQueryParameters3D.new()
 	var box := BoxShape3D.new()
@@ -340,21 +385,7 @@ func toggle_door() -> String:
 	sweep.transform = closed.translated_local(Vector3(0, 0, width * 0.5))
 	sweep.collision_mask = 7
 	sweep.exclude = [get_rid()]
-	if not get_world_3d().direct_space_state.intersect_shape(sweep, 1).is_empty():
-		return "Clear the door's swing"
-	var side := 1.0 if data.get("right_hinge", false) else -1.0
-	var hinge := Vector3(side * (width * 0.5 - 0.05), 0, 0.06)
-	var angle := side * PI / 2 if door_open else 0.0
-	door_open = not door_open
-	door_moving = true
-	var tween := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
-	tween.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	tween.tween_method(func(yaw: float):
-		var turn := Basis(Vector3.UP, yaw)
-		global_transform = closed * Transform3D(turn, hinge - turn * hinge),
-		angle, side * PI / 2 if door_open else 0.0, 0.32)
-	tween.tween_callback(func(): door_moving = false)
-	return ""
+	return not get_world_3d().direct_space_state.intersect_shape(sweep, 1).is_empty()
 
 func bolt_at(hit: Vector3) -> int:
 	if door_open or door_moving:

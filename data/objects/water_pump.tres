@@ -1,0 +1,29 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/salvage/appliance.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/salvage/water_pump_art.gd" id="2"]
+
+[resource]
+script = ExtResource("1")
+title = "Sol water pump"
+map_symbol = "water_pump"
+art = ExtResource("2")
+assembly = Array[Dictionary]([{
+"key": "guard", "title": "Coupling guard", "kind": "part",
+"size": Vector3(0.25, 0.5, 0.55), "center": Vector3(0, 0.375, 0), "rotation": Vector3(-90, 0, 0),
+"seat_depth": 0.527, "scrap": 2, "connection": "bolt",
+"points": PackedVector2Array(-0.08, -0.217, -0.08, 0.217, 0.08, -0.217, 0.08, 0.217)
+}, {
+"key": "pump_body", "module": "centrifugal_pump",
+"center": Vector3(-0.4, 0.55, 0), "rotation": Vector3(-90, 0, 0),
+"seat_depth": 0.864, "requires": ["guard"]
+}, {
+"key": "motor", "module": "motor", "custom_mount": true,
+"size": Vector3(0.8, 0.5, 0.75), "center": Vector3(0.35, 0.475, 0), "rotation": Vector3(-90, 0, 0),
+"seat_depth": 0.713, "points": PackedVector2Array(-0.115, -0.216, -0.115, 0.216, 0.255, -0.216, 0.255, 0.216),
+"requires": ["guard"]
+}, {
+"key": "skid", "title": "Pump skid", "kind": "frame",
+"size": Vector3(1.5, 0.10, 0.5), "center": Vector3(0, 0.05, 0), "freestanding": true,
+"scrap": 10
+}])

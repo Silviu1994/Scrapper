@@ -12,14 +12,18 @@ static var _cloth := StandardMaterial3D.new()
 
 # The load stands on its side in the recipe. Turn the grain along the
 # shelf spans and keep the upper faces exactly on the collision planes.
-static func boards(root: Node3D, sections: Array[AABB]) -> void:
-	for i in sections.size():
+static func boards(root: Node3D, sections: Array[AABB], board_count: int) -> void:
+	for i in board_count:
 		var section := sections[i]
 		var size := section.size
 		var board := Wardrobe._board(root, Vector3(size.y, size.x, size.z),
 				section.get_center(), Storage._walnut, 0.005)
 		board.rotation.z = -PI * 0.5
 		board.name = "WalnutShelf" + str(i)
+	for i in range(board_count, sections.size()):
+		var section := sections[i]
+		var batten := Wardrobe._board(root, section.size, section.get_center(), Storage._walnut, 0.004)
+		batten.name = "RearBatten" + str(i - board_count)
 
 static func frame(root: Node3D, spec: Dictionary, sections: Array[AABB]) -> void:
 	var size: Vector3 = spec.size
@@ -30,7 +34,8 @@ static func frame(root: Node3D, spec: Dictionary, sections: Array[AABB]) -> void
 	steel.mesh = _frames[size]
 	root.add_child(steel)
 	for tab: Dictionary in spec.get("lid_tabs", []):
-		Geo.drum(root, 0.009, 0.002, tab.rim, Sol.INK, Vector3(0, 0, 90), 16)
+		var bore := Geo.drum(root, 0.009, 0.002, tab.rim, Sol.INK, Vector3(0, 0, 90), 16)
+		bore.name = "ShelfBore" + str(root.get_child_count())
 	var lintel: AABB = sections.back()
 	var tag := lintel.get_center() + Vector3.BACK * (lintel.size.z * 0.5 + 0.001)
 	Sol.tag(root, tag, 0.106, "K1")
@@ -53,7 +58,7 @@ static func _make_frame(sections: Array[AABB]) -> ArrayMesh:
 	for i in range(4, sections.size() - 2):
 		var rail := sections[i]
 		var at := rail.get_center()
-		Rails._bar(steel, at, Vector3.BACK, rail.size.z + 0.02, rail.size.y, sections[0].size.x)
+		Rails._bar(steel, at, Vector3.BACK, rail.size.z + 0.02, rail.size.y, rail.size.x)
 		var lip := at + Vector3(-signf(at.x) * 0.024, -0.02, 0)
 		Rails._bar(brass, lip, Vector3.BACK, rail.size.z - 0.008, 0.01, 0.026)
 	for i in [-2, -1]:

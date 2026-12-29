@@ -183,6 +183,10 @@ func expand() -> ModularBuilding:
 	var slots := fittings.keys()
 	slots.erase(LINING)
 	slots.sort()
+	# Their jambs come off before the partition panels that carry them.
+	for slot: String in slots:
+		if Partitions.is_slot(slot) and fittings[slot].begins_with("door"):
+			Partitions.attach(recipe, modules, slot, fittings[slot], Vector2i(width, depth), spans)
 	for slot: String in slots:
 		var kind: String = fittings[slot]
 		if slot.begins_with("stairs_"):
@@ -191,7 +195,8 @@ func expand() -> ModularBuilding:
 		if Hung.is_slot(slot) or Radiators.is_slot(slot) or IndoorAC.is_slot(slot) or Decor.is_slot(slot):
 			continue
 		if Partitions.is_slot(slot):
-			Partitions.attach(recipe, modules, slot, kind, Vector2i(width, depth), spans)
+			if not kind.begins_with("door"):
+				Partitions.attach(recipe, modules, slot, kind, Vector2i(width, depth), spans)
 			continue
 		var fields := slot.split(":")
 		var index := fields[1].to_int()
@@ -311,6 +316,17 @@ func _wall(recipe: ModularBuilding, slot: String, edge: String, index: int, kind
 		var right := total == 4 and ((offset > 0) != (edge in ["rear", "right"]))
 		var at := center + axis * (offset + (leaf_width - 1) * 0.5)
 		var part := modules.frame_wall(edge, index + offset, at, total > 1, leaf_width, right)
+		if edge == "front" and kind == "single_door" and fittings.has(LINING):
+			var under_porch := is_equal_approx(at.x, Porch.door_at(fittings, Vector2i(width, depth)))
+			if under_porch:
+				part.requires = ["porch_head"]
+			for module: Dictionary in modules.house_doorway(part, true, Porch.DOOR_TALL if under_porch else BuildingModules.HEIGHT):
+				if module.kind == "door":
+					module.frame_slot = slot
+				for rail: Dictionary in spans[edge_key]:
+					rail.requires.append(module.key)
+				recipe.parts.append(module)
+			continue
 		if kind in ["window_panel", "vent_panel"]:
 			var hole := _opening(kind)
 			part.opening = hole[0]

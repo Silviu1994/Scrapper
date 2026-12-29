@@ -19,6 +19,9 @@ const LINING_BOTTOM := 0.02
 const LINING_TOP := 2.86
 # Boards are screwed on in pairs near the foot and the head, in metres above the floor.
 const SCREW_HEIGHTS: Array[float] = [2.6, 0.3]
+const HouseDoorArt := preload("res://scripts/salvage/house_door_art.gd")
+const DOOR_REVEAL := 0.012
+const DOOR_HARDWARE := {"diameter": 0.021, "height": 0.009, "target": 0.036}
 
 @export var art: Script
 @export var post: Dictionary
@@ -49,6 +52,63 @@ func frame_wall(edge: String, slot: int, center: Vector3, door: bool, width := 1
 	if not door:
 		part.sheet = slot % SHEETS
 	return part
+
+# Retrofit ordinary frame slots with one shared jamb and one or two independently mounted leaves.
+func house_doorway(door: Dictionary, exterior: bool, height: float) -> Array[Dictionary]:
+	var width: float = door.size.x
+	var frame_depth := 0.444 if exterior else 0.10
+	var frame_bottom := 0.01 if exterior else LINING_BOTTOM
+	var leaf_bottom := 0.056 if exterior else 0.034
+	var leaf_height := 2.084 if exterior else 2.05
+	var leaves_width := width - 0.112 if exterior else minf(width - 0.10, 0.96)
+	var clear_width := leaves_width + DOOR_REVEAL * (3 if exterior else 2)
+	var clear_top := leaf_bottom + leaf_height + DOOR_REVEAL
+	var turn := Basis.from_euler(Vector3(door.rotation) * (PI / 180.0))
+	var center: Vector3 = door.center
+	center.y = (height + frame_bottom) * 0.5
+	if exterior:
+		# The return reaches the inside of the lining and the face of the outdoor siding.
+		center -= turn.z * 0.113
+	var jamb_size := Vector3(width, height - frame_bottom, frame_depth)
+	var anchor_x := (width + clear_width) * 0.25
+	var anchor_y := frame_bottom + 0.155 - center.y
+	var jamb := {
+		"key": door.key + "_jamb", "kind": "door_jamb", "art": HouseDoorArt, "title": "Front door jamb" if exterior else "Inner door jamb",
+		"material": "wood", "connection": "screw", "hardware": DOOR_HARDWARE,
+		"size": jamb_size, "center": center, "rotation": door.rotation, "exterior_door": exterior,
+		"door_clear": Vector2(clear_width, clear_top - frame_bottom), "leaf_base": leaf_bottom - center.y,
+		"leaf_height": leaf_height, "points": PackedVector2Array([Vector2(-anchor_x, anchor_y), Vector2(anchor_x, anchor_y)]),
+		"requires": [],
+	}
+	var result: Array[Dictionary] = []
+	for i in (2 if exterior else 1):
+		var leaf: Dictionary = door.duplicate(true)
+		var right := i == 1
+		var side := 1.0 if right else -1.0
+		var leaf_width := leaves_width * (0.37 if right else 0.63) if exterior else leaves_width
+		leaf.key = door.key + "_right" if right else door.key
+		leaf.title = ("Side front door leaf" if right else "Main front door leaf") if exterior else "Inner door"
+		leaf.art = HouseDoorArt
+		leaf.exterior_door = exterior
+		leaf.right_hinge = right
+		leaf.size = Vector3(leaf_width, leaf_height, 0.056 if exterior else 0.044)
+		leaf.center = center + turn.z * (frame_depth - leaf.size.z) * 0.5
+		leaf.center.y = leaf_bottom + leaf_height * 0.5
+		if exterior:
+			leaf.center += turn.x * side * (clear_width - leaf_width - DOOR_REVEAL * 2.0) * 0.5
+			# Retain the former full-width leaf's total metal across the pair.
+			leaf.scrap = int(door.scrap) / 2
+		leaf.house_hinge = Vector3(side * (leaf_width + DOOR_REVEAL) * 0.5, 0, leaf.size.z * 0.5 + 0.013)
+		var bolt_x := side * (leaf_width * 0.5 - 0.028)
+		leaf.points = PackedVector2Array([Vector2(bolt_x, HouseDoorArt.HINGE_Y), Vector2(bolt_x, -HouseDoorArt.HINGE_Y)])
+		if exterior:
+			leaf.points.append(Vector2(bolt_x, 0.0))
+		leaf.hardware = DOOR_HARDWARE
+		leaf.seat_depth = -0.006
+		result.append(leaf)
+		jamb.requires.append(leaf.key)
+	result.append(jamb)
+	return result
 
 # `from` and `to` are metres along the wall, `middle` the matching point on the frame line.
 func lining(edge: String, slot: int, middle: Vector3, width: float, inset: float) -> Dictionary:
