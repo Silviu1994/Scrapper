@@ -54,6 +54,10 @@ in [ROUNDS](ROUNDS.md).
   we need to add parts in it, motherboard car battery and a tool", "screwdriver, wrench or hook". It takes work "closest
   to the workshop". The old design is from "a long time ago". Drones are "in the demo at the end, to give a taste of what
   the game can do", the demo has "One drone", and "more drone will require workshop upgrade". (27 Dec)
+  "lets plan the drone": picked from options on 29 December. It belongs to the full game and its frame is sold with the medium truck. The first tool is the
+  hook: the drone carries. It **feeds the machines itself**, not a pile (against my suggestion), and puts components on the parts rack. It takes every loose
+  part, closest to the truck first, but only small and medium ones: big shells stay the player's. It flies back to charge by itself. The player puts it
+  together by hand on the truck and can change its tool there. Parts that are unscrewed but still hang in their place? "Yes, take them". (29 Dec)
 - **Selling.** On the ingot rack filling up: "you sell between runs". On pay: "for all, the contract will tell you the
   minimum payment". On prices: "i have no idea, i dont know how much the rest will cost, lets not worry about that". Set
   them once contracts and upgrades can be played, and don't ask before then. (27 Dec)
@@ -128,6 +132,8 @@ in [ROUNDS](ROUNDS.md).
   "after the tutorial you would get your workshop and leader" (the ladder) and "we start with the two tools": no
   workshop or ladder until it is over. Picked: one short task at a time, Sol's machines in the yard, the workshop drives
   in afterwards, skip yes and repeat no. (27 Dec)
+  The start of the game, picked on 29 December: first a Sol contract sheet to sign with your name, then the fridge "in the depo", explained by short lines on
+  screen; the truck still drives in after the fridge. The contract text: the short, factual one, "Yes, use it", over a warmer and a shorter one. (29 Dec)
 - **Debt.** "and also debt, nothing is free". Picked: Sol takes a share of every sale for the workshop, the debt only
   goes down, and paying it off ends the demo. (27 Dec)
   "yes, put the tools and radio on the bill too": the workshop, ladder, radio, screwdriver and wrench are all owed for,
@@ -164,9 +170,18 @@ in [ROUNDS](ROUNDS.md).
 - **A seat in the truck.** "we need a chair for the wheel". Able to sit in it later? "Yes, sit down", and "that will open the meniu to go to other jobs, go to the house or the depo". (29 Dec)
 - **The family picture.** "go for it, siluetes man holding in his arms a toddler and woman holding by hand a small girl". (29 Dec)
 - **More places.** "i want to go with something more industrial". From six ideas: "Truck garage sounds fun". In place of the car job? "its a different job, we keep the small car also". (29 Dec)
+  "the truck garage", "lets start developing that". Picked from options: a medium electric mining truck, about 7 x 3 m with chest-high wheels, on a lift that goes
+  up and down with a button. Heavy parts come off in pieces, by hand, no hoist. Wall and roof sheets come off, the frame stays. Inside also a workbench and a tool
+  cabinet, and none of the compressor, spare part shelves or office. It opens after the first house. The hall has
+  big sheets, 2 m wide. From three pictures: "B, yellow dump truck", a tall full-width cab and a high dump bed in faded yellow and dark steel. (29 Dec)
 - **Generated jobs.** "in the end i want to procedural generate each job". Story places handmade, the rest generated? "Yes, a mix". (29 Dec)
 - **The Sol yard, again.** "i want to remake the yard concept". "a depo but we dont explore it at all, everything is done from the truck via a interface",
   "we go only to sell and buy", "we can do contract one after another". (29 Dec)
+  "also lets make te depo". Picked from options: the truck stands in a loading bay with the depot outside the windows. The player can
+  step out into the bay on every visit, no further (replaces "doors locked"). Selling and buying happen on
+  the screen at the wheel's seat. It replaces the walkable yard and booth, and the fridge tutorial is "in the depo". One row per kind of component: sell
+  one, the row, or everything; unsold parts stay on the rack. A new save, so the test game starts over once? Yes.
+  Picked later that day: the bay is outdoors; FINISH stays at the back, then the player walks to the wheel; Sol's quarter comes off every sale. (29 Dec)
 - **Contracts are orders.** "the contract will be for iron, steel and compoents, its up to the player from were it takes them".
   "steel is for the full game, we will not be able to cut the frame of the house for now".
   Not settled: "my plan may change, still thinking about it". (29 Dec)

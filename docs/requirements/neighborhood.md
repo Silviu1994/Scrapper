@@ -31,7 +31,7 @@ A **contract** is one round of play on a map. A **step** here is one round of de
 **Contracts and tools**
 
 - Each map is a **contract** with a minimum amount of iron. It can be ended only once that is collected.
-- **Map 1 asks for 20 big ingots.** A first value, to tune after playing.
+- **Map 1 asks for 20 big ingots.** A first value, to tune after playing. (Newer, 29 Dec: all components and half the iron, the [job minimum](job-minimum.md).)
 - **At the minimum the player may leave or stay.** Nothing ends by itself, and the count goes on.
 - **A contract is ended at the workshop**, with a button like the CAST button that lights up once the minimum is
   reached.
@@ -47,27 +47,19 @@ A **contract** is one round of play on a map. A **step** here is one round of de
   packs and drive unit, and so on) are for drones, and can be **sold** to Sol. **The booth sells no parts:** they come
   from contracts (newer than buying them, 27 Dec).
 - **Between contracts the player goes to the corporation base** and buys tools, workshop upgrades and drone kits there.
-  Nothing is bought during a contract. Parts are sold after FINISH too.
+  Nothing is bought during a contract. Parts are sold after FINISH too. (Newer, 29 Dec: that base is [the depot](depot.md), and a sale isn't needed after every contract.)
 - **After closing the game**, credits, upgrades and kept parts are still there, in their own small save file. A
   half-emptied house is not kept.
 - The player **starts with only the screwdriver, the wrench and the ladder**. The ratchet wrench and
   powered cutter are no longer free. The radio stays free. (Newer, 27 Dec: a new game starts with only the two tools,
-  in a [tutorial](sol-base.md#6-the-fridge-job-tutorial); the workshop and ladder come after it, and are owed for.)
+  in a [tutorial](game-start.md); the workshop and ladder come after it, and are owed for.)
 - **The screwdriver and the wrench become slower**, and the player can buy an **electric screwdriver** and an **electric
   wrench** that are faster. The electric wrench replaces the ratchet
   wrench. How fast each one is, is tuned by playing.
 - **The powered cutter is bought between contracts**, and the steel joints of the house frame keep needing it. On the
   first contract the player strips a house to its steel skeleton, and takes the skeleton later.
 
-**[Drones](#drones)**
-
-- Drones are **in the demo, at its end**, as a taste of the full game. They are the last thing the player gets and the
-  last thing built for the demo.
-- The demo has **one drone**. **The workshop limits how many** the player can have: more than one takes a workshop
-  upgrade.
-- The player buys a drone frame and adds a motherboard, a car battery and one tool: screwdriver, wrench or hook.
-- The drone finds work itself: of the things its tool can do, it takes the one **closest to the workshop**. The player
-  does not point at objects.
+**Drones:** in the full game. See [The salvage drone](drone.md).
 
 ## Open choices
 
@@ -86,7 +78,7 @@ None of these is agreed. The defaults are the manager's proposals.
 | New upgrades | A hand cart and a longer ladder |
 | Is about 50 m too far to carry | Judge it after the first house on map 2 is played |
 
-The choices about drones are in [Drones](#drones).
+The choices about the drone are in [its own file](drone.md#choices).
 
 **Rack room between contracts:** selling solves it, as long as the rack starts each contract empty. Within one
 contract it can still fill, see the table.
@@ -296,96 +288,15 @@ One step is one change to play. Each waits for the developer's yes.
 ### E. Buying between contracts
 
 Moved to [the Sol base](sol-base.md): a yard to walk in after FINISH, with a booth that sells and buys, a board for the
-next contract and ranks, split into its own rounds.
+next contract and ranks, split into its own rounds. [The depot](depot.md) replaces the yard, booth and board (29 Dec).
 
 ### F. Four different houses
 
 Colours, rooms, furniture and two empty driveways, from data. Details after C has been played.
 
-### G. Build the drone
-
-- **The player gets:** a drone frame for sale at the end of the demo. They put a motherboard, a car battery and a tool
-  into it.
-- **Needs first:** C, E, and an answer on when it goes on sale. New system, new library pieces (drone
-  frame, drone tools) and economy.
-- **Done when:** a check covers buying the frame, fitting the three parts, each part ending up in the drone with one
-  owner, the drone still being there after the next contract, and a second frame being refused.
-- **Playtest:** was it clear which parts to keep for it?
-
-### H. The hook drone works
-
-- **The player gets:** the drone fetches loose loads to the workshop, closest to the workshop first.
-- **Done when:** a check covers that it picks only allowed work, takes nothing the player carries, and a load pays out
-  exactly once.
-- **Playtest:** does it help, or get in the way?
-
-### I. The other drone tools and the end of the demo
-
-Screwdriver and wrench on the same drone if time allows. Details after H has been played. The demo now ends when the
-[debt is paid](sol-base.md#17-the-debt-is-paid-end-of-the-demo), not after this step.
-
 ## Drones
 
-Drones are steps G to I, the last ones for the demo.
-
-**Agreed:** they are in the demo, at its end, as a taste of the full game. The demo has one drone; more take a workshop
-upgrade. The player buys a frame, then adds a motherboard, a car battery (the car's "Battery pack") and one tool:
-screwdriver, wrench or hook. The drone finds work itself: of the things its tool can do, it takes the one closest to
-the workshop. So it clears a map outward from the workshop; on map 2 it starts with houses 3 and 4.
-
-**The manager's reading, not confirmed**
-
-- The tool decides the job: the screwdriver takes out screws, the wrench takes out bolts, the hook carries loose loads
-  to the workshop.
-- The frame is bought between contracts with money, like the upgrades.
-- No drone cuts steel joints.
-
-**Open**
-
-| Choice | Suggested default |
-| --- | --- |
-| When the frame goes on sale | Once half the debt is paid. [Choice 9](sol-base.md#open-choices) |
-| Which tool the drone takes | The player chooses freely. The hook is built first; screwdriver and wrench if time allows |
-| Can the tool be swapped afterwards | None yet |
-| Where the drone's tool comes from: bought, or included | None yet |
-| Nobody reaching the end without the parts | The game says early on to keep them, and map 2 always still holds them |
-| A switch to turn the drone off | None yet |
-| Charging | None yet |
-| Do parts go into the frame by hand at the bench | None yet |
-| The workshop upgrade for more drones | It belongs to the full game, and the closing screen may hint at it. This reading is not confirmed |
-| What that upgrade is | A drone bay, one more dock per level, visible on the workshop. Highest number open |
-
-The plan in [ROUNDS](../ROUNDS.md#next) has the drone before the cul-de-sac; that order waits for a yes.
-
-For the full game, not the demo: whether two drones may carry the same tool.
-
-**"Closest" picks only work that is allowed now:** not blocked by `requires`, nothing resting on it, not already being
-worked on by the player or another drone, and within the drone's reach. A hook drone takes only loose loads the player
-isn't carrying. A part pays out exactly once and always has one owner, also when a drone works on it.
-
-For the build: the distance is to a fixed point, so work can be sorted once and updated when something comes loose,
-instead of searching all parts every frame.
-
-**Parts each map gives, counted in `data/`**
-
-| Object | Motherboards | Battery packs |
-| --- | --- | --- |
-| Washer, dryer, dishwasher, oven | 1 each | |
-| Fridge, countertop oven, microwave, chest freezer | 1 each | |
-| Television, water heater, boiler | 1 each | |
-| Air conditioner outdoor unit (in no house today) | 1 | |
-| Car | none (its driving computer is a different part) | 3 |
-
-| Per contract | Motherboards | Battery packs |
-| --- | --- | --- |
-| Map 1: one house, one car | 11 | 3 |
-| Map 2, if all four houses have these appliances and two have cars | 44 | 6 |
-
-One drone needs one of each, so both maps hold enough. In the full game the workshop upgrade sets the limit.
-
-**Older design, replaced.** The design brief's
-[drone mechanics](../../PLANETARY_SALVAGER_GDD.md#drone-mechanics) (one drone with five component slots), repeated in
-`PROJECT.md`, is outdated: the developer's description above replaces it.
+Steps G, H and I moved to [The salvage drone](drone.md) on 29 December, with the choices and the count of motherboards and battery packs.
 
 ## What a house is made of
 

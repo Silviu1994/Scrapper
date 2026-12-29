@@ -6,7 +6,9 @@
 > The player goes there "only to sell and buy", and "we can do contract one after another" without a visit, so iron no longer has to be sold before the next contract.
 > Still being thought about, not agreed: a contract becomes an order: "the contract will be for iron, steel and compoents, its up to the player from were it takes them".
 > See Contracts are orders in [ROUNDS](../ROUNDS.md#later-in-no-fixed-order).
-> The walk-in yard, board and booth below are what is built today. Rounds 6 and 7 (tutorial, the workshop drives in) wait for the new concept.
+> The walk-in yard, board and booth below are what is built today. **[The depot](depot.md) replaces them:** a loading bay the player can walk in on every visit, no further, with selling, buying, bill
+> and travel only on the screen at the driver's seat. Where a later round below says yard, booth or board, read the bay, that screen and its travel page.
+> The game still starts at Sol's, with the fridge in that bay. Rounds 6, 7 and 8 are now in [the start of the game](game-start.md). Round 10 is now rounds B2 and B3 of the depot.
 
 **Status:** rounds 1 to 4 are built and kept (28 December). Round 5 is replaced by the [truck workshop](truck-workshop.md).
 The other rounds are drafts and wait.
@@ -91,14 +93,14 @@ is free" and "also, i want to have a a card with the name of the scrapper and th
 - For sale: electric screwdriver, electric wrench (the ratchet wrench disappears), the cutter for the steel frame,
   workshop upgrades, and later the drone frame.
 - The Workbench goes (28 December). Workshop upgrades are the three sizes of the [truck workshop](truck-workshop.md);
-  where the drone is built is its open choice 9.
+  [the drone](drone.md) is built in the bay of the medium one.
 - Prices, speeds, the debt, the share, rank thresholds and payments: first values are ours, tuned by playing.
 
 ## Places
 
 | Place | Known | Open |
 | --- | --- | --- |
-| Sol yard: the fridge job | The tutorial, once. One refrigerator, minimum 1 iron (our suggestion), two slow tools, Sol's Recycler. Before any rank | Task wording, its whole parts (open choice 1) |
+| The depot's bay: the fridge job | The tutorial, once. One refrigerator, minimum 1 iron and its 2 components (our suggestion), two slow tools, Sol's Recycler. Before any rank | See [the start of the game](game-start.md#choices) |
 | Small house | Smaller than the family house, built from the same libraries | Its rooms, contents, minimum iron, rank, and how many there are |
 | Car contract | Only a car, or cars. The car battery is found there. Today's car gives about 2 ingots; "we will update the car or have more cars, dont worry about that" | Its rank. The minimum waits for the cars |
 | Family house | Today's street. Minimum 20 ingots | Its rank, and whether its car stays (open choice 4) |
@@ -119,26 +121,26 @@ In order of how much they change the building. The defaults are suggestions.
 
 | # | Choice | Suggested default |
 | --- | --- | --- |
-| 1 | The fridge's motherboard and compressor, with no rack to put them on | The booth keeps them, and they are on the rack when the workshop comes. Until round 10 can keep parts, the booth just takes them |
+| 1 | The fridge's motherboard and compressor, with no rack to put them on | Settled 29 December: the player carries them aboard, to sell or keep. [The start](game-start.md) |
 | 2 | Which small contract comes first | A small house. Today's car alone gives too little iron |
 | 3 | Which place belongs to which rank | The first is small: Trainee small house, Salvager car contract, Senior Salvager family house, Foreman cul-de-sac |
 | 4 | The family house has a car today, so car batteries are found there too | The car leaves the family house once the car contract exists |
 | 5 | Loose whole parts and loose scrap when FINISH is pressed | Kept: parts on the component rack and the one in hand. Everything else stays behind. The FINISH question says how many parts stay |
 | 6 | Where kept parts are during the next contract | On the component rack, placed there by the game |
-| 7 | Do sold parts pay Sol's share too | Yes |
-| 8 | When the debt starts, once the tutorial exists | When the workshop arrives. The tutorial's ingot is paid in full |
-| 9 | When the drone frame goes on sale, now that paying off ends the demo | Once half the debt is paid, so the drone is met before the end |
-| 14 | The wording of the tutorial's tasks | As listed in round 6 |
+| 7 | Do sold parts pay Sol's share too | Settled 29 December: yes, on everything |
+| 8 | When the debt starts, once the tutorial exists | Replaced: with the signature, and Sol takes its quarter of the first sale. [The start](game-start.md#choices), choice 7 |
+| 9 | When the drone frame goes on sale | Settled 29 December: with the medium truck, in the full game. [The drone](drone.md) |
+| 14 | The wording of the tutorial's tasks | Replaced: [the task lines](game-start.md#the-task-lines) |
 | 15 | The wording of the bill and the closing screen | Short, dry company language. Written when built |
-| 16 | How the tutorial is skipped | "Skip the job" in the Esc menu, which asks once |
-| 17 | Where the player learns the ladder | One line the first time something is out of reach, at the family house |
+| 16 | How the tutorial is skipped | Replaced: "Skip the start" in the Esc menu. [The start](game-start.md#quitting-and-skipping) |
+| 17 | Where the player learns the ladder | One line the first time something is out of reach, at the family house. Now in [the start](game-start.md#choices), choice 14 |
 | 18 | Trying later rounds without emptying a house first | `tools/Sol base.cmd` brings made-up ingots and parts, and never touches your save |
 | 19 | Can an earlier place still be taken | Yes, every unlocked one. Never the tutorial |
 | 20 | Who is in the booth | A machine: a lit window with a Sol screen, nobody there |
 | 22 | "Wreck salvage I", which does nothing | Settled 28 December: it goes with the Workbench |
 | 23 | The radio in the parked workshop | It plays and can be switched there too |
-| 24 | How the name is changed later | Press E on the badge and sign again |
-| 25 | The name when nothing is typed, and when it is asked | "Contractor", wording open. Asked before the first task of the fridge job, like signing a Sol form |
+| 24 | How the name is changed later | Press E on the badge and sign again, at the depot only. Now in [the start](game-start.md#choices), choice 10 |
+| 25 | The name when nothing is typed, and when it is asked | "Contractor". Signed on the contract sheet that opens a new game. Now in [the start](game-start.md#the-name) |
 
 ## Needs a yes
 
@@ -334,6 +336,8 @@ electric wrench and the cutter.
 
 ### 6. The fridge job (tutorial)
 
+**Replaced** on 29 December by [the start of the game](game-start.md#s2-the-fridge-job): do not build this round.
+
 **The player gets:** a new game starts in the Sol yard in front of a fridge. One task at a time teaches them to take it
 apart, melt it and hand the ingot to the booth. Then the workshop is theirs, on a bill.
 
@@ -396,6 +400,8 @@ and no Burner. It needs no ladder, since appliances are always in reach.
 
 ### 7. The workshop drives in
 
+**Replaced** on 29 December by [the start of the game](game-start.md#s3-your-truck-arrives): do not build this round.
+
 **The player gets:** the gate opens, the workshop backs into it and lowers its ramp. Only its rear comes into the yard, as
 in round 1. The ladder is on it, and is not set up in the yard. It is the [truck](truck-workshop.md) in its small size.
 
@@ -415,6 +421,8 @@ in round 1. The ladder is on it, and is not set up in the yard. It is the [truck
 **Playtest:** did it feel like being given your workshop?
 
 ### 8. The ID badge
+
+**Replaced** on 29 December by [the start of the game](game-start.md#s1-sign-here): do not build this round.
 
 **The player gets:** they sign their name at a new game. The workshop's dashboard has a steering wheel, and beside it
 hangs a Sol ID badge with the logo, that name and their job title. Sol's bill now carries the name too.
@@ -473,6 +481,8 @@ Its own file: [Components storage](components-storage.md). It comes before parts
 
 ### 10. Keep your parts, and sell them
 
+**Replaced** on 29 December by rounds [B2](depot.md#b2-your-parts-stay-yours) and [B3](depot.md#b3-sell-your-components) of the depot: do not build this round.
+
 **The player gets:** the motors, boards and other whole parts you racked are still there after closing the game, and the
 booth buys them.
 
@@ -514,7 +524,8 @@ found at each place.
 - A place is data: its plot, where the workshop stands, what stands there, its minimum iron, its price and its own
   saved layout. Today the street is built in code.
 - "Can be found" is read from what stands at the place, so it cannot be wrong.
-- The family house stays at 20. No minimum above 55.
+- The minimum follows the [job minimum](job-minimum.md), which replaces the 20. No minimum above 55.
+- The place as data is first built for [the truck garage](truck-garage.md#a6-the-garage-as-a-place). This round then adds only the small place.
 
 **Pieces:** reused: room, object and vehicle libraries, contract board, contract list. New: the place as data, and the
 small place itself.
@@ -574,8 +585,7 @@ with it. It needs round 11: with one place there is nothing to open.
 ## Later
 
 - A further small house or car contract, once the first one is played
-- The drone frame at the booth and building the drone, in the [truck's](truck-workshop.md) drone bay (suggested, its
-  open choice 9): [drones](neighborhood.md#drones)
+- The drone frame for sale, and building it in the [truck's](truck-workshop.md) drone bay: [the drone](drone.md)
 
 ## Not in these rounds
 
@@ -595,5 +605,4 @@ with it. It needs round 11: with one place there is nothing to open.
 - [Components storage](components-storage.md), "Done when" 6 ("Upgrades still find their parts on the rack"), no longer
   applies: after round 5 upgrades take no parts.
 - The neighborhood's step A offers two maps at the start. The contract board replaces that choice.
-- The neighborhood's drone steps ended the demo with a closing screen. The debt ends it now, so the drone is no longer
-  the ending, and a player could pay everything off without building one (open choice 9).
+- The neighborhood's drone steps ended the demo. [The drone](drone.md) belongs to the full game now (29 December).
