@@ -456,7 +456,10 @@ func _component_card(mid: Vector2, part: ScrapComponent) -> void:
 		label = "%d/%d %s  ·  %s" % [removed, part.bolts.size(), "ends cut" if steel else noun,
 			"Intact" if valuable else label]
 		prompt = "Aim at a fastener"
-		if part.bolts.is_empty():
+		if part.data.get("stays", false):
+			label = "Steel"
+			prompt = "Nothing to undo"
+		elif part.bolts.is_empty():
 			label = String(part.data.material).capitalize() if not waste.is_empty() else "%d scrap" % ScrapLine.scrap_for(part.data)
 			prompt = "[ E ]   Lift it off"
 		if part.data.get("key") in ["wardrobe_doors", "left_doors", "right_doors"]:
@@ -479,7 +482,8 @@ func _component_card(mid: Vector2, part: ScrapComponent) -> void:
 				"door":
 					prompt = "E   Close door" if part.door_open else "E   Open door   /   Two exterior hinge bolts"
 				"roof":
-					prompt = "Bolts on top   /   Climb up with the ladder" if player.eyes.global_position.y < part.global_position.y else "Two bolts on top, one over each beam"
+					prompt = "Bolts on top   /   Climb up with the ladder" if player.eyes.global_position.y < part.global_position.y else ("Four bolts on top, two over each beam" if part.bolts.size() == 4
+							else "Two bolts on top, one over each beam")
 				"stair_treads", "stair_landing":
 					prompt = "Two bolts on the outside of the stairs"
 		var salvage_input := "Click LMB" if test_yard else "Hold LMB"

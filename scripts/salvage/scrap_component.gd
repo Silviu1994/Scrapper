@@ -251,7 +251,8 @@ func _sheet_bolt(point: Vector3) -> void:
 	_washer(point, 0.058)
 	var head := Geo.group(self, point + Vector3.BACK * BOLT_SEAT, "Bolt")
 	_hex_head(head, 0.045, 0.035)
-	_add_socket(head, point + Vector3.BACK * 0.06, Vector3(0.18, 0.17, 0.12))
+	# A sheet high on a wall keeps its bolts shallow, so that a ladder can pass them.
+	_add_socket(head, point + Vector3.BACK * 0.06, Vector3(0.18, 0.17, data.get("socket_depth", 0.12)))
 
 func _plate_bolt(point: Vector3) -> void:
 	# Each plate owns half the flange. Leave a gap between adjacent washers

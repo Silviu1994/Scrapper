@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="HallPlan" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/salvage/hall_plan.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Truck hall"
+width = 2
+depth = 2
+paint = "b59c70"
+walls = {
+"front": ["sheet", "sheet", "sheet", "window", "door", "window"],
+"rear": ["sheet", "sheet", "sheet", "sheet", "sheet", "sheet"],
+"left": ["sheet", "sheet", "window", "sheet", "window", "sheet", "sheet"],
+"right": ["sheet", "sheet", "sheet", "sheet", "sheet", "sheet"]
+}

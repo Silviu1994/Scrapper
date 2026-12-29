@@ -85,6 +85,7 @@ func run() -> void:
 		match entry.kind:
 			"road": await _road(entry)
 			"room": await _show_room(entry)
+			"hall": await _show_hall(entry)
 			_: await _take_apart(entry)
 	finish()
 
@@ -1894,6 +1895,37 @@ func _road(entry: Dictionary) -> void:
 	var to: float = from + tiles.size() * PlotLayout.CELL
 	await _view(entry.name + "_along", Vector3(from - 1.5, 1.7, z), Vector3(to, 0.3, z))
 	await _view(entry.name + "_above", Vector3((from + to) * 0.5, 12, z - 7), Vector3((from + to) * 0.5, 0, z))
+
+# A hall is looked at whole, half stripped and bare. The tall_hall suite takes it apart.
+func _show_hall(entry: Dictionary) -> void:
+	var frame: Array = entry.ids.filter(func(id: String) -> bool: return line.catalog[id].get("stays", false))
+	check(not frame.is_empty() and entry.ids.size() > frame.size(),
+			"%s stands: %d loads on a frame of %d" % [entry.name, entry.ids.size() - frame.size(), frame.size()])
+	if not pictures:
+		return
+	var pose: Transform3D = game.plot.pose(entry.item)
+	var at := func(x: float, y: float, z: float) -> Vector3: return pose * Vector3(x, y, z)
+	await _view("hall_outside", at.call(-13.0, 4.5, 17.0), at.call(0.0, 2.0, 0.0))
+	await _view("hall_outside_back", at.call(12.0, 7.5, -15.0), at.call(0.0, 1.8, 0.0))
+	await _view("hall_inside_door", at.call(-4.6, 1.65, -5.0), at.call(2.2, 1.7, 6.0))
+	await _view("hall_inside_back", at.call(4.6, 1.65, 5.0), at.call(-2.5, 1.7, -6.0))
+	var sheets: Array = entry.ids.filter(func(id: String) -> bool: return not id in frame)
+	for i in sheets.size():
+		if i % 2 == 0:
+			_hide_part(sheets[i])
+	await _view("hall_half", at.call(-13.0, 6.5, 16.0), at.call(0.0, 2.0, 0.0))
+	for id: String in sheets:
+		if line.catalog[id].kind != "roof":
+			_hide_part(id)
+		else:
+			parts[id].show()
+	await _view("hall_from_roof", at.call(-5.0, 5.9, 5.0), at.call(2.0, 4.2, -2.0))
+	for id: String in sheets:
+		_hide_part(id)
+	await _view("hall_bare_frame", at.call(-13.0, 6.5, 16.0), at.call(0.0, 2.0, 0.0))
+
+func _hide_part(id: String) -> void:
+	parts[id].hide()
 
 # A wall, floor or roof change is looked at, not taken apart: the house suites do that.
 func _show_room(entry: Dictionary) -> void:

@@ -85,6 +85,9 @@ func add(found: Dictionary) -> String:
 			_built(entry)
 		"room":
 			return _room(entry)
+		"hall":
+			entry.plan = load(entry.path)
+			pieces.append(entry)
 		"road":
 			for x in ROAD_LENGTH:
 				if not layout.place({"key": "road", "cell": ROAD_CELL + Vector2i(x, 0), "turn": 0,
@@ -255,6 +258,12 @@ static func _strip(size: Vector2i, at: Vector2i) -> Dictionary:
 # After the plot is loaded: the built things, and each room's own floor.
 func finish(game: Node, clean := false) -> void:
 	for entry: Dictionary in pieces:
+		# A hall is put up in the running game, as no layout saves one.
+		if entry.kind == "hall":
+			entry.item = game.plot.items.size()
+			entry.id = entry.plan.stand(game, ROOM_CELL, 0)
+			entry.ids = _ids(game, entry.id + "_")
+			entry.holder = ""
 		if not _manual and entry.name in Devices.HOME_BATTERIES:
 			_utility_wall(game, entry)
 		if entry.kind in ["hung", "loose"]:
