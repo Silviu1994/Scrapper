@@ -64,3 +64,25 @@ a drum. The front wings are a separate load because a whole side is too long for
 | Rear window | glass | none | Rear bench, pushed out from inside |
 
 The dashboard cover counts as fabric: there is no material for padded plastic.
+
+## Sol mining truck
+
+3 m wide, 7 m long, 2.4 m high, 0.6 m free under the belly. +Z is the front, +X the left. It stands on a
+lift: it is not offered for the bare ground (`LIFTED` in `device_catalog.gd`). The order, the pay and the
+destinations of its 55 loads are in [the truck garage](requirements/truck-garage.md#the-mining-truck).
+
+In `data/vehicles/mining_truck.tres`:
+
+| Field | What it says |
+| --- | --- |
+| `high_work` | A fastener more than 2.2 m above the player's feet is too high, as on a house |
+| `lift_height` | How high a lift raises it: 1.45 m |
+| `lift_arms` | The four points under the chassis rails where the arms carry it, in the truck's own axes |
+| `lift` in each row | Whether that load is reached with the truck up, down or either. Only the checks read it |
+| `carried` | The four rail halves, which the arms hold |
+
+Its parts are `data/vehicles/parts/mine_*.tres`, drawn by `scripts/vehicles/mining_truck_art.gd`. The wheel
+is a tyre (rubber, for the Burner) and a rim; a traction motor is a cover and a core. The battery packs,
+charger, fan and driving computer are the car's, the pump is the appliance library's.
+
+Until the lift is in, `tests/mining_stand.gd` holds it up: `tools/Mining truck.cmd`, **L** raises and lowers.

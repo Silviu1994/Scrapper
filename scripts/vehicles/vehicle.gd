@@ -4,14 +4,34 @@ extends "res://scripts/salvage/appliance.gd"
 # and only its parts are carried.
 const Parts := preload("res://data/vehicles/vehicle_parts.tres")
 
+## Too big to work on everywhere from the ground: a fastener high over the player's feet is out of reach.
+@export var high_work := false
+## How high a lift raises it, in metres.
+@export var lift_height := 0.0
+## Where the arms of a lift carry it, under its chassis, in its own axes.
+@export var lift_arms: PackedVector3Array
+
 func _library() -> Resource:
 	return Parts
+
+# A sized component of the appliance library, such as a pump, is drawn here by its own name and needs
+# no steel seats from the appliance frame.
+func _component(id: String) -> Dictionary:
+	var part := super(id)
+	part.erase("units")
+	return part
 
 func mount(catalog: Dictionary, instance_id: String, origin: Vector3, yaw: float) -> void:
 	super.mount(catalog, instance_id, origin, yaw)
 	for entry: Dictionary in parts:
 		var spec: Dictionary = catalog[_prefix(instance_id) + entry.key]
 		spec.fixed = true
+		spec.high_work = high_work
+		# What a lift's arms hold.
+		spec.carried = entry.get("carried", false)
+		# A load hung from below: its bolts go through the other face.
+		if entry.has("under_seat"):
+			spec.seat_depth = entry.under_seat
 		# The art picks its drawing by this. "module" belongs to the appliance library.
 		spec.vehicle_part = spec.module
 		spec.erase("module")

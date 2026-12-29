@@ -9,6 +9,10 @@ const SHELL := "365555"
 const POCKET := "b99f7c"
 const WIDTH := 0.5
 const LEAN := -8.0
+# The base, the seat and the back, each a box close around it.
+const SOLID := [AABB(Vector3(-0.17, 0, -0.17), Vector3(0.34, 0.37, 0.34)),
+	AABB(Vector3(-0.25, 0.37, -0.23), Vector3(WIDTH, 0.15, 0.47)),
+	AABB(Vector3(-0.25, 0.52, -0.34), Vector3(WIDTH, 0.74, 0.14))]
 static var _finish: ShaderMaterial
 
 static func place(parent: Node3D, at: Vector3, turned: float) -> StaticBody3D:
@@ -17,12 +21,8 @@ static func place(parent: Node3D, at: Vector3, turned: float) -> StaticBody3D:
 	parent.add_child(seat)
 	seat.position = at
 	seat.rotation_degrees.y = turned
-	_base(seat)
-	_cushions(seat)
-	# The base, the seat and the back, each a box close around it.
-	for box: AABB in [AABB(Vector3(-0.17, 0, -0.17), Vector3(0.34, 0.37, 0.34)),
-			AABB(Vector3(-0.25, 0.37, -0.23), Vector3(WIDTH, 0.15, 0.47)),
-			AABB(Vector3(-0.25, 0.52, -0.34), Vector3(WIDTH, 0.74, 0.14))]:
+	draw(seat)
+	for box: AABB in SOLID:
 		var shape := BoxShape3D.new()
 		shape.size = box.size
 		var collider := CollisionShape3D.new()
@@ -31,10 +31,15 @@ static func place(parent: Node3D, at: Vector3, turned: float) -> StaticBody3D:
 		seat.add_child(collider)
 	return seat
 
+# Only the drawing. "bolted" draws the heads on its floor plate; a seat that is taken out has its own.
+static func draw(seat: Node3D, bolted := true) -> void:
+	_base(seat, bolted)
+	_cushions(seat)
+
 # A bolted floor plate, the spring under its rubber gaiter, and the pan with its adjuster.
-static func _base(seat: Node3D) -> void:
+static func _base(seat: Node3D, bolted: bool) -> void:
 	Geo.box(seat, Vector3(0.34, 0.025, 0.34), Vector3(0, 0.0125, 0), Geo.STEEL)
-	for x: float in [-0.135, 0.135]:
+	for x: float in ([-0.135, 0.135] if bolted else []):
 		for z: float in [-0.135, 0.135]:
 			Geo.drum(seat, 0.018, 0.016, Vector3(x, 0.031, z), Geo.EDGE, Vector3.ZERO, 6)
 	Geo.drum(seat, 0.075, 0.3, Vector3(0, 0.175, 0), Geo.DARK, Vector3.ZERO, 16)

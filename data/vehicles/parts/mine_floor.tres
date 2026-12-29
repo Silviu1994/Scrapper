@@ -1,0 +1,7 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/salvage/component_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+definition = {"title": "Bed floor plate", "kind": "part", "recovery": "scrap", "size": Vector3(1.65, 2.64, 0.08), "connection": "bolt", "points": PackedVector2Array(-0.6, 1, -0.6, -1, 0.6, 1, 0.6, -1), "scrap": 1, "scrap_yield": 40, "edge_screws": true}

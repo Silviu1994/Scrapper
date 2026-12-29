@@ -6,6 +6,10 @@ const Mesh3 := preload("res://scripts/vehicles/car_mesh.gd")
 const Body := preload("res://scripts/vehicles/car_body_art.gd")
 const Inside := preload("res://scripts/vehicles/car_inside_art.gd")
 const Kept := preload("res://scripts/vehicles/car_parts_art.gd")
+const Mining := preload("res://scripts/vehicles/mining_truck_art.gd")
+# The pump comes from the appliance library, with its drawing.
+const PUMP := "generic_pump"
+const PumpArt := preload("res://scripts/salvage/device_module_art.gd")
 # These are drawn about their own middle, so another model can use them anywhere.
 const OWN := ["battery_pack", "drive_unit", "charger", "driving_computer", "cooling_fan", "wheel"]
 # Shut inside the car, where a shadow of their own is never seen.
@@ -18,11 +22,16 @@ static func pose(spec: Dictionary) -> Transform3D:
 
 static func _to_part(spec: Dictionary) -> Transform3D:
 	var at := pose(spec)
-	if spec.vehicle_part in OWN:
+	if spec.vehicle_part in OWN or spec.vehicle_part in Mining.OWN:
 		return Transform3D(at.basis.inverse(), Vector3.ZERO)
 	return at.affine_inverse()
 
 static func build(root: Node3D, spec: Dictionary) -> void:
+	if spec.vehicle_part == PUMP:
+		var pump := spec.duplicate()
+		pump.module = PUMP
+		PumpArt.build(root, pump)
+		return
 	var space := Geo.group(root, Vector3.ZERO, "CarSpace")
 	space.transform = _to_part(spec)
 	var mesh := Mesh3.new()
@@ -32,6 +41,8 @@ static func build(root: Node3D, spec: Dictionary) -> void:
 		Kept.draw(mesh, id)
 	elif id in Inside.PARTS:
 		Inside.draw(mesh, id, signf(at.origin.x))
+	elif id in Mining.PARTS:
+		Mining.draw(mesh, id, at.origin, space)
 	else:
 		Body.draw(mesh, id, signf(at.origin.x))
 	mesh.commit(space)
@@ -39,9 +50,12 @@ static func build(root: Node3D, spec: Dictionary) -> void:
 # The seats under the fasteners join the part's own mesh, and each head becomes one mesh
 # of its own, so that it still turns and lights up alone.
 static func finish(part: ScrapComponent) -> void:
-	var body := _merge(part.shell)
 	for head in part.bolts:
 		_merge(head)
+	# The pump keeps the appliance library's own finishes.
+	if part.data.vehicle_part == PUMP:
+		return
+	var body := _merge(part.shell)
 	if part.data.vehicle_part in INSIDE:
 		body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		# Their fasteners are only worth drawing from close by: the tool reaches 3 m.
@@ -58,7 +72,10 @@ static func _merge(root: Node3D) -> MeshInstance3D:
 	var mesh := Mesh3.new()
 	var glass := Mesh3.material(true)
 	for node: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
-		if node.material_override == glass:
+		var own := node.material_override as ShaderMaterial
+		# Cloth keeps its own weave.
+		if node.material_override == glass or (own and own != Mesh3.material(false)
+				and own.get_shader_parameter("paint") == null):
 			continue
 		var pose := node.transform
 		var parent := node.get_parent() as Node3D
@@ -78,10 +95,14 @@ static func part_sections(spec: Dictionary) -> Array[AABB]:
 	var id: String = spec.vehicle_part
 	var side := signf(pose(spec).origin.x)
 	var boxes: Array[AABB]
+	if id == PUMP:
+		return [AABB(spec.size * -0.5, spec.size)]
 	if id in Kept.PARTS:
 		boxes = Kept.sections(id)
 	elif id in Inside.PARTS:
 		boxes = Inside.sections(id, side)
+	elif id in Mining.PARTS:
+		boxes = Mining.sections(id, pose(spec).origin)
 	else:
 		boxes = Body.sections(id, side)
 	var to_part := _to_part(spec)

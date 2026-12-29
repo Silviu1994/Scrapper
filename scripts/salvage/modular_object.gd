@@ -118,7 +118,7 @@ func mount(catalog: Dictionary, instance_id: String, origin: Vector3, yaw: float
 		if entry.kind == "board":
 			assert(material == "metal" and metal == 0 and electronics > 0, id)
 		elif material != "metal":
-			assert(material in ["wood", "fabric", "ceramic", "glass"] and metal == 0 and electronics == 0, id)
+			assert(material in ["wood", "fabric", "ceramic", "glass", "rubber"] and metal == 0 and electronics == 0, id)
 		else:
 			assert(metal > 0 and electronics >= 0 and (entry.kind != "motor" or electronics == 0), id)
 		var outward := pose.basis.z.slide(Vector3.UP)

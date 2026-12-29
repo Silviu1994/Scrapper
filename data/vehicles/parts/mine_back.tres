@@ -1,0 +1,7 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/salvage/component_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+definition = {"title": "Cab back wall", "kind": "part", "recovery": "scrap", "size": Vector3(0.7, 2.84, 0.15), "connection": "bolt", "points": PackedVector2Array(-0.285, 1, -0.285, -1, 0.265, 1, 0.265, -1), "scrap": 1, "scrap_yield": 25, "edge_screws": true}

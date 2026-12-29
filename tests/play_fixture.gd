@@ -174,7 +174,7 @@ func sight(id: String, bolt := -1) -> bool:
 func high(id: String, bolt: int) -> bool:
 	var part: ScrapComponent = parts[id]
 	var point: Vector3 = part.bolts[bolt].global_position
-	return part.data.has("footprint") and point.y - game.plot.Platform.height_at(game.plot, point) > Reach.HIGH
+	return (part.data.has("footprint") or part.data.get("high_work", false)) and point.y - game.plot.Platform.height_at(game.plot, point) > Reach.HIGH
 
 # Off the ladder and the ladder away, so it stands in nobody's way.
 func put_ladder_back() -> void:

@@ -13,6 +13,8 @@ const RoomFloor := preload("res://scripts/sites/room_floor.gd")
 const COMPONENT := preload("res://scenes/salvage/scrap_component.tscn")
 const MODULES := preload("res://data/objects/building_modules.tres")
 const Pieces := preload("res://tests/testing_pieces.gd")
+const Stand := preload("res://tests/mining_stand.gd")
+const LIFT_AT := Vector3(-14.0, 0.0, -82.0) # Room around a vehicle on its stand.
 const SUPPORT := "kitchen_base"
 const ROW := Vector2(-19.0, -79.0) # West end of the row. The pieces face the ramp.
 const UTILITY_ROW_Z := -73.0 # Leave the battery fronts and their approach clear of the lot fence.
@@ -81,6 +83,10 @@ func add(found: Dictionary) -> String:
 	match entry.kind:
 		"object", "ware":
 			return _floor(entry)
+		"lifted":
+			# It is mounted with its stand, after the plot is loaded.
+			entry.id = "testing_" + entry.name
+			pieces.append(entry)
 		"hung", "loose":
 			_built(entry)
 		"room":
@@ -263,6 +269,10 @@ func finish(game: Node, clean := false) -> void:
 			if clean:
 				clean_finish(mounted)
 			game.town.sync_frame(entry.id, mounted)
+		elif entry.kind == "lifted":
+			entry.stand = Stand.place(game, entry.id, LIFT_AT, PI)
+			entry.ids = _ids(game, entry.id + "/")
+			entry.holder = ""
 	if rooms:
 		for entry: Dictionary in rooms:
 			game.plot.recipes["testing_" + entry.name] = {"source": entry.plan}

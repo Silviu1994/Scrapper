@@ -5,6 +5,8 @@ $affected = Join-Path $PSScriptRoot 'affected.ps1'
 $appliance = 'appliance_smoke crafting_smoke panel_library countertop_clearance lids'
 $testing = 'testing:toy_box testing:mirror testing:kettle testing:washer testing:dryer testing:dishwasher testing:oven testing:countertop_oven testing:microwave testing:fridge testing:chest_freezer testing:air_conditioner testing:television testing:indoor_ac testing:water_heater testing:boiler testing:home_battery testing:home_battery_2 testing:home_battery_3'
 $cases = @(
+    @('mining_truck', 'data/vehicles/mining_truck.tres', 'data/vehicles/parts/mine_tyre.tres',
+        'scripts/vehicles/mining_truck_art.gd', 'tests/mining_stand.gd', 'tests/mining_truck.gd'),
     @('', 'docs/ROUNDS.md', 'CLAUDE.md', '.claude/skills/look/SKILL.md'),
     @('furniture', 'data/objects/chair.tres', 'data/objects/components/seat_pad.tres'),
     @('furniture', 'data/objects/wardrobe.tres', 'scripts/salvage/wardrobe_art.gd', 'scripts/salvage/wardrobe_art.gd.uid'),
@@ -41,9 +43,9 @@ $cases = @(
     @('testing:home_battery testing:home_battery_2 testing:home_battery_3 bench lids',
         'data/objects/home_battery.tres', 'data/objects/home_battery_2.tres', 'data/objects/home_battery_3.tres',
         'scripts/salvage/home_battery_art.gd'),
-    @('testing:home_battery testing:home_battery_2 testing:home_battery_3 car empty_plot lids',
+    @('testing:home_battery testing:home_battery_2 testing:home_battery_3 car mining_truck empty_plot lids',
         'data/vehicles/parts/battery_pack.tres'),
-    @('testing:home_battery testing:home_battery_2 testing:home_battery_3 car empty_plot',
+    @('testing:home_battery testing:home_battery_2 testing:home_battery_3 car mining_truck empty_plot',
         'scripts/vehicles/car_parts_art.gd'),
     @($appliance, 'data/objects/panels/full_sheet.tres'),
     @("$appliance testing:oven", 'data/objects/electric_oven.tres'),
@@ -66,7 +68,7 @@ $cases = @(
     @('family_house street', 'scripts/salvage/gable_roof.gd', 'scripts/salvage/porch_art.gd', 'scripts/salvage/siding.gd', 'scripts/salvage/insulation_art.gd'),
     @('street', 'scripts/sites/platform.gd', 'scripts/sites/front_yard.gd', 'data/materials/dirt.gdshader', 'data/materials/driveway.gdshader'),
     @('audio', 'scripts/systems/game_audio.gd'),
-    @('car empty_plot', 'data/vehicles/sol_hatchback.tres', 'scripts/vehicles/car_art.gd'),
+    @('car empty_plot mining_truck', 'data/vehicles/sol_hatchback.tres', 'scripts/vehicles/car_art.gd'),
     @('car', 'data/materials/vehicle_paint.gdshader', 'tests/car.gd'),
     @('lids', 'tests/lids.gd'),
     @('contract sol_yard sol_booth', 'data/contracts.tres', 'scripts/ui/contract_screen.gd', 'scripts/factory/contract_button.gd', 'tests/contract.gd'),
