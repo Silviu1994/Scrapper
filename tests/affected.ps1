@@ -45,7 +45,8 @@ function Get-Suites([string] $File) {
         '\.(uid|import)$' { , @(); break }
         '^(docs|\.claude|\.codex|\.agents|output|tools)/|\.md$|^\.git|^Play\.cmd$|^export_presets\.cfg$' { , @(); break }
         '^tests/(verify|affected|affected_check)\.ps1$|^tests/(render|render_car|render_cart|render_truck|profile|grid_render)\.gd$' { , @(); break }
-        '^tests/testing_(mode|stage|pieces)\.gd$' { 'testing:toy_box', 'testing:mirror', 'testing:kettle', 'testing:washer', 'testing:dryer', 'testing:dishwasher', 'testing:oven', 'testing:countertop_oven', 'testing:microwave', 'testing:chest_freezer', 'testing:air_conditioner', 'testing:television', 'testing:indoor_ac', 'testing:water_heater', 'testing:boiler'; $homeBattery; break }
+        '^Test Yard\.cmd$' { 'empty_plot'; break }
+        '^tests/testing_(mode|stage|pieces)\.gd$' { 'testing:toy_box', 'testing:mirror', 'testing:kettle', 'testing:washer', 'testing:dryer', 'testing:dishwasher', 'testing:oven', 'testing:countertop_oven', 'testing:microwave', 'testing:chest_freezer', 'testing:air_conditioner', 'testing:television', 'testing:indoor_ac', 'testing:water_heater', 'testing:boiler'; $homeBattery; if ($path -ne 'tests/testing_mode.gd') { 'empty_plot' }; break }
         '^tests/play_fixture\.gd$' { $shared; break }
         '^tests/smoke_base\.gd$' { 'plot_smoke', 'appliance_smoke'; break }
         '^tests/(audio|empty_plot|furniture|stacking|lids|bench|family_house|pipes|street|plot_smoke|appliance_smoke|crafting_smoke|panel_library|countertop_clearance|shredder_feed|car|ladder|contract|mechanic_view|sol_yard|sol_booth|tool_shop|key_bar|smelter|truck|ramp|radio|cart|throwing)\.gd$' { $Matches[1]; break }
@@ -145,7 +146,7 @@ function Get-Suites([string] $File) {
         '^data/maps/street\.tres$' { 'empty_plot', 'sol_yard'; break }
         '^data/maps/[^/]+\.tres$|^scripts/salvage/map_plan\.gd$|^scripts/factory/(contract_board|contract_list)\.gd$|^scripts/sites/(yard_gate|steel_fence)\.gd$' { 'sol_yard', 'sol_booth'; break }
         '^scripts/factory/(cabin|cab_shell|mobile_factory|truck_layout|truck_chassis|trailer_front|tool_wall)\.gd$|^scenes/factory/mobile_factory\.tscn$' { 'truck', 'empty_plot', 'shredder_feed', 'ramp'; break }
-        '^scripts/factory/(scrapper|scrapper_art|feed_clip)\.gd$|^data/materials/shredder_(enamel|feed)\.gdshader$' { 'shredder_feed'; break }
+        '^scripts/factory/(scrapper|scrapper_art|feed_clip)\.gd$|^data/materials/shredder_(enamel|feed|rust)\.gdshader$' { 'shredder_feed'; break }
         # The ramp that closes the back, and what it shares with the rollers.
         '^scripts/factory/ramp_(door|art)\.gd$' { 'ramp'; break }
         '^scripts/factory/(folding|fold_button)\.gd$' { 'ramp', 'shredder_feed'; break }
@@ -165,12 +166,14 @@ function Get-Suites([string] $File) {
         # Shared code with no suite of its own: the testing mode on one simple object.
         # The HUD and the key bar at its foot.
         '^scripts/ui/key_bar\.gd$' { 'key_bar'; break }
-        '^scripts/ui/hud\.gd$' { 'key_bar'; $shared; break }
+        '^scripts/ui/hud\.gd$' { 'key_bar', 'empty_plot'; $shared; break }
         '^scripts/player/wrench\.gd$' { 'testing:radiator'; break }
-        '^scripts/salvage/connections\.gd$|^scripts/player/salvage_tool\.gd$' { 'tool_shop', 'testing:toy_box'; break }
+        '^scripts/salvage/connections\.gd$|^scripts/player/salvage_tool\.gd$' { 'tool_shop', 'testing:toy_box', 'empty_plot'; break }
         '^scripts/salvage/device_carry\.gd$' { 'testing:low_table'; break }
         '^scripts/player/screwdriver\.gd$|^scripts/salvage/(appliance|modular_object|scrap_component|scrap_town)\.gd$' { $shared; break }
         '^scripts/factory/(scrap_line|station)\.gd$|^scripts/systems/geometry\.gd$|^scenes/(salvage/scrap_component|ui/hud)\.tscn$' { $shared; break }
+        '^data/materials/salvage_clean_two_sided\.gdshader$' { 'testing:chest_freezer', 'testing:countertop_oven', 'shredder_feed'; break }
+        '^data/materials/salvage_rust(_two_sided)?\.gdshader(inc)?$' { 'testing:television', 'testing:chest_freezer', 'testing:sofa', 'testing:washer'; break }
         '^data/materials/(paint\.gdshader|paint_finish\.gdshaderinc|wear\.png)$' { $shared; break }
     }
     if ($null -eq $found) { return $null }

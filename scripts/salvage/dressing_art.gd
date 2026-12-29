@@ -117,7 +117,7 @@ static func _frame(root: Node3D, size: Vector3) -> void:
 		var x := side * (DIVIDER + DIVIDER_WIDTH * 0.5 + bay * 0.5)
 		_shelf(root, Vector3(bay, 0.02, size.z - 0.05), Vector3(x, floor_y + 1.66, -0.02))
 		var center := Vector3(x, floor_y + 1.56, 0)
-		var bar := Geo.drum(root, 0.015, bay, center, Sol.STEEL, Vector3(0, 0, 90))
+		var bar := Geo.drum(root, 0.015, bay, center, Geo.rust(Sol.STEEL, true), Vector3(0, 0, 90))
 		bar.material_override = Wardrobe._brass
 		bar.name = "HangingRail" + str(root.get_child_count())
 		for end: int in [-1, 1]:

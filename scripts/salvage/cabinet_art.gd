@@ -117,7 +117,7 @@ static func _cabinet(root: Node3D, size: Vector3) -> void:
 		var door := half.x - WALL - 0.006
 		var x := side * (door * 0.5 + 0.003)
 		Sol.plate(root, Vector3(door, size.y - 0.16, 0.022), Vector3(x, 0.02, half.z - 0.011), Sol.CREAM, 0.006)
-		Geo.box(root, Vector3(0.022, 0.16, 0.022), Vector3(side * 0.05, 0.2, half.z + 0.006), CHROME)
+		Geo.box(root, Vector3(0.022, 0.16, 0.022), Vector3(side * 0.05, 0.2, half.z + 0.006), Geo.rust(CHROME, true))
 	Sol.plate(root, Vector3(size.x - WALL * 2, size.y - 0.1, 0.012), Vector3(0, 0, -half.z + 0.02), Sol.STEEL, 0.002)
 	Sol.plate(root, Vector3(size.x - WALL * 2, 0.03, size.z - 0.04), Vector3(0, -half.y + 0.085, 0), Sol.STEEL, 0.002)
 	Geo.box(root, Vector3(size.x - WALL * 2, 0.07, 0.02), Vector3(0, -half.y + 0.035, half.z - 0.06), Geo.RUBBER)

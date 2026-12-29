@@ -10,6 +10,8 @@ const WorkshopSlots := preload("res://scripts/factory/workshop_slots.gd")
 		"building", "furniture", "television", "water_heater",
 		"chest_freezer", "air_conditioner", "boiler", "vehicle", "home_battery") var map_symbol := "washer"
 @export var art: Script
+## Use the same cabinet and components with or without corrosion.
+@export var weathered := true
 @export var parts: Array[Dictionary]
 @export var panel_inset := 0.095
 ## How far from the middle the screws stand on the front, the back and the lid rims, so each
@@ -49,22 +51,27 @@ static func opening_sections(size: Vector3, opening: Vector2, height: float, off
 # Placement previews and mounted components use the same authored geometry.
 static func build_art(shell: Node3D, spec: Dictionary) -> Node3D:
 	var body := art_root(shell, spec)
+	_build_art(body, spec)
+	if not spec.get("weathered", true):
+		Geo.clean_salvage_finish(body)
+	return body
+
+static func _build_art(body: Node3D, spec: Dictionary) -> void:
 	if spec.kind == "panel" and spec.has("opening"):
 		if spec.art.has_method("build_opening"):
 			spec.art.build_opening(body, spec)
-			return body
+			return
 		for section in opening_sections(spec.size, spec.opening, spec.opening_y, spec.get("opening_x", 0.0)):
 			Geo.box(body, section.size, section.get_center(), spec.get("paint", Geo.STEEL))
 		if spec.art.has_method("opening_trim"):
 			spec.art.opening_trim(body, spec)
-		return body
+		return
 	var recipe := spec
 	if spec.has("source_size"):
 		recipe = spec.duplicate()
 		recipe.size = spec.source_size
 		recipe.points = spec.source_points
 	spec.art.build(body, recipe)
-	return body
 
 func mount(catalog: Dictionary, instance_id: String, origin: Vector3, yaw: float) -> void:
 	assert(not instance_id.is_empty() and not instance_id.contains("/"))
@@ -119,7 +126,7 @@ func mount(catalog: Dictionary, instance_id: String, origin: Vector3, yaw: float
 			outward = root.basis.z
 		catalog[id] = {
 			"object_id": instance_id, "object_title": title, "map_symbol": map_symbol,
-			"origin": origin, "object_basis": root.basis, "art": art,
+			"origin": origin, "object_basis": root.basis, "art": art, "weathered": entry.get("weathered", weathered),
 			"key": entry.key, "title": entry.title, "kind": entry.kind,
 			"center": pose.origin, "basis": pose.basis, "size": size, "approach": pose.basis.z,
 			"release": origin + outward.normalized() * release_radius,

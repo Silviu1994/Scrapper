@@ -7,9 +7,9 @@ const STILE := 0.064
 const CAP := 0.05
 static var _faces: Dictionary[Vector3, ArrayMesh] = {}
 static var _trim: Dictionary[Vector4, ArrayMesh] = {}
-static var _steel := Rails._metal("403c39", 0.38, 0.4)
+static var _steel := Geo.rust_material("403c39", true)
 static var _brass := Rails._metal("d7a364", 0.68, 0.33)
-static var _enamel := Rails._metal("c0af95", 0.15, 0.55)
+static var _enamel := Geo.rust_material("c0af95")
 static var _panel := Bed._wood("8e4928", "4c2415")
 
 # The recipe turns the paired load sideways to put its screws on the edges.

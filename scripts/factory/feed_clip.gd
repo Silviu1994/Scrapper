@@ -4,6 +4,7 @@ extends RefCounted
 # gets a copy of its finish that stops drawing behind the plane.
 const FEED_SHADER := preload("res://data/materials/shredder_feed.gdshader")
 const FEED_ENAMEL := preload("res://data/materials/shredder_enamel.gdshader")
+const FEED_RUST := preload("res://data/materials/shredder_rust.gdshader")
 
 static func clip(surfaces: Array[GeometryInstance3D], plane: Vector4) -> void:
 	var materials := {}
@@ -25,8 +26,8 @@ static func _material(source: Material, plane: Vector4, materials: Dictionary) -
 	if materials.has(source):
 		return materials[source]
 	var clipped := ShaderMaterial.new()
-	if source is ShaderMaterial and source.shader == Geo.ENAMEL:
-		clipped.shader = FEED_ENAMEL
+	if source is ShaderMaterial and source.shader in [Geo.ENAMEL, Geo.ENAMEL_TWO_SIDED, Geo.CORROSION, Geo.CORROSION_TWO_SIDED]:
+		clipped.shader = FEED_RUST if source.shader in [Geo.CORROSION, Geo.CORROSION_TWO_SIDED] else FEED_ENAMEL
 		for parameter: StringName in [&"wear", &"paint", &"box_face", &"use_instance_finish"]:
 			clipped.set_shader_parameter(parameter, source.get_shader_parameter(parameter))
 	else:

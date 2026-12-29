@@ -7,7 +7,7 @@ const Bed := preload("res://scripts/salvage/bed_frame_art.gd")
 const Rails := preload("res://scripts/salvage/seating_frame_art.gd")
 const Cloth := preload("res://scripts/salvage/upholstery_art.gd")
 const Sol := preload("res://scripts/salvage/sol_component.gd")
-static var _steel := Rails._metal("403c39", 0.38, 0.40)
+static var _steel := Geo.rust_material("403c39", true)
 static var _brass := Rails._metal("d7a364", 0.68, 0.33)
 static var _walnut := Bed._wood("ac683c", "522916")
 static var _edge := Bed._wood("784027", "391d12")
@@ -59,7 +59,7 @@ static func _desk_frame(root: Node3D, spec: Dictionary) -> void:
 	# The original four plates span the corner between two rails. The
 	# screw heads stay exposed underneath each plate when turned over.
 	for i in range(8, sections.size()):
-		var plate := Geo.rounded_box(stand, sections[i].size, sections[i].get_center(), Sol.STEEL, 0.002)
+		var plate := Geo.rounded_box(stand, sections[i].size, sections[i].get_center(), Geo.rust(Sol.STEEL, true), 0.002)
 		plate.name = "MountPlate" + str(i - 8)
 	var front := sections[6]
 	Sol.tag(stand, Vector3(front.end.x - 0.09, front.get_center().y, front.end.z + 0.001), 0.094, "T1")

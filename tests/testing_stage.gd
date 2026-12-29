@@ -10,9 +10,12 @@ const Radiators := preload("res://scripts/salvage/radiators.gd")
 const Hung := preload("res://scripts/salvage/hung_cupboards.gd")
 const Kitchenware := preload("res://scripts/salvage/kitchenware.gd")
 const RoomFloor := preload("res://scripts/sites/room_floor.gd")
+const COMPONENT := preload("res://scenes/salvage/scrap_component.tscn")
 const MODULES := preload("res://data/objects/building_modules.tres")
+const Pieces := preload("res://tests/testing_pieces.gd")
 const SUPPORT := "kitchen_base"
 const ROW := Vector2(-19.0, -79.0) # West end of the row. The pieces face the ramp.
+const UTILITY_ROW_Z := -73.0 # Leave the battery fronts and their approach clear of the lot fence.
 # Leave room for a standing player to back away from low screws on both sides.
 const GAP := 1.65
 const WALL_MARGIN := 0.5
@@ -20,13 +23,49 @@ const ROOM_CELL := Vector2i(0, 8)
 const ROAD_CELL := Vector2i(4, 12)
 const ROAD_LENGTH := 4
 const BAY := Vector2i.ONE # Hung things are built on the rear wall of one bay.
+# Each row faces the workshop, with aisles between rows and a clear path along the west end.
+const MANUAL_START := Vector2(-22.0, -81.0)
+const ARRIVAL := Vector3(-21.5, 0.02, -85.0)
+const ROW_SPACING := 5.0
+const MANUAL_ROWS := [
+	["washer", "dryer", "dishwasher", "fridge", "chest_freezer", "oven", "countertop_oven", "microwave"],
+	["television", "air_conditioner", "water_heater", "boiler"],
+	["dining_table", "chair", "counter", "sink_counter", "kitchen_base", "kitchen_drawers", "kitchen_sink",
+		"kitchen_tall", "toilet", "sink", "shower"],
+	["low_table", "sofa", "armchair", "tv_cabinet", "bookshelf", "bed", "double_bed", "wardrobe", "dressing",
+		"chest_of_drawers", "desk", "bedside_table"],
+	["shoe_rack", "toy_box", "washing_line", "garden_table", "garden_chair", "grill", "porch_bench"],
+	Pieces.HUNG,
+]
 
 var layout := PlotLayout.new()
 var pieces: Array[Dictionary] = []
 var rooms: Array[Dictionary] = []
 var _cursor := ROW.x
+var _depth := ROW.y
+var _manual := false
 var _devices := 0
 var _room_cell := ROOM_CELL
+
+func set_out_manual() -> PackedStringArray:
+	_manual = true
+	var rows: Array = MANUAL_ROWS.duplicate(true)
+	rows[1].append_array(Devices.HOME_BATTERIES)
+	rows[2].append_array(Kitchenware.PIECES.keys())
+	rows[4].append_array(Pieces.LOOSE)
+	# New catalog entries have a place even before they receive a more specific row.
+	for key: String in Devices.KEYS:
+		if key != "car" and not rows.any(func(row: Array) -> bool: return key in row):
+			rows[4].append(key)
+	var errors := PackedStringArray()
+	for index in rows.size():
+		_cursor = MANUAL_START.x
+		_depth = MANUAL_START.y + index * ROW_SPACING
+		for key: String in rows[index]:
+			var problem := add(Pieces.piece(key))
+			if not problem.is_empty():
+				errors.append(problem)
+	return errors
 
 # Returns what could not be set out, or nothing.
 func add(found: Dictionary) -> String:
@@ -49,8 +88,9 @@ func add(found: Dictionary) -> String:
 func _floor(entry: Dictionary) -> String:
 	var key: String = entry.name if entry.kind == "object" else SUPPORT
 	var box := Devices.bounds(key)
+	var depth := UTILITY_ROW_Z if not _manual and key in Devices.HOME_BATTERIES else _depth
 	var device := {"key": key, "x": roundi((_cursor + box.size.x * 0.5) / PlotLayout.SNAP),
-			"z": roundi(ROW.y / PlotLayout.SNAP), "turn": 2}
+			"z": roundi(depth / PlotLayout.SNAP), "turn": 2}
 	if entry.kind == "ware":
 		# The set of the same name, or the first that holds the piece.
 		var ware: String = entry.name
@@ -67,7 +107,7 @@ func _floor(entry: Dictionary) -> String:
 	entry.id = "device_%d" % _devices
 	layout.floor_devices[entry.id] = device
 	_cursor += box.size.x + GAP
-	if key == "television":
+	if key == "television" and not _manual:
 		var cabinet := device.duplicate()
 		cabinet.key = "tv_cabinet"
 		cabinet.x += roundi(3.2 / PlotLayout.SNAP)
@@ -123,7 +163,7 @@ func _built(entry: Dictionary) -> void:
 		wall = lining.key
 		box = box.merge(AABB(Vector3(lining.center.x - width * 0.5, 0, lining.center.z), Vector3(width, 0.1, 0)))
 	# Turned to face the ramp like the rest of the row.
-	var origin := Vector3(_cursor + box.size.x * 0.5, 0, ROW.y)
+	var origin := Vector3(_cursor + box.size.x * 0.5, 0, _depth)
 	var middle := Vector3(box.get_center().x, 0, box.get_center().z)
 	for part: Dictionary in recipe.parts:
 		part.center -= middle
@@ -205,13 +245,15 @@ static func _strip(size: Vector2i, at: Vector2i) -> Dictionary:
 	return {"room": room, "at": at}
 
 # After the plot is loaded: the built things, and each room's own floor.
-func finish(game: Node) -> void:
+func finish(game: Node, clean := false) -> void:
 	for entry: Dictionary in pieces:
-		if entry.name in Devices.HOME_BATTERIES:
+		if not _manual and entry.name in Devices.HOME_BATTERIES:
 			_utility_wall(game, entry)
 		if entry.kind in ["hung", "loose"]:
 			var mounted := {}
 			entry.recipe.mount(mounted, entry.id, entry.origin, PI)
+			if clean:
+				clean_finish(mounted)
 			game.town.sync_frame(entry.id, mounted)
 	if rooms:
 		for entry: Dictionary in rooms:
@@ -227,6 +269,21 @@ func finish(game: Node) -> void:
 		elif entry.kind == "ware":
 			entry.ids = _ids(game, entry.id + "_ware")
 			entry.holder = game.state.line.catalog[entry.ids[0]].rests_on
+
+func clean_finish(catalog: Dictionary) -> void:
+	for spec: Dictionary in catalog.values():
+		spec.weathered = false
+
+# Build at the same mounts as the weathered assembly, outside the live catalog.
+static func clean_copy(parent: Node3D, line: ScrapLine, id: String) -> ScrapComponent:
+	var spec: Dictionary = line.catalog[id].duplicate()
+	spec.weathered = false
+	var part := COMPONENT.instantiate() as ScrapComponent
+	part.collision_layer = 0
+	part.collision_mask = 0
+	parent.add_child(part)
+	part.build(id, spec, line)
+	return part
 
 # These units stand beside a normal lining panel with only the front exposed for service.
 func _utility_wall(game: Node, entry: Dictionary) -> void:

@@ -3,6 +3,7 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $affected = Join-Path $PSScriptRoot 'affected.ps1'
 $appliance = 'appliance_smoke crafting_smoke panel_library countertop_clearance lids'
+$testing = 'testing:toy_box testing:mirror testing:kettle testing:washer testing:dryer testing:dishwasher testing:oven testing:countertop_oven testing:microwave testing:chest_freezer testing:air_conditioner testing:television testing:indoor_ac testing:water_heater testing:boiler testing:home_battery testing:home_battery_2 testing:home_battery_3'
 $cases = @(
     @('', 'docs/ROUNDS.md', 'CLAUDE.md', '.claude/skills/look/SKILL.md'),
     @('furniture', 'data/objects/chair.tres', 'data/objects/components/seat_pad.tres'),
@@ -26,8 +27,10 @@ $cases = @(
     @($appliance, 'scripts/salvage/dishwasher_wash_art.gd', 'data/objects/dishwasher.tres'),
     @($appliance, 'data/objects/dryer.tres', 'scripts/salvage/dryer_air_art.gd', 'scripts/salvage/dryer_air_art.gd.uid'),
     @($appliance, 'scripts/salvage/washer_art.gd', 'scripts/salvage/washer_chassis_art.gd', 'scripts/salvage/washer_drive_art.gd', 'scripts/salvage/washer_drive_art.gd.uid', 'scripts/salvage/washer_glass.gdshader'),
-    @('testing:toy_box testing:mirror testing:kettle testing:washer testing:dryer testing:dishwasher testing:oven testing:countertop_oven testing:microwave testing:chest_freezer testing:air_conditioner testing:television testing:indoor_ac testing:water_heater testing:boiler testing:home_battery testing:home_battery_2 testing:home_battery_3',
-        'tests/testing_mode.gd', 'tests/testing_stage.gd', 'tests/testing_pieces.gd'),
+    @('empty_plot', 'Test Yard.cmd', 'tests/empty_plot.gd'),
+    @($testing, 'tests/testing_mode.gd'),
+    @("empty_plot $testing", 'tests/testing_stage.gd'),
+    @("empty_plot $testing", 'tests/testing_pieces.gd'),
     @("$appliance testing:chest_freezer", 'scripts/salvage/fridge_art.gd', 'scripts/salvage/fridge_interior_art.gd', 'scripts/salvage/fridge_chassis_art.gd'),
     @('furniture bench testing:chest_freezer', 'data/objects/chest_freezer.tres', 'scripts/salvage/chest_freezer_art.gd'),
     @('furniture testing:air_conditioner', 'data/objects/air_conditioner.tres', 'scripts/salvage/air_conditioner_art.gd'),
@@ -70,6 +73,10 @@ $cases = @(
     @('ladder', 'scripts/ladder/ladder.gd', 'tests/ladder.gd'),
     @('ladder mechanic_view', 'scripts/player/reach.gd'),
     @('mechanic_view', 'scripts/player/mechanic_view.gd', 'tests/mechanic_view.gd'),
+    @('testing:chest_freezer testing:countertop_oven shredder_feed', 'data/materials/salvage_clean_two_sided.gdshader'),
+    @('testing:television testing:chest_freezer testing:sofa testing:washer',
+        'data/materials/salvage_rust.gdshader', 'data/materials/salvage_rust_two_sided.gdshader',
+        'data/materials/salvage_rust.gdshaderinc'),
     @('testing:toy_box', 'tests/play_fixture.gd'),
     @('plot_smoke appliance_smoke', 'tests/smoke_base.gd'),
     @('empty_plot', 'data/objects/removed.tres')

@@ -29,7 +29,7 @@ const SHIRT_LINE := 1.82 - 1.62
 const SPAN := 1.06
 static var _patterns: Dictionary[String, ArrayMesh] = {}
 static var _oak: ShaderMaterial
-static var _metal: Dictionary[String, StandardMaterial3D] = {}
+static var _metal: Dictionary[String, Material] = {}
 
 static func build(root: Node3D, spec: Dictionary) -> void:
 	var size: Vector3 = spec.size
@@ -61,7 +61,7 @@ static func part_sections(spec: Dictionary) -> Array[AABB]:
 
 static func _finish(tint: String) -> Material:
 	if not _metal.has(tint):
-		_metal[tint] = Rails._metal(tint, 0.38, 0.4) if tint == STEEL else Rails._metal(tint, 0.68, 0.33)
+		_metal[tint] = Geo.rust_material(tint, true) if tint in [STEEL, WIRE] else Rails._metal(tint, 0.68, 0.33)
 	return _metal[tint]
 
 static func _post(root: Node3D, spec: Dictionary) -> void:

@@ -257,7 +257,7 @@ static func _crisper(root: Node3D) -> void:
 	tray.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var lip := Geo.rounded_box(root, Vector3(0.609, 0.017, 0.021),
 		Vector3(0, 0.401, 0.343), NICKEL, 0.006)
-	lip.material_override = Chassis.finish(Chassis.SATIN, 0.68, 0.26)
+	lip.material_override = Geo.rust_material(Chassis.SATIN, true)
 	var recess := Geo.rounded_box(root, Vector3(0.19, 0.042, 0.013), Vector3(0, 0.377, 0.345), IVORY, 0.006)
 	recess.material_override = _glass("372d23aa")
 	_tube(root, "DrawerPull", [
@@ -331,9 +331,9 @@ static func _tube(root: Node3D, label: String, path: Array[Vector3], radius: flo
 static func _clip(root: Node3D, at: Vector3, axis: Vector3) -> void:
 	var pad := Geo.rounded_box(root, Vector3(0.031, 0.024, 0.032),
 		at - Vector3.RIGHT * signf(at.x) * 0.021, Chassis.STEEL, 0.004)
-	pad.material_override = Chassis.finish(Chassis.STEEL, 0.46, 0.36)
+	pad.material_override = Geo.rust_material(Chassis.STEEL, true)
 	var collar := Geo.drum(root, 0.019, 0.023, at, NICKEL, axis, 18)
-	collar.material_override = Chassis.finish(Chassis.SATIN, 0.68, 0.26)
+	collar.material_override = Geo.rust_material(Chassis.SATIN, true)
 
 static func _board_logic(bay: Node3D) -> void:
 	var logic := Geo.group(bay, -bay.position, "BoardLogic")
@@ -342,7 +342,7 @@ static func _board_logic(bay: Node3D) -> void:
 	# The fixed terminal bank meets them from below so the board can lift out.
 	var shoe := Geo.rounded_box(bay, Vector3(0.184, 0.015, 0.025),
 		Vector3(0, 0, 0.127), Chassis.STEEL, 0.003)
-	shoe.material_override = Chassis.finish(Chassis.STEEL, 0.46, 0.36)
+	shoe.material_override = Geo.rust_material(Chassis.STEEL, true)
 	var terminal := Geo.rounded_box(logic, Vector3(0.194, 0.022, 0.028),
 		Vector3(0, 1.931, 0.126), NICKEL, 0.005)
 	terminal.name = "LogicConnector"
@@ -367,7 +367,7 @@ static func _board_logic(bay: Node3D) -> void:
 		Vector3(-0.407, 1.936, 0.226), Vector3(-0.407, 1.875, 0.226),
 		Vector3(-0.454, 1.875, 0.226), Vector3(-0.454, 1.410, 0.226)
 	])
-	var steel := Chassis.finish(Chassis.STEEL, 0.46, 0.36)
+	var steel := Geo.rust_material(Chassis.STEEL, true)
 	# A tongue from the front rail catches the ribbon before it folds under
 	# the upper side rail. Two outboard stays pick up the vertical run.
 	_wiring_box(logic, "UpperSupport", Vector3(0.058, 0.009, 0.126),
@@ -536,7 +536,7 @@ static func _logic_ribbon(root: Node3D, label: String, path: Array[Vector3]) -> 
 
 static func _compressor_lines(cage: Node3D) -> void:
 	var copper := Chassis.finish(COPPER, 0.6, 0.27)
-	var satin := Chassis.finish(Chassis.SATIN, 0.68, 0.26)
+	var satin := Geo.rust_material(Chassis.SATIN, true)
 	for side: int in [-1, 1]:
 		# Short elbow against each C1 port. The bore faces into the empty
 		# cradle when disconnected. Keep the outside clear of the rear cover.
@@ -554,7 +554,7 @@ static func _compressor_lines(cage: Node3D) -> void:
 			Vector3(side * 0.328, socket.y, socket.z), socket
 		], 0.0085, Vector3.BACK, copper)
 		var hub := Geo.drum(cage, 0.025, 0.032, socket, Chassis.STEEL, ACROSS, 24)
-		hub.material_override = Chassis.finish(Chassis.STEEL, 0.46, 0.36)
+		hub.material_override = Geo.rust_material(Chassis.STEEL, true)
 		var collar := Geo.drum(cage, 0.016, 0.022, socket - Vector3.RIGHT * side * 0.026, NICKEL, ACROSS, 24)
 		collar.material_override = satin
 

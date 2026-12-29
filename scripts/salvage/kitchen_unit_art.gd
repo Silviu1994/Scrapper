@@ -170,11 +170,11 @@ static func _tap(root: Node3D) -> void:
 	Case._board(root, plate.size, plate.get_center(), Case._brass, 0.005).name = "MixerPlate"
 	var upright := Vector3(90, 0, 0)
 	Geo.drum(root, 0.022, 0.009, Vector3(0, 0, -0.024), Sol.BRASS, upright)
-	Geo.drum(root, 0.016, 0.057, Vector3(0, 0, 0.007), Sol.IRON, upright)
+	Geo.drum(root, 0.016, 0.057, Vector3(0, 0, 0.007), Geo.rust(Sol.IRON, true), upright)
 	Geo.drum(root, 0.017, 0.011, Vector3(0, 0, 0.035), Sol.BRASS, upright)
 	Case._board(root, Vector3(0.068, 0.015, 0.009), Vector3(0, 0, 0.044), Case._brass, 0.004)
 	Case._board(root, Vector3(0.024, 0.105, 0.021), Vector3(0, -0.053, 0.022), Case._brass, 0.007)
-	Geo.drum(root, 0.011, 0.015, Vector3(0, -0.094, 0.009), Sol.IRON, upright)
+	Geo.drum(root, 0.011, 0.015, Vector3(0, -0.094, 0.009), Geo.rust(Sol.IRON, true), upright)
 	Geo.drum(root, 0.009, 0.004, Vector3(0, -0.094, 0), Sol.BRASS, upright)
 
 static func _basin(root: Node3D, size: Vector3) -> void:
@@ -184,7 +184,7 @@ static func _basin(root: Node3D, size: Vector3) -> void:
 	for side: int in [-1, 1]:
 		Geo.drum(root, 0.011, 0.002, Vector3(side * 0.065, size.y * 0.5, -0.17), Sol.INK)
 	var drain := Vector3(0, -size.y * 0.5 + 0.017, 0.05)
-	Geo.drum(root, 0.032, 0.004, drain, Furniture.CHROME)
+	Geo.drum(root, 0.032, 0.004, drain, Geo.rust(Furniture.CHROME, true))
 	Geo.drum(root, 0.024, 0.005, drain, Sol.INK)
 	Geo.drum(root, 0.017, 0.006, drain, Sol.BRASS)
 

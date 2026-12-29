@@ -23,6 +23,7 @@ var tool: SalvageTool
 var player: FirstPersonController
 var state: GameState
 var place: MapPlan # The map of this scene.
+var test_yard := false
 var target: Node3D
 var message := ""
 var timer := 0.0
@@ -122,10 +123,13 @@ func _draw() -> void:
 		_text(mid - Vector2(300, 64), "Paused", 44, WHITE, true, 600)
 		var kept := ("Your credits are kept. Quitting now loses this contract's ingots." if state.line.contract
 				else "Your credits and your iron are kept.")
+		if test_yard:
+			kept = "The yard resets each time you open it."
 		_text(mid + Vector2(-325, 201), kept, 19, MUTED, true, 650)
 		var walking := "WASD   Move     Shift   Sprint     Space   Jump     E   Interact"
 		if state.line.contract:
-			walking += " / Carry / Set down     G   Drop     Hold LMB   Salvage"
+			walking += " / Carry / Set down     G   Drop     "
+			walking += "Click LMB   Salvage" if test_yard else "Hold LMB   Salvage"
 		_text(mid + Vector2(-550, 242), walking, 20, MUTED, false, 1100)
 		if state.line.contract:
 			var keys := "0  Auto    1  Screwdriver    2  Wrench    3  Cutter    5  Plasma    "
@@ -147,9 +151,12 @@ func _draw() -> void:
 	var show_device_key := place.keeps_layout and fit_mode.is_empty() and not carrying_device
 	_panel(Rect2(36, 34, 349, 112 if show_device_key else 83))
 	_text(Vector2(56, 64), place.title.to_upper(), 17, ACCENT, true)
-	_contract_count()
-	var span := BuildingModules.FRAME_CELL
-	_text(Vector2(215, 64), "%d × %d × %d m cells" % [span, span, BuildingModules.HEIGHT], 17, TEAL, true)
+	if test_yard:
+		_text(Vector2(56, 98), "Esc   Controls", 21, WHITE, true)
+	else:
+		_contract_count()
+		var span := BuildingModules.FRAME_CELL
+		_text(Vector2(215, 64), "%d × %d × %d m cells" % [span, span, BuildingModules.HEIGHT], 17, TEAL, true)
 	if fit_mode in FIT_OPTIONS:
 		_text(Vector2(56, 98), "Fitting   /   " + FIT_OPTIONS[fit_mode], 24, WHITE, true)
 		_draw_fitting(mid)
@@ -468,14 +475,15 @@ func _component_card(mid: Vector2, part: ScrapComponent) -> void:
 					prompt = "Bolts on top   /   Climb up with the ladder" if player.eyes.global_position.y < part.global_position.y else "Two bolts on top, one over each beam"
 				"stair_treads", "stair_landing":
 					prompt = "Two bolts on the outside of the stairs"
+		var salvage_input := "Click LMB" if test_yard else "Hold LMB"
 		if steel:
 			if index >= 0:
-				prompt = "End %d   /   Hold LMB to cut" % (index + 1)
+				prompt = "End %d   /   %s to cut" % [index + 1, salvage_input]
 			else:
 				prompt = "Aim at the other teal cut line" if removed else "Aim at a teal cut line near either end"
 		elif index >= 0:
 			var joint := "Screw" if line.connection(part.id, index) == "screw" else "Bolt"
-			prompt = "%s %d   /   Hold LMB" % [joint, index + 1]
+			prompt = "%s %d   /   %s" % [joint, index + 1, salvage_input]
 			if reason.begins_with("Requires"):
 				reason = joint + "   /   " + reason
 	var show_progress := not loose and not reason and index >= 0

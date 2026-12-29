@@ -24,7 +24,7 @@ const ORANGE := "d86427"
 const BORE := "252727"
 const AXIS := Vector3(90, 0, 0)
 
-static var _enamel := Finish.finish(ENAMEL, 0.08, 0.28)
+static var _enamel := Geo.rust_material(ENAMEL)
 static var _orange_wire := Finish.finish(ORANGE, 0.02, 0.46)
 static var _black_wire := Finish.finish(BORE, 0.02, 0.49)
 
@@ -160,7 +160,10 @@ static func _frame(root: Node3D, spec: Dictionary) -> void:
 	var frame := Geo.group(root, -_frame_center(height), "SteelCabinet")
 	for member: Dictionary in _members(height, count):
 		var size: Vector3 = member.size
-		_box(frame, member.title, size, member.center, member.paint, minf(0.009, size[size.min_axis_index()] * 0.35))
+		var tint: String = member.paint
+		if tint in [FRAME, ZINC] or member.title == "FloorPlinth":
+			tint = Geo.rust(tint, true)
+		_box(frame, member.title, size, member.center, tint, minf(0.009, size[size.min_axis_index()] * 0.35))
 	for side: int in [-1, 1]:
 		for y: float in [0.114, height - 0.072]:
 			_bore(frame, Vector3(side * 0.544, y, 0.1675), 0.007)
@@ -178,7 +181,7 @@ static func _frame(root: Node3D, spec: Dictionary) -> void:
 	for point: Vector2 in spec.brackets[0].points:
 		var at: Vector3 = spec.brackets[0].pose * Vector3(point.x, point.y, 0)
 		at += _frame_center(height)
-		Geo.drum(frame, 0.019, 0.025, at - Vector3.BACK * 0.012, ZINC, AXIS, 16)
+		Geo.drum(frame, 0.019, 0.025, at - Vector3.BACK * 0.012, Geo.rust(ZINC, true), AXIS, 16)
 		_bore(frame, at + Vector3.BACK * 0.001, 0.006)
 	_wiring(frame, height, count)
 
@@ -191,7 +194,7 @@ static func _wiring(root: Node3D, height: float, count: int) -> void:
 	var channel := Vector3(top.x, top.y + (board.y - top.y) * 0.5, -0.169)
 	_box(root, "FixedBus", Vector3(0.095, top.y - LOW_BAY + 0.13, 0.034),
 		Vector3(top.x, (top.y + LOW_BAY) * 0.5, -0.1675), ORANGE, 0.005)
-	_box(root, "HarnessBacking", Vector3(0.50, 0.045, 0.022), Vector3(0.074, board.y + 0.07, -0.171), FRAME)
+	_box(root, "HarnessBacking", Vector3(0.50, 0.045, 0.022), Vector3(0.074, board.y + 0.07, -0.171), Geo.rust(FRAME, true))
 	_box(root, "HarnessPlugStay", Vector3(0.057, 0.028, 0.114),
 		board + Vector3(0, 0.046, -0.039), DARK, 0.004)
 	for side: int in [-1, 1]:
@@ -207,6 +210,6 @@ static func _wiring(root: Node3D, height: float, count: int) -> void:
 		Tubes._tube(root, "BoardLead", path, 0.0060, Vector3(1, 1, 1).normalized(),
 			_orange_wire if side > 0 else _black_wire)
 	for clip: Vector3 in [channel + Vector3.BACK * 0.007, Vector3(0.06, board.y + 0.07, -0.158)]:
-		_box(root, "HarnessClip", Vector3(0.049, 0.026, 0.017), clip, ZINC, 0.004)
+		_box(root, "HarnessClip", Vector3(0.049, 0.026, 0.017), clip, Geo.rust(ZINC, true), 0.004)
 	_box(root, "BoardPlug", Vector3(0.058, 0.022, 0.014),
 		board + Vector3(0, 0.023, 0.005), ORANGE, 0.002)

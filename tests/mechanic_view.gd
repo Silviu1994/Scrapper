@@ -47,6 +47,15 @@ func _indoors() -> void:
 func _head(key: Array) -> Node3D:
 	return parts[key[0]].bolts[key[1]]
 
+func _tint_of(key: Array) -> StandardMaterial3D:
+	if key.is_empty() or not parts.has(key[0]):
+		return null
+	for mesh: GeometryInstance3D in _head(key).find_children("*", "GeometryInstance3D", true, false):
+		var finish := mesh.material_override as StandardMaterial3D
+		if finish and finish.emission_enabled:
+			return finish
+	return null
+
 # Every mark says what the game itself would say, and is within one room.
 func _honest(label: String) -> void:
 	var wrong: Array = []
@@ -59,7 +68,7 @@ func _honest(label: String) -> void:
 			Look.BRIGHT: ok = held.is_empty() and high_up.is_empty()
 			Look.DIM: ok = not held.is_empty()
 			Look.HIGH: ok = held.is_empty() and not high_up.is_empty()
-		if (not ok or line.connection(key[0], key[1]) not in _takes(tool.active_tool)
+		if (not ok or _tint_of(key) == null or line.connection(key[0], key[1]) not in _takes(tool.active_tool)
 				or line.progress(key[0], key[1]) >= 1.0
 				or player.eyes.global_position.distance_to(_head(key).global_position) > 6.0):
 			wrong.append([key, view.marked[key], held, high_up])
@@ -113,16 +122,49 @@ func _toggle() -> void:
 	check(not view.on and view.marked.is_empty() and not view.visible, "Off at the start, nothing is lit")
 	select_key(KEY_1)
 	tool.scan(0)
+	var original := {}
+	for part: ScrapComponent in parts.values():
+		for head: Node3D in part.bolts:
+			if head.global_position.distance_to(player.eyes.global_position) > 6.0:
+				continue
+			for mesh: GeometryInstance3D in head.find_children("*", "GeometryInstance3D", true, false):
+				original[mesh] = mesh.material_override
 	select_key(KEY_V)
 	check(view.on and view.visible and not view.marked.is_empty(), "V lights the screws: %d" % view.marked.size())
+	var shared_finishes := {}
+	var painted: Array[GeometryInstance3D] = []
+	var wrong: Array = []
+	for key: Array in view.marked:
+		var tint := _tint_of(key)
+		var changed := 0
+		var unchanged := 0
+		for mesh: GeometryInstance3D in _head(key).find_children("*", "GeometryInstance3D", true, false):
+			if mesh.material_override != original[mesh]:
+				changed += 1
+				painted.append(mesh)
+			else:
+				unchanged += 1
+		var state: int = view.marked[key]
+		if not shared_finishes.has(state):
+			shared_finishes[state] = tint
+		if changed == 0 or unchanged == 0 or tint == null or tint != shared_finishes[state]:
+			wrong.append(key)
+	check(wrong.is_empty(), "Screw faces use shared tint and keep their crosses: %s" % [wrong.slice(0, 3)])
+	view.refresh()
+	check(painted.all(func(mesh: GeometryInstance3D) -> bool: return mesh.material_override != original[mesh]),
+			"Refreshing keeps the tint")
 	select_key(KEY_V)
-	var shown := 0
-	for node: MultiMeshInstance3D in view.get_children():
-		shown += node.multimesh.instance_count
-	check(not view.on and not view.visible and view.marked.is_empty() and shown == 0, "V again and the home is back")
+	check(not view.on and not view.visible and view.marked.is_empty()
+			and painted.all(func(mesh: GeometryInstance3D) -> bool: return mesh.material_override == original[mesh]),
+			"V again restores the exact original overrides")
 	select_key(KEY_V)
-	check(view.get_child_count() == 3 and view.find_children("*", "Light3D", true, false).is_empty(),
-			"Three batches of marks, with no light or material of its own for any fastener")
+	check(view.get_child_count() == 0, "Tint uses the heads already in the scene")
+	select_key(KEY_5)
+	tool.scan(0)
+	check(painted.all(func(mesh: GeometryInstance3D) -> bool: return mesh.material_override == original[mesh]),
+			"Changing tools restores the screw faces")
+	select_key(KEY_1)
+	tool.scan(0)
 	var began := Time.get_ticks_usec()
 	for i in 10:
 		view.refresh()
@@ -167,6 +209,7 @@ func _behind_a_panel() -> void:
 	await _indoors()
 	var key := _find(Look.BRIGHT)
 	check(not key.is_empty(), "A screw in plain sight indoors")
+	var tint := _tint_of(key)
 	var panel := StaticBody3D.new()
 	var shape := CollisionShape3D.new()
 	var box := BoxShape3D.new()
@@ -178,12 +221,13 @@ func _behind_a_panel() -> void:
 	await physics_frame
 	await physics_frame
 	view.refresh()
-	check(view.look_of(key[0], key[1]) == Look.NONE, "With a panel in front of it, it goes dark")
+	check(view.look_of(key[0], key[1]) == Look.NONE and _tint_of(key) == null,
+			"With a panel in front of it, its original finish returns")
 	panel.queue_free()
 	await physics_frame
 	await physics_frame
 	view.refresh()
-	check(view.look_of(key[0], key[1]) == Look.BRIGHT, "And lights again without")
+	check(view.look_of(key[0], key[1]) == Look.BRIGHT and _tint_of(key) == tint, "And lights again without")
 	check(view.marked.keys().all(func(mark: Array) -> bool: return _head(mark).is_visible_in_tree()),
 			"Bolts under siding stay dark")
 
@@ -192,10 +236,14 @@ func _high() -> void:
 	await _indoors()
 	var key := _find(Look.HIGH)
 	check(not key.is_empty(), "A free screw too high from the floor has the third look")
+	var high_tint := _tint_of(key)
+	check(high_tint != null and high_tint.albedo_color.b > high_tint.albedo_color.r, "High screws are blue")
 	check(ladder_sight(key[0], key[1]), "The ladder gets to it")
 	await physics_frame
 	view.refresh()
-	check(view.look_of(key[0], key[1]) == Look.BRIGHT, "Bright from the ladder: %d" % view.look_of(key[0], key[1]))
+	var ready_tint := _tint_of(key)
+	check(view.look_of(key[0], key[1]) == Look.BRIGHT and ready_tint != null
+			and ready_tint.albedo_color.r > ready_tint.albedo_color.b, "Gold from the ladder")
 	_honest("On the ladder")
 	put_ladder_back()
 	await _indoors()
@@ -210,6 +258,7 @@ func _blocked_part() -> void:
 	check(not key.is_empty(), "A screw behind something is dim")
 	if key.is_empty():
 		return
+	var blocked_tint := _tint_of(key)
 	var holding: Array = line.catalog[key[0]].requires.filter(
 			func(id: String) -> bool: return not line.detached(id) or id in line.ready)
 	check(not holding.is_empty(), "%s is held by %s" % [key[0], holding])
@@ -227,11 +276,15 @@ func _blocked_part() -> void:
 	tool.select_mode("screwdriver")
 	await _indoors()
 	check(view.look_of(key[0], key[1]) == Look.BRIGHT, "Freed, it is bright: %d" % view.look_of(key[0], key[1]))
+	var ready_tint := _tint_of(key)
+	check(blocked_tint != null and ready_tint != null
+			and blocked_tint.emission_energy_multiplier < ready_tint.emission_energy_multiplier,
+			"The freed screw changes from muted to bright")
 	_honest("Freed")
 	# One screw out: its mark goes with the next look, without being asked.
 	check(game.town.turn(parts[key[0]], key[1], 10), "Turn it out")
 	tool.scan(0)
-	check(view.look_of(key[0], key[1]) == Look.NONE, "An undone fastener is dark")
+	check(view.look_of(key[0], key[1]) == Look.NONE and _tint_of(key) == null, "An undone fastener loses its tint")
 
 # A clear patch of yard to put loads out of the way.
 func far() -> Vector3:

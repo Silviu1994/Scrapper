@@ -6,6 +6,13 @@ uniform bool use_instance_finish;
 uniform vec4 clip_plane;
 #endif
 
+#ifdef SALVAGE_RUST
+#include "res://data/materials/salvage_rust.gdshaderinc"
+instance uniform float rust_seed = 0.0;
+varying vec3 rust_position;
+varying vec3 rust_normal;
+#endif
+
 varying flat vec4 finish;
 varying vec2 surface;
 varying vec2 extent;
@@ -14,6 +21,15 @@ varying vec3 axis_u;
 varying vec3 axis_v;
 
 void vertex() {
+#ifdef SALVAGE_RUST
+	// Remove orientation and translation while keeping physical dimensions,
+	// including the size supplied by a MultiMesh instance.
+	mat3 pose = mat3(MODELVIEW_MATRIX);
+	float seed = rust_seed + float(INSTANCE_ID) * 0.037;
+	rust_position = VERTEX * vec3(length(pose[0]), length(pose[1]), length(pose[2]))
+		+ vec3(seed, 0.0, seed * 0.61);
+	rust_normal = NORMAL;
+#endif
 	// Instance colors arrive as sRGB; the uniform is already linear.
 #ifdef VERTEX_FINISH
 	// Merged meshes carry each colour and finish on their corners.
@@ -91,5 +107,15 @@ void fragment() {
 		METALLIC = 0.0;
 		SPECULAR = 0.58;
 	}
+#ifdef SALVAGE_RUST
+	float pitting;
+	float bare;
+	float oxide;
+	vec3 corrosion = rust_surface(wear, rust_position, rust_normal, edge, pitting, bare, oxide);
+	base = mix(base, vec3(0.31, 0.28, 0.24), bare);
+	base = mix(base, corrosion, oxide);
+	METALLIC = mix(mix(METALLIC, 0.66, bare), 0.08, oxide);
+	ROUGHNESS = mix(mix(ROUGHNESS, 0.48, bare), 0.82 + pitting * 0.12, oxide);
+#endif
 	ALBEDO = base;
 }

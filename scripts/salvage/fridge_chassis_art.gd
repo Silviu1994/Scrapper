@@ -20,12 +20,12 @@ static func finish(tint: String, metallic: float, roughness: float) -> StandardM
 
 static func _steel(root: Node3D, size: Vector3, pos: Vector3, radius := 0.006) -> MeshInstance3D:
 	var piece := Geo.rounded_box(root, size, pos, STEEL, radius)
-	piece.material_override = finish(STEEL, 0.46, 0.36)
+	piece.material_override = Geo.rust_material(STEEL, true)
 	return piece
 
 static func _hole(root: Node3D, at: Vector3, axis := AXIS, radius := 0.009) -> void:
 	var seat := Geo.drum(root, radius * 1.34, 0.002, at, SATIN, axis)
-	seat.material_override = finish("8a7969", 0.58, 0.33)
+	seat.material_override = Geo.rust_material("8a7969", true)
 	Geo.drum(root, radius, 0.003, at, Geo.RUBBER, axis).material_override = finish("181310", 0, 0.8)
 
 static func build(root: Node3D, spec: Dictionary) -> Node3D:
@@ -46,7 +46,7 @@ static func _base(root: Node3D) -> void:
 		for z: float in [-0.411, 0.422]:
 			var foot := Vector3(side * 0.412, 0.019, z)
 			Geo.drum(root, 0.044, 0.039, foot, Geo.RUBBER, Vector3.ZERO, 24, 1.08)
-			Geo.drum(root, 0.049, 0.013, foot + Vector3.UP * 0.014, STEEL).material_override = finish(STEEL, 0.46, 0.36)
+			Geo.drum(root, 0.049, 0.013, foot + Vector3.UP * 0.014, STEEL).material_override = Geo.rust_material(STEEL, true)
 	# Behind the grille the casting drops away below the two low liner washers.
 	_steel(root, Vector3(0.938, 0.094, 0.055), Vector3(0, 0.086, 0.399), 0.008)
 	var grille := _steel(root, Vector3(0.993, 0.101, 0.074), Vector3(0, 0.0895, 0.459), 0.020)
@@ -55,7 +55,7 @@ static func _base(root: Node3D) -> void:
 		for side: int in [-1, 1]:
 			var pos := Vector3(side * 0.196, 0.065 + row * 0.024, 0.495)
 			var lip := Geo.rounded_box(root, Vector3(0.375, 0.017, 0.009), pos, STEEL, 0.004)
-			lip.material_override = finish("72665a", 0.51, 0.4)
+			lip.material_override = Geo.rust_material("72665a", true)
 			var vent := Geo.rounded_box(root, Vector3(0.37, 0.013, 0.012), pos + Vector3(0, 0.001, 0.001), STEEL, 0.0058)
 			vent.material_override = finish("130f0d", 0.0, 0.82)
 
@@ -80,7 +80,7 @@ static func _posts(root: Node3D) -> void:
 		if side > 0:
 			for y: float in [0.165, 1.205, 1.49, 1.89]:
 				var pivot := Vector3(0.45, y, 0.413)
-				Geo.drum(root, 0.019, 0.014, pivot, STEEL, AXIS).material_override = finish(STEEL, 0.46, 0.36)
+				Geo.drum(root, 0.019, 0.014, pivot, STEEL, AXIS).material_override = Geo.rust_material(STEEL, true)
 				_hole(root, pivot + Vector3.BACK * 0.007)
 		_hole(root, Vector3(side * 0.46, 1.36, 0.413), AXIS, 0.006)
 		# Tabs sit on the back of the rim, outside the two food openings.
@@ -114,7 +114,7 @@ static func _mounts(root: Node3D, cage: Node3D, spec: Dictionary) -> void:
 
 static func _board_bay(cage: Node3D, pose: Transform3D, points: PackedVector2Array) -> void:
 	var bay := Geo.group(cage, pose.origin, "BoardBay")
-	var zinc := finish("817b6e", 0.57, 0.39)
+	var zinc := Geo.rust_material("817b6e", true)
 	# Press the well below the rail flanges. The front fold is open at the
 	# front terminal. The short tongue supports the ribbon as it leaves the tray.
 	var floor := _steel(bay, Vector3(0.388, 0.007, 0.271), Vector3(0, -0.0105, 0.012), 0.003)

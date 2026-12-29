@@ -91,17 +91,17 @@ static func _oven_frame(root: Node3D, size: Vector3) -> void:
 	# above the floor. Leave the entire upper bay accessible from above.
 	Geo.box(root, size, Vector3.ZERO, INK)
 	for side: int in [-1, 1]:
-		Geo.box(root, Vector3(0.02, 0.42, 0.45), Vector3(side * 0.487, 0.235, -0.02), IVORY)
-		Geo.box(root, Vector3(0.029, 0.42, 0.026), Vector3(side * 0.482, 0.235, -0.23), Geo.STEEL)
+		Geo.box(root, Vector3(0.02, 0.42, 0.45), Vector3(side * 0.487, 0.235, -0.02), Geo.rust(IVORY))
+		Geo.box(root, Vector3(0.029, 0.42, 0.026), Vector3(side * 0.482, 0.235, -0.23), Geo.rust(Geo.STEEL, true))
 		for i in 8:
 			Geo.box(root, Vector3(0.004, 0.009, 0.247), Vector3(side * 0.497, 0.112 + i * 0.022, -0.033), INK)
-	Geo.box(root, Vector3(0.958, 0.42, 0.018), Vector3(0, 0.235, -0.238), Geo.STEEL)
+	Geo.box(root, Vector3(0.958, 0.42, 0.018), Vector3(0, 0.235, -0.238), Geo.rust(Geo.STEEL, true))
 	for i in 14:
 		Geo.box(root, Vector3(0.013, 0.172, 0.004), Vector3(-0.355 + i * 0.034, 0.256, -0.247), INK)
-	Geo.box(root, Vector3(0.704, 0.225, 0.025), Vector3(-0.144, 0.3325, 0.19), IVORY)
-	Geo.box(root, Vector3(0.704, 0.015, 0.025), Vector3(-0.144, 0.0325, 0.19), IVORY)
-	Geo.box(root, Vector3(0.036, 0.18, 0.025), Vector3(-0.478, 0.13, 0.19), IVORY)
-	Geo.box(root, Vector3(0.032, 0.18, 0.025), Vector3(0.192, 0.13, 0.19), IVORY)
+	Geo.box(root, Vector3(0.704, 0.225, 0.025), Vector3(-0.144, 0.3325, 0.19), Geo.rust(IVORY))
+	Geo.box(root, Vector3(0.704, 0.015, 0.025), Vector3(-0.144, 0.0325, 0.19), Geo.rust(IVORY))
+	Geo.box(root, Vector3(0.036, 0.18, 0.025), Vector3(-0.478, 0.13, 0.19), Geo.rust(IVORY))
+	Geo.box(root, Vector3(0.032, 0.18, 0.025), Vector3(0.192, 0.13, 0.19), Geo.rust(IVORY))
 	_oven_cavity(root)
 	_oven_controls(root)
 
@@ -110,7 +110,7 @@ static func _oven_cavity(root: Node3D) -> void:
 	# door is unbolted. The receiver above the cavity supports the boards.
 	Geo.box(root, Vector3(0.66, 0.018, 0.39), Vector3(-0.142, 0.211, -0.005), ALLOY)
 	Geo.box(root, Vector3(0.66, 0.014, 0.39), Vector3(-0.142, 0.032, -0.005), ALLOY)
-	Geo.box(root, Vector3(0.66, 0.17, 0.016), Vector3(-0.142, 0.12, -0.19), Geo.EDGE)
+	Geo.box(root, Vector3(0.66, 0.17, 0.016), Vector3(-0.142, 0.12, -0.19), Geo.rust(Geo.EDGE, true))
 	for side: int in [-1, 1]:
 		Geo.box(root, Vector3(0.012, 0.17, 0.39), Vector3(-0.142 + side * 0.324, 0.12, -0.005), ALLOY)
 	Geo.drum(root, 0.139, 0.011, Vector3(-0.142, 0.045, 0.011), Geo.STEEL, Vector3.ZERO, 28)
@@ -139,17 +139,17 @@ static func _oven_door(root: Node3D, size: Vector3) -> void:
 	Geo.box(badge, Vector3(0.14, 0.12, 0.006), Vector3.ZERO, IVORY)
 	_sol_badge(badge, Vector3(0, 0, 0.005))
 	for side: int in [-1, 1]:
-		Geo.box(root, Vector3(0.043, 0.076, 0.006), Vector3(-0.302, side * 0.115, face - 0.002), Geo.STEEL)
+		Geo.box(root, Vector3(0.043, 0.076, 0.006), Vector3(-0.302, side * 0.115, face - 0.002), Geo.rust(Geo.STEEL, true))
 		Geo.box(root, Vector3(0.04, 0.024, 0.028), Vector3(0.292, side * 0.118, face - 0.011), ALLOY)
-	Geo.box(root, Vector3(0.039, 0.262, 0.016), Vector3(0.292, 0, face - 0.002), IVORY)
+	Geo.box(root, Vector3(0.039, 0.262, 0.016), Vector3(0.292, 0, face - 0.002), Geo.rust(IVORY))
 
 static func _oven_top(root: Node3D, size: Vector3) -> void:
 	var face := size.z * 0.5
-	Geo.box(root, size, Vector3.ZERO, IVORY)
+	Geo.box(root, size, Vector3.ZERO, Geo.rust(IVORY))
 	for i in 15:
 		var x := 0.044 * (i - 7)
 		Geo.box(root, Vector3(0.018, 0.161, 0.003), Vector3(x, 0.073, face), INK)
-		Geo.box(root, Vector3(0.01, 0.165, 0.005), Vector3(x - 0.009, 0.073, face + 0.001), IVORY)
+		Geo.box(root, Vector3(0.01, 0.165, 0.005), Vector3(x - 0.009, 0.073, face + 0.001), Geo.rust(IVORY))
 	Geo.box(root, Vector3(0.34, 0.084, 0.004), Vector3(0, -0.119, face), INK)
 	Geo.label(root, "SERVICE", Vector3(0, -0.119, face + 0.003), 0.049, IVORY)
 	for side: int in [-1, 1]:

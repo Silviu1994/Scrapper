@@ -2,6 +2,7 @@ extends "res://tests/play_fixture.gd"
 
 # The Recycler folded out of the workshop's side and the smelter behind it: folding both ways and
 # every refusal, a 3 m sheet through the rollers at its real size, and one ingot to the rack.
+const FeedClip := preload("res://scripts/factory/feed_clip.gd")
 const WALL := "plot_000_wall_front_2"
 const GROUND := -1.07 # Of the yard, under the workshop's own origin.
 
@@ -14,6 +15,7 @@ var tank: ScrapTank
 var said: Array[String] = []
 
 func run() -> void:
+	_check_rust_clip()
 	var layout := PlotLayout.new()
 	check(layout.place({"key": "frame", "cell": Vector2i(1, 5), "turn": 0, "size": Vector2i.ONE}),
 		"Prepare a 6 m bay for a salvaged wall sheet")
@@ -43,6 +45,24 @@ func run() -> void:
 	await _feed()
 	await _furnace()
 	finish()
+
+func _check_rust_clip() -> void:
+	var disposable := Node3D.new()
+	for i in 2:
+		Geo.box(disposable, Vector3.ONE, Vector3.RIGHT * i, Geo.rust(Geo.PAINT))
+	Geo.batch_static(disposable)
+	var batch := disposable.get_child(0) as MultiMeshInstance3D
+	var source := batch.material_override as ShaderMaterial
+	var plane := Vector4(1, 0, 0, -0.5)
+	var surfaces: Array[GeometryInstance3D] = [batch]
+	FeedClip.clip(surfaces, plane)
+	var clipped := batch.material_override as ShaderMaterial
+	check(clipped.shader == FeedClip.FEED_RUST and source.shader == Geo.CORROSION
+		and clipped.get_shader_parameter("clip_plane") == plane
+		and clipped.get_shader_parameter("use_instance_finish")
+		and clipped.get_shader_parameter("wear") == Geo.WEAR,
+		"The Recycler clips its rusted copy while preserving the original and the batched finish")
+	disposable.free()
 
 # Out from the middle of the workshop on the side of the house, and along it from the ramp.
 func _spot(out: float, along: float, height := GROUND) -> Vector3:

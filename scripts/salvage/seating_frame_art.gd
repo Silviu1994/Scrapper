@@ -39,7 +39,7 @@ static func _make_frame(sections: Array[AABB]) -> ArrayMesh:
 	walnut.set_shader_parameter("honey", Color("ad6638"))
 	walnut.set_shader_parameter("grain_color", Color("512913"))
 	var wood := _surface(walnut)
-	var steel := _surface(_metal("403c39", 0.38, 0.4))
+	var steel := _surface(Geo.rust_material("403c39", true))
 	var brass := _surface(_metal("d7a364", 0.68, 0.33))
 	for i in 4:
 		var post := sections[i]

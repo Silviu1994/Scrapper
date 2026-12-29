@@ -32,7 +32,7 @@ static func frame(root: Node3D, spec: Dictionary, sections: Array[AABB]) -> void
 	Sol.tag(root, tag, 0.075, "N1")
 
 static func _make_frame(sections: Array[AABB]) -> ArrayMesh:
-	var steel := Rails._surface(Rails._metal("403c39", 0.38, 0.4))
+	var steel := Rails._surface(Geo.rust_material("403c39", true))
 	var brass := Rails._surface(Rails._metal("d7a364", 0.68, 0.33))
 	var shelf := sections[8]
 	for i in 4:

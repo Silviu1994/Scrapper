@@ -12,7 +12,8 @@ const FASCIA_SOCKET := Vector3(0.347, 0.353, 0.168)
 const LINER_X := -0.150
 const LINER_BACK := -0.188
 const BASE_Y := 0.025
-static var _enamel := Finish.finish("e2d9c7", 0.16, 0.28)
+const ENAMEL := "e2d9c7"
+static var _enamel := Geo.rust_material(ENAMEL)
 static var _seal := Finish.finish("3b3330", 0.07, 0.59)
 static var _glass := Routing._glass("c2d4c568")
 static var _mica := Finish.finish("b79a72", 0.08, 0.56)
@@ -85,9 +86,7 @@ static func _cavity(root: Node3D) -> void:
 		Vector4(0.285, 0.094, 0.411, 0.187)
 	], 0.041, _enamel, -1)
 	# Both the food well and its service-side enamel are visible in teardown.
-	var liner_finish := _enamel.duplicate() as StandardMaterial3D
-	liner_finish.cull_mode = BaseMaterial3D.CULL_DISABLED
-	liner.material_override = liner_finish
+	liner.material_override = Geo.rust_material(ENAMEL, false, false, true)
 	Routing._mold(cavity, "LinerMouth", [
 		Vector4(0.287, 0.095, 0.411, 0.172), Vector4(0.287, 0.095, 0.411, 0.185),
 		Vector4(0.282, 0.100, 0.406, 0.187), Vector4(0.272, 0.107, 0.401, 0.184)
@@ -119,7 +118,7 @@ static func _cavity(root: Node3D) -> void:
 	lip.outer_radius = 0.157
 	lip.rings = 48
 	lip.ring_segments = 8
-	var rim := Geo.mesh_node(drive, lip, Vector3(0, 0.132, 0), Geo.STEEL, Vector3.ZERO, false)
+	var rim := Geo.mesh_node(drive, lip, Vector3(0, 0.132, 0), Geo.rust(Geo.STEEL, true), Vector3.ZERO, false)
 	rim.name = "TurntableRim"
 	rim.material_override = _glass
 	rim.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

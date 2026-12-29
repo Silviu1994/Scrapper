@@ -15,8 +15,8 @@ static func lid_tabs(root: Node3D, spec: Dictionary) -> void:
 	for tab: Dictionary in spec.get("lid_tabs", []):
 		var out: Vector3 = tab.out
 		var height: float = tab.height - 0.008
-		Geo.box(root, Vector3(0.04, height, 0.003), tab.rim - out * 0.008, ALLOY)
-		Geo.box(root, Vector3(0.04, 0.003, 0.11), tab.rim - out * 0.0615 + Vector3.DOWN * height * 0.5, ALLOY)
+		Geo.box(root, Vector3(0.04, height, 0.003), tab.rim - out * 0.008, Geo.rust(ALLOY, true))
+		Geo.box(root, Vector3(0.04, 0.003, 0.11), tab.rim - out * 0.0615 + Vector3.DOWN * height * 0.5, Geo.rust(ALLOY, true))
 		Geo.drum(root, 0.007, 0.001, tab.rim - out * 0.0062, INK, AXIS, 12)
 
 # The steel channels and empty threaded holes live on the frame. The same
@@ -25,24 +25,24 @@ static func brackets(root: Node3D, spec: Dictionary) -> void:
 	lid_tabs(root, spec)
 	if spec.map_symbol == "microwave":
 		# One channel across the full width of the service tray.
-		Geo.box(root, Vector3(0.96, 0.022, 0.042), Vector3(0, 0.20, 0), Geo.STEEL)
+		Geo.box(root, Vector3(0.96, 0.022, 0.042), Vector3(0, 0.20, 0), Geo.rust(Geo.STEEL, true))
 	for mount: Dictionary in spec.brackets:
 		var pose: Transform3D = mount.pose
 		# Horizontal boards sit above the working compartment on a steel tray
 		# welded to the side frames. Keep the two fastener heads exposed above it.
 		if mount.module == "motherboard" and pose.basis.z.y > 0.9:
 			var width := 0.89 if spec.map_symbol not in ["microwave", "countertop_oven"] else 0.94
-			Geo.box(root, Vector3(width, 0.018, 0.25), Vector3(0, pose.origin.y - 0.009, pose.origin.z), Geo.STEEL)
+			Geo.box(root, Vector3(width, 0.018, 0.25), Vector3(0, pose.origin.y - 0.009, pose.origin.z), Geo.rust(Geo.STEEL, true))
 			for pt: Vector2 in mount.points:
 				var at := pose * Vector3(pt.x, pt.y, 0)
-				Geo.drum(root, 0.022, 0.016, at - pose.basis.z * 0.005, ALLOY, Vector3.ZERO, 12)
+				Geo.drum(root, 0.022, 0.016, at - pose.basis.z * 0.005, Geo.rust(ALLOY, true), Vector3.ZERO, 12)
 				Geo.drum(root, 0.009, 0.003, at + pose.basis.z * 0.003, INK, Vector3.ZERO, 12)
 			continue
 		var rows: Array[float] = []
 		for pt: Vector2 in mount.points:
 			var at := pose * Vector3(pt.x, pt.y, 0)
 			var axis := Vector3.ZERO if absf(pose.basis.z.y) > 0.9 else AXIS
-			Geo.drum(root, 0.022, 0.016, at - pose.basis.z * 0.005, ALLOY, axis, 12)
+			Geo.drum(root, 0.022, 0.016, at - pose.basis.z * 0.005, Geo.rust(ALLOY, true), axis, 12)
 			Geo.drum(root, 0.009, 0.003, at + pose.basis.z * 0.003, INK, axis, 12)
 			if mount.module == "drum":
 				# Weld each threaded seat to its adjacent post. Leave the bore open.
@@ -57,24 +57,24 @@ static func brackets(root: Node3D, spec: Dictionary) -> void:
 			var mid := pose * Vector3(0, y, -0.02)
 			if spec.map_symbol in ["oven", "countertop_oven"]:
 				# Both service rails span the oven's side frames.
-				Geo.box(root, Vector3(0.9, 0.036, 0.02), mid, Geo.STEEL)
+				Geo.box(root, Vector3(0.9, 0.036, 0.02), mid, Geo.rust(Geo.STEEL, true))
 			elif spec.map_symbol in ["washer", "dryer"]:
 				if mount.module == "heating_element" and pose.basis.z.y > 0.9:
 					# Support the upright cartridge from below on the rear posts.
-					Geo.box(root, Vector3(0.89, 0.026, 0.048), mid, Geo.STEEL)
+					Geo.box(root, Vector3(0.89, 0.026, 0.048), mid, Geo.rust(Geo.STEEL, true))
 					for side: int in [-1, 1]:
-						Geo.box(root, Vector3(0.028, 0.026, 0.08), Vector3(side * 0.444, mid.y, -0.393), ALLOY)
+						Geo.box(root, Vector3(0.028, 0.026, 0.08), Vector3(side * 0.444, mid.y, -0.393), Geo.rust(ALLOY, true))
 					continue
 				if mount.module == "motherboard":
 					# Suspend the pair of tabs from the rim so both upper
 					# drum bolts stay clear when the control panel comes off.
 					for pt: Vector2 in mount.points:
 						var x := pose.origin.x + pt.x
-						Geo.box(root, Vector3(0.035, 0.115, 0.015), Vector3(x, 0.87, mid.z), Geo.STEEL)
+						Geo.box(root, Vector3(0.035, 0.115, 0.015), Vector3(x, 0.87, mid.z), Geo.rust(Geo.STEEL, true))
 						Geo.box(root, Vector3(0.035, 0.02, 0.418 - mid.z),
 							Vector3(x, 0.915, (0.418 + mid.z) * 0.5), ALLOY)
 					continue
-				Geo.box(root, Vector3(0.89, 0.036, 0.02), Vector3(0, mid.y, mid.z), Geo.STEEL)
+				Geo.box(root, Vector3(0.89, 0.036, 0.02), Vector3(0, mid.y, mid.z), Geo.rust(Geo.STEEL, true))
 				for side: int in [-1, 1]:
 					var anchor := -0.427 if mid.z < 0 else 0.418
 					Geo.box(root, Vector3(0.03, 0.036, absf(anchor - mid.z)),
@@ -82,7 +82,7 @@ static func brackets(root: Node3D, spec: Dictionary) -> void:
 			elif mid.y > 0.22:
 				for pt: Vector2 in mount.points:
 					var x := pose.origin.x + pt.x
-					Geo.box(root, Vector3(0.028, mid.y - 0.19, 0.028), Vector3(x, (mid.y + 0.21) / 2, mid.z), ALLOY)
+					Geo.box(root, Vector3(0.028, mid.y - 0.19, 0.028), Vector3(x, (mid.y + 0.21) / 2, mid.z), Geo.rust(ALLOY, true))
 
 static func build(root: Node3D, spec: Dictionary) -> void:
 	var size: Vector3 = spec.size
@@ -123,8 +123,8 @@ static func build(root: Node3D, spec: Dictionary) -> void:
 
 static func _drum(root: Node3D, size: Vector3, face: float) -> void:
 	Sol.cylinder(root, 0.30, 0.034, Vector3(0, 0, -face + 0.018), Sol.IRON, AXIS, 64)
-	Geo.drum(root, 0.28, size.z - 0.038, Vector3.ZERO, ALLOY, AXIS, 40)
-	Geo.drum(root, 0.30, 0.034, Vector3(0, 0, face - 0.018), Geo.STEEL, AXIS, 40)
+	Geo.drum(root, 0.28, size.z - 0.038, Vector3.ZERO, Geo.rust(ALLOY, true), AXIS, 40)
+	Geo.drum(root, 0.30, 0.034, Vector3(0, 0, face - 0.018), Geo.rust(Geo.STEEL, true), AXIS, 40)
 	# Short radial tabs join the bolt ears to the front rim.
 	for i in 4:
 		var angle := 45.0 + i * 90
@@ -132,14 +132,14 @@ static func _drum(root: Node3D, size: Vector3, face: float) -> void:
 		Geo.box(root, Vector3(0.064, 0.044, 0.032), radial * 0.316 + Vector3.BACK * (face - 0.018),
 			ALLOY, false, Vector3(0, 0, angle))
 	Geo.drum(root, 0.226, 0.006, Vector3(0, 0, face), INK, AXIS, 40)
-	Geo.drum(root, 0.197, 0.008, Vector3(0, 0, face), Geo.EDGE, AXIS, 40)
+	Geo.drum(root, 0.197, 0.008, Vector3(0, 0, face), Geo.rust(Geo.EDGE, true), AXIS, 40)
 	for i in 24:
 		var radial := Vector3.UP.rotated(Vector3.BACK, i * TAU / 24)
 		for radius: float in [0.115, 0.162]:
 			Geo.drum(root, 0.009, 0.003, radial * radius + Vector3.BACK * (face + 0.004), INK, AXIS, 8)
 		if i % 3 == 0:
-			Geo.box(root, Vector3(0.026, 0.013, 0.52), radial * 0.28, Geo.EDGE, false, Vector3(0, 0, i * 15))
-	Geo.drum(root, 0.06, 0.015, Vector3(0, 0, face), ALLOY, AXIS, 16)
+			Geo.box(root, Vector3(0.026, 0.013, 0.52), radial * 0.28, Geo.rust(Geo.EDGE, true), false, Vector3(0, 0, i * 15))
+	Geo.drum(root, 0.06, 0.015, Vector3(0, 0, face), Geo.rust(ALLOY, true), AXIS, 16)
 
 static func _heating_element(root: Node3D, size: Vector3, face: float) -> void:
 	var z := face - 0.022
@@ -148,7 +148,7 @@ static func _heating_element(root: Node3D, size: Vector3, face: float) -> void:
 	# Folded tray sides protect the coil. Flutes continue across the back.
 	for i in 15:
 		var x := (i - 7) * 0.021
-		Geo.box(root, Vector3(0.01, 0.114, 0.006), Vector3(x, 0, -face + 0.037), ALLOY)
+		Geo.box(root, Vector3(0.01, 0.114, 0.006), Vector3(x, 0, -face + 0.037), Geo.rust(ALLOY, true))
 		Geo.box(root, Vector3(0.011, 0.095, 0.004), Vector3(x, 0, -face + 0.0025), Sol.INK)
 	for side: int in [-1, 1]:
 		var y := 0.046 * side
@@ -163,7 +163,7 @@ static func _heating_element(root: Node3D, size: Vector3, face: float) -> void:
 		Geo.drum(root, 0.014, 0.024, Vector3(x, y, z), Sol.COPPER, AXIS, 24)
 		Geo.drum(root, 0.009, 0.007, Vector3(x, y, z + 0.013), Sol.INK, AXIS, 16)
 		for bar in [-1, 1]:
-			Geo.box(root, Vector3(0.014, 0.012, 0.167), Vector3(bar * 0.073, y, -0.006), Sol.IRON)
+			Geo.box(root, Vector3(0.014, 0.012, 0.167), Vector3(bar * 0.073, y, -0.006), Geo.rust(Sol.IRON, true))
 			Geo.drum(root, 0.013, 0.017, Vector3(bar * 0.073, y, z), "eadaba", Vector3(0, 0, 90), 20)
 			Geo.box(root, Vector3(0.015, 0.018, 0.028), Vector3(bar * 0.073, y, z - 0.017), "eadaba")
 	Geo.mesh_node(root, _coil(), Vector3(0, 0, z), Sol.COPPER, Vector3.ZERO, false)

@@ -9,8 +9,8 @@ const HEATER_OUT := Vector3(0, 0.680, -0.385)
 const DRUM_IN := Vector3(0, 0.654, -0.299)
 const DRUM_OUT := Vector3(0, 0.157, 0.306)
 const FILTER_IN := Vector3(0, 0.157, 0.411)
-static var _steel := Finish.finish(STEEL, 0.58, 0.35)
-static var _zinc := Finish.finish(ZINC, 0.65, 0.31)
+static var _steel := Geo.rust_material(STEEL, true)
+static var _zinc := Geo.rust_material(ZINC, true)
 static var _gasket := Finish.finish(GASKET, 0.04, 0.65)
 
 static func chassis(root: Node3D) -> void:
@@ -95,8 +95,7 @@ static func _duct(root: Node3D, path: Array[Vector3], profiles: Array[Vector3]) 
 	mesh.generate_normals()
 	var skin := Geo.mesh_node(root, mesh.commit(), Vector3.ZERO, STEEL, Vector3.ZERO, false)
 	skin.name = "DuctShell"
-	var finish := _steel.duplicate() as StandardMaterial3D
-	finish.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var finish := Geo.rust_material(STEEL, true, false, true)
 	skin.material_override = finish
 
 static func _flange(root: Node3D, title: String, at: Vector3, size: Vector2,

@@ -8,8 +8,8 @@ const ACROSS := Vector3(0, 0, 90)
 const STEEL := "575a59"
 const ZINC := "9a968b"
 const INK := "272723"
-static var _steel := Finish.finish(STEEL, 0.63, 0.40)
-static var _zinc := Finish.finish(ZINC, 0.64, 0.37)
+static var _steel := Geo.rust_material(STEEL, true)
+static var _zinc := Geo.rust_material(ZINC, true)
 static var _dark := Finish.finish(INK, 0.08, 0.57)
 
 static func build(root: Node3D, spec: Dictionary) -> void:

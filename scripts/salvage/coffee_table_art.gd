@@ -36,7 +36,7 @@ static func _legs(root: Node3D, spec: Dictionary) -> void:
 	var sections := Home.leg_sections(spec)
 	var size: Vector3 = spec.size
 	if not _frames.has(size):
-		var steel := Rails._surface(Rails._metal("403c39", 0.38, 0.4))
+		var steel := Rails._surface(Geo.rust_material("403c39", true))
 		var brass := Rails._surface(Rails._metal("d7a364", 0.68, 0.33))
 		for i in 4:
 			Bed._leg(steel, brass, sections[i], false)
@@ -48,7 +48,7 @@ static func _legs(root: Node3D, spec: Dictionary) -> void:
 	frame.name = "CoffeeFrame"
 	stand.add_child(frame)
 	for i in range(8, sections.size()):
-		var plate := Geo.rounded_box(stand, sections[i].size, sections[i].get_center(), Sol.STEEL, 0.002)
+		var plate := Geo.rounded_box(stand, sections[i].size, sections[i].get_center(), Geo.rust(Sol.STEEL, true), 0.002)
 		plate.name = "MountPlate" + str(i - 8)
 	var front := sections[6]
 	Sol.tag(stand, Vector3(front.end.x - 0.085, front.get_center().y, front.end.z + 0.001), 0.085, "T1")

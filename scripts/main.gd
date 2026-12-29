@@ -13,6 +13,8 @@ const FrameTool := preload("res://scripts/player/frame_tool.gd")
 const CONTRACTS := preload("res://data/contracts.tres")
 const SOL_YARD := preload("res://data/maps/sol_yard.tres")
 const MobileFactory := preload("res://scripts/factory/mobile_factory.gd")
+const TESTING_STAGE_PATH := "res://tests/testing_stage.gd"
+const TEST_YARD_FINISHES := ["clean", "weathered"]
 ## The game itself. The previews in tools/ are scenes built on it.
 const GAME := "res://scenes/plot.tscn"
 ## A preview opens this map, with no contract running. Empty opens the game's first contract.
@@ -39,6 +41,8 @@ var save: SolSave
 var spare_tools: Array[String] = []
 var plot_path := ""
 var save_path := ""
+var test_yard_finish := ""
+var _test_yard := false
 
 @onready var player: FirstPersonController = $Player
 @onready var sites: SiteManager = $SiteManager
@@ -58,14 +62,34 @@ func _ready() -> void:
 	for child in get_children():
 		child.process_mode = Node.PROCESS_MODE_PAUSABLE
 	hud.process_mode = Node.PROCESS_MODE_ALWAYS
+	if interactive and scene_file_path == GAME:
+		test_yard_finish = requested_test_yard(OS.get_cmdline_user_args())
+	_test_yard = test_yard_finish in TEST_YARD_FINISHES
+	var stage: Variant
+	if _test_yard:
+		plot_path = ""
+		save_path = ""
+		# Exported builds exclude the testing tools.
+		if not ResourceLoader.exists(TESTING_STAGE_PATH):
+			push_error("The test yard is available from the project checkout.")
+			get_tree().quit(1)
+			return
+		var stage_script := load(TESTING_STAGE_PATH) as GDScript
+		stage = stage_script.new()
+		if interactive and DisplayServer.get_name() != "headless":
+			get_window().title = "Colony Salvage / Test Yard / " + test_yard_finish.capitalize()
 	# Fixtures only save when given an isolated path.
-	if interactive and DisplayServer.get_name() != "headless":
+	elif interactive and DisplayServer.get_name() != "headless":
 		get_window().title = "Colony Salvage"
 		plot_path = PlotLayout.PATH
 		save_path = SolSave.PATH if scene_file_path == GAME else SolSave.PREVIEW_PATH
 	# The one place that says where a scene opens and whether a contract runs there.
-	var here: Array = _next
-	_next = []
+	var here: Array
+	if _test_yard:
+		here = [_test_yard_map(stage.ARRIVAL), CONTRACTS.opening]
+	else:
+		here = _next
+		_next = []
 	save = SolSave.new(save_path)
 	if here.is_empty() and preview_iron:
 		# Every launch of the preview starts over.
@@ -84,12 +108,20 @@ func _ready() -> void:
 	map = here[0]
 	state.line.contract = here[1]
 	$Crawler.transform = map.workshop_pose()
-	plot = PlotLayout.new()
-	if map.keeps_layout and not plot.read(plot_path):
-		hud.notify(plot.read_error)
+	var stage_errors := PackedStringArray()
+	var clean := test_yard_finish == "clean"
+	if _test_yard:
+		stage_errors = stage.set_out_manual()
+		plot = stage.layout
+	else:
+		plot = PlotLayout.new()
+		if map.keeps_layout and not plot.read(plot_path):
+			hud.notify(plot.read_error)
 	state.line.catalog = plot.catalog()
+	if clean:
+		stage.clean_finish(state.line.catalog)
 	# The previews of single things own every tool, so that everything comes apart there.
-	if scene_file_path != GAME and not preview_iron:
+	if _test_yard or (scene_file_path != GAME and not preview_iron):
 		spare_tools = GameState.booth_tools()
 	for id: String in save.upgrades + spare_tools:
 		if id not in state.purchased:
@@ -140,15 +172,19 @@ func _ready() -> void:
 	tank.position = smelter.position + smelter.basis.x * ScrapTank.BESIDE
 	tank.rotation.y = smelter.rotation.y
 	tank.setup(state.line, smelter.inlet - Vector3.RIGHT * ScrapTank.BESIDE, map.kit)
-	var finish := ContractButton.new()
-	$Crawler.add_child(finish)
-	# On the rear wall beside the ramp, on the Burner's side, away from the CAST button.
-	finish.position = Vector3(-2.5, 0.2, -0.085)
-	finish.setup(state.line)
-	state.line.smelted.connect(_announce_contract)
+	if not _test_yard:
+		var finish := ContractButton.new()
+		$Crawler.add_child(finish)
+		# On the rear wall beside the ramp, on the Burner's side, away from the CAST button.
+		finish.position = Vector3(-2.5, 0.2, -0.085)
+		finish.setup(state.line)
+		state.line.smelted.connect(_announce_contract)
 	player.tool.town = town
+	player.tool.quick_removal = _test_yard
 	player.tool.throwing.yard = map.boards()
 	town.setup(state.line, $Crawler, player.tool, scrapper if map.kit else null, map.kit)
+	if stage:
+		stage.finish(self, clean)
 	if town.ladder:
 		town.ladder.plot = plot
 	add_child(pipes)
@@ -166,6 +202,7 @@ func _ready() -> void:
 	hud.quit_requested.connect(_quit)
 	hud.sound_requested.connect(_toggle_sound)
 	hud.place = map
+	hud.test_yard = _test_yard
 	hud.initialize(player.tool, player)
 	if map.keeps_layout:
 		editor = PlotEditor.new()
@@ -197,6 +234,12 @@ func _ready() -> void:
 	if map.kit:
 		sounds.attach_line(scrapper, smelter)
 	set_paused(false)
+	if _test_yard:
+		if stage_errors.is_empty():
+			hud.notify("WASD  Move   /   E  Interact   /   Click LMB  Salvage   /   0  Auto tool", 10.0)
+		else:
+			hud.notify("Could not place " + ", ".join(stage_errors), 10.0)
+		return
 	if booth and save.unsold():
 		_report += ("   /   " if _report else "") + "Sell your iron at the Sol booth"
 	if save.read_error:
@@ -204,6 +247,20 @@ func _ready() -> void:
 	if _report:
 		hud.notify(_report, 8.0)
 		_report = ""
+
+static func requested_test_yard(arguments: PackedStringArray) -> String:
+	for finish_name: String in TEST_YARD_FINISHES:
+		if ("--test-yard=" + finish_name) in arguments:
+			return finish_name
+	return ""
+
+func _test_yard_map(arrival: Vector3) -> MapPlan:
+	var yard := PlotLayout.STREET.duplicate() as MapPlan
+	yard.title = "Test Yard / " + test_yard_finish.capitalize()
+	yard.keeps_layout = false
+	yard.arrival = arrival
+	yard.arrival_yaw = 180.0
+	return yard
 
 func _rebuild_floors() -> void:
 	var old := $RoomFloors
@@ -306,7 +363,7 @@ func _board_share(terms: ContractTerms) -> int:
 	return save.share_of(terms.minimum_iron * terms.iron_price)
 
 func _end_contract() -> void:
-	if not contract_screen.visible or _leaving:
+	if _test_yard or not contract_screen.visible or _leaving:
 		return
 	var line := state.line
 	# The ingots still melting were paid for in scrap, so they count too.
@@ -324,7 +381,7 @@ func _end_contract() -> void:
 
 # A fresh scene holds nothing of this one. The saved layout is only read.
 func _leave(to: MapPlan, contract: ContractTerms) -> void:
-	if _leaving:
+	if _test_yard or _leaving:
 		return
 	_leaving = true
 	_next = [to, contract]

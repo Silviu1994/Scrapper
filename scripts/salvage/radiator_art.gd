@@ -29,18 +29,18 @@ static func build(root: Node3D, spec: Dictionary) -> void:
 		Geo.box(root, Vector3(0.048, size.y - 0.08, 0.014), Vector3((i - 4) * 0.068, -0.01, half.z - 0.007),
 				ENAMEL)
 	for y: float in [-half.y + 0.02, half.y - 0.045]:
-		Geo.box(root, Vector3(BODY.x, 0.03, DEEP), Vector3(0, y, middle), ENAMEL)
+		Geo.box(root, Vector3(BODY.x, 0.03, DEEP), Vector3(0, y, middle), Geo.rust(ENAMEL))
 	# The grille on top.
-	Geo.box(root, Vector3(BODY.x, 0.016, DEEP), Vector3(0, half.y - 0.008, middle), ENAMEL)
+	Geo.box(root, Vector3(BODY.x, 0.016, DEEP), Vector3(0, half.y - 0.008, middle), Geo.rust(ENAMEL))
 	for i in 13:
 		Geo.box(root, Vector3(0.028, 0.004, DEEP - 0.022), Vector3((i - 6) * 0.047, half.y - 0.001, middle), Geo.DARK)
 	for point: Vector2 in spec.points:
-		Geo.box(root, Vector3(0.06, 0.09, LUG), Vector3(point.x, point.y, half.z - SET_BACK - LUG * 0.5), Geo.STEEL)
+		Geo.box(root, Vector3(0.06, 0.09, LUG), Vector3(point.x, point.y, half.z - SET_BACK - LUG * 0.5), Geo.rust(Geo.STEEL, true))
 		# The wall bracket that carries the lug.
 		var reach := size.z - SET_BACK - LUG
 		Geo.box(root, Vector3(0.03, 0.05, reach), Vector3(point.x - signf(point.x) * 0.015, point.y,
-				-half.z + reach * 0.5), Geo.STEEL)
+				-half.z + reach * 0.5), Geo.rust(Geo.STEEL, true))
 	# A valve at the lower right end.
 	var low := Vector3(BODY.x * 0.5 + 0.018, -half.y + 0.05, middle)
-	Geo.drum(root, 0.014, 0.04, low, Geo.EDGE, Vector3(0, 0, 90), 10)
+	Geo.drum(root, 0.014, 0.04, low, Geo.rust(Geo.EDGE, true), Vector3(0, 0, 90), 10)
 	Geo.drum(root, 0.024, 0.04, low + Vector3(0.02, 0.028, 0), Geo.ORANGE, Vector3.ZERO, 10)

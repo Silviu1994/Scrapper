@@ -18,8 +18,8 @@ const WINDOW_TOP := 0.214
 const WINDOW_ROLL := Vector2(0.015, 0.014)
 static var _sheet_pressings: Dictionary = {}
 static var _range_glass := Routing._glass("75848f3b")
-static var _brushed_chrome := Cavity.Finish.finish("cbc8c0", 0.76, 0.31)
-static var _cast_iron := Cavity.Finish.finish("35332e", 0.43, 0.50)
+static var _brushed_chrome := Geo.rust_material("cbc8c0", true)
+static var _cast_iron := Geo.rust_material("35332e", true)
 static var _ring_groove := Cavity.Finish.finish("171817", 0.30, 0.55)
 
 static func build(root: Node3D, spec: Dictionary) -> void:

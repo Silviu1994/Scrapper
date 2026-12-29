@@ -14,13 +14,8 @@ const FASCIA_SOCKET := Vector3(0.024, 0.567, 0.165)
 const RACK_LEVELS := [0.147, 0.212, 0.274]
 const ELEMENT_LEVELS := [0.107, 0.330]
 
-static var _rear_enamel := _rear_finish()
-
-static func _rear_finish() -> StandardMaterial3D:
-	var finish := RangeCavity._enamel.duplicate() as StandardMaterial3D
-	# The same stamped wall is exposed on both sides when the rear cover comes off.
-	finish.cull_mode = BaseMaterial3D.CULL_DISABLED
-	return finish
+# Visible from both sides once the rear cover comes off.
+static var _rear_enamel := Geo.rust_material(RangeCavity.ENAMEL, false, false, true)
 
 static func frame_sections() -> Array[AABB]:
 	var sections := _rails()
@@ -134,7 +129,7 @@ static func _fan(cavity: Node3D) -> void:
 	for i in 7:
 		var angle := i * TAU / 7
 		var at := Vector3(0, 0.051, 0.005).rotated(Vector3.BACK, angle)
-		var blade := Geo.box(fan, Vector3(0.019, 0.056, 0.006), at, Geo.STEEL, false,
+		var blade := Geo.box(fan, Vector3(0.019, 0.056, 0.006), at, Geo.rust(Geo.STEEL, true), false,
 			Vector3(0, -24, rad_to_deg(angle) - 25))
 		blade.material_override = RangeCavity._heater
 	Wash._disc(fan, 0.025, 0.025, Vector3(0, 0, 0.002), AXIS, Wash.satin).name = "FanHub"

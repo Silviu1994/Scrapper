@@ -8,7 +8,7 @@ const Modules := preload("res://scripts/salvage/device_module_art.gd")
 const AXIS := Vector3(90, 0, 0)
 const HINGE_WELL_RADIUS := 0.025
 static var _door_presses: Dictionary = {}
-static var _brushed_chrome := Wash.Finish.finish("cfcac0", 0.74, 0.30)
+static var _brushed_chrome := Geo.rust_material("cfcac0", true)
 
 static func build(root: Node3D, spec: Dictionary) -> void:
 	var size: Vector3 = spec.size

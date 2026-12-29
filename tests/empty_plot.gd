@@ -4,6 +4,9 @@ extends "res://tests/play_fixture.gd"
 const CATALOG := ["frame", "family_house", "kitchen", "bathroom", "washer", "dryer", "dishwasher", "oven", "countertop_oven", "fridge", "microwave", "television", "water_heater", "boiler", "air_conditioner", "chest_freezer", "home_battery", "home_battery_2", "home_battery_3", "dining_table", "chair", "bed", "double_bed", "low_table", "sofa", "armchair", "toilet", "sink", "shower", "wardrobe", "dressing", "chest_of_drawers", "counter", "sink_counter", "bookshelf", "shoe_rack", "desk", "bedside_table", "tv_cabinet", "kitchen_base", "kitchen_drawers", "kitchen_sink", "kitchen_tall", "washing_line", "garden_table", "garden_chair", "grill", "porch_bench", "toy_box", "car", "road", "driveway"]
 const PANEL := "plot_000_wall_front_2"
 const PLATE := "plot_000_roof_3_1"
+const TestingPieces := preload("res://tests/testing_pieces.gd")
+const Main := preload("res://scripts/main.gd")
+const WARE := preload("res://scripts/salvage/kitchenware.gd")
 
 func run() -> void:
 	# As a new game, without the test's usual cutter.
@@ -26,7 +29,137 @@ func run() -> void:
 	await _fence()
 	await _mounted_sheets()
 	await _waste()
+	await _test_yard()
 	finish()
+
+func _test_yard() -> void:
+	var sol_path := folder + "/sol.json"
+	var story := SolSave.new(sol_path)
+	story.credits = 47
+	check(story.finish(7, 7, 5, 10).is_empty(), "Save a separate Sol contract for the isolation check")
+	var plot_before := FileAccess.get_file_as_string(slot)
+	var sol_before := FileAccess.get_file_as_string(sol_path)
+	var clean := Main.requested_test_yard(PackedStringArray(["--test-yard=clean"]))
+	var weathered := Main.requested_test_yard(PackedStringArray(["--test-yard=weathered"]))
+	check(clean == "clean" and weathered == "weathered"
+		and Main.requested_test_yard(PackedStringArray(["--test-yard=unknown"])).is_empty(),
+		"The launcher choices select the two finishes")
+	await _open_test_yard(clean, sol_path)
+	var washer := _test_yard_catalog()
+	var plant := "testing_plant" # The hung and loose pieces use building mount IDs.
+	var plant_id := ""
+	for id: String in parts:
+		if line.catalog[id].object_id == plant:
+			plant_id = id
+			break
+	check(game.hud.test_yard and game.editor == null and game.fitter == null and game.board == null and game.booth == null,
+		"The yard has no layout or Sol interactions")
+	check(game.town.ladder != null and game.town.worktable != null and game.town.scrapper != null
+		and state.purchased == GameState.booth_tools() and not tool.stowed(),
+		"The player can use the workshop, ladder and every tool")
+	check(game.plot_path.is_empty() and game.save.path.is_empty() and game.save.credits == 0 and not game.save.found
+		and not game.plot.save(game.plot_path).is_empty() and not game.save.finish(1, 1, 1, 1).is_empty(),
+		"Both save paths are disconnected from disk")
+	game._leave(game.SOL_YARD, null)
+	check(not game._leaving, "The yard cannot leave for Sol")
+	check(line.catalog.values().all(func(spec: Dictionary) -> bool: return not spec.weathered),
+		"Clean finish applies to actual salvage parts, including the wall fixtures")
+	var rear := washer + "/rear"
+	var reached := false
+	var refused_wrong_tool := false
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	if rear in parts and sight(rear, 0):
+		var along: Vector3 = player.global_position - parts[rear].global_position
+		reached = along.dot(parts[rear].global_basis.z) > 0.0
+		select_key(KEY_2)
+		turn_bolt(STEP)
+		refused_wrong_tool = line.progress(rear, 0) == 0.0
+		select_key(KEY_1)
+		click.pressed = true
+		player.handle_control(click)
+		click.pressed = false
+		player.handle_control(click)
+		tool.scan(STEP)
+	check(reached and refused_wrong_tool, "A yard screw still requires the correct tool")
+	check(reached and line.progress(rear, 0) == 1.0, "A quick click removes the aimed yard screw in one physics tick")
+	var next_screw := false
+	if rear in parts and sight(rear, 1):
+		click.pressed = true
+		player.handle_control(click)
+		tool.scan(STEP)
+		next_screw = sight(rear, 2)
+		tool.scan(STEP)
+		click.pressed = false
+		player.handle_control(click)
+	check(next_screw and line.progress(rear, 1) == 1.0 and line.progress(rear, 2) == 0.0,
+		"Holding the button while aiming at another yard screw removes only the first")
+	var picked := false
+	if not plant_id.is_empty() and sight(plant_id):
+		press_e()
+		picked = line.held == plant_id
+	check(picked, "The player can take a yard prop with E")
+	var clean_ids := parts.keys()
+	await _open_test_yard(weathered, sol_path)
+	check(parts.keys() == clean_ids and line.catalog.get(rear, {}).get("weathered", false),
+		"Weathered loads the same mounts with the weathered finish")
+	check(line.progress(rear, 0) == 0.0 and line.held.is_empty() and not line.detached(plant_id),
+		"A fresh yard replaces removed items and restores all fasteners")
+	check(FileAccess.get_file_as_string(slot) == plot_before and FileAccess.get_file_as_string(sol_path) == sol_before,
+		"The separate plot and Sol saves are unchanged after both yard sessions")
+
+func _open_test_yard(finish_name: String, sol_path: String) -> void:
+	game.queue_free()
+	await process_frame
+	game = PLOT.instantiate()
+	game.interactive = false
+	game.test_yard_finish = finish_name
+	game.plot_path = slot
+	game.save_path = sol_path
+	root.add_child(game)
+	player = game.player
+	tool = player.tool
+	state = game.state
+	line = state.line
+	parts = game.town.parts
+	player.set_physics_process(false)
+	tool.set_physics_process(false)
+	await physics_frame
+	await physics_frame
+
+func _test_yard_catalog() -> String:
+	var devices := {}
+	var ware := {}
+	var footprints: Array[Rect2] = []
+	var clear := true
+	for id: String in game.plot.floor_devices:
+		var device: Dictionary = game.plot.floor_devices[id]
+		var area: Rect2 = game.plot.floor_area(device)
+		clear = clear and Rect2(Vector2.ZERO, Vector2(game.plot.grid)).encloses(area)
+		clear = clear and not area.intersects(Rect2(game.plot.reserved))
+		clear = clear and footprints.all(func(other: Rect2) -> bool: return not other.intersects(area.grow(0.25)))
+		footprints.append(area)
+		devices[device.key] = id
+		if device.has("ware"):
+			ware[WARE.SETS[device.ware][0][0]] = parts.keys().any(func(key: String) -> bool: return key.begins_with(id + "_ware"))
+	var expected := Devices.KEYS.filter(func(key: String) -> bool: return key != "car")
+	check(devices.size() == expected.size() and devices.has_all(expected), "The yard stages every catalog device except the car")
+	check(clear, "Floor pieces leave aisles and keep the workshop approach clear")
+	check(ware.size() == WARE.PIECES.size() and ware.values().all(func(mounted: bool) -> bool: return mounted),
+		"All kitchenware is mounted on worktops")
+	var mounted := {}
+	for spec: Dictionary in line.catalog.values():
+		mounted[spec.object_id] = true
+	for name: String in TestingPieces.HUNG + TestingPieces.LOOSE:
+		check(mounted.has("testing_" + name), "%s is mounted in the decor rows" % name.capitalize())
+	check(parts.size() == line.catalog.size() and mounted.has_all(devices.values()),
+		"The yard pieces have live salvage bodies")
+	var washer: String = devices.get("washer", "")
+	if not washer.is_empty():
+		var first: Vector3 = game.plot.floor_pose(game.plot.floor_devices[washer]).origin
+		var toward := (first - player.global_position).slide(Vector3.UP).normalized()
+		check(toward.dot(-player.global_basis.z) > 0.98, "The player arrives facing the first row")
+	return washer
 
 # The longest list has to stay clear of the line and the text under it.
 func _menu() -> void:
@@ -109,6 +242,12 @@ func _waste() -> void:
 	check(appliances().save(slot).is_empty(), "Stage the appliances")
 	await restore()
 	var id := device_id("dryer") + "/rear"
+	var reached := sight(id, 0)
+	if reached:
+		select_key(KEY_1)
+		turn_bolt(STEP)
+	check(reached and line.progress(id, 0) > 0.0 and line.progress(id, 0) < 1.0,
+		"A normal game still takes time to turn a screw")
 	check(strip(id), "Take the dryer panel")
 	line.catalog[id].material = "ceramic"
 	check(ScrapLine.scrap_for(line.catalog[id]) == 0 and not game.town.use_machine("Recycler")

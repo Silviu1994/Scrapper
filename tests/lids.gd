@@ -55,7 +55,8 @@ func _check_corner_lines(key: String) -> void:
 				and spec.requires == [key + "/" + pack_cover],
 				"%s: %s keeps its two shared battery pack bolts behind %s" % [key, spec.key, pack_cover])
 			continue
-		if spec.has("module"):
+		if spec.has("module") or (spec.kind == "panel" and catalog.values().any(
+			func(panel: Dictionary) -> bool: return _fits_service_opening(spec, panel))):
 			continue
 		var pose := Transform3D(spec.basis, spec.center)
 		var rim: bool = spec.get("edge_screws", false)
@@ -97,3 +98,15 @@ func _check_corner_lines(key: String) -> void:
 			if panel.height >= side.height * 0.85:
 				check(panel.levels == side.levels, "%s: %s and %s screws sit at the same heights %s %s" %
 						[key, side.key, panel.key, side.levels, panel.levels])
+
+# A cover fitted into a sheet's opening attaches to its own service tabs.
+func _fits_service_opening(cover: Dictionary, sheet: Dictionary) -> bool:
+	if not sheet.has("opening") or not cover.basis.is_equal_approx(sheet.basis):
+		return false
+	var center: Vector3 = sheet.basis.inverse() * (cover.center - sheet.center)
+	if absf(center.z) > (cover.size.z + sheet.size.z) * 0.5:
+		return false
+	var opening_size: Vector2 = sheet.opening
+	var opening := Rect2(Vector2(sheet.opening_x, sheet.opening_y) - opening_size * 0.5, opening_size)
+	var cover_size := Vector2(cover.size.x, cover.size.y)
+	return opening.encloses(Rect2(Vector2(center.x, center.y) - cover_size * 0.5, cover_size))

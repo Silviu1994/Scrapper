@@ -5,6 +5,8 @@ is kept, move it to Done as one line.
 
 ## Done
 
+- **Salvage rust and a manual test yard.** The colony's salvage uses a shared weathered finish. Open `Test Yard.cmd` to try
+  the same live appliances, furniture, batteries and fixtures clean or weathered. Every launch starts fresh and leaves both saves alone.
 - **Round 1: cleanup and wall shadows.** Removed the old buildings, appliance versions, backpack and refinery,
   save migration and the m12 to m30 tests. Wall sheets now cast shadows, so rooms are enclosed and darker.
 - **Round 2: an empty plot.** Removed First Block, its saves, vehicles, street objects, old furniture and equipment, and

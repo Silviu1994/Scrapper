@@ -26,7 +26,7 @@ static func build(root: Node3D, spec: Dictionary, sections: Array[AABB]) -> void
 	Sol.tag(root, tag, 0.094, "B2" if size.x > 1.2 else "B1")
 
 static func _make_frame(sections: Array[AABB]) -> ArrayMesh:
-	var steel := Rails._surface(Rails._metal("403c39", 0.38, 0.4))
+	var steel := Rails._surface(Geo.rust_material("403c39", true))
 	var brass := Rails._surface(Rails._metal("d7a364", 0.68, 0.33))
 	for i in 4:
 		_leg(steel, brass, sections[i], true)

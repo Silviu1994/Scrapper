@@ -38,6 +38,10 @@ Both managers share the [manager procedure](.claude/skills/manager/SKILL.md), pr
 - All checks, only when the developer asks: `.\tests\verify.ps1`
 - Some checks: `.\tests\verify.ps1 -Suite plot_smoke,appliance_smoke`
 - Play: `.\Play.cmd`. It opens My Plot, the only scene
+- Manual test yard: open `Test Yard.cmd` and press **C** for clean or **W** for weathered.
+  Walk the rows of appliances, furniture, kitchenware and wall fixtures with all tools available.
+  Use **E** to interact, click each fastener once with the matching tool, and press **Esc** for controls.
+  The workshop and ladder are ready by the ramp. Reopen the launcher to reset the yard. Your plot and Sol saves are untouched.
 - Screenshots: use the `look` skill
 - Anything the player takes apart: use the `appliance` skill before designing or changing it
 

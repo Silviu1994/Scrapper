@@ -325,21 +325,30 @@ func _kitchen_device(line: ScrapLine, door: ScrapComponent, key: String) -> void
 			and frame.get("requires", []).size() == 8,
 			"oven frame requires all eight loads without a motor or pump")
 
+func _select_device(game: Node, key: String) -> void:
+	var keys := PlayFixture.Devices.KEYS
+	var forward := posmod(keys.find(key) - game.hud.device_index, keys.size())
+	var backward := keys.size() - forward
+	if forward <= backward:
+		for i in forward:
+			_key(KEY_E)
+	else:
+		for i in backward:
+			_key(KEY_Q)
+
 func _more_devices(game: Node, origin: Vector3) -> void:
 	var player: FirstPersonController = game.player
 	var saved := preload("res://scripts/salvage/plot_layout.gd").new()
 	var line: ScrapLine = game.state.line
-	# Cycle backwards from the microwave, wrapping past the newer appliances and the furniture to the countertop oven.
-	for i in preload("res://scripts/salvage/device_catalog.gd").FURNITURE.size() + 6:
-		_key(KEY_Q)
 	for key: String in ["countertop_oven", "oven", "dishwasher", "dryer"]:
-		_key(KEY_Q)
+		_select_device(game, key)
 		await _aim(player, origin)
 		await _fit()
 		var door := game.town.parts.get("device_1/door") as ScrapComponent
 		var rotated_size := Vector3(0.5, 0.66, 1) if key == "countertop_oven" else Vector3.ONE
 		_check(door != null and door.data.map_symbol == key and saved.read(path)
 			and saved.floor_devices.get("device_1", {}).get("key") == key
+			and saved.floor_devices.get("device_1", {}).get("turn") == 1
 			and _device_size(saved.catalog()).is_equal_approx(rotated_size),
 			"place and save rotated %s with dimensions %s" % [key, rotated_size])
 		if not door:
@@ -351,9 +360,6 @@ func _more_devices(game: Node, origin: Vector3) -> void:
 		await _aim(player, door.global_position)
 		await _capture(key)
 		await _fit(MOUSE_BUTTON_RIGHT)
-	# Return from dryer to microwave through the dishwasher, both ovens and the furniture.
-	for step in 10 + preload("res://scripts/salvage/device_catalog.gd").FURNITURE.size():
-		_key(KEY_E)
 
 func _devices(game: Node) -> void:
 	var player: FirstPersonController = game.player
@@ -384,7 +390,7 @@ func _devices(game: Node) -> void:
 		and saved.read(path) and saved.floor_devices.is_empty(), "remove and save floor device")
 
 	await _more_devices(game, frame.origin)
-	_key(KEY_E)
+	_select_device(game, "washer")
 	await _aim(player, frame.origin)
 	await _fit()
 	_key(KEY_F)

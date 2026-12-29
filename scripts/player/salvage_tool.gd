@@ -29,7 +29,14 @@ var too_far := "" # Why the aimed fastener is out of reach, or nothing.
 var target: Node3D
 var bolt_index := -1
 var release_contact := Vector3.INF
-var trigger := false
+var quick_removal := false
+# A short tap still gets one physics scan. Holding does not work on further fasteners.
+var _quick_turn_pending := false
+var trigger := false:
+	set(value):
+		if quick_removal and value and not trigger and not _carrying():
+			_quick_turn_pending = true
+		trigger = value
 var wrenching := false
 # The one owned of each: the hand tool, or the electric one that takes its place.
 var wrench: Node3D = HandWrench.new()
@@ -206,11 +213,17 @@ func scan(delta: float) -> void:
 		bolt_index = index
 		focus_changed.emit(target)
 	_equip()
-	var working := trigger and on_connection and not too_far and not _carrying() and delta > 0
+	var turning := trigger
+	if quick_removal:
+		turning = _quick_turn_pending
+		if delta > 0:
+			_quick_turn_pending = false
+	var working := turning and on_connection and not too_far and not _carrying() and delta > 0
 	var cutting := false
 	wrenching = false
 	if working and target is ScrapComponent and bolt_index >= 0:
-		var applied := town.turn(target, bolt_index, delta, mode)
+		var work_time := Connections.seconds(active_tool, state.purchased) if quick_removal else delta
+		var applied := town.turn(target, bolt_index, work_time, mode)
 		if applied and town.line.detached(target.id):
 			if target.id in town.line.ready:
 				release_contact = hit.position
@@ -410,6 +423,7 @@ func _drop_point(start: Vector3) -> Vector3:
 
 func stop() -> void:
 	trigger = false
+	_quick_turn_pending = false
 	wrenching = false
 	beam.hide()
 	sparks.emitting = false

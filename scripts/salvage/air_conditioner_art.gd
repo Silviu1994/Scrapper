@@ -21,9 +21,9 @@ const MOTOR_TERMINAL := Vector3(-0.092, 0.462, -0.094)
 const BOARD_POWER := Vector3(0.24, 0.681, -0.073)
 const BOARD_CONTROL := Vector3(0.24, 0.653, 0.100)
 
-static var _enamel := Finish.finish("e4caa7", 0.08, 0.27)
-static var _steel := Finish.finish("5e5e5b", 0.52, 0.36)
-static var _nickel := Finish.finish("b9c3c4", 0.72, 0.29)
+static var _enamel := Geo.rust_material("e4caa7")
+static var _steel := Geo.rust_material("5e5e5b", true)
+static var _nickel := Geo.rust_material("b9c3c4", true)
 static var _fin := Finish.finish("7d9296", 0.6, 0.43)
 static var _rubber := Finish.finish("272b2c", 0.0, 0.63)
 static var _blade := Finish.finish("353e40", 0.12, 0.32)
@@ -239,7 +239,7 @@ static func _chassis(root: Node3D, spec: Dictionary) -> void:
 		var section := sections[i]
 		var names := ["PressedBasePan", "FloorSkidLeft", "FloorSkidRight", "FanBulkhead", "ControlTray"]
 		var title: String = names[i] if i < names.size() else "CornerUpright"
-		var finish := _rubber if i == 1 or i == 2 else _steel
+		var finish: Material = _rubber if i == 1 or i == 2 else _steel
 		_box(frame, title, section.size, section.get_center() + BASE, finish, minf(0.009, section.size[section.size.min_axis_index()] * 0.45))
 	ModuleArt.lid_tabs(root, spec)
 	for y: float in [0.087, 0.72]:

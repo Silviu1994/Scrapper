@@ -1,43 +1,24 @@
 extends Node3D
 
-# Mechanic view: the fasteners that fit the tool in hand, marked within one room of the eyes.
-# Three batches of marks, one for each look, so no fastener has a material or light of its own.
+# Mechanic view: tint fasteners that fit the tool in hand within one room of the eyes.
 # The parts nearby come from the physics space; the whole plot is never gone through.
 const Reach := preload("res://scripts/player/reach.gd")
 const RADIUS := 6.0
 enum Look { NONE, BRIGHT, DIM, HIGH } # Ready now, held by something, or out of reach.
 const TINTS := {
-	Look.BRIGHT: Color(1.0, 0.72, 0.16, 0.95),
-	Look.DIM: Color(0.8, 0.55, 0.25, 0.38),
-	Look.HIGH: Color(0.5, 0.82, 1.0, 0.95),
+	Look.BRIGHT: Color(1.0, 0.69, 0.15),
+	Look.DIM: Color(0.55, 0.42, 0.28),
+	Look.HIGH: Color(0.37, 0.74, 1.0),
 }
-const SIZE := 0.115
-const LIFT := 0.02 # In front of the head, where the sight line ends.
+const LIFT := 0.02 # Beyond the head, where the sight line ends.
 const EVERY := 0.25 # Seconds between looks while nothing has changed.
 const WALKED := 0.2 # Metres of the eyes that call for an earlier look.
 const BUDGET := 1500 # Microseconds a frame for a look that nothing is waiting on.
-const SHADER := """shader_type spatial;
-render_mode unshaded, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled, skip_vertex_transform;
-uniform sampler2D art : source_color, filter_linear_mipmap;
-uniform vec4 tint : source_color;
-void vertex() {
-	// Faces the eye, drawn a little nearer so that its own wall does not cut it in half.
-	vec3 centre = (MODELVIEW_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
-	float away = length(centre);
-	float shrink = max(away - 0.06, away * 0.5) / away;
-	VERTEX = centre * shrink + vec3(VERTEX.xy * shrink, 0.0);
-	NORMAL = vec3(0.0, 0.0, 1.0);
-}
-void fragment() {
-	vec4 texel = texture(art, UV);
-	ALBEDO = texel.rgb * tint.rgb;
-	ALPHA = texel.a * tint.a;
-}
-"""
 
 var on := false
 var marked := {} # [part id, fastener] -> Look
-var _batches := {} # Look -> MultiMesh
+var _finishes: Dictionary[Look, StandardMaterial3D] = {}
+var _tinted := {} # Mark key -> head, look and original mesh overrides.
 var _tool: SalvageTool
 var _sphere := SphereShape3D.new()
 var _dirty := true
@@ -55,29 +36,16 @@ var _sight: PhysicsRayQueryParameters3D
 
 func setup(tool: SalvageTool) -> void:
 	_tool = tool
-	top_level = true
-	transform = Transform3D.IDENTITY
 	_sphere.radius = RADIUS
-	var shader := Shader.new()
-	shader.code = SHADER
-	var ring := _draw_art(_ring)
-	var arrows := _draw_art(_arrows)
 	for look: Look in TINTS:
-		var paint := ShaderMaterial.new()
-		paint.shader = shader
-		paint.set_shader_parameter("art", arrows if look == Look.HIGH else ring)
-		paint.set_shader_parameter("tint", TINTS[look])
-		var quad := QuadMesh.new()
-		quad.size = Vector2.ONE * SIZE
-		quad.material = paint
-		var batch := MultiMesh.new()
-		batch.transform_format = MultiMesh.TRANSFORM_3D
-		batch.mesh = quad
-		var node := MultiMeshInstance3D.new()
-		node.multimesh = batch
-		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(node)
-		_batches[look] = batch
+		var tint: Color = TINTS[look]
+		var finish := StandardMaterial3D.new()
+		finish.albedo_color = tint
+		finish.roughness = 0.6
+		finish.emission_enabled = true
+		finish.emission = tint
+		finish.emission_energy_multiplier = 0.12 if look == Look.DIM else 0.7
+		_finishes[look] = finish
 	hide()
 
 func toggle() -> void:
@@ -90,6 +58,9 @@ func toggle() -> void:
 		update(0.0)
 	else:
 		_show({})
+
+func _exit_tree() -> void:
+	_show({})
 
 func look_of(id: String, index: int) -> Look:
 	return marked.get([id, index], Look.NONE)
@@ -204,7 +175,7 @@ func _mark(part: ScrapComponent, space: PhysicsDirectSpaceState3D) -> void:
 		var look := Look.DIM if blocked else Look.BRIGHT
 		if look == Look.BRIGHT and Reach.problem(_tool.town.player, head.global_position, part, _floor):
 			look = Look.HIGH
-		_found[[part.id, i]] = [look, point]
+		_found[[part.id, i]] = {"look": look, "head": head, "joint": part.data.connections[i]}
 
 # Held by another part or a load. The same answer as ScrapLine.blocker, without its search of the
 # whole catalog for a load, which is far too slow to repeat for every part in a room.
@@ -227,46 +198,47 @@ func _blocked(part: ScrapComponent) -> bool:
 	return false
 
 func _show(found: Dictionary) -> void:
-	marked = {}
-	var places := {Look.BRIGHT: [], Look.DIM: [], Look.HIGH: []}
+	for key: Array in _tinted.keys():
+		var previous: Dictionary = _tinted[key]
+		var next: Dictionary = found.get(key, {})
+		if next.get("head") == previous.head and next.get("look") == previous.look:
+			continue
+		for mesh: Variant in previous.originals:
+			if is_instance_valid(mesh):
+				mesh.material_override = previous.originals[mesh]
+		_tinted.erase(key)
+
+	marked.clear()
 	for key: Array in found:
-		marked[key] = found[key][0]
-		places[found[key][0]].append(found[key][1])
-	for look: Look in _batches:
-		var batch: MultiMesh = _batches[look]
-		batch.instance_count = places[look].size()
-		for i in batch.instance_count:
-			batch.set_instance_transform(i, Transform3D(Basis.IDENTITY, places[look][i]))
+		var mark: Dictionary = found[key]
+		if not is_instance_valid(mark.head):
+			continue
+		marked[key] = mark.look
+		if _tinted.has(key):
+			continue
+		var originals := {}
+		for mesh: GeometryInstance3D in _head_surfaces(mark.head, mark.joint):
+			originals[mesh] = mesh.material_override
+			mesh.material_override = _finishes[mark.look]
+		_tinted[key] = {"head": mark.head, "look": mark.look, "originals": originals}
 
-static func _draw_art(shade: Callable) -> ImageTexture:
-	var image := Image.create_empty(64, 64, false, Image.FORMAT_RGBA8)
-	for y in 64:
-		for x in 64:
-			image.set_pixel(x, y, shade.call(Vector2(x + 0.5, y + 0.5) / 32.0 - Vector2.ONE))
-	image.generate_mipmaps()
-	return ImageTexture.create_from_image(image)
-
-# A ring round the head, which keeps its shape in the middle, with a dark edge for pale walls.
-static func _ring(at: Vector2) -> Color:
-	var r := at.length()
-	if r > 0.96:
-		return Color(0, 0, 0, 0)
-	if r > 0.84 or (r > 0.48 and r <= 0.56):
-		return Color(0.08, 0.06, 0.04, 0.8)
-	if r > 0.56:
-		return Color.WHITE
-	return Color(1, 1, 1, 0.2)
-
-# Two arrowheads pointing up: go higher.
-static func _arrows(at: Vector2) -> Color:
-	var best := 9.0
-	for tip: float in [-0.62, 0.02]:
-		for side: float in [-0.7, 0.7]:
-			var from := Vector2(0, tip)
-			var to := Vector2(side, tip + 0.55)
-			best = minf(best, at.distance_to(Geometry2D.get_closest_point_to_segment(at, from, to)))
-	if best < 0.14:
-		return Color.WHITE
-	if best < 0.24:
-		return Color(0.05, 0.07, 0.1, 0.85)
-	return Color(0, 0, 0, 0)
+# Tint a screw's round face, keeping its cross arms. On a bolt the smaller
+# cylinder is the dimple, so only the larger hex is tinted.
+# Steel has a painted cut mark instead of a head.
+func _head_surfaces(head: Node3D, joint: String) -> Array[GeometryInstance3D]:
+	var surfaces: Array[GeometryInstance3D] = []
+	var face: MeshInstance3D
+	var radius := 0.0
+	for child: Node in head.get_children():
+		if joint == "steel" and child is GeometryInstance3D:
+			surfaces.append(child)
+		elif child is MeshInstance3D and child.mesh is CylinderMesh:
+			var cylinder: CylinderMesh = child.mesh
+			if joint == "screw":
+				surfaces.append(child)
+			elif cylinder.bottom_radius > radius:
+				face = child
+				radius = cylinder.bottom_radius
+	if face:
+		surfaces.append(face)
+	return surfaces

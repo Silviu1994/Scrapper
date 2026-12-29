@@ -26,7 +26,7 @@ static func build(root: Node3D, spec: Dictionary) -> void:
 		"fan": _fan(root)
 		"motor":
 			Modules.build(root, spec)
-			_drum(root, "DriveSpigot", 0.015, 0.020, Vector3(0, 0, 0.156), ZINC, AXIS)
+			_drum(root, "DriveSpigot", 0.015, 0.020, Vector3(0, 0, 0.156), Geo.rust(ZINC, true), AXIS)
 			_box(root, "MotorSocket", Vector3(0.023, 0.020, 0.038), Vector3(-0.102, -0.019, -0.083), ORANGE, 0.003)
 		"board": Modules.build(root, spec)
 		"backplate": _backplate(Geo.group(root, -BACK, "SteelMount"))
@@ -45,13 +45,13 @@ static func _drum(root: Node3D, title: String, radius: float, length: float, at:
 static func _cover(root: Node3D) -> void:
 	# The continuous front meets the top intake and the closed electronics bay.
 	for side: int in [-1, 1]:
-		_box(root, "RolledCheek", Vector3(0.033, 0.30, 0.345), Vector3(side * 0.4835, 0, -0.0025), CREAM, 0.015)
-	_box(root, "EnamelFascia", Vector3(0.978, 0.204, 0.026), Vector3(0, 0.046, 0.162), CREAM, 0.012)
-	_box(root, "GrilleHeader", Vector3(0.949, 0.024, 0.054), Vector3(0, 0.138, -0.140), CREAM, 0.009)
-	_box(root, "ElectronicsHood", Vector3(0.229, 0.008, 0.282), Vector3(0.373, 0.146, 0.011), CREAM, 0.003)
-	_box(root, "LowerEnamelReturn", Vector3(0.739, 0.024, 0.307), Vector3(-0.109, -0.138, -0.003), CREAM, 0.011)
-	_box(root, "ElectronicsBayFloor", Vector3(0.229, 0.008, 0.307), Vector3(0.373, -0.146, -0.003), CREAM, 0.003)
-	_box(root, "OutletSill", Vector3(0.949, 0.031, 0.034), Vector3(0, -0.1345, 0.157), CREAM, 0.011)
+		_box(root, "RolledCheek", Vector3(0.033, 0.30, 0.345), Vector3(side * 0.4835, 0, -0.0025), Geo.rust(CREAM), 0.015)
+	_box(root, "EnamelFascia", Vector3(0.978, 0.204, 0.026), Vector3(0, 0.046, 0.162), Geo.rust(CREAM), 0.012)
+	_box(root, "GrilleHeader", Vector3(0.949, 0.024, 0.054), Vector3(0, 0.138, -0.140), Geo.rust(CREAM), 0.009)
+	_box(root, "ElectronicsHood", Vector3(0.229, 0.008, 0.282), Vector3(0.373, 0.146, 0.011), Geo.rust(CREAM), 0.003)
+	_box(root, "LowerEnamelReturn", Vector3(0.739, 0.024, 0.307), Vector3(-0.109, -0.138, -0.003), Geo.rust(CREAM), 0.011)
+	_box(root, "ElectronicsBayFloor", Vector3(0.229, 0.008, 0.307), Vector3(0.373, -0.146, -0.003), Geo.rust(CREAM), 0.003)
+	_box(root, "OutletSill", Vector3(0.949, 0.031, 0.034), Vector3(0, -0.1345, 0.157), Geo.rust(CREAM), 0.011)
 	_box(root, "OutletWell", Vector3(0.906, 0.067, 0.017), Vector3(0, -0.073, 0.113), INK, 0.007)
 	for side: int in [-1, 1]:
 		_box(root, "OutletEndCap", Vector3(0.032, 0.084, 0.041), Vector3(side * 0.455, -0.074, 0.1545), PANEL, 0.010)
@@ -79,14 +79,14 @@ static func _cover(root: Node3D) -> void:
 
 static func _coil(root: Node3D) -> void:
 	for x: float in [-0.209, 0.209]:
-		_box(root, "FinnedCoreEndPlate", Vector3(0.028, 0.076, 0.094), Vector3(x, 0, 0), STEEL, 0.004)
+		_box(root, "FinnedCoreEndPlate", Vector3(0.028, 0.076, 0.094), Vector3(x, 0, 0), Geo.rust(STEEL, true), 0.004)
 	var fins := Geo.group(root, Vector3.ZERO, "AluminiumFins")
 	for i in 59:
 		var x := lerpf(-0.187, 0.187, i / 58.0)
 		Geo.box(fins, Vector3(0.0015, 0.064, 0.078), Vector3(x, 0, 0.004), ZINC)
 	Geo.batch_static(fins)
 	for y: float in [-0.033, 0.033]:
-		_box(root, "CrimpedRail", Vector3(0.39, 0.009, 0.087), Vector3(0, y, 0), STEEL, 0.003)
+		_box(root, "CrimpedRail", Vector3(0.39, 0.009, 0.087), Vector3(0, y, 0), Geo.rust(STEEL, true), 0.003)
 	var route: Array[Vector3] = [
 		Vector3(-0.205, -0.020, -0.044), Vector3(-0.205, -0.020, -0.019),
 		Vector3(0.201, -0.020, -0.019), Vector3(0.201, -0.020, 0.019),
@@ -110,8 +110,8 @@ static func _fan(root: Node3D) -> void:
 	Geo.batch_static(cage)
 	_drum(root, "DriveSleeve", 0.024, 0.039, Vector3(0.200, 0, 0), BRASS, CROSS)
 	for side: int in [-1, 1]:
-		_drum(root, "BearingHousing", 0.026, 0.017, Vector3(side * 0.203, 0, 0), STEEL, CROSS)
-		_box(root, "BearingEar", Vector3(0.030, 0.027, 0.077), Vector3(side * 0.205, 0.004, 0.0385), STEEL, 0.004)
+		_drum(root, "BearingHousing", 0.026, 0.017, Vector3(side * 0.203, 0, 0), Geo.rust(STEEL, true), CROSS)
+		_box(root, "BearingEar", Vector3(0.030, 0.027, 0.077), Vector3(side * 0.205, 0.004, 0.0385), Geo.rust(STEEL, true), 0.004)
 
 # Formed sheet and stamped stays are welded together. Three main mount zones
 # can be aimed at once the frame is bare, without colliding with hollow space.
@@ -131,18 +131,18 @@ static func _section(size: Vector3, center: Vector3) -> AABB:
 	return AABB(center - BACK - size * 0.5, size)
 
 static func _backplate(root: Node3D) -> void:
-	_box(root, "StampedBackplate", Vector3(0.986, 0.294, 0.026), Vector3(0, 0, -0.162), STEEL, 0.008)
+	_box(root, "StampedBackplate", Vector3(0.986, 0.294, 0.026), Vector3(0, 0, -0.162), Geo.rust(STEEL, true), 0.008)
 	for x: float in [-0.44, -0.29, -0.14, 0.010, 0.16, 0.44]:
-		_box(root, "PressRib", Vector3(0.018, 0.215, 0.007), Vector3(x, 0, -0.147), ZINC, 0.003)
+		_box(root, "PressRib", Vector3(0.018, 0.215, 0.007), Vector3(x, 0, -0.147), Geo.rust(ZINC, true), 0.003)
 	# The wet-side pan narrows against the wall under the fan's drive end,
 	# leaving the service path to the rear motor bolt and the board open.
-	_box(root, "DrainTrough", DRAIN_TRAY.size, DRAIN_TRAY.get_center(), STEEL, 0.005)
-	_box(root, "DrainReturn", DRAIN_RETURN.size, DRAIN_RETURN.get_center(), STEEL, 0.005)
-	_box(root, "MotorBulkhead", Vector3(0.022, 0.215, 0.235), Vector3(0.284, -0.009, -0.032), STEEL, 0.005)
+	_box(root, "DrainTrough", DRAIN_TRAY.size, DRAIN_TRAY.get_center(), Geo.rust(STEEL, true), 0.005)
+	_box(root, "DrainReturn", DRAIN_RETURN.size, DRAIN_RETURN.get_center(), Geo.rust(STEEL, true), 0.005)
+	_box(root, "MotorBulkhead", Vector3(0.022, 0.215, 0.235), Vector3(0.284, -0.009, -0.032), Geo.rust(STEEL, true), 0.005)
 	for y: float in [-0.095, 0.055]:
 		for z: float in [-0.096, 0.104]:
 			_drum(root, "MotorBore", 0.012, 0.002, Vector3(0.271, y, z), INK, CROSS)
-		_box(root, "MotorMountFlange", Vector3(0.018, 0.036, 0.294), Vector3(0.281, y, -0.012), STEEL, 0.004)
+		_box(root, "MotorMountFlange", Vector3(0.018, 0.036, 0.294), Vector3(0.281, y, -0.012), Geo.rust(STEEL, true), 0.004)
 	for x: float in [-0.455, 0.455]:
 		_stay(root, "CoverSeat", x, -0.109, 0.166)
 	for x: float in [-0.456, -0.046]:
@@ -153,7 +153,7 @@ static func _backplate(root: Node3D) -> void:
 	for y: float in [-0.125, 0.125]:
 		var seat := Vector3(0, y, -0.025).rotated(Vector3.RIGHT, board_tilt) + Vector3(0.381, 0, -0.070)
 		var length := seat.z + 0.149
-		_drum(root, "BoardStandoff", 0.014, length, seat - Vector3.BACK * length * 0.5, ZINC, AXIS)
+		_drum(root, "BoardStandoff", 0.014, length, seat - Vector3.BACK * length * 0.5, Geo.rust(ZINC, true), AXIS)
 		_drum(root, "BoardBore", 0.006, 0.002, seat, INK, AXIS)
 	for x: float in [-0.34, 0.34]:
 		for y: float in [-0.067, 0.071]:
@@ -161,7 +161,7 @@ static func _backplate(root: Node3D) -> void:
 	_services(root)
 
 static func _stay(root: Node3D, title: String, x: float, y: float, end: float) -> void:
-	_box(root, title, Vector3(0.029, 0.023, end + 0.149), Vector3(x, y, (end - 0.149) * 0.5), STEEL, 0.004)
+	_box(root, title, Vector3(0.029, 0.023, end + 0.149), Vector3(x, y, (end - 0.149) * 0.5), Geo.rust(STEEL, true), 0.004)
 	_drum(root, "SeatBore", 0.008, 0.002, Vector3(x, y, end), INK, AXIS)
 
 static func _tube(root: Node3D, title: String, route: Array[Vector3], radius: float, color: String) -> void:
@@ -179,8 +179,8 @@ static func _services(root: Node3D) -> void:
 		_drum(root, "OpenFlareNut", radius + 0.004, 0.012, Vector3(-0.449, y, 0.038), BRASS, AXIS, 8)
 		_drum(root, "TubeBore", radius * 0.55, 0.002, Vector3(-0.449, y, 0.045), INK, AXIS)
 		_drum(root, "WallSleeve", radius + 0.005, 0.022, Vector3(x, exit, -0.162), INK, AXIS)
-		_box(root, "PipeClamp", Vector3(0.024, 0.023, 0.024), Vector3(x, exit + 0.02, -0.119), ZINC, 0.005)
-		_box(root, "ClampFoot", Vector3(0.026, 0.013, 0.032), Vector3(x, exit + 0.02, -0.137), STEEL, 0.003)
+		_box(root, "PipeClamp", Vector3(0.024, 0.023, 0.024), Vector3(x, exit + 0.02, -0.119), Geo.rust(ZINC, true), 0.005)
+		_box(root, "ClampFoot", Vector3(0.026, 0.013, 0.032), Vector3(x, exit + 0.02, -0.137), Geo.rust(STEEL, true), 0.003)
 	var socket := Vector3(0.306, -0.010, -0.044)
 	var motor := Vector3(0.218, -0.039, -0.102)
 	var wall := Vector3(0.461, -0.103, -0.173)
@@ -196,4 +196,4 @@ static func _services(root: Node3D) -> void:
 				Vector3(0.266, -0.034, -0.132) + offset, motor + offset - Vector3.BACK * 0.014],
 				0.0034, ORANGE if side > 0 else INK)
 	for clip: Vector3 in [Vector3(0.41, -0.086, -0.136), Vector3(0.263, -0.034, -0.133)]:
-		_box(root, "HarnessRetainer", Vector3(0.015, 0.029, 0.036), clip, STEEL, 0.004)
+		_box(root, "HarnessRetainer", Vector3(0.015, 0.029, 0.036), clip, Geo.rust(STEEL, true), 0.004)

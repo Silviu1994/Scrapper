@@ -1616,6 +1616,7 @@ func _mechanic_view() -> void:
 	await physics_frame
 	game.hud.timer = 0
 	var house: Transform3D = game.plot.pose(0)
+	var bolt_shot := false
 	for shot: Array in [["living", Vector3(-1.4, 0, 1.6), Vector3(1.5, 1.6, -6), "screwdriver"],
 			["living_floor", Vector3(-1.4, 0, -1.2), Vector3(-1.0, 0, -4.0), "plasma"],
 			["front", Vector3(2.0, 0, 10.0), Vector3(0, 1.4, 6), "wrench"],
@@ -1640,6 +1641,28 @@ func _mechanic_view() -> void:
 		var looks: Array = pilot.tool.mechanic.marked.values()
 		print("%s: draw calls %d off, %d on; marks bright %d, dim %d, high %d" % [shot[0], counts[0], counts[1],
 				looks.count(1), looks.count(2), looks.count(3)])
+		if shot[0] == "front":
+			bolt_shot = await _mechanic_closeup(game, pilot, "bolt")
+		elif shot[0] == "back_wall":
+			await _mechanic_closeup(game, pilot, "back_wall")
+	if not bolt_shot:
+		pilot.tool.select_mode("wrench")
+		for spot: Array in [[Vector3(3, 0, 9), Vector3(1, 1, 4)],
+				[Vector3(-5, 0, -9), Vector3(-5, 0.6, -6)],
+				[Vector3(-1.4, 0, -1.2), Vector3(1, 1.4, -6)],
+				[Vector3(2, 0, 2), Vector3(2, 0, -2)]]:
+			var feet := house * (spot[0] as Vector3)
+			feet.y = game.plot.Platform.height_at(game.plot, feet) + 0.01
+			pilot.global_position = feet
+			await physics_frame
+			await physics_frame
+			_aim(pilot, house * (spot[1] as Vector3))
+			pilot.tool.mechanic.refresh()
+			if await _mechanic_closeup(game, pilot, "bolt"):
+				bolt_shot = true
+				break
+		if not bolt_shot:
+			push_error("No visible wrench target for the mechanic bolt close-up")
 	# The card of a part with a long name.
 	for part: ScrapComponent in game.town.parts.values():
 		if part.data.title == "Rear roof sheet 2 lower":
@@ -1648,6 +1671,41 @@ func _mechanic_view() -> void:
 			break
 	game.free()
 	await process_frame
+
+# A close view from the same eyes, without aiming the tool at the test head.
+func _mechanic_closeup(game: Node, pilot: FirstPersonController, label: String) -> bool:
+	var view := pilot.tool.mechanic
+	var chosen: Node3D
+	var best := -2.0
+	for key: Array in view.marked:
+		var part: ScrapComponent = game.town.parts[key[0]]
+		if part == pilot.tool.target and key[1] == pilot.tool.bolt_index:
+			continue
+		var head := part.bolts[key[1]]
+		var direction := pilot.eyes.global_position.direction_to(head.global_position)
+		var ready: bool = view.marked[key] == preload("res://scripts/player/mechanic_view.gd").Look.BRIGHT
+		var score := direction.dot(-pilot.eyes.global_basis.z) + (2.0 if ready else 0.0)
+		if score > best:
+			chosen = head
+			best = score
+	if not chosen:
+		return false
+	var camera := Camera3D.new()
+	game.add_child(camera)
+	var from := pilot.eyes.global_position
+	camera.fov = rad_to_deg(2.0 * atan(0.25 / from.distance_to(chosen.global_position)))
+	camera.look_at_from_position(from, chosen.global_position)
+	camera.make_current()
+	game.hud.hide()
+	for on: bool in [true, false]:
+		if view.on != on:
+			view.toggle()
+		await capture("mechanic_%s_close_%s" % [label, "on" if on else "off"])
+	view.toggle()
+	pilot.eyes.make_current()
+	game.hud.show()
+	camera.queue_free()
+	return true
 
 # The worktable: hung beside the ladder, in the hands, set down, loaded, and from the Sol yard.
 func _worktable() -> void:

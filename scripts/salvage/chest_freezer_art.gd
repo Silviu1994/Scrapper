@@ -34,13 +34,14 @@ const SHEET_PROFILE := [
 	Vector4(0.778, 0.675, 0.325, 0.034),
 ]
 
-static var _enamel := Chassis.finish("e4caa7", 0.08, 0.27)
+const ENAMEL := "e4caa7"
+static var _enamel := Geo.rust_material(ENAMEL)
 static var _liner := Chassis.finish("f4f2e9", 0.03, 0.28)
-static var _steel := Chassis.finish("56534f", 0.46, 0.36)
-static var _nickel := Chassis.finish("bcc0bf", 0.72, 0.27)
+static var _steel := Geo.rust_material("56534f", true)
+static var _nickel := Geo.rust_material("bcc0bf", true)
 static var _rubber := Chassis.finish("2e2a26", 0.0, 0.59)
 static var _copper := Chassis.finish("c76a37", 0.6, 0.27)
-static var _wire := Chassis.finish(WIRE, 0.38, 0.30)
+static var _wire := Geo.rust_material(WIRE, true)
 
 static func build(root: Node3D, spec: Dictionary) -> void:
 	match spec.key:
@@ -202,9 +203,10 @@ static func _sheet(root: Node3D, spec: Dictionary, end_panel: bool) -> void:
 			_tri(mesh, a, c, d, points)
 			_tri(mesh, a, d, b, points)
 	mesh.generate_normals()
-	var finish := _enamel.duplicate() as StandardMaterial3D
-	finish.cull_mode = BaseMaterial3D.CULL_DISABLED
-	Fridge._place(root, "PressedEnamel", mesh.commit(), Vector3.ZERO, finish)
+	var finish := Geo.rust_material(ENAMEL, false, false, true)
+	var pressing := Fridge._place(root, "PressedEnamel", mesh.commit(), Vector3.ZERO, finish)
+	# Opposite pressings use the same tooling, but their corrosion developed separately.
+	pressing.set_instance_shader_parameter("rust_seed", float(["front", "rear", "left", "right"].find(spec.key)) * 0.27)
 	if not end_panel:
 		# Fold the edge into the opening. The control and rear cover lift
 		# independently through this reveal, which stays with the sheet.
@@ -322,6 +324,7 @@ static func _lid(root: Node3D, spec: Dictionary) -> void:
 	var cap := Fridge._place(root, "EnamelLid",
 			Fridge._skin(Vector3(size.x, size.z, size.y - 0.007), 0.047, Vector2(0.031, 0.026)),
 			Vector3.UP * 0.0035, _enamel)
+	cap.set_instance_shader_parameter("rust_seed", 0.43)
 	cap.rotation_degrees.x = -90
 	var seal: Array[PackedVector3Array] = [
 		_ring(-0.684, 0.684, 0.333, -0.026, 0.043),

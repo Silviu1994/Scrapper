@@ -61,7 +61,7 @@ static func _board(root: Node3D) -> void:
 			Geo.box(root, Vector3(0.024, 0.008, 0.005), fuse, TIN)
 			Geo.box(root, Vector3(0.015, 0.008, 0.006), fuse, Sol.CREAM)
 	Geo.rounded_box(root, Vector3(0.094, 0.083, 0.015), Vector3(0, 0, 0.008), Sol.IRON, 0.003)
-	Sol.plate(root, Vector3(0.078, 0.061, 0.005), Vector3(0, 0, 0.017), Sol.STEEL, 0.002)
+	Sol.plate(root, Vector3(0.078, 0.061, 0.005), Vector3(0, 0, 0.017), Sol.STEEL, 0.002, false)
 	Sol.tag(root, Vector3(0, 0, 0.0195), 0.069, "MB-01")
 	Geo.rounded_box(root, Vector3(0.09, 0.031, 0.021), Vector3(0, 0.073, 0.0105), Sol.ORANGE, 0.003)
 	for i in 5:
@@ -109,7 +109,7 @@ static func _magnetron(root: Node3D) -> void:
 		Geo.drum(root, 0.01, 0.015, Vector3(side * 0.019, -0.052, 0.06), Sol.ORANGE, AXIS, 16)
 		Geo.drum(root, 0.006, 0.01, Vector3(side * 0.019, -0.052, 0.071), GOLD, AXIS, 16)
 	Sol.tag(root, Vector3(0, 0.052, 0.0555), 0.077, "MG-03")
-	Sol.cylinder(root, 0.024, 0.035, Vector3(0, 0, 0.056), Sol.CREAM)
+	Sol.cylinder(root, 0.024, 0.035, Vector3(0, 0, 0.056), Sol.CREAM, AXIS, 32, false)
 	for i in 3:
 		Geo.drum(root, 0.025, 0.003, Vector3(0, 0, 0.047 + i * 0.01), Sol.CREAM, AXIS, 24)
 	Sol.cylinder(root, 0.016, 0.026, Vector3(0, 0, 0.086), Sol.COPPER)

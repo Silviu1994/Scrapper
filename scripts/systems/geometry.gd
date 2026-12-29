@@ -8,22 +8,28 @@ const EDGE := "86847c"
 const PAINT := "e1d6be"
 const ORANGE := "d5832b"
 const ENAMEL := preload("res://data/materials/paint.gdshader")
+const ENAMEL_TWO_SIDED := preload("res://data/materials/salvage_clean_two_sided.gdshader")
+const PRESSED_STEEL := preload("res://data/materials/washer.gdshader")
+const CORROSION := preload("res://data/materials/salvage_rust.gdshader")
+const CORROSION_TWO_SIDED := preload("res://data/materials/salvage_rust_two_sided.gdshader")
 const WEAR := preload("res://data/materials/wear.png")
 const LIGHT := "a2f9ff"
 static var _materials: Dictionary = {}
+static var _clean_finishes: Dictionary[ShaderMaterial, ShaderMaterial] = {}
 static var _rounded_meshes: Dictionary = {}
-static var _batch_materials: Dictionary[bool, ShaderMaterial] = {}
+static var _batch_materials: Dictionary[Array, ShaderMaterial] = {}
 static var _batch_meshes: Dictionary[Vector2i, PrimitiveMesh] = {}
 
-static func _batch_material(box_face: bool) -> ShaderMaterial:
-	if not _batch_materials.has(box_face):
+static func _batch_material(shader: Shader, box_face: bool) -> ShaderMaterial:
+	var key := [shader, box_face]
+	if not _batch_materials.has(key):
 		var finish := ShaderMaterial.new()
-		finish.shader = ENAMEL
+		finish.shader = shader
 		finish.set_shader_parameter("wear", WEAR)
 		finish.set_shader_parameter("box_face", box_face)
 		finish.set_shader_parameter("use_instance_finish", true)
-		_batch_materials[box_face] = finish
-	return _batch_materials[box_face]
+		_batch_materials[key] = finish
+	return _batch_materials[key]
 
 # All batches of a given shape can share the same vertex and index buffers.
 # The instance transform supplies dimensions and the local pose.
@@ -60,9 +66,9 @@ static func batch_static(root: Node3D) -> void:
 		elif not child.mesh is BoxMesh:
 			continue
 		var finish: Material = child.material_override
-		var painted: bool = finish is ShaderMaterial and finish.shader == ENAMEL
+		var painted: bool = finish is ShaderMaterial and finish.shader in [ENAMEL, ENAMEL_TWO_SIDED, CORROSION, CORROSION_TWO_SIDED]
 		if painted:
-			finish = _batch_material(child.mesh is BoxMesh)
+			finish = _batch_material(finish.shader, child.mesh is BoxMesh)
 		# Group small fittings separately so distant shells can drop that detail.
 		var extent: Vector3 = child.get_aabb().size
 		var detail := shell and extent[extent.max_axis_index()] < 0.21
@@ -103,7 +109,67 @@ static func batch_static(root: Node3D) -> void:
 			group_node.visibility_range_end_margin = 1.0
 		root.add_child(group_node)
 
+# Geometry builders accept these finish tags where they normally accept a tint.
+# Only ferrous parts explicitly using this finish can corrode.
+static func rust(hex: String, steel := false) -> String:
+	return ("steel:" if steel else "enamel:") + hex
+
+static func rust_material(hex: String, steel := false, box_face := false, two_sided := false) -> ShaderMaterial:
+	var key := [hex, steel, box_face, two_sided]
+	if not _materials.has(key):
+		var finish := ShaderMaterial.new()
+		finish.shader = CORROSION_TWO_SIDED if two_sided else CORROSION
+		finish.set_shader_parameter("wear", WEAR)
+		var paint := Color(hex)
+		paint.a = 1.0 / 3.0 if steel else 0.0
+		finish.set_shader_parameter("paint", paint)
+		finish.set_shader_parameter("box_face", box_face)
+		_materials[key] = finish
+	return _materials[key]
+
+# An instance may use the clean version of the same art, including pre-batched
+# primitives and cached meshes with multiple surfaces. Leave source resources alone.
+static func clean_salvage_finish(root: Node3D) -> void:
+	for geometry: GeometryInstance3D in root.find_children("*", "GeometryInstance3D", true, false):
+		if geometry.material_override:
+			var finish := _without_corrosion(geometry.material_override)
+			if finish != geometry.material_override:
+				geometry.material_override = finish
+		elif geometry is MeshInstance3D and geometry.mesh:
+			for surface in geometry.mesh.get_surface_count():
+				var source: Material = geometry.get_active_material(surface)
+				var finish := _without_corrosion(source)
+				if finish != source:
+					geometry.set_surface_override_material(surface, finish)
+
+static func _without_corrosion(source: Material) -> Material:
+	var shader_source := source as ShaderMaterial
+	if not shader_source:
+		return source
+	if _clean_finishes.has(shader_source):
+		return _clean_finishes[shader_source]
+	var finish: ShaderMaterial
+	match shader_source.shader:
+		CORROSION, CORROSION_TWO_SIDED:
+			finish = ShaderMaterial.new()
+			finish.shader = ENAMEL if shader_source.shader == CORROSION else ENAMEL_TWO_SIDED
+			for parameter: StringName in [&"wear", &"paint", &"box_face", &"use_instance_finish"]:
+				finish.set_shader_parameter(parameter, shader_source.get_shader_parameter(parameter))
+		PRESSED_STEEL:
+			if not shader_source.get_shader_parameter("corroded"):
+				return source
+			finish = shader_source.duplicate() as ShaderMaterial
+			finish.set_shader_parameter("corroded", false)
+		_:
+			return source
+	_clean_finishes[shader_source] = finish
+	return finish
+
 static func material(hex: String, lit := false, box_face := false) -> Material:
+	if hex.begins_with("steel:"):
+		return rust_material(hex.trim_prefix("steel:"), true, box_face)
+	if hex.begins_with("enamel:"):
+		return rust_material(hex.trim_prefix("enamel:"), false, box_face)
 	var key := hex + str(lit) + str(box_face)
 	if not _materials.has(key):
 		if lit:

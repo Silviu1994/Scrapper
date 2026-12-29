@@ -1,10 +1,13 @@
 shader_type spatial;
 
+#include "res://data/materials/salvage_rust.gdshaderinc"
+
 uniform sampler2D wear : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform vec3 tint : source_color;
 uniform vec3 half_size;
 uniform vec3 center;
 uniform bool steel;
+uniform bool corroded;
 uniform bool pressed;
 uniform bool cylindrical;
 uniform bool small_part;
@@ -38,11 +41,7 @@ void fragment() {
 	if (small_part) {
 		scale = min(scale, max(0.00055, max(half_size.x, half_size.y) * 0.034));
 	}
-	float chips = grain * 1.4 + stain * 0.95 + brush * 0.55;
 	float border = 1.0 - smoothstep(0.0, scale * 4.0, edge);
-	float damage = chips + border * 0.41 - 0.43;
-	float rust = smoothstep(-0.035, 0.025, damage);
-	float raw = smoothstep(0.07, 0.12, damage);
 	vec3 base = tint * (1.0 + grain * 0.4 + stain * 0.49 + brush * (steel ? 0.25 : 0.08));
 	base *= 1.0 - border * 0.17;
 	// Three stamped channels with a dark upper edge and a rolled lower lip.
@@ -55,11 +54,18 @@ void fragment() {
 		base *= 1.0 - 0.1 * (1.0 - smoothstep(-0.006, 0.0, groove))
 			- slope * (0.12 + 0.29 * dot(q / max(length(q), 0.001), vec2(-0.6, 0.8)));
 	}
-	base = mix(base, vec3(0.42, 0.205, 0.09) + stain * 0.28, rust);
-	base = mix(base, vec3(0.23, 0.135, 0.085), raw);
 	float bevel = 1.0 - smoothstep(0.0, min(0.003, scale * 0.7), edge);
-	ALBEDO = base + (1.0 - rust) * bevel * 0.095;
-	METALLIC = mix(steel ? 0.42 : 0.055, 0.14, rust);
-	ROUGHNESS = clamp((steel ? 0.39 : 0.54) + stain * 0.45 + rust * 0.22 - bevel * 0.1, 0.22, 0.92);
+	ALBEDO = base + bevel * 0.095;
+	METALLIC = steel ? 0.42 : 0.055;
+	ROUGHNESS = clamp((steel ? 0.39 : 0.54) + stain * 0.45 - bevel * 0.1, 0.22, 0.92);
+	if (corroded) {
+		float pitting;
+		float bare;
+		float oxide;
+		vec3 corrosion = rust_surface(wear, local, face_normal, border, pitting, bare, oxide);
+		ALBEDO = mix(mix(ALBEDO, vec3(0.31, 0.28, 0.24), bare), corrosion, oxide);
+		METALLIC = mix(mix(METALLIC, 0.66, bare), 0.08, oxide);
+		ROUGHNESS = mix(mix(ROUGHNESS, 0.48, bare), 0.82 + pitting * 0.12, oxide);
+	}
 	SPECULAR = 0.4;
 }

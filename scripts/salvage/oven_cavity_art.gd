@@ -15,9 +15,10 @@ const TOP_SOCKET := Vector3(-0.334, 0.953, 0.176)
 const LINER_BACK := -0.127
 const WIRE_COLORS := ["a24937", "ba8b57", "476f78"]
 
-static var _enamel := Finish.finish("33322e", 0.15, 0.32)
+const ENAMEL := "33322e"
+static var _enamel := Geo.rust_material(ENAMEL)
 static var _gasket := Finish.finish("302826", 0.02, 0.65)
-static var _chrome := Finish.finish("b5b8b5", 0.78, 0.24)
+static var _chrome := Geo.rust_material("b5b8b5", true)
 static var _heater := Finish.finish("756f61", 0.65, 0.40)
 static var _ceramic := Finish.finish("e2d6af", 0.08, 0.43)
 
@@ -132,7 +133,7 @@ static func _fan(cavity: Node3D) -> void:
 	for i in 9:
 		var angle := i * TAU / 9
 		var at := Vector3(0, 0.081, 0.04).rotated(Vector3.BACK, angle)
-		var blade := Geo.box(fan, Vector3(0.027, 0.080, 0.009), at, Geo.STEEL, false,
+		var blade := Geo.box(fan, Vector3(0.027, 0.080, 0.009), at, Geo.rust(Geo.STEEL, true), false,
 			Vector3(0, -26, rad_to_deg(angle) - 25))
 		blade.material_override = _heater
 	Wash._disc(fan, 0.036, 0.026, Vector3(0, 0, 0.034), AXIS, Wash.satin).name = "FanHub"

@@ -13,9 +13,9 @@ const STEEL := "71685e"
 const RUBBER := "292522"
 const ORANGE := "d05c28"
 
-static var _enamel := Finish.finish(ENAMEL, 0.18, 0.27)
-static var _chrome := Finish.finish(CHROME, 0.82, 0.19)
-static var _steel := Finish.finish(STEEL, 0.58, 0.34)
+static var _enamel := Geo.rust_material(ENAMEL)
+static var _chrome := Geo.rust_material(CHROME, true)
+static var _steel := Geo.rust_material(STEEL, true)
 static var _rubber := Finish.finish(RUBBER, 0.02, 0.69)
 static var _orange := Finish.finish(ORANGE, 0.17, 0.34)
 static var _screen := Finish.finish("211e1d", 0.18, 0.13)

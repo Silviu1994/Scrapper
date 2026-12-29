@@ -101,19 +101,15 @@ static func _disc(radius: float, bottom: float, top: float) -> Array[AABB]:
 	return [AABB(Vector3(-long, bottom, -short), Vector3(long * 2, top - bottom, short * 2)),
 		AABB(Vector3(-short, bottom, -long), Vector3(short * 2, top - bottom, long * 2))]
 
-static func _finish(tint: String) -> StandardMaterial3D:
+static func _finish(tint: String) -> Material:
+	if tint in [ENAMEL, STEEL, WIRE]:
+		return Geo.rust_material(tint, tint != ENAMEL)
 	if not _finishes.has(tint):
 		var mat := Rails._metal(tint, 0.38, 0.4)
 		match tint:
-			ENAMEL:
-				mat.metallic = 0.16
-				mat.roughness = 0.26
-				mat.clearcoat_enabled = true
-				mat.clearcoat = 0.72
-				mat.clearcoat_roughness = 0.18
-			BRASS, WIRE:
+			BRASS:
 				mat.metallic = 0.7
-				mat.roughness = 0.28 if tint == WIRE else 0.33
+				mat.roughness = 0.33
 			SOOT:
 				mat.metallic = 0.05
 				mat.roughness = 0.91
@@ -179,8 +175,8 @@ static func _lid(root: Node3D) -> void:
 	_vent(root)
 
 	# Hinge knuckles on a shared pin. The leaf ends on the bolt plane.
-	Geo.rounded_box(root, Vector3(0.12, 0.065, 0.01), Vector3(0, 0.7225, -0.305), Sol.STEEL, 0.003)
-	Geo.rounded_box(root, Vector3(0.054, 0.027, 0.022), Vector3(0, 0.765, -0.289), Sol.STEEL, 0.003)
+	Geo.rounded_box(root, Vector3(0.12, 0.065, 0.01), Vector3(0, 0.7225, -0.305), Geo.rust(Sol.STEEL, true), 0.003)
+	Geo.rounded_box(root, Vector3(0.054, 0.027, 0.022), Vector3(0, 0.765, -0.289), Geo.rust(Sol.STEEL, true), 0.003)
 	var axle := Vector3(0, 0, 90)
 	_drum(root, 0.007, 0.131, Vector3(0, 0.755, -0.299), BRASS, axle)
 	for i in range(-1, 2):
@@ -251,7 +247,7 @@ static func _bowl(root: Node3D) -> void:
 				SOOT if i % 4 else "484541", Vector3(8, i * 57, -13), 6, 0.7)
 		lump.scale.z = 0.78
 	# When the lid leaves, the two threaded sockets remain on the bowl.
-	Geo.rounded_box(root, Vector3(0.11, 0.05, 0.022), Vector3(0, 0.71, -0.289), STEEL, 0.004)
+	Geo.rounded_box(root, Vector3(0.11, 0.05, 0.022), Vector3(0, 0.71, -0.289), Geo.rust(STEEL, true), 0.004)
 	for side: int in [-1, 1]:
 		_drum(root, 0.01, 0.002, Vector3(side * 0.035, 0.71, -0.3), SOOT, Vector3(90, 0, 0))
 

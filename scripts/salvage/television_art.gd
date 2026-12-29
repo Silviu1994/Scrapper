@@ -13,12 +13,12 @@ const CONTROLS_X := 0.363
 const DISPLAY_PORT := Vector3(-0.285, 0.192, 0.039)
 const CONTROLS_PORT := Vector3(0.315, -0.170, 0.064)
 
-static var _enamel := Finish.finish("e4caa7", 0.08, 0.27)
+static var _enamel := Geo.rust_material("e4caa7")
 static var _graphite := Finish.finish("2e3232", 0.18, 0.37)
 static var _trim := Finish.finish("777c76", 0.61, 0.31)
 static var _gasket := Finish.finish("171b1b", 0.0, 0.69)
-static var _back_finish := Finish.finish("4d514f", 0.23, 0.42)
-static var _steel := Finish.finish("747e7d", 0.54, 0.37)
+static var _back_finish := Geo.rust_material("4d514f")
+static var _steel := Geo.rust_material("747e7d", true)
 static var _alloy := Finish.finish("b1b4a5", 0.66, 0.30)
 static var _ceramic := Finish.finish("d8c49e", 0.04, 0.38)
 static var _orange := Finish.finish("ce5b28", 0.08, 0.29)
@@ -194,7 +194,7 @@ static func _front(root: Node3D) -> void:
 	Fridge._place(root, "GraphiteFascia", fascia, Vector3(0, 0.038, 0.154), _graphite)
 	# Nested rims go behind the glass far enough to catch its shallow corners.
 	Fridge._place(root, "GunmetalScreenRim", Fridge._skin(Vector3(0.710, 0.528, 0.021),
-			0.059, Vector2(0.008, 0.006)), SCREEN + Vector3.BACK * 0.167, _trim)
+			0.059, Vector2(0.008, 0.006)), SCREEN + Vector3.BACK * 0.167, Geo.rust_material("777c76", true))
 	Fridge._place(root, "GlassSeal", Fridge._skin(Vector3(0.686, 0.505, 0.018),
 			0.055, Vector2(0.005, 0.005)), SCREEN + Vector3.BACK * 0.174, _gasket)
 	Fridge._place(root, "ConvexSmokedGlass", _glass_surface(), SCREEN, _smoked_glass)

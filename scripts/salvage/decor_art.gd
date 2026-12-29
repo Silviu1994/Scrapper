@@ -16,6 +16,7 @@ const WARM := "ffb36b"
 # Sky, sun and ridge of each print.
 const PRINTS := [["557e95", "e79956", "9a513c"], ["bb6853", "ffdc8a", "505377"], ["8fb0a6", "efe0b0", "4f6b4a"]]
 static var _glow: StandardMaterial3D
+static var _steel := Rails._metal("403c39", 0.38, 0.4)
 static var _glass: ArrayMesh
 static var _backing: ArrayMesh
 
@@ -132,7 +133,7 @@ static func _picture(root: Node3D, size: Vector3, print_index: int) -> void:
 # The sheet stays against the wall. A routed walnut lip with a narrow
 # brass bead supports the pane all the way around its rounded perimeter.
 static func _mirror_backing(size: Vector3) -> ArrayMesh:
-	var steel := Rails._surface(Case._steel)
+	var steel := Rails._surface(_steel)
 	var walnut := Rails._surface(Bed._wood("ac683c", "512712"))
 	var brass := Rails._surface(Case._brass)
 	var h := size.z * 0.5
@@ -226,7 +227,7 @@ static func _towel_rail(root: Node3D, sections: Array[AABB]) -> void:
 		var plate: AABB = sections[i]
 		var stem: AABB = sections[i + 1]
 		var mount := Geo.rounded_box(root, plate.size, plate.get_center(), Geo.STEEL, 0.0025)
-		mount.material_override = Case._steel
+		mount.material_override = _steel
 		var anchor := Vector3(plate.get_center().x, stem.get_center().y, plate.end.z)
 		var out := Vector3(90, 0, 0)
 		var across := Vector3(0, 0, 90)
@@ -240,7 +241,7 @@ static func _towel_rail(root: Node3D, sections: Array[AABB]) -> void:
 			var piece := Geo.drum(root, fitting[0], fitting[1], fitting[2], Geo.STEEL, fitting[3], 24)
 			piece.material_override = Case._brass
 		var cap := end + Vector3.RIGHT * signf(end.x) * 0.017
-		Geo.drum(root, 0.011, 0.002, cap, Geo.STEEL, across, 24).material_override = Case._steel
+		Geo.drum(root, 0.011, 0.002, cap, Geo.STEEL, across, 24).material_override = _steel
 
 static func _shade(root: Node3D, size: Vector3) -> void:
 	var cloth := Geo.drum(root, size.x * 0.5, size.y, Vector3.ZERO, LINEN, Vector3.ZERO, 16, 0.66)

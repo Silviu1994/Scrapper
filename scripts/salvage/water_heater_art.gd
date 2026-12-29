@@ -131,7 +131,7 @@ static func _jacket(root: Node3D, front: bool) -> void:
 	# Small flat lands in the deep draw receive the jacket screws.
 	for x: float in [-0.24, 0.24]:
 		for y: float in [0.17, 1.52]:
-			Geo.drum(root, 0.025, 0.004, Vector3(x, y, 0.290) - JACKET, Sol.CREAM, AXIS, 20)
+			Geo.drum(root, 0.025, 0.004, Vector3(x, y, 0.290) - JACKET, Geo.rust(Sol.CREAM), AXIS, 20)
 
 static func _crown(mesh: SurfaceTool, columns: Array[float], front: bool) -> void:
 	var rim: Vector4 = JACKET_BANDS.back()
@@ -219,7 +219,7 @@ static func _fittings(root: Node3D) -> void:
 		var union := Geo.drum(root, 0.034, 0.025, Vector3(x, 1.645, 0), Sol.BRASS, Vector3.ZERO, 6)
 		union.name = "HotUnion" if side == -1 else "ColdUnion"
 		for y: float in [1.661, 1.669, 1.677, 1.685]:
-			Geo.drum(root, 0.024, 0.005, Vector3(x, y, 0), NICKEL, Vector3.ZERO, 24)
+			Geo.drum(root, 0.024, 0.005, Vector3(x, y, 0), Geo.rust(NICKEL, true), Vector3.ZERO, 24)
 		Geo.drum(root, 0.018, 0.003, Vector3(x, 1.688, 0), Sol.INK, Vector3.ZERO, 24)
 		Geo.label(root, "HOT" if side == -1 else "COLD", Vector3(x, 1.626, 0.037), 0.012, color)
 
@@ -238,17 +238,17 @@ static func _jacket_mounts(root: Node3D) -> void:
 
 static func _bar(root: Node3D, from: Vector3, to: Vector3, width: float, color: String) -> void:
 	var mid := (from + to) * 0.5
-	var beam := Geo.box(root, Vector3(width, width, from.distance_to(to)), mid, color)
+	var beam := Geo.box(root, Vector3(width, width, from.distance_to(to)), mid, Geo.rust(color, true))
 	beam.basis = Basis.looking_at(to - from)
 
 static func _seat(root: Node3D, point: Vector3, radius: float, face: int) -> void:
-	Geo.drum(root, radius, 0.016, point - Vector3.BACK * face * 0.008, NICKEL, AXIS, 20)
+	Geo.drum(root, radius, 0.016, point - Vector3.BACK * face * 0.008, Geo.rust(NICKEL, true), AXIS, 20)
 	Geo.drum(root, radius * 0.36, 0.002, point + Vector3.BACK * face * 0.001, Sol.INK, AXIS, 16)
 
 static func _service_mounts(root: Node3D, brackets: Array) -> void:
 	Sol.plate(root, Vector3(0.346, 0.228, 0.022), Vector3(0, 0.625, 0.190), Sol.IRON, 0.012)
 	Sol.plate(root, Vector3(0.500, 0.182, 0.037), Vector3(0, 0.360, -0.024), NICKEL, 0.031)
-	Geo.drum(root, 0.071, 0.008, Vector3(0, 0.360, -0.002), Sol.IRON, AXIS, 48)
+	Geo.drum(root, 0.071, 0.008, Vector3(0, 0.360, -0.002), Geo.rust(Sol.IRON, true), AXIS, 48)
 	Geo.drum(root, 0.050, 0.009, Vector3(0, 0.360, 0), Sol.INK, AXIS, 40)
 	for x: float in [-0.125, 0.125]:
 		_bar(root, Vector3(x, 0.625, 0.150), Vector3(x, 0.625, 0.199), 0.032, Sol.IRON)

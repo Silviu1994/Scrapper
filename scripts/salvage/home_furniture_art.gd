@@ -143,7 +143,7 @@ static func tap_sections() -> Array[AABB]:
 
 static func _tap(root: Node3D) -> void:
 	for section in tap_sections():
-		Geo.rounded_box(root, section.size, section.get_center(), CHROME, 0.004)
+		Geo.rounded_box(root, section.size, section.get_center(), Geo.rust(CHROME, true), 0.004)
 	Geo.box(root, Vector3(0.07, 0.014, 0.008), Vector3(0, 0.004, 0.036), Sol.ORANGE)
 
 # Two panes round one corner, with a gap at the front to step in.
@@ -166,7 +166,7 @@ static func _screen(root: Node3D) -> void:
 			Geo.box(root, Vector3(section.size.x + 0.004, 0.025, section.size.z + 0.004),
 				section.get_center() + Vector3(0, side * (section.size.y - 0.025) * 0.5, 0), CHROME)
 	for at: Vector3 in [Vector3(0.01, 0, 0.485), Vector3(0.485, 0, 0.485), Vector3(0.485, 0, -0.485)]:
-		Geo.box(root, Vector3(0.024, 1.9, 0.024), at, CHROME)
+		Geo.box(root, Vector3(0.024, 1.9, 0.024), at, Geo.rust(CHROME, true))
 
 # Base plate, riser, arm, head and mixer. Local Z is up and -Y is the front.
 static func shower_pipe_sections() -> Array[AABB]:
@@ -180,9 +180,9 @@ static func _shower_pipe(root: Node3D) -> void:
 	var sections := shower_pipe_sections()
 	for i in sections.size():
 		if i != 3:
-			Geo.rounded_box(root, sections[i].size, sections[i].get_center(), CHROME, 0.004)
+			Geo.rounded_box(root, sections[i].size, sections[i].get_center(), Geo.rust(CHROME, true), 0.004)
 	# A round rose under the arm, and the mixer handle.
-	Geo.drum(root, 0.085, 0.025, sections[3].get_center(), CHROME, Vector3(90, 0, 0))
+	Geo.drum(root, 0.085, 0.025, sections[3].get_center(), Geo.rust(CHROME, true), Vector3(90, 0, 0))
 	Geo.box(root, Vector3(0.03, 0.03, 0.09), Vector3(0, 0.02, -0.01), Sol.ORANGE)
 
 # A shallow basin with a raised rim, and a ledge at the back for the pipe.
@@ -193,7 +193,7 @@ static func _tray(root: Node3D, size: Vector3) -> void:
 		Geo.rounded_box(root, Vector3(0.05, size.y, size.z), Vector3(side * (half.x - 0.025), 0, 0), CERAMIC, 0.018)
 		Geo.rounded_box(root, Vector3(size.x, size.y, 0.05), Vector3(0, 0, side * (half.z - 0.025)), CERAMIC, 0.018)
 	Geo.rounded_box(root, Vector3(0.3, size.y, 0.18), Vector3(0, 0, -half.z + 0.09), CERAMIC, 0.018)
-	Geo.drum(root, 0.05, 0.004, Vector3(0, -half.y + 0.072, 0), CHROME)
+	Geo.drum(root, 0.05, 0.004, Vector3(0, -half.y + 0.072, 0), Geo.rust(CHROME, true))
 	for side: int in [-1, 1]:
 		Geo.drum(root, 0.011, 0.002, Vector3(side * 0.065, half.y + 0.001, -0.42), Sol.INK)
 
@@ -252,7 +252,7 @@ static func _basin(root: Node3D, size: Vector3) -> void:
 	Geo.rounded_box(root, Vector3(size.x, size.y, 0.04), Vector3(0, 0, half.z - 0.02), CERAMIC, 0.015)
 	for side: int in [-1, 1]:
 		Geo.rounded_box(root, Vector3(0.05, size.y, size.z - 0.14), Vector3(side * (half.x - 0.025), 0, 0.05), CERAMIC, 0.015)
-	Geo.drum(root, 0.022, 0.004, Vector3(0, -half.y + 0.041, 0.05), CHROME)
+	Geo.drum(root, 0.022, 0.004, Vector3(0, -half.y + 0.041, 0.05), Geo.rust(CHROME, true))
 	for side: int in [-1, 1]:
 		Geo.drum(root, 0.011, 0.002, Vector3(side * 0.065, half.y + 0.001, -0.17), Sol.INK)
 

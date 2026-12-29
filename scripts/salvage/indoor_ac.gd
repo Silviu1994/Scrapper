@@ -43,6 +43,7 @@ static func attach(recipe: ModularBuilding, slot: String, bays: Vector2i, held: 
 		part.rotation = source.get("rotation", Vector3.ZERO) + Vector3(0, angle, 0)
 		part.requires = Array(source.get("requires", [])).map(func(local: String) -> String: return key + local)
 		part.art = Art
+		part.weathered = Unit.weathered
 		part.hardware = Library.hardware[part.connection]
 		recipe.parts.append(part)
 	var wall := "%s:%d" % [edge, index]

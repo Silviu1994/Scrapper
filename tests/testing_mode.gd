@@ -3,6 +3,7 @@ extends "res://tests/play_fixture.gd"
 # The testing mode, for agents. Only the named pieces stand in the yard, and each is taken apart
 # the way a player does it: reach, order and payout are checked. With a window it also takes pictures.
 #   -- --pieces toy_box,mirror,kettle      -- --changed      add --check-only to skip the pictures
+# Add --compare-finishes for matching assembled fronts in place of the usual teardown pictures.
 const Pieces := preload("res://tests/testing_pieces.gd")
 const Stage := preload("res://tests/testing_stage.gd")
 const SharedBattery := preload("res://data/vehicles/parts/battery_pack.tres")
@@ -48,6 +49,10 @@ func run() -> void:
 	pictures = DisplayServer.get_name() != "headless" and "--check-only" not in arguments
 	if pictures:
 		_prepare_pictures()
+	if "--compare-finishes" in arguments:
+		for entry: Dictionary in stage.pieces:
+			await _compare_finishes(entry)
+		pictures = false
 	for entry: Dictionary in stage.pieces:
 		_shot = 0
 		match entry.kind:
@@ -110,6 +115,7 @@ func _take_apart(entry: Dictionary) -> void:
 	var expected_total := 0
 	var total_before := _scrap_total()
 	_check_holder_locked(entry)
+	_check_rust(entry)
 	var battery := name in Devices.HOME_BATTERIES
 	if battery:
 		_home_battery_details(entry)
@@ -242,6 +248,119 @@ func _take_apart(entry: Dictionary) -> void:
 			"%s pays %d scrap in all" % [name, expected_total])
 	_check_holder_free(entry)
 
+func _compare_finishes(entry: Dictionary) -> void:
+	var ids: Array = entry.get("ids", [])
+	if ids.is_empty():
+		check(false, entry.name + " has no mounted parts to compare")
+		return
+	await _whole(entry, "rusted_front", false)
+	var copies := Geo.group(game.town, Vector3.ZERO, "CleanComparison")
+	var rusted_parts := 0
+	var unexpected_rust: Array[String] = []
+	var changed_mounts: Array[String] = []
+	for id: String in ids:
+		var original: ScrapComponent = parts[id]
+		var clean := Stage.clean_copy(copies, line, id)
+		if _has_rust(original.shell):
+			rusted_parts += 1
+		if _has_rust(clean.shell):
+			unexpected_rust.append(clean.data.key)
+		if not _same_mount(original, clean):
+			changed_mounts.append(clean.data.key)
+		original.hide()
+	check(rusted_parts > 0 and unexpected_rust.is_empty(),
+		"%s uses corrosion on %d weathered parts, with remaining rust on the clean copy: %s"
+		% [entry.name, rusted_parts, unexpected_rust])
+	check(changed_mounts.is_empty(), "%s keeps the same mounts, fasteners and collision: %s"
+		% [entry.name, changed_mounts])
+	await _whole(entry, "clean_front", false)
+	copies.free()
+	for id: String in ids:
+		parts[id].show()
+
+func _same_mount(original: ScrapComponent, clean: ScrapComponent) -> bool:
+	if not original.transform.is_equal_approx(clean.transform) or original.bolts.size() != clean.bolts.size():
+		return false
+	for i in original.bolts.size():
+		if not original.bolts[i].transform.is_equal_approx(clean.bolts[i].transform):
+			return false
+	var original_shapes := original.find_children("*", "CollisionShape3D", true, false)
+	var clean_shapes := clean.find_children("*", "CollisionShape3D", true, false)
+	if original_shapes.size() != clean_shapes.size():
+		return false
+	for i in original_shapes.size():
+		var source := original_shapes[i] as CollisionShape3D
+		var copy := clean_shapes[i] as CollisionShape3D
+		if (source.disabled != copy.disabled or not source.transform.is_equal_approx(copy.transform)
+				or not source.shape.get_debug_mesh().get_aabb().is_equal_approx(copy.shape.get_debug_mesh().get_aabb())):
+			return false
+	return true
+
+func _has_rust(shell: Node3D) -> bool:
+	for geometry: GeometryInstance3D in shell.find_children("*", "GeometryInstance3D", true, false):
+		if geometry.material_override:
+			if _is_rusted(geometry.material_override):
+				return true
+		elif geometry is MeshInstance3D and geometry.mesh:
+			for surface in geometry.mesh.get_surface_count():
+				if _is_rusted(geometry.get_active_material(surface)):
+					return true
+	return false
+
+func _is_rusted(material: Material) -> bool:
+	if not material is ShaderMaterial:
+		return false
+	if material.shader in [Geo.CORROSION, Geo.CORROSION_TWO_SIDED]:
+		return true
+	return material.shader == preload("res://data/materials/washer.gdshader") and material.get_shader_parameter("corroded")
+
+func _check_rust_mesh(root: Node3D, path: String, expected: bool) -> bool:
+	var mesh := root.get_node_or_null(path) as MeshInstance3D
+	return mesh != null and _is_rusted(mesh.material_override) == expected
+
+func _check_rust(entry: Dictionary) -> void:
+	var prefix: String = entry.id + "/"
+	match entry.name:
+		"television":
+			var housing: Node3D = parts[prefix + "case"].shell
+			var rear: Node3D = parts[prefix + "back"].shell
+			var cabinet: Node3D = parts[entry.cabinet + "/tv_box"].shell
+			var top: Node3D = parts[entry.cabinet + "/tv_top"].shell
+			check(_check_rust_mesh(housing, "RolledEnamelHousing", true) and _check_rust_mesh(rear, "RolledRearCover", true)
+				and _check_rust_mesh(cabinet, "RecessedBase", true)
+				and _check_rust_mesh(housing, "ConvexSmokedGlass", false) and _check_rust_mesh(housing, "GlassSeal", false)
+				and _check_rust_mesh(top, "WalnutTop", false), "Television and cabinet weather their steel around clean glass, rubber and wood")
+		"chest_freezer":
+			var front: Node3D = parts[prefix + "front"].shell
+			var lid: Node3D = parts[prefix + "lid"].shell
+			var liner: Node3D = parts[prefix + "liner"].shell
+			check(_check_rust_mesh(front, "PressedEnamel", true) and _check_rust_mesh(lid, "EnamelLid", true)
+				and _check_rust_mesh(liner, "LinerBody/MoldedLiner", false), "Freezer skins corrode around the molded liner")
+		"sofa":
+			var frame: MeshInstance3D = parts[prefix + "sofa_frame"].shell.get_node("LoungeFrame")
+			var surfaces: Array[Material] = []
+			for i in frame.mesh.get_surface_count():
+				surfaces.append(frame.get_active_material(i))
+			check(surfaces.size() == 3 and not _is_rusted(surfaces[0]) and _is_rusted(surfaces[1])
+				and not _is_rusted(surfaces[2]), "The sofa's merged frame weathers steel around clean walnut and brass")
+		"washer":
+			var front: Node3D = parts[prefix + "front"].shell
+			var door: Node3D = parts[prefix + "door"].shell
+			var lid: Node3D = parts[prefix + "top"].shell
+			check(_check_rust_mesh(front, "EnamelFront", true) and _check_rust_mesh(lid, "EnamelLid", true)
+				and _check_rust_mesh(front, "DrumBellows", false) and _check_rust_mesh(door, "SmokedGlass", false),
+				"Washer enamel weathers around the clean bellows and porthole glass")
+			var block := Node3D.new()
+			for i in 2:
+				Geo.box(block, Vector3.ONE, Vector3.RIGHT * i, Geo.rust(Geo.PAINT))
+				Geo.box(block, Vector3.ONE, Vector3.LEFT * i, Geo.PAINT)
+			Geo.batch_static(block)
+			var batches := block.get_children().filter(func(node: Node) -> bool: return node is MultiMeshInstance3D)
+			check(batches.size() == 2 and batches.any(func(node: MultiMeshInstance3D) -> bool:
+				return node.multimesh.instance_count == 2 and _is_rusted(node.material_override)),
+				"Weathered enamel batches separately from clean enamel")
+			block.free()
+
 func _home_battery_details(entry: Dictionary) -> void:
 	var prefix: String = entry.id + "/"
 	var count: int = Devices.HOME_BATTERIES.find(entry.name) + 1
@@ -359,12 +478,45 @@ func _check_reach(entry: Dictionary, id: String, left: Array) -> void:
 			await _turn_over(entry, left)
 		if not found:
 			missed.append("screw %d" % (bolt + 1) if bolt >= 0 else "the part itself")
-	check(missed.is_empty(), "%s: %s is in reach from where a player can stand%s" % [entry.name, part.data.key,
+	var approach := "from the ground or a jump" if _fridge_board(part) else "from where a player can stand"
+	check(missed.is_empty(), "%s: %s is in reach %s%s" % [entry.name, part.data.key, approach,
 			"" if missed.is_empty() else ": missed " + ", ".join(PackedStringArray(missed))])
 
 # The fixture's own sight first, then every standing spot around the point.
 func _reach(id: String, bolt := -1) -> bool:
-	return sight(id, bolt) or _search(id, bolt, [0.9, 1.4, 0.55, 2.0, 2.7])
+	return (sight(id, bolt) or _search(id, bolt, [0.9, 1.4, 0.55, 2.0, 2.7])
+			or (_fridge_board(parts[id]) and _jump_sight(parts[id], bolt)))
+
+func _fridge_board(part: ScrapComponent) -> bool:
+	return part.data.map_symbol == "refrigerator" and part.data.key == "board"
+
+# The tutorial yard has no ladder. Jump to see the upward-facing board screws after the lid is off.
+func _jump_sight(part: ScrapComponent, bolt: int) -> bool:
+	var point := part.global_position if bolt < 0 else part.bolts[bolt].global_position
+	var front: Vector3 = part.data.object_basis.z
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = player.collider.shape
+	query.collision_mask = player.collision_mask
+	var space := player.get_world_3d().direct_space_state
+	for distance: float in [1.1, 0.85, 1.45]:
+		for angle: float in [0, 0.65, -0.65, PI / 2, -PI / 2, PI]:
+			var stand := point + front.rotated(Vector3.UP, angle) * distance
+			stand.y = game.plot.Platform.height_at(game.plot, stand) + 0.01
+			query.transform.origin = stand + player.collider.position
+			if not space.intersect_shape(query, 1).is_empty():
+				continue
+			player.global_position = stand
+			player.velocity = Vector3.DOWN
+			player.step(Vector3.ZERO, 0.0, STEP)
+			select_key(KEY_SPACE)
+			for tick in ceili(0.5 / STEP):
+				if player.velocity.y <= 0.0:
+					break
+				player.step(Vector3.ZERO, 0.0, STEP)
+				look(point)
+				if tool.target == part and (bolt < 0 or (tool.bolt_index == bolt and tool.too_far.is_empty())):
+					return true
+	return false
 
 func _search(id: String, bolt: int, distances: Array) -> bool:
 	var part: ScrapComponent = parts[id]
@@ -926,10 +1078,10 @@ func _countertop_oven_details(entry: Dictionary) -> void:
 		"Countertop oven has one rack on supported runners, a guarded fan, two heater loops and four feet")
 	var back := cavity.get_node("EnamelRearLiner") as MeshInstance3D
 	var back_box := back.transform * back.get_aabb()
-	var back_finish := back.material_override as StandardMaterial3D
+	var back_finish := back.material_override as ShaderMaterial
 	check(back_box.position.x < -0.400 and back_box.end.x > 0.400
 		and back_box.position.y < 0.077 and back_box.end.y > 0.361
-		and back_finish.cull_mode == BaseMaterial3D.CULL_DISABLED,
+		and back_finish != null and back_finish.shader == Geo.CORROSION_TWO_SIDED,
 		"Countertop fixed rear wall reaches the liner seats and remains visible with the rear cover off")
 	var rear_bay := chassis.get_node("RearServiceBay") as Node3D
 	var board_bay := chassis.get_node("BoardBay") as Node3D
