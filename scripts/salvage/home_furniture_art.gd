@@ -287,8 +287,12 @@ static func _sofa_sections(size: Vector3) -> Array[AABB]:
 		sections.append(_centered(Vector3(side * x, floor_y + 0.55, 0), Vector3(BED_TUBE, 0.06, along)))
 	for side: int in [-1, 1]:
 		sections.append(_centered(Vector3(side * x, floor_y + 0.25, 0), Vector3(BED_TUBE * 0.8, 0.06, along)))
-	for height: float in [0.5, 0.77]:
-		sections.append(_centered(Vector3(0, floor_y + height, -z), Vector3(across, 0.06, BED_TUBE * 0.8)))
+	# The deep back rail bears against the flat cushion backing.
+	var back := -size.z * 0.5
+	sections.append(_centered(Vector3(0, floor_y + 0.5, back + 0.035), Vector3(across, 0.06, 0.068)))
+	sections.append(_centered(Vector3(0, floor_y + 0.77, -z), Vector3(across, 0.06, BED_TUBE * 0.8)))
+	# A ledge welded to the rear apron carries the lower edge of the cushions.
+	sections.append(_centered(Vector3(0, floor_y + 0.272, back + 0.105), Vector3(across, 0.02, 0.16)))
 	# A slat every 0.2 m, centred: nine in the sofa, three in the armchair.
 	var slats := int((across - 0.09) / 0.2) + 1
 	for i in slats:

@@ -189,7 +189,7 @@ static func hold(recipe: ModularBuilding, fittings: Dictionary, bays: Vector2i) 
 		return part.key.begins_with("porch_roof") or part.has("at_wall"))
 	for part: Dictionary in recipe.parts:
 		if part.kind == "door" and part.get("edge", "") == "front":
-			if is_equal_approx(part.center.x, porch.door):
+			if not part.has("house_hinge") and is_equal_approx(part.center.x, porch.door):
 				part.size.y = DOOR_TALL
 				part.center.y = DOOR_TALL * 0.5
 				part.requires = part.get("requires", []) + ["porch_head"]

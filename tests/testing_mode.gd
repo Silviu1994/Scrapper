@@ -4,6 +4,7 @@ extends "res://tests/play_fixture.gd"
 # the way a player does it: reach, order and payout are checked. With a window it also takes pictures.
 #   -- --pieces toy_box,mirror,kettle      -- --changed      add --check-only to skip the pictures
 # Add --compare-finishes for matching assembled fronts in place of the usual teardown pictures.
+# Add --compressor-pictures-only to capture the compressor without playing its teardown.
 const Pieces := preload("res://tests/testing_pieces.gd")
 const Stage := preload("res://tests/testing_stage.gd")
 const SharedBattery := preload("res://data/vehicles/parts/battery_pack.tres")
@@ -55,11 +56,19 @@ const CLOSED_APPLIANCE_COVERS := {
 var stage := Stage.new()
 var camera: Camera3D
 var pictures := false
+var picture_dir := PICTURES
 var _shot := 0
 var _emptied := 0 # Scrap taken out of a full tank.
 
 func run() -> void:
 	var names := _names()
+	var arguments := OS.get_cmdline_user_args()
+	var compressor_pictures := "--compressor-pictures-only" in arguments
+	pictures = DisplayServer.get_name() != "headless" and "--check-only" not in arguments
+	if compressor_pictures and (names != ["air_compressor"] or not pictures):
+		check(false, "Compressor pictures require a window and --pieces air_compressor")
+		finish()
+		return
 	if not names or not _set_out(names):
 		finish()
 		return
@@ -69,23 +78,31 @@ func run() -> void:
 	stage.finish(game)
 	await physics_frame
 	await physics_frame
+	if compressor_pictures:
+		picture_dir = PICTURES + "/air_compressor"
+		_prepare_pictures()
+		await _capture_compressor(stage.pieces[0])
+		finish()
+		return
 	_check_alone()
 	if names.any(func(key: String) -> bool: return APPLIANCE_FRONTS.has(key)):
 		_check_appliance_fronts()
-	var arguments := OS.get_cmdline_user_args()
-	pictures = DisplayServer.get_name() != "headless" and "--check-only" not in arguments
 	if pictures:
 		_prepare_pictures()
 	if "--compare-finishes" in arguments:
 		for entry: Dictionary in stage.pieces:
-			await _compare_finishes(entry)
-		pictures = false
+			if not entry.get("ids", []).is_empty():
+				await _compare_finishes(entry)
 	for entry: Dictionary in stage.pieces:
+		var comparison_only: bool = "--compare-finishes" in arguments and entry.name != "water_pump"
+		var had_pictures := pictures
+		pictures = pictures and not comparison_only
 		_shot = 0
 		match entry.kind:
 			"road": await _road(entry)
 			"room": await _show_room(entry)
 			_: await _take_apart(entry)
+		pictures = had_pictures
 	finish()
 
 func _names() -> Array:
@@ -145,9 +162,17 @@ func _take_apart(entry: Dictionary) -> void:
 	_check_rust(entry)
 	_check_appliance_sheets(entry)
 	var battery := name in Devices.HOME_BATTERIES
-	if battery:
+	var cabinet := name == "distribution_cabinet"
+	if cabinet:
+		_distribution_cabinet_details(entry)
+		await _distribution_cabinet_view(entry, "assembled")
+	elif battery:
 		_home_battery_details(entry)
 		await _home_battery_view(entry, "front")
+	elif name == "air_compressor":
+		_air_compressor_details(entry)
+		if pictures:
+			await _compare_finishes(entry)
 	elif name == "air_conditioner":
 		_air_conditioner_details(entry)
 		await _air_conditioner_view(entry, "front")
@@ -161,6 +186,9 @@ func _take_apart(entry: Dictionary) -> void:
 	elif name == "indoor_ac":
 		_indoor_ac_details(entry)
 		await _whole(entry, "exterior", false)
+	elif name == "water_pump":
+		_water_pump_details(entry)
+		await _water_pump_view(entry, "assembled")
 	elif name == "water_heater":
 		_water_heater_details(entry)
 		await _water_heater_view(entry, "exterior")
@@ -206,6 +234,14 @@ func _take_apart(entry: Dictionary) -> void:
 						parts[id].data.key, floating])
 		var id: String = open[0]
 		var part: ScrapComponent = parts[id]
+		if cabinet and left.size() == 1:
+			await _distribution_cabinet_view(entry, "stripped")
+			expected_total += _recycle_cabinet_frame(part)
+			break
+		if name == "water_pump" and part.data.key == "skid":
+			expected_total += _recycle_pump_skid(part)
+			left.erase(id)
+			continue
 		if pictures and name == "chest_freezer" and part.data.key == "compressor":
 			var low := 0
 			for i in part.bolts.size():
@@ -254,16 +290,34 @@ func _take_apart(entry: Dictionary) -> void:
 				await _air_conditioner_view(entry, "stripped")
 			elif views.has(part.data.key):
 				await _air_conditioner_view(entry, views[part.data.key])
+		elif cabinet:
+			if part.data.key == "door":
+				await _distribution_cabinet_view(entry, "opened")
 		elif battery:
 			if left == [entry.id + "/frame"]:
 				await _home_battery_view(entry, "stripped")
 			elif part.data.key == "cover":
 				await _home_battery_view(entry, "open")
+		elif name == "air_compressor":
+			var receiver := parts[entry.id + "/receiver"] as ScrapComponent
+			var belt := receiver.shell.get_node("ReceiverAssembly/DriveBelt") as Node3D
+			if part.data.key == "guard":
+				check(belt.visible, "The exposed belt stays taut across both mounted sheaves")
+				await _air_compressor_view(entry, "opened")
+			elif part.data.key == "motor":
+				check(not belt.visible, "The belt clears the deck as soon as the motor leaves")
+			elif part.data.key == "receiver":
+				await _air_compressor_view(entry, "stripped")
 		elif name == "indoor_ac":
 			if part.data.key.ends_with("_cover"):
 				await _indoor_ac_view(entry, "open")
 			elif left.size() == 1:
 				await _indoor_ac_view(entry, "stripped")
+		elif name == "water_pump":
+			if part.data.key == "guard":
+				await _water_pump_view(entry, "opened")
+			elif left == [entry.id + "/skid"]:
+				await _water_pump_view(entry, "stripped")
 		elif name == "water_heater":
 			if part.data.key == "cover":
 				_check_heater_cover(entry, false)
@@ -281,7 +335,12 @@ func _compare_finishes(entry: Dictionary) -> void:
 	if ids.is_empty():
 		check(false, entry.name + " has no mounted parts to compare")
 		return
-	await _whole(entry, "rusted_front", false)
+	if pictures:
+		match entry.name:
+			"air_compressor": await _air_compressor_view(entry, "assembled_weathered")
+			"distribution_cabinet": await _cabinet_finish_views(entry, "weathered", parts)
+			"water_pump": pass
+			_: await _whole(entry, "rusted_front", false)
 	if entry.name == "countertop_oven":
 		await _countertop_oven_underside(entry, "rusted", parts)
 	var copies := Geo.group(game.town, Vector3.ZERO, "CleanComparison")
@@ -305,12 +364,82 @@ func _compare_finishes(entry: Dictionary) -> void:
 		% [entry.name, rusted_parts, unexpected_rust])
 	check(changed_mounts.is_empty(), "%s keeps the same mounts, fasteners and collision: %s"
 		% [entry.name, changed_mounts])
-	await _whole(entry, "clean_front", false)
+	if pictures:
+		match entry.name:
+			"air_compressor": await _air_compressor_view(entry, "assembled_clean")
+			"distribution_cabinet": await _cabinet_finish_views(entry, "clean", clean_parts)
+			"water_pump": await _water_pump_view(entry, "clean")
+			_: await _whole(entry, "clean_front", false)
 	if entry.name == "countertop_oven":
 		await _countertop_oven_underside(entry, "clean", clean_parts)
 	copies.free()
 	for id: String in ids:
 		parts[id].show()
+
+func _distribution_cabinet_details(entry: Dictionary) -> void:
+	var prefix: String = entry.id + "/"
+	var door := parts[prefix + "door"] as ScrapComponent
+	var frame := parts[prefix + "frame"] as ScrapComponent
+	var lip := frame.shell.get_node_or_null("Chassis/RecessedDoorLip") as MeshInstance3D
+	var bezel := frame.shell.get_node_or_null("Chassis/RolledEnamelBezel") as MeshInstance3D
+	var skin := door.shell.get_node_or_null("EnamelDoor") as MeshInstance3D
+	check(lip != null and bezel != null and skin != null, "Cabinet door has a formed bezel and continuous seating lip")
+	if lip and bezel and skin:
+		var door_box := frame.global_transform.affine_inverse() * skin.global_transform * skin.get_aabb()
+		var lip_box := frame.global_transform.affine_inverse() * lip.global_transform * lip.get_aabb()
+		var bezel_box := frame.global_transform.affine_inverse() * bezel.global_transform * bezel.get_aabb()
+		check(absf(door_box.end.z - bezel_box.end.z) < 0.001
+			and absf(door_box.position.z - 0.196) < 0.001
+			and absf(lip_box.size.x - door_box.size.x - 0.018) < 0.001,
+			"The door is flush with the bezel and seats against the recessed lip with a narrow seam")
+	var bores := frame.shell.find_children("HingeBore*", "MeshInstance3D", true, false)
+	check(bores.size() == 2 and door.bolts.size() == 2, "Two hinges hold the removable door")
+	if bores.size() == 2 and door.bolts.size() == 2:
+		for i in 2:
+			var bore := bores[i] as MeshInstance3D
+			var point: Vector2 = door.data.points[i]
+			var seat := door.to_global(Vector3(point.x, point.y, ScrapComponent.seat_plane(door.data)))
+			check(bore.global_position.distance_to(seat - door.global_basis.z * 0.008) < 0.001,
+				"Door hinge %d lines up with its chassis bore" % (i + 1))
+	var previous := INF
+	for key: String in ["board", "breakers", "transformer"]:
+		var part := parts[prefix + key] as ScrapComponent
+		var required: Array = part.data.requires
+		check(required == [door.id] and line.is_valuable(part.id) and part.global_position.y < previous,
+			"%s has an independent intact recovery behind the door, in vertical order" % part.data.title)
+		previous = part.global_position.y
+
+func _recycle_cabinet_frame(part: ScrapComponent) -> int:
+	var expected := ScrapLine.scrap_for(part.data)
+	_make_tank_space(expected)
+	var before := _scrap_total()
+	var carried: bool = game.town.pick_up_device(part)
+	var shell := line.held_shell()
+	check(carried and shell.members == [part.id] and shell.blocker.is_empty(),
+		"The stripped steel cabinet can be carried to the Recycler as a shell")
+	game.town.scrapper.snap(true)
+	game.use_station(game.get_node("Crawler/Recycler"))
+	var loaded := line.shredding == part.id
+	line.advance(30)
+	line.advance(60)
+	check(loaded and line.shredding.is_empty() and _scrap_total() - before == expected
+		and not game.town.pick_up_device(part), "The stripped cabinet shell pays its steel yield once")
+	return expected
+
+func _cabinet_finish_views(entry: Dictionary, finish: String, mounted: Dictionary) -> void:
+	var door := mounted[entry.id + "/door"] as ScrapComponent
+	await _distribution_cabinet_view(entry, finish + "_assembled")
+	door.hide()
+	await _distribution_cabinet_view(entry, finish + "_opened")
+	door.show()
+
+func _distribution_cabinet_view(entry: Dictionary, label: String) -> void:
+	if not pictures:
+		return
+	var box := _bounds(entry.ids)
+	var target := box.get_center()
+	var distance := box.size.y * 0.58 / tan(deg_to_rad(FOV * 0.5))
+	await _view(entry.name + "_" + label, target + Vector3(-0.41, 0.10, -1.0).normalized() * distance, target)
 
 func _same_mount(original: ScrapComponent, clean: ScrapComponent) -> bool:
 	if not original.transform.is_equal_approx(clean.transform) or original.bolts.size() != clean.bolts.size():
@@ -394,6 +523,61 @@ func _check_rust(entry: Dictionary) -> void:
 				return node.multimesh.instance_count == 2 and _is_rusted(node.material_override)),
 				"Weathered enamel batches separately from clean enamel")
 			block.free()
+
+func _air_compressor_details(entry: Dictionary) -> void:
+	var prefix: String = entry.id + "/"
+	var guard := parts[prefix + "guard"] as ScrapComponent
+	var motor := parts[prefix + "motor"] as ScrapComponent
+	var head := parts[prefix + "head"] as ScrapComponent
+	var receiver := parts[prefix + "receiver"] as ScrapComponent
+	var frame := parts[prefix + "frame"] as ScrapComponent
+	check(is_equal_approx(_bounds(entry.ids).size.x, 1.5), "Receiver fits the 1.5 m placement envelope")
+	check(line.blocker(guard.id).is_empty() and not line.blocker(motor.id).is_empty()
+		and not line.blocker(head.id).is_empty(), "Guard covers the drive service parts")
+	check(motor.data.module == "motor" and head.data.module == "piston_compressor_head"
+		and line.is_valuable(motor.id) and line.is_valuable(head.id), "Two intact drives are recovered")
+	check(frame.data.requires.size() == 4 and receiver.data.requires.size() == 3,
+		"The receiver cannot leave the drive parts floating, and the saddle is last")
+	check([receiver, frame, guard].all(func(part: ScrapComponent) -> bool:
+		return line.recyclable(part.id) and ScrapLine.appliance_part(part.data)),
+		"The stripped steel assembly qualifies for the Recycler shell route")
+	# Verify the alternative grouped payout without consuming the display build.
+	var shell_state := GameState.new()
+	var shell_line := shell_state.line
+	shell_line.setup(shell_state)
+	for id: String in entry.ids:
+		shell_line.catalog[id] = line.catalog[id]
+	shell_line.held_device = entry.id
+	check(not shell_line.deposit_shell(), "The whole compressor is refused with its valuable drive fitted")
+	for id: String in [motor.id, head.id]:
+		var work: Array[float] = []
+		work.resize(shell_line.catalog[id].bolts)
+		work.fill(1.0)
+		shell_line.bolts[id] = work
+	var expected := ScrapLine.scrap_for(guard.data) + ScrapLine.scrap_for(receiver.data) + ScrapLine.scrap_for(frame.data)
+	check(shell_line.deposit_shell() and shell_line.shredding_shell_scrap == expected,
+		"The stripped compressor can feed guard, receiver and frame as one steel load")
+	shell_line.advance(60)
+	check(shell_line.scrap == expected and not shell_line.deposit_shell(), "The shell pays once")
+	shell_state.free()
+
+func _capture_compressor(entry: Dictionary) -> void:
+	await _air_compressor_view(entry, "assembled_weathered")
+	var guard := parts[entry.id + "/guard"] as ScrapComponent
+	guard.hide()
+	await _air_compressor_view(entry, "opened")
+	guard.show()
+
+func _air_compressor_view(entry: Dictionary, label: String) -> void:
+	if not pictures:
+		return
+	var box := _bounds(entry.ids)
+	var spec: Dictionary = line.catalog[entry.ids[0]]
+	var basis: Basis = spec.object_basis
+	var target := box.get_center()
+	var distance := 0.62 / tan(deg_to_rad(FOV * 0.5))
+	await _view(entry.name + "_" + label,
+		target + basis * Vector3(0.35, 0.14, 1).normalized() * distance, target)
 
 func _home_battery_details(entry: Dictionary) -> void:
 	var prefix: String = entry.id + "/"
@@ -597,19 +781,25 @@ func _take(id: String) -> bool:
 func _scrap_total() -> int:
 	return state.refined.metal * ScrapLine.SCRAP_PER_INGOT + line.scrap + _emptied
 
+# Keep mixed previews from filling the tank before the next load.
+func _make_tank_space(scrap: int) -> void:
+	if line.storage_blocker_for(scrap):
+		_emptied += line.scrap
+		line.scrap = 0
+
 # Take the load where it belongs, and check that it pays once. Returns what it should pay.
 func _dispose(entry: Dictionary, id: String) -> int:
 	var part: ScrapComponent = parts[id]
 	var title: String = "%s: %s" % [entry.name, part.data.key]
 	# The tank is emptied when the next load would not fit. Its limit is checked in smelter.gd.
-	if not line.waste_destination(id) and line.storage_blocker(id):
-		_emptied += line.scrap
-		line.scrap = 0
+	if not line.waste_destination(id):
+		_make_tank_space(ScrapLine.scrap_for(part.data))
 	var before := _scrap_total()
 	if line.is_valuable(id):
 		check(not game.town.use_machine("Recycler") and line.held == id and _scrap_total() == before,
 				title + " is kept whole and the Recycler refuses it")
-		if part.data.get("vehicle_part", "") == "battery_pack" and entry.name in Devices.HOME_BATTERIES:
+		if entry.name == "water_pump" or (part.data.get("vehicle_part", "") == "battery_pack"
+				and entry.name in Devices.HOME_BATTERIES):
 			var rack: WorkshopRack = game.town.component_rack
 			for row: float in WorkshopRack.Slots.HEIGHTS:
 				for x: float in [-0.5, 0.5]:
@@ -619,7 +809,7 @@ func _dispose(entry: Dictionary, id: String) -> int:
 				and part.get_parent() == rack and id not in line.ready and not line.accept_component(id),
 				title + " keeps its original identity and has one stored owner")
 			if line.racked_parts.has(id):
-				return 0
+				check(game.town.pick_up(part), title + " can be taken back off the rack")
 		check(game.town.drop_at(Vector3(-24 + line.dropped.size() % 20, 0.4, -99)) and line.dropped.has(id),
 				title + " has one place after it is set down")
 		part.hide()
@@ -820,16 +1010,20 @@ func _dryer_details(entry: Dictionary) -> void:
 				"Dryer %s stays attached to %s" % [detail, key])
 	var frame := parts[prefix + "base"] as ScrapComponent
 	for joint: Array in [
-		["heating_element", "HeaterOutlet", "HeaterDock"],
-		["drum", "DrumSupplyPort", "DrumSupplyDock"],
-		["drum", "DrumExhaustPort", "DrumExhaustDock"],
-		["front", "FilterInlet", "FilterDock"],
+		["heating_element", "OutletCollar", "HeaterDock", Vector3.UP],
+		["drum", "DrumSupplyPort", "DrumSupplyDock", Vector3.BACK],
+		["drum", "DrumExhaustPort", "DrumExhaustDock", Vector3.FORWARD],
+		["front", "FilterInlet", "FilterDock", Vector3.BACK],
 	]:
 		var part := parts[prefix + joint[0]] as ScrapComponent
 		var port := part.shell.find_child(joint[1], true, false) as Node3D
 		var dock := frame.shell.find_child(joint[2], true, false) as Node3D
-		check(port != null and dock != null and port.global_position.distance_to(dock.global_position) < 0.001,
-			"Dryer %s meets %s within 1 mm" % [joint[1], joint[2]])
+		var direction: Vector3 = joint[3]
+		# The two 9 mm flanges meet at their faces instead of sharing a center.
+		check(port != null and dock != null
+			and (frame.to_local(port.global_position) - frame.to_local(dock.global_position))
+				.distance_to(direction * 0.009) < 0.001,
+			"Dryer %s meets %s face to face" % [joint[1], joint[2]])
 	check(line.catalog[prefix + "heating_element"].requires == [prefix + "top"]
 		and line.catalog[prefix + "motor"].requires == [prefix + "rear"],
 		"Dryer heater comes out through the top and the motor through the rear")
@@ -1384,6 +1578,54 @@ func _television_view(entry: Dictionary, view: String) -> void:
 			eye = Vector3(-0.31, 0.68, -1.56)
 	await _view("television_" + view, pose * eye, pose * target)
 
+func _water_pump_details(entry: Dictionary) -> void:
+	var prefix: String = entry.id + "/"
+	var guard: ScrapComponent = parts[prefix + "guard"]
+	var pump: ScrapComponent = parts[prefix + "pump_body"]
+	var motor: ScrapComponent = parts[prefix + "motor"]
+	var skid: ScrapComponent = parts[prefix + "skid"]
+	var size := Devices.bounds("water_pump").size
+	check(size.is_equal_approx(Vector3(1.5, 1.0, 0.5)), "The pump stands within its 1.5 m skid")
+	check(line.blocker(guard.id).is_empty() and pump.data.requires == [guard.id]
+		and motor.data.requires == [guard.id] and skid.data.requires.size() == 3,
+		"The guard comes off first, either machine can come off next and the skid stays to the end")
+	for part: ScrapComponent in [pump, motor]:
+		check(line.is_valuable(part.id) and ScrapLine.Slots.fits(ScrapLine.Slots.size_of(part.data), 0),
+			part.data.title + " is recovered intact and fits the rack")
+	check(is_equal_approx(pump.global_position.y - 0.125, motor.global_position.y - 0.05)
+		and pump.shell.has_node("Casting/SuctionBore") and motor.shell.has_node("Casting/SwitchHousing"),
+		"The pump and motor share a shaft axis, with an open inlet and a side switch")
+
+
+func _water_pump_view(entry: Dictionary, label: String) -> void:
+	if not pictures:
+		return
+	var spec: Dictionary = line.catalog[entry.id + "/skid"]
+	var basis: Basis = spec.object_basis
+	var target: Vector3 = spec.origin + Vector3.UP * 0.48
+	var offset := basis * Vector3(-1.07, 0.53, 1.65)
+	await _view("water_pump_" + label, target + offset, target)
+
+
+func _recycle_pump_skid(part: ScrapComponent) -> int:
+	var wanted := ScrapLine.scrap_for(part.data)
+	_make_tank_space(wanted)
+	var before := _scrap_total()
+	var lifted: bool = game.town.pick_up_device(part)
+	var shell := line.held_shell()
+	check(lifted and shell.blocker.is_empty() and shell.members == [part.id] and shell.scrap == wanted,
+		"The stripped skid is accepted as one steel shell")
+	game.town.scrapper.snap(true)
+	game.use_station(game.get_node("Crawler/Recycler"))
+	var loaded: bool = line.shredding == part.id and line.shredding_shell_scrap == wanted
+	line.advance(30)
+	line.advance(60)
+	check(loaded and line.shredding.is_empty() and _scrap_total() == before + wanted
+		and not line.can_lift_device(part.data.object_id) and not game.town.pick_up(part),
+		"The Recycler pays for the stripped pump skid once")
+	return wanted
+
+
 func _water_heater_details(entry: Dictionary) -> void:
 	var prefix: String = entry.id + "/"
 	var fasteners := 0
@@ -1694,7 +1936,14 @@ func _microwave_details(entry: Dictionary) -> void:
 	for i in 3:
 		supported_glass = supported_glass and _oven_mesh_contact(drive.get_node("GlassTurntable"), drive.get_node("Roller%d" % i))
 	check(supported_glass, "Microwave glass turntable sits over its drive and on all three rollers")
+	check(_oven_mesh_contact(drive.get_node("DriveMotor"), frame.shell.get_node("Chassis/TurntableMountRail")),
+		"Microwave turntable motor sits on its chassis mount")
 	var bay := frame.shell.get_node("Chassis/ServiceBay")
+	var tray_rail := bay.get_node("TrayCrossmember")
+	check(_oven_mesh_contact(bay.get_node("BoardTray"), tray_rail)
+		and _oven_mesh_contact(tray_rail, bay.get_node("BoardTrayHangerLeft"))
+		and _oven_mesh_contact(tray_rail, bay.get_node("BoardTrayHangerRight")),
+		"Microwave motherboard tray seats on its chassis crossmember")
 	check(_oven_mesh_contact(bay.get_node("RearSocketDock"), rear.shell.get_node("PowerInletMatingPlug"))
 		and _oven_mesh_contact(bay.get_node("FasciaLogicPlug"), front.shell.get_node("FasciaSocket"))
 		and _oven_mesh_contact(bay.get_node("WaveguideFlange"), bay.get_node("WaveguideElbow"))
@@ -1802,9 +2051,9 @@ func _oven_mesh_contact(first: Node, second: Node) -> bool:
 # ---- Pictures ----
 
 func _prepare_pictures() -> void:
-	DirAccess.make_dir_recursive_absolute(PICTURES)
-	for file: String in DirAccess.get_files_at(PICTURES):
-		DirAccess.remove_absolute(PICTURES + "/" + file)
+	DirAccess.make_dir_recursive_absolute(picture_dir)
+	for file: String in DirAccess.get_files_at(picture_dir):
+		DirAccess.remove_absolute(picture_dir + "/" + file)
 	camera = Camera3D.new()
 	camera.fov = FOV
 	game.add_child(camera)
@@ -1812,7 +2061,7 @@ func _prepare_pictures() -> void:
 func _capture(label: String) -> void:
 	await process_frame
 	await RenderingServer.frame_post_draw
-	var file := ProjectSettings.globalize_path("%s/%s.png" % [PICTURES, label.replace(":", "_")])
+	var file := ProjectSettings.globalize_path("%s/%s.png" % [picture_dir, label.replace(":", "_")])
 	root.get_texture().get_image().save_png(file)
 	print(file)
 
@@ -1901,6 +2150,8 @@ func _show_room(entry: Dictionary) -> void:
 	var size := Vector2(entry.plan.width, entry.plan.depth) * BuildingBlueprint.SPACING
 	var own := parts.keys().filter(func(id: String) -> bool: return id.begins_with("plot_%03d_" % entry.item))
 	check(not own.is_empty(), "%s is built: %d parts" % [entry.name, own.size()])
+	if entry.name == "house:family_house":
+		await _house_doors("plot_%03d_" % entry.item)
 	if not pictures:
 		return
 	var middle := pose.origin + Vector3.UP * 1.2
@@ -1925,3 +2176,42 @@ func _show_room(entry: Dictionary) -> void:
 	await _view(entry.name + "_plan", pose * Vector3(0, maxf(size.x, size.y) * 2.2, 2.0), pose.origin)
 	for id: String in lid:
 		parts[id].show()
+
+func _house_doors(prefix: String) -> void:
+	var front := parts[prefix + "door_front_8"] as ScrapComponent
+	var other := parts[front.id + "_right"] as ScrapComponent
+	var jamb := parts[front.id + "_jamb"] as ScrapComponent
+	var inner := parts[prefix + "inner_600_835_600_965"] as ScrapComponent
+	check(front.data.size.x > other.data.size.x and front.bolts.size() == 3 and other.bolts.size() == 3
+		and jamb.data.requires == [front.id, other.id]
+		and front.data.requires == [prefix + "porch_head"] and other.data.requires == front.data.requires,
+		"The unequal glazed leaves have three hinges each and share a jamb below the porch light")
+	check(inner.bolts.size() == 2 and line.catalog[inner.id + "_jamb"].requires == [inner.id]
+		and line.catalog.values().any(func(spec: Dictionary) -> bool: return spec.title == "Inner wall" and inner.id + "_jamb" in spec.requires),
+		"The interior jamb supports the single leaf and comes off before the partition panels")
+	var front_pose := Transform3D(jamb.global_basis, Vector3(jamb.global_position.x, front.global_position.y, jamb.global_position.z))
+	var inner_pose := inner.global_transform
+	if pictures:
+		camera.fov = 58.0
+		await _view("house_front_doors_closed", front_pose * Vector3(0, 0.23, 3.40), front_pose * Vector3(0, 0.25, 0))
+		await _view("house_front_doors_inside", front_pose * Vector3(0, 0.23, -3.2), front_pose * Vector3(0, 0.25, 0))
+		await _view("house_inner_door_closed", inner_pose * Vector3(0.55, 0.28, 2.7), inner_pose.origin)
+	# Check the actual obstruction query before moving the leaves.
+	var old_player := player.global_position
+	player.global_position = front_pose * Vector3(-0.3, -1.02, 0.75)
+	await physics_frame
+	await physics_frame
+	check(front.toggle_door() == "Clear the door's swing", "The main leaf detects a player in its swing")
+	player.global_position = old_player
+	await physics_frame
+	await physics_frame
+	check(front.toggle_door().is_empty() and other.toggle_door().is_empty() and inner.toggle_door().is_empty(),
+		"Both exterior leaves and the room door swing in their fitted openings")
+	for step in 26:
+		await physics_frame
+	check(front.door_open and other.door_open and inner.door_open and front.bolt_at(front.bolts[0].global_position) < 0,
+		"Open leaves have followed their hinges and cannot be unbolted while open")
+	if pictures:
+		await _view("house_front_doors_open", front_pose * Vector3(0.05, 0.15, 3.70), front_pose * Vector3(0, 0.22, 0))
+		await _view("house_inner_door_open", inner_pose * Vector3(0.52, 0.22, 3.1), inner_pose.origin)
+		camera.fov = FOV

@@ -434,7 +434,7 @@ func _jambs() -> void:
 	var open := []
 	var doors := 0
 	for door: ScrapComponent in parts.values():
-		if door.data.kind != "door" or door.data.get("inner_door", false):
+		if door.data.kind != "door" or door.data.get("inner_door", false) or door.data.has("house_hinge"):
 			continue
 		doors += 1
 		for side: float in [-1.0, 1.0]:
@@ -444,7 +444,7 @@ func _jambs() -> void:
 					var off: Vector3 = part.data.center + part.data.basis.x * end * part.data.size.x * 0.5 - jamb
 					return absf(off.dot(door.data.basis.x)) < 0.03 and absf(off.dot(door.data.basis.z)) < 0.35)):
 				open.append("%s %d" % [door.id, side])
-	check(doors == 2 and open.is_empty(), "A casing closes the wall on both sides of each outer door: %s" % [open])
+	check(doors == 1 and open.is_empty(), "A casing closes the wall on both sides of the rear door: %s" % [open])
 	_loose_board()
 
 # The casing stays in the doorway: a board taken down lies and stacks as a flat board.
@@ -545,7 +545,7 @@ func _doors() -> void:
 	var blocked := doors.map(func(part: ScrapComponent) -> String: return part.toggle_door())
 	var outer := parts.values().filter(func(part: ScrapComponent) -> bool: return part.data.kind == "door" and not part.data.get("inner_door", false))
 	var swings := outer.map(func(part: ScrapComponent) -> String: return part.toggle_door())
-	check(outer.size() == 2 and swings.all(func(reason: String) -> bool: return reason.is_empty()),
+	check(outer.size() == 3 and swings.all(func(reason: String) -> bool: return reason.is_empty()),
 		"The bench and the yard furniture are clear of the front and back doors: %s" % [swings])
 	check(doors.size() == 4 and blocked.all(func(reason: String) -> bool: return reason.is_empty()),
 		"No furniture stands in the way of an inner door: %s" % [blocked])
@@ -636,12 +636,23 @@ func _carry_in() -> void:
 
 # A half of the deck comes up once nothing stands on it. The bench holds the other one.
 func _porch_off() -> void:
+	# The walk and carry checks leave both leaves swung into the work area.
+	# Shut them to clear the deck for the ladder and the porch hardware.
+	var door := parts["plot_000_door_front_8"] as ScrapComponent
+	var side := parts[door.id + "_right"] as ScrapComponent
+	var closed := door.toggle_door().is_empty() and side.toggle_door().is_empty()
+	for step in 26:
+		await physics_frame
+	check(closed and not door.door_open and not side.door_open, "Both leaves close before work on the porch")
 	# The mat has to be gone from the boards for a physics step before they come up.
 	check(strip("plot_000_porch_mat") and game.town.drop_at(Vector3(-20, 0.3, -58)), "Take up the doormat")
 	await physics_frame
 	await physics_frame
 	var deck: ScrapComponent = parts["plot_000_porch_deck_0"]
-	check(strip(deck.id) and game.town.drop_at(Vector3(-22, 0.3, -58)), "Take up the deck in front of the door")
+	var lifted := strip(deck.id)
+	var dropped: bool = lifted and game.town.drop_at(Vector3(-22, 0.3, -58))
+	check(dropped, "Take up the deck in front of the door (held '%s', access '%s', joint '%s')" %
+			[line.held, game.town.access_blocker(deck.id), line.blocker(deck.id, 0)])
 	await physics_frame
 	await physics_frame
 	var laden: ScrapComponent = parts["plot_000_porch_deck_1"]

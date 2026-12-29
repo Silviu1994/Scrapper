@@ -15,6 +15,7 @@ $hung = @('family_house')              # Decor, coat rack and radiators.
 $ware = @('stacking')                  # Loose things on a worktop.
 $processing = 'crafting_smoke', 'shredder_feed'
 $shared = @('testing:toy_box')
+$industrial = 'testing:air_compressor', 'testing:distribution_cabinet', 'testing:water_pump'
 $homeBattery = 'testing:home_battery', 'testing:home_battery_2', 'testing:home_battery_3'
 
 # 'furniture', 'appliance' or nothing, from what the recipe says it is.
@@ -46,7 +47,7 @@ function Get-Suites([string] $File) {
         '^(docs|\.claude|\.codex|\.agents|output|tools)/|\.md$|^\.git|^Play\.cmd$|^export_presets\.cfg$' { , @(); break }
         '^tests/(verify|affected|affected_check)\.ps1$|^tests/(render|render_car|render_cart|render_truck|profile|grid_render)\.gd$' { , @(); break }
         '^Test Yard\.cmd$' { 'empty_plot'; break }
-        '^tests/testing_(mode|stage|pieces)\.gd$' { 'testing:toy_box', 'testing:mirror', 'testing:kettle', 'testing:washer', 'testing:dryer', 'testing:dishwasher', 'testing:oven', 'testing:countertop_oven', 'testing:microwave', 'testing:fridge', 'testing:chest_freezer', 'testing:air_conditioner', 'testing:television', 'testing:indoor_ac', 'testing:water_heater', 'testing:boiler'; $homeBattery; if ($path -ne 'tests/testing_mode.gd') { 'empty_plot' }; break }
+        '^tests/testing_(mode|stage|pieces)\.gd$' { 'testing:toy_box', 'testing:mirror', 'testing:kettle', 'testing:washer', 'testing:dryer', 'testing:dishwasher', 'testing:oven', 'testing:countertop_oven', 'testing:microwave', 'testing:fridge', 'testing:chest_freezer', 'testing:air_conditioner', 'testing:television', 'testing:indoor_ac', 'testing:water_heater', 'testing:boiler'; $homeBattery; $industrial; 'testing:house_doors'; if ($path -ne 'tests/testing_mode.gd') { 'empty_plot' }; break }
         '^tests/play_fixture\.gd$' { $shared; break }
         '^tests/smoke_base\.gd$' { 'plot_smoke', 'appliance_smoke'; break }
         '^tests/(audio|empty_plot|furniture|stacking|lids|bench|family_house|pipes|street|plot_smoke|appliance_smoke|crafting_smoke|panel_library|countertop_clearance|shredder_feed|car|ladder|contract|mechanic_view|sol_yard|sol_booth|tool_shop|key_bar|smelter|truck|ramp|radio|cart|throwing)\.gd$' { $Matches[1]; break }
@@ -56,6 +57,9 @@ function Get-Suites([string] $File) {
         '^data/objects/building_modules\.tres$' { $frame; break }
         '^data/objects/standard_components\.tres$|^scripts/salvage/(component_definition|component_library|panel_library)\.gd$' { 'panel_library'; break }
         '^data/objects/(standard_panels|panels/[^/]+)\.tres$' { $appliance; break }
+        '^(scripts/salvage/(air_compressor(_guard)?|piston_compressor_head)_art\.gd|data/objects/(air_compressor|components/piston_compressor_head)\.tres)$' { 'testing:air_compressor', 'bench', 'shredder_feed'; break }
+        '^(scripts/salvage/(distribution_cabinet|breaker_bank)_art\.gd|data/objects/(distribution_cabinet|components/breaker_bank)\.tres)$' { 'testing:distribution_cabinet', 'bench', 'shredder_feed'; break }
+        '^(scripts/salvage/water_pump_art\.gd|data/objects/(water_pump|components/centrifugal_pump)\.tres)$' { 'testing:water_pump', 'shredder_feed'; break }
         # A component belongs to whatever is built from it.
         '^data/objects/components/([^/]+)\.tres$' {
             $module = '"module"\s*:\s*"' + [regex]::Escape($Matches[1]) + '"'
@@ -85,10 +89,12 @@ function Get-Suites([string] $File) {
         '^scripts/salvage/device_catalog\.gd$' { 'empty_plot'; break }
 
         # Furniture and appliance art. Devices checked in furniture.gd count as furniture.
-        '^scripts/salvage/(storage|study|coffee_table|tv_cabinet|bookshelf|bathroom)_art\.gd$' { $furniture; break }
+        '^scripts/salvage/(bookshelf|cabinet)_art\.gd$' { $furniture; 'testing:bookshelf'; break }
+        '^scripts/salvage/(seating_frame|home_furniture)_art\.gd$' { $furniture; 'testing:sofa', 'testing:armchair'; break }
+        '^scripts/salvage/(storage|study|coffee_table|tv_cabinet|bathroom)_art\.gd$' { $furniture; break }
         '^scripts/salvage/bed_(linen|frame)_art\.gd$|^data/materials/bed_linen\.gdshader$' { $furniture; break }
-        '^scripts/salvage/(upholstery|seating_frame)_art\.gd$|^data/materials/upholstery\.gdshader$' { $furniture; break }
-        '^scripts/salvage/(home_furniture|cabinet|bedside|wardrobe|dressing|garden_chair|garden_table|grill|porch_bench|shoe_rack|washing_line)_art\.gd$|^data/materials/furniture_wood\.gdshader$' { $furniture; break }
+        '^scripts/salvage/(upholstery)_art\.gd$|^data/materials/upholstery\.gdshader$' { $furniture; break }
+        '^scripts/salvage/(bedside|wardrobe|dressing|garden_chair|garden_table|grill|porch_bench|shoe_rack|washing_line)_art\.gd$|^data/materials/furniture_wood\.gdshader$' { $furniture; break }
         # The toys also lie about in the truck's cab.
         '^scripts/salvage/toy_box_art\.gd$' { $furniture; 'truck'; break }
         '^scripts/salvage/boiler_art\.gd$' { 'furniture', 'lids', 'testing:boiler'; break }
@@ -97,7 +103,8 @@ function Get-Suites([string] $File) {
         '^data/materials/washer(\.gdshader|_two_sided\.gdshader|_finish\.gdshaderinc)$' { $appliance; 'testing:washer', 'testing:dryer', 'testing:water_heater'; break }
         '^scripts/salvage/washer_(finish|window)\.gd$' { $appliance; 'testing:washer', 'testing:dryer', 'testing:water_heater'; break }
         '^scripts/salvage/dishwasher_wash_art\.gd$' { $appliance; 'testing:dishwasher', 'testing:oven', 'testing:countertop_oven', 'testing:microwave'; break }
-        '^scripts/salvage/(appliance_art|kitchen_art|service_art|device_module_art|dryer_air_art|sol_drive_art|sol_electronics|porthole_panel|washer_(art|chassis_art|drive_art|casing))\.gd$|^scripts/salvage/washer_(glass|liner)\.gdshader$|^data/materials/sol_washer\.svg$' { $appliance; break }
+        '^scripts/salvage/dryer_air_art\.gd$' { $appliance; 'testing:dryer'; break }
+        '^scripts/salvage/(appliance_art|kitchen_art|service_art|device_module_art|sol_drive_art|sol_electronics|porthole_panel|washer_(art|chassis_art|drive_art|casing))\.gd$|^scripts/salvage/washer_(glass|liner)\.gdshader$|^data/materials/sol_washer\.svg$' { $appliance; break }
         '^scripts/salvage/sol_component\.gd$' { 'testing:microwave'; break }
 
         # Loose things, and what hangs in a house.
@@ -128,6 +135,7 @@ function Get-Suites([string] $File) {
         '^scripts/player/mechanic_view\.gd$' { 'mechanic_view'; break }
 
         # Frames, rooms, houses and the ground.
+        '^scripts/salvage/house_door_art\.gd$' { 'testing:house_doors'; $house; 'empty_plot'; break }
         '^scripts/salvage/(building_blueprint|building_modules|frame_stair_art|frame_stairs|modular_building|steel_art|garage_art)\.gd$' { $frame; break }
         '^data/rooms/[^/]+\.tres$|^data/houses/family_house\.tres$|^scripts/salvage/(partitions|house_plan|room|gable_roof|gable_roof_art|siding|siding_art|insulation|insulation_art|porch|porch_art)\.gd$' { $house; break }
         # furniture.gd builds the two ready-made rooms of the plot editor.

@@ -116,6 +116,8 @@ static func appliance_part(spec: Dictionary) -> bool:
 static func device_part(spec: Dictionary) -> bool:
 	if spec.get("storage", false):
 		return false
+	if spec.has("footprint") and spec.get("kind") in ["door", "door_jamb"]:
+		return false
 	return spec.has("hardware") or appliance_part(spec) or spec.get("map_symbol", "") in ["furniture", "vehicle"]
 
 # Applied to metal loads only. Intake still protects intact valuables.

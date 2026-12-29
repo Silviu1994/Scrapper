@@ -58,6 +58,13 @@ static func attach(recipe: ModularBuilding, modules: BuildingModules, slot: Stri
 					"points": BuildingModules.corner_screws(width * 0.5 - minf(0.22, width * 0.25), BuildingModules.SCREW_HEIGHTS, center.y)}
 		part.center = center
 		part.rotation = Vector3(0, angle, 0)
+		if door and width >= 0.36:
+			for module: Dictionary in modules.house_doorway(part, false, BuildingModules.LINING_TOP):
+				recipe.parts.append(module)
+				_stand_on_beams(module.key, start, end, along_z, bays, spans)
+			continue
+		if not door:
+			_hold_jambs(recipe, part)
 		var post := end + (Vector2.DOWN if along_z else Vector2.RIGHT) * BuildingModules.POST * 0.5
 		# Where two walls end at one post, the first one boxes it in.
 		if not door and _ends_at_post(end, along_z, bays) and not recipe.parts.any(
@@ -68,6 +75,21 @@ static func attach(recipe: ModularBuilding, modules: BuildingModules, slot: Stri
 			part.post_cover = signf(forward.dot(Vector3.RIGHT.rotated(Vector3.UP, deg_to_rad(angle))))
 		recipe.parts.append(part)
 		_stand_on_beams(part.key, start, end, along_z, bays, spans)
+
+# The side panels support a jamb where their edges meet. Either panel must wait for it.
+static func _hold_jambs(recipe: ModularBuilding, panel: Dictionary) -> void:
+	var axis := Vector3.RIGHT.rotated(Vector3.UP, deg_to_rad(panel.rotation.y))
+	for jamb: Dictionary in recipe.parts:
+		if jamb.kind != "door_jamb" or jamb.exterior_door:
+			continue
+		var along := Vector3.RIGHT.rotated(Vector3.UP, deg_to_rad(jamb.rotation.y))
+		if absf(axis.dot(along)) < 0.99:
+			continue
+		var offset: Vector3 = panel.center - jamb.center
+		var distance := absf(offset.dot(axis))
+		offset.y = 0.0
+		if offset.slide(axis).length() < 0.01 and absf(distance - (panel.size.x + jamb.size.x) * 0.5) < 0.011:
+			panel.requires = panel.get("requires", []) + [jamb.key]
 
 # Posts stand where bay lines cross. Outer ones are already behind the lining.
 static func _ends_at_post(end: Vector2, along_z: bool, bays: Vector2i) -> bool:

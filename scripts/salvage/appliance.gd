@@ -25,6 +25,12 @@ func _component(id: String) -> Dictionary:
 					part.scrap_yield = PanelLibrary.scrap_for(part)
 			if entry.has("module"):
 				part.merge(_component(entry.module), true)
+				# A purpose-built housing can keep the shared module's recovery and
+				# hardware while supplying its own size, feet and integral mounting seats.
+				if entry.get("custom_mount", false):
+					part.size = entry.size
+					part.points = entry.points
+					part.erase("units")
 			parts.append(part)
 		# The final entry is the supporting frame. A new component always
 		# locks it, even if a designer adds that component to an existing recipe.

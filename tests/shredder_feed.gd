@@ -35,8 +35,8 @@ func run() -> void:
 	var appliances := Devices.KEYS.filter(func(key: String) -> bool:
 		return key not in Devices.FURNITURE and key not in Devices.VEHICLES)
 	var other_appliances := appliances.filter(func(key: String) -> bool: return key != "washer")
-	check(appliances.size() >= 15 and Devices.HOME_BATTERIES.all(func(key: String) -> bool: return key in appliances),
-		"The floor fixture includes every appliance, including all three home batteries")
+	check(appliances.size() == 18 and Devices.HOME_BATTERIES.all(func(key: String) -> bool: return key in appliances),
+		"The floor fixture includes all 18 appliances and all three home battery sizes")
 	for i in other_appliances.size():
 		var key: String = other_appliances[i]
 		@warning_ignore("integer_division")

@@ -342,6 +342,20 @@ func _check_upholstery(key: String) -> void:
 		var target := (part.shape.shape as BoxShape3D).size
 		check(art.get_center().length() < 0.01 and (art.size - target).length() < 0.015,
 			"%s%s upholstery follows its removable load" % [key, suffix])
+	var back: ScrapComponent = parts[TABLE + "/" + key + "_back"]
+	var frame: ScrapComponent = parts[TABLE + "/" + key + "_frame"]
+	var sections: Array[AABB] = Devices.recipe(key).art.frame_sections(frame.data)
+	var center := frame.to_local(back.global_position)
+	var half: Vector3 = back.data.size * 0.5
+	var backing := center + Vector3.FORWARD * (half.z - 0.001)
+	var bottom := center + Vector3.DOWN * (half.y - 0.001)
+	# Check both pads separately on the sofa, where the deck is widest.
+	var offsets := [-half.x * 0.5, half.x * 0.5] if key == "sofa" else [0.0]
+	for offset: float in offsets:
+		check(sections[10].has_point(backing + Vector3.RIGHT * offset)
+			and sections[12].has_point(bottom + Vector3.RIGHT * offset)
+			and sections[12].intersects(sections[4]),
+			"The %s back cushion bears against steel and sits on the welded rear ledge" % key)
 
 func _sofa() -> void:
 	check(Devices.bounds("sofa").is_equal_approx(AABB(Vector3(-0.95, 0, -0.45), Vector3(1.9, 0.8, 0.9))),
@@ -677,6 +691,26 @@ func _bookshelf() -> void:
 	var frame := TABLE + "/bookshelf_frame"
 	check(_mesh_count(shelves, "WalnutShelf*") == 4 and _mesh_count(frame, "ShelfFrame") == 1,
 		"The four walnut boards lift together off the steel frame")
+	var shelf_part: ScrapComponent = parts[shelves]
+	var battens := shelf_part.shell.find_children("RearBatten*", "MeshInstance3D", true, false)
+	var boards := shelf_part.shell.find_children("WalnutShelf*", "MeshInstance3D", true, false)
+	check(battens.size() == 2 and boards.size() == 4, "Two rear battens join the shelf boards")
+	for batten: MeshInstance3D in battens:
+		var bounds := batten.transform * batten.get_aabb()
+		check(boards.all(func(board: MeshInstance3D) -> bool:
+			return bounds.intersects(board.transform * board.get_aabb())),
+			"Each rear batten seats into all four walnut boards")
+	var frame_part: ScrapComponent = parts[frame]
+	var bores := frame_part.shell.find_children("ShelfBore*", "MeshInstance3D", true, false)
+	var rails: Array[AABB] = Devices.recipe("bookshelf").art.collision(frame_part.data)
+	check(bores.size() == 4 and shelf_part.bolts.size() == 4, "Four shelf screws leave four frame bores")
+	for bore: MeshInstance3D in bores:
+		var point := frame_part.to_local(bore.global_position)
+		var inside := point.move_toward(Vector3(0, point.y, point.z), 0.001)
+		check(rails.any(func(rail: AABB) -> bool: return rail.has_point(inside))
+			and shelf_part.bolts.any(func(head: Node3D) -> bool:
+				return (head.global_position - bore.global_position).cross(head.global_basis.z).length() < 0.001),
+			"Each shelf screw lines up with a bore on a solid side rail")
 	check(_mesh_count(TABLE + "/books_low", "BoundVolumes") == 1 and _mesh_count(TABLE + "/books_high", "BoundVolumes") == 1,
 		"Each collection of bound books travels with its own load")
 	check(line.blocker(frame) == "Remove Books first" and line.blocker(shelves) == "Remove Books first",
