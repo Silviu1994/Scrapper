@@ -319,7 +319,8 @@ func update_bolt(index: int, amount: float) -> void:
 	var seat := BOLT_SEAT if large_fasteners else WOOD_SCREW_SEAT if data.kind in ["lining", "slope", "siding"] else 0.028
 	head.position.z = data.size.z * 0.5 + seat + amount * 0.035
 	if not large_fasteners:
-		sockets[index].position.z = head.position.z + 0.005
+		# A shallow socket stays put, so that a half turned bolt cannot catch a ladder either.
+		sockets[index].position.z = (data.size.z * 0.5 + seat if data.has("socket_depth") else head.position.z) + 0.005
 
 # Boards that people and loads can stand on.
 func is_deck() -> bool:

@@ -28,6 +28,9 @@ func run() -> void:
 	_door()
 	_climb_to_roof("With the hall whole")
 	put_ladder_back()
+	_half_undone()
+	_climb_to_roof("With every upper bolt half undone")
+	put_ladder_back()
 	await _strip()
 	finish()
 
@@ -97,6 +100,16 @@ func _door() -> void:
 	door.door_moving = false
 	door.global_transform = Transform3D(door.data.basis, door.data.center)
 	door.door_open = false
+
+# Every strip bolt turned nearly out and left there, as when the player lets go too early.
+func _half_undone() -> void:
+	var turned := true
+	for id: String in _of("wall", "strip_"):
+		for i in parts[id].bolts.size():
+			while turned and line.progress(id, i) < 0.8:
+				turned = game.town.turn(parts[id], i, 0.02)
+			turned = turned and line.progress(id, i) < 1.0
+	check(turned, "Every upper bolt is left half undone")
 
 # Is there something to stand on here, this high?
 func _footing(at: Vector3) -> bool:

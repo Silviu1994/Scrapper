@@ -24,6 +24,7 @@ var player: FirstPersonController
 var state: GameState
 var place: MapPlan # The map of this scene.
 var test_yard := false
+var frame_height: float = BuildingModules.HEIGHT # A yard with a taller hall says its own.
 var target: Node3D
 var message := ""
 var timer := 0.0
@@ -156,7 +157,7 @@ func _draw() -> void:
 	else:
 		_contract_count()
 		var span := BuildingModules.FRAME_CELL
-		_text(Vector2(215, 64), "%d × %d × %d m cells" % [span, span, BuildingModules.HEIGHT], 17, TEAL, true)
+		_text(Vector2(215, 64), "%d × %d × %s m cells" % [span, span, String.num(frame_height).trim_suffix(".0")], 17, TEAL, true)
 	if fit_mode in FIT_OPTIONS:
 		_text(Vector2(56, 98), "Fitting   /   " + FIT_OPTIONS[fit_mode], 24, WHITE, true)
 		_draw_fitting(mid)

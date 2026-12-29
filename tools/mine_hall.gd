@@ -17,3 +17,4 @@ func _ready() -> void:
 	_next = [yard, CONTRACTS.opening]
 	super()
 	HALL.stand(self, CELL, TURN)
+	hud.frame_height = HALL.height
