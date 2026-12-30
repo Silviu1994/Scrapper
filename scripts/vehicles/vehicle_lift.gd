@@ -64,13 +64,14 @@ func _build() -> void:
 	add_child(_solid)
 	for side: int in [-1, 1]:
 		_shape(Art.POST, Transform3D(Basis.IDENTITY, Vector3(side * Art.POST_X, Art.POST.y * 0.5, 0)))
+	_shape(Art.COLUMN, Transform3D(Basis.IDENTITY, Vector3(Art.COLUMN_X, Art.COLUMN.y * 0.5, 0)))
 	# The arms are only solid at rest up, over the player's head. Down, they are walked over.
 	for arm in Art.arms(_points):
 		_arm_shapes.append(_shape(arm.size, arm.pose.translated(Vector3.UP * rise)))
 	var button := FoldButton.new()
 	add_child(button)
-	# On the outer face of the left post, facing away from the vehicle.
-	button.position = Vector3(Art.POST_X + Art.POST.x * 0.5, 1.25, 0)
+	# On the column beside the left post, facing away from the vehicle.
+	button.position = Vector3(Art.COLUMN_X + Art.COLUMN.x * 0.5, 1.25, 0)
 	button.rotation.y = -PI / 2
 	button.setup(self, "Lift button", "LIFT")
 	buttons.append(button)
@@ -78,7 +79,7 @@ func _build() -> void:
 	_hum.volume_db = -10.0
 	_hum.unit_size = 4.0
 	_hum.max_distance = 25.0
-	_hum.position = Vector3(Art.POST_X, 1.9, 0)
+	_hum.position = Vector3(Art.COLUMN_X, 1.9, 0)
 	add_child(_hum)
 
 func _shape(size: Vector3, pose: Transform3D) -> CollisionShape3D:
@@ -129,13 +130,24 @@ func _path_blocker(to: float) -> String:
 		var top := _bounds.end.y + high
 		var size := Vector3(_bounds.size.x + MARGIN * 2.0, top - LOW, _bounds.size.z + MARGIN * 2.0)
 		var middle := _bounds.get_center()
-		found.append_array(_overlaps(size, Transform3D(Basis.IDENTITY, Vector3(middle.x, (top + LOW) * 0.5, middle.z))))
+		found.append_array(_in_room(size, Transform3D(Basis.IDENTITY, Vector3(middle.x, (top + LOW) * 0.5, middle.z))))
 	for arm in Art.arms(_points):
 		var top: float = Art.ARM_Y + high + Art.ARM.y
 		var pose: Transform3D = arm.pose
 		pose.origin.y = (top + LOW) * 0.5
-		found.append_array(_overlaps(Vector3(arm.size.x + MARGIN, top - LOW, arm.size.z), pose))
+		found.append_array(_in_room(Vector3(arm.size.x + MARGIN, top - LOW, arm.size.z), pose))
 	return _complaint(found, loaded)
+
+# What stands or lies in this box, and what is on its way there. A thrown part has no body until its
+# art arrives, so it counts where it will come to lie.
+func _in_room(size: Vector3, pose: Transform3D) -> Array:
+	var found := _overlaps(size, pose)
+	for flight: Dictionary in town.player.tool.throwing.flights:
+		var bounds: AABB = flight.spot.bounds
+		if is_instance_valid(flight.part) and _meet(size, global_transform * pose, bounds.size,
+				Transform3D(Basis.IDENTITY, bounds.get_center())):
+			found.append({"collider": flight.part})
+	return found
 
 # Names what is in the way: the player first, then the workshop's things, then a loose part.
 func _complaint(found: Array, loaded: bool) -> String:

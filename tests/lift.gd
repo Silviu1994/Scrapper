@@ -4,6 +4,7 @@ extends "res://tests/play_fixture.gd"
 # anything in its way and lets a player walk upright under the car.
 const YARD := preload("res://tools/vehicle_lift_preview.tscn")
 const Yard := preload("res://tools/vehicle_lift_preview.gd")
+const Art := preload("res://scripts/vehicles/lift_art.gd")
 const CAR := Yard.CAR
 const ORDER := ["hood", "charger", "drive", "front_bumper", "fan", "wing_l", "wing_r", "windshield",
 	"door_l", "door_r", "dash", "computer", "seat_l", "seat_r", "bench", "carpet", "battery_front",
@@ -16,10 +17,13 @@ var car: Vector3
 func run() -> void:
 	await _stage()
 	await _cycles()
+	await _button()
 	await _in_the_way()
 	await _walking()
 	await _stage()
 	await _hanging_and_apart()
+	await _stage()
+	await _thrown()
 	finish()
 
 func _stage() -> void:
@@ -86,6 +90,81 @@ func _cycles() -> void:
 	check(missed == 0, "Up and down ten times: %d misses" % missed)
 	check(_record() == before, "Every part is back in its exact place, with the same owner and progress")
 
+# The carriage rides all round its post. Nothing that stays where it is may reach into its way,
+# and the button on its column is in sight and works at every height.
+func _button() -> void:
+	var button: FoldButton = lift.buttons[0]
+	var standing := Node3D.new()
+	Art.posts(standing)
+	lift.add_child(standing)
+	var pieces := standing.find_children("*", "GeometryInstance3D", true, false)
+	pieces.append_array(button.find_children("*", "GeometryInstance3D", true, false))
+	var crossed := []
+	for side: int in [-1, 1]:
+		# From just over the foot plates and their bolts to the carriage's highest place.
+		var way := AABB(Vector3(side * Art.POST_X - Art.SLEEVE.x * 0.5, 0.05, -Art.SLEEVE.z * 0.5),
+				Vector3(Art.SLEEVE.x, 0.46 + lift.rise - 0.05, Art.SLEEVE.z))
+		for piece: GeometryInstance3D in pieces:
+			var box := lift.global_transform.affine_inverse() * piece.global_transform * piece.get_aabb()
+			# What is inside the carriage all round is the post itself and what is on it.
+			var within := (box.position.x >= way.position.x and box.end.x <= way.end.x
+					and box.position.z >= way.position.z and box.end.z <= way.end.z)
+			if box.intersects(way) and not within:
+				crossed.append(box)
+	check(pieces.size() > 20 and crossed.is_empty(), "Nothing stands in the carriage's way: %s" % [crossed])
+	standing.free()
+	player.global_position = car + Vector3(3.3, 0.01, 0)
+	var unseen := []
+	for amount: float in [0.0, 0.25, 0.5, 0.75, 1.0]:
+		lift.progress = amount
+		lift.goal = amount
+		lift._pose()
+		await _frames(2)
+		look(button.global_position + Vector3(0.05, 0, 0))
+		if tool.target != button:
+			unseen.append(amount)
+	check(unseen.is_empty(), "The button is aimed at at every height: %s" % [unseen])
+	lift.snap(false)
+	player.global_position = car + Vector3(6, 0.01, 6)
+	await _frames(3)
+
+# Thrown under the car in the last moment of a descent: it has no body until it lands.
+func _thrown() -> void:
+	var id: String = CAR + "/computer"
+	var work := []
+	work.resize(line.catalog[id].bolts)
+	work.fill(1.0)
+	line.bolts[id] = work
+	line.ready.append(id)
+	lift.snap(true)
+	await _frames(5)
+	check(game.town.pick_up(parts[id]) and line.detached(id), "The driving computer in the hands")
+	player.global_position = car + Vector3(2.5, 0.01, 1.3)
+	look(car + Vector3(0, 0, 1.3))
+	await _frames(3)
+	lift.press()
+	for i in 500:
+		if lift.progress <= 0.2:
+			break
+		await physics_frame
+	var at := lift.progress
+	look(car + Vector3(0, 0, 1.3))
+	var thrown: bool = tool.throwing.launch()
+	var spot: Vector3 = tool.throwing.flights.back().spot.point - car if thrown else Vector3.INF
+	check(thrown and absf(spot.x) < 0.95 and absf(spot.z) < 2.1, "Thrown under the car: %s" % spot)
+	await _frames(3)
+	var said := "The %s is in the way" % parts[id].data.title.to_lower()
+	check(not tool.throwing.flights.is_empty() and lift.waiting == said and lift.progress == at,
+			"The lift waits while it is still in the air: '%s' at %.2f" % [lift.waiting, lift.progress])
+	await _frames(200)
+	check(tool.throwing.flights.is_empty() and lift.waiting == said and lift.progress == at
+			and absf((parts[id].global_position - car).x) < 0.95 and parts[id].global_position.y < 0.15,
+			"It lies under the car and the lift still waits: %s" % (parts[id].global_position - car))
+	check(game.town.pick_up(parts[id]) and game.town.drop_at(car + Vector3(14, 0.4, 6)), "It is taken away")
+	await _frames(3)
+	await _run_lift()
+	check(lift.progress == 0.0, "And the lift goes on down")
+
 # The cart hangs on the truck with nothing to bump into, so it is stood on its wheels.
 func _move(thing: Node3D, to: Vector3) -> void:
 	if thing is Cart:
@@ -141,6 +220,9 @@ func _in_the_way() -> void:
 		at = lift.progress
 		before = _record()
 		var stayed := thing.global_position
+		check(not town.turn(parts[CAR + "/door_r"], 0, 10) and game.hud.message == case[0],
+				"A car part says why the lift waits: '%s'" % game.hud.message)
+		game.town.notice.emit(case[0])
 		await _frames(30)
 		check(lift.waiting == case[0] and lift.progress == at and at > 0.3 and at < 0.7
 				and _record() == before and thing.global_position == stayed and game.hud.message == case[0],

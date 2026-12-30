@@ -5,6 +5,9 @@ extends RefCounted
 const POST_X := 1.8 # Middle of a post, so 3.6 apart.
 const POST := Vector3(0.3, 2.6, 0.26)
 const SLEEVE := Vector3(0.38, 0.4, 0.34) # The carriage that rides up a post.
+# The control column beside the left post, clear of the carriage. It carries the motor and the button.
+const COLUMN := Vector3(0.06, 2.475, 0.1)
+const COLUMN_X := POST_X + 0.24 # Its middle.
 const ARM := Vector2(0.12, 0.08) # Width and height of an arm.
 const ARM_Y := 0.1
 const PAD := 0.06 # Radius of the rubber pad.
@@ -48,11 +51,20 @@ static func posts(parent: Node3D) -> void:
 			Geo.box(parent, Vector3(scuff[1], scuff[2], 0.004), Vector3(x + 0.05 * scuff[3], scuff[0], scuff[3] * 0.132),
 					RUST if scuff[0] > 1.5 else SCUFF)
 		Geo.label(parent, "SOL 2 t", Vector3(x + side * 0.035, 1.95, POST.z * 0.5 + 0.004), 0.055, Geo.DARK)
-	# The motor and its oil tank ride on the left post.
-	Geo.box(parent, Vector3(0.24, 0.34, 0.24), Vector3(POST_X + 0.27, 1.85, 0), Geo.DARK)
-	Geo.drum(parent, 0.09, 0.3, Vector3(POST_X + 0.27, 2.17, 0), Geo.STEEL)
-	Geo.drum(parent, 0.094, 0.05, Vector3(POST_X + 0.27, 2.1, 0), Geo.ORANGE)
-	Geo.box(parent, Vector3(0.03, 1.05, 0.03), Vector3(POST_X + 0.165, 1.2, -0.09), Geo.DARK)
+	column(parent)
+
+# The carriage rides all round its post, so nothing on the outer face of the post would be left alone.
+# The column stands on its own foot and holds on to the post over the carriage's highest place.
+static func column(parent: Node3D) -> void:
+	Geo.box(parent, Vector3(0.14, 0.02, 0.18), Vector3(COLUMN_X + 0.02, 0.01, 0), Geo.DARK)
+	Geo.box(parent, COLUMN, Vector3(COLUMN_X, COLUMN.y * 0.5, 0), Geo.DARK)
+	Geo.box(parent, Vector3(0.09, 0.05, 0.1), Vector3(COLUMN_X - 0.06, COLUMN.y - 0.025, 0), Geo.DARK)
+	# The motor and its oil tank.
+	Geo.box(parent, Vector3(0.24, 0.34, 0.24), Vector3(COLUMN_X + 0.09, 1.85, 0), Geo.DARK)
+	Geo.drum(parent, 0.09, 0.3, Vector3(COLUMN_X + 0.09, 2.17, 0), Geo.STEEL)
+	Geo.drum(parent, 0.094, 0.05, Vector3(COLUMN_X + 0.09, 2.1, 0), Geo.ORANGE)
+	# Its cable runs down the side of the column, behind the button.
+	Geo.box(parent, Vector3(0.025, 1.66, 0.025), Vector3(COLUMN_X - 0.01, 0.85, -0.064), Geo.RUBBER)
 
 # The carriages, arms and pads, which all ride up together.
 static func carriage(parent: Node3D, points: PackedVector3Array) -> void:
