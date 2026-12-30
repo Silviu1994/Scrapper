@@ -10,6 +10,8 @@ var shelf_id := ""
 var hint := ""
 var turn := Basis.IDENTITY
 var _held := ""
+# Just taken: a part with a front is turned to show it, once.
+var _fresh := false
 var _marker: Node3D
 var _edge := StandardMaterial3D.new()
 
@@ -24,6 +26,7 @@ func sync(held: String) -> void:
 	if held != _held:
 		turn = Basis.IDENTITY
 		_held = held
+		_fresh = true
 
 func aim(town: ScrapTown, eyes: Camera3D, reach: float, hit: Dictionary) -> Vector3:
 	var whole := not town.line.held_device.is_empty()
@@ -34,6 +37,9 @@ func aim(town: ScrapTown, eyes: Camera3D, reach: float, hit: Dictionary) -> Vect
 	if loose:
 		var size := part.loose_size()
 		bounds = AABB(-size * 0.5, size)
+		if _fresh:
+			_fresh = false
+			_show_front(part.data, town.player)
 		facing = turn
 		town.device.align_load(town, facing, bounds)
 	var shelf := hit.get("collider") as ScrapComponent
@@ -76,6 +82,15 @@ func aim(town: ScrapTown, eyes: Camera3D, reach: float, hit: Dictionary) -> Vect
 	elif not _clear(shelf, pose, bounds):
 		hint = "Shelf   /   Clear more space"
 	return _finish(town, pose, bounds, whole, "shelf   /   %s grid" % ("1 U" if loose else "10 cm"))
+
+# The quarter turn that brings the part's front closest to the player.
+func _show_front(spec: Dictionary, player: Node3D) -> void:
+	if not spec.art.has_method("front"):
+		return
+	var front: Vector3 = spec.art.front(spec)
+	if front:
+		var angle := front.signed_angle_to(player.global_basis.z, Vector3.UP)
+		turn = Basis(Vector3.UP, snappedf(angle, PI / 2))
 
 # The worktable, or the flat top of an appliance or a table.
 func _on_object(town: ScrapTown, eyes: Camera3D, reach: float, hit: Dictionary, bounds: AABB, facing: Basis, whole: bool) -> Vector3:
