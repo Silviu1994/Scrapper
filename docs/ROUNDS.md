@@ -169,13 +169,8 @@ is kept, move it to Done as one line.
 
 ## Next
 
-**First: the rest of the truck garage, the depot and the start.** The other rounds are done (30 December).
-
-- **A6** [the garage as a place](requirements/truck-garage.md), then [J1](requirements/truck-garage.md#j1-the-garage-on-the-travel-menu), the garage on the travel menu.
-- **B6** [the old yard goes](requirements/depot.md). Not at the same time as A6.
-- **[The start of the game](requirements/game-start.md)** (its choices are open): S2 the fridge job in the depot's bay, S3 the truck backs in,
-  S4 the first sale and off to the family house. It takes the place of steps 6, 7 and 8.
-- **Suggested, not agreed:** a shorter drive to the street. The screen stands still for about 14 s on the laptop, 9 of them for the parts and 3 for the grass.
+**First: [what is left](requirements/what-is-left.md)** of the truck garage, the depot and the start: the order, what was learned while joining, small repairs and the questions still open.
+In short: a shorter drive (suggested), B6 the old yard goes, A6 the garage as a place, J1 the garage on the travel menu, then S2 to S4, the start of the game. S2 to S4 take the place of steps 6, 7 and 8.
 
 **The development plan for the demo,** in order. Goal: [a neighborhood](requirements/neighborhood.md).
 

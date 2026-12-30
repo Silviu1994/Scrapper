@@ -17,7 +17,7 @@ For whoever continues as manager, in another Claude account or on the new PC. St
 
 ## On the new PC
 1. Clone the repository to `C:\OLD_D\Alone` (the scripts name that path), or copy the whole `C:\OLD_D` folder there.
-2. Everything is on `master`. Import once, then put back the `*.import` files the import rewrites.
+2. The game is on `master`, paused work is not: see Next. Import once, then put back the `*.import` files the import rewrites.
 3. Godot 4.6.3: `tests\verify.ps1` finds it through `GODOT4`, then `Downloads`, then PATH.
 4. Not on GitHub: `%USERPROFILE%\.claude` (Claude's notes and general rules) and the player's own plot and save in
    `%APPDATA%\Godot\app_userdata`. Copy both by hand.
@@ -48,8 +48,6 @@ Not known: long play, and how the new PC behaves.
 Finished, said the developer on 30 December. Its appliances, furniture, house doors and whole-appliance recycling are part of master and intact after the joining.
 
 ## Next
-1. The garage as a place to work (A6), the old Sol yard removed (B6), the garage on the travel menu (J1), the fridge job (S2), the truck backs in (S3),
-   first sale (S4). A6 must not be open at the same time as B6. S2 to S4 still have open choices for the developer.
-2. Suggested, not agreed: a shorter drive to the street.
-3. Small: the "Double door" button in the F menu is cut off to "Double doo". The bay's floor shading fits only the small truck.
-4. The `wip/...` branches on GitHub and the `worktree-agent-<id>` copies on the laptop are joined and no longer needed. Delete them only with the developer's yes.
+1. **[What is left](requirements/what-is-left.md)**: every remaining round in order, small repairs and open questions. Ask the developer about the order first.
+2. **Paused work that is only on the laptop,** neither on GitHub nor on master: `.claude\worktrees\culdesac` and `.claude\worktrees\news`. Copy the whole `C:\OLD_D`, a clone doesn't bring them.
+3. The `wip/...` branches on GitHub and the `worktree-agent-<id>` copies on the laptop are joined and no longer needed. Delete them only with the developer's yes.
