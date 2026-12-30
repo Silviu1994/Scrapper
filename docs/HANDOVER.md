@@ -13,7 +13,8 @@
   Small parts racked first can leave 2 to 4 components without a place. The mining truck and the lift are not in the Test Yard.
 
 **Now, 30 December in the evening.** B6 (the old yard is gone) and L1 (the drive to the street, 14.8 to 8.0 s, the first one 27.8 to 17.0 s) are kept ("Keep both") and on master.
-S2, the demo job, is being built in `.claude\worktrees\s2`, branch `s2-fridge`. The new opening is in [game-start](requirements/game-start.md).
+S2, the demo job, is kept ("Keep it") and on local master. What it left open is in [what is left](requirements/what-is-left.md). The new opening is in [game-start](requirements/game-start.md).
+A6 from GitHub (`6e6e15f`) is being joined with it in `.claude\worktrees\s2`, branch `join-a6`. Nothing is pushed yet.
 Left of L1: the dark screen stands still while it waits, now round L4 in [what is left](requirements/what-is-left.md).
 
 For whoever continues as manager, in another Claude account or on the new PC. Start with `/manager`, then read this,

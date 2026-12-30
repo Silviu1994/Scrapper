@@ -173,6 +173,8 @@ is kept, move it to Done as one line.
   the leaf and its casing are white. The house gives about 300 more scrap.
 - **Never trapped.** Space pulls you up over a ledge up to about chest height, except with a big load. "I'm stuck" in the
   Esc menu puts you inside the truck. With the middle roof sheets still on, the button is the only way out of the roof space.
+- **The demo job** (S2). A new game starts in the Depot's bay with a porch bench and a fridge: one ingot, two components, FINISH, first sale, then the
+  family house. "Skip the start" is in the Esc menu. [Open it](<../tools/Game start.cmd>).
 - **The old Sol yard is gone** (B6). Its booth too. The travel page shows the family house and the Depot.
 - **A shorter drive** (L1). The street appears after 8 s instead of 15 on the laptop, the first time after 17 instead of 28.
 
@@ -196,7 +198,7 @@ They take the place of steps 6, 7 and 8.
      Next: medium and big, bought on the depot's screen (prices open; both are too long for the street strip by 3 and 8 m). The drone bay comes with the drone.
    - **Key bar at the bottom:** done.
 5. **Recycler upgrades at the booth:** replaced by the [truck workshop](requirements/truck-workshop.md).
-6. **The tutorial:** now a demo job with the porch bench and the fridge, round [S2](requirements/game-start.md#s2-the-demo-job), then [S3 to S6](requirements/game-start.md#rounds): moving in, tools and manual, landing, task lines.
+6. **The tutorial:** the demo job is done ([S2](requirements/game-start.md#s2-the-demo-job)). Next [S3 to S6](requirements/game-start.md#rounds): moving in, tools and manual, landing, task lines.
 7. **The workshop drives in:** dropped (30 December). The truck is there from the start.
 8. **The ID badge:** done, round [S1](requirements/game-start.md#s1-sign-here).
 

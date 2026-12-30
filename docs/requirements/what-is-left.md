@@ -14,7 +14,7 @@ This page is the order of work and what was learned while the nine pieces were j
 | --- | --- | --- | --- | --- |
 | 3 | [A6](#a6-the-garage-as-a-place) | The garage as a whole place, in a preview | S2 closed | Yes |
 | 4 | [J1](#j1-the-garage-on-the-travel-menu) | The garage as the second job | A6 | Yes |
-| 5 | [S2](#s2-to-s6-the-start-of-the-game) | The demo job in the bay: bench and fridge, first ingot, first sale | Nothing | Being built |
+| 5 | [S2](#s2-to-s6-the-start-of-the-game) | The demo job in the bay: bench and fridge, first ingot, first sale | Done and kept | Yes |
 | 6 | [S3](#s2-to-s6-the-start-of-the-game) | Moving in: their things into the cab | S2 | Yes, main choices picked |
 | 7 | [S4](#s2-to-s6-the-start-of-the-game) | Tools and manual from the tool wall | S3 | Yes, main choices picked |
 | 8 | [S5](#s2-to-s6-the-start-of-the-game) | The landing | S2 | Yes, main choices picked |
@@ -83,7 +83,16 @@ Rules and done points: [start of the game](game-start.md#rounds). The IDs S2 to 
 - The sheet needs no line about a later delivery: the truck is there from the start.
 - In the depot the tools are away and nothing can be carried. The first visit is the one exception.
 - The guide line at the bottom is empty in the depot on purpose. The task lines may use that spot.
-- **To check in S2:** whether the family house's components fit beside a kept motherboard and compressor. If not, the player sells first: [what is known](game-start.md#the-family-house-after-the-demo).
+- **Checked in S2:** the family house's 37 components fit beside a kept motherboard and compressor.
+
+**Learned in S2**
+
+- **Older fault, a repair is suggested:** a screw on the fridge's compressor or liners can stop turning while the button is held. The head and its hit box move out as it turns
+  and leave the crosshair (`scrap_component.gd`, `update_bolt`). Progress is kept, the player has to aim again.
+- The Factory stock box covers the bench's legs in the first view, and nothing on screen points to the truck behind the player. For S6 to answer.
+- From the fridge to the rollers is 19.7 m, and the rollers are folded at the start.
+- Esc on the skip question goes back into the game, "Keep going" goes back to the menu. FINISH does the same.
+- Not run: a failed save at signing, FINISH or skip, those buttons pressed twice, loads on the cart or the worktable.
 
 ### L2. Small repairs
 

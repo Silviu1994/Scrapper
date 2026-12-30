@@ -1,6 +1,6 @@
 # The start of the game
 
-**Status:** 30 December. S1 is built and kept. S2 is agreed ("Yes, build it", with choices 2 and 3 as suggested) and being built. S3 to S5 have their main choices picked, S6 is open.
+**Status:** 30 December. S1 is built and kept. S2 is agreed ("Yes, build it", with choices 2 and 3 as suggested) built, tested and kept ("Keep it"). S3 to S5 have their main choices picked, S6 is open.
 
 **Goal:** the player lands in the colony, moves into their truck, learns the work on a bench and a fridge, and leaves for their first house.
 
