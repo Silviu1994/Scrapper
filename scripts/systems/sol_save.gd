@@ -99,12 +99,21 @@ func read() -> void:
 		_protected = true
 		read_error = "Sol save unreadable. The original file is protected."
 
-# A finished job: what stays in the truck and how it went. Why it could not be saved, or nothing.
-func finish(job: String, brought: int, kept: Array[Dictionary], melted: int, minimum: int) -> String:
-	var done := jobs.duplicate()
-	done[job] = int(done.get(job, 0)) + 1
-	return _change({"iron": brought, "components": kept.duplicate(true), "jobs": done,
-		"last": {"melted": melted, "minimum": minimum}})
+# A finished job: what stays in the truck and how it went. Why it could not be saved, or nothing. The job
+# that starts a game is not counted among the finished ones: it only says that the start is done.
+func finish(job: String, brought: int, kept: Array[Dictionary], melted: int, minimum: int,
+		first := false) -> String:
+	var values := {"iron": brought, "components": kept.duplicate(true),
+		"last": {"melted": melted, "minimum": minimum}}
+	if first:
+		var others := _others.duplicate(true)
+		others.start = start_state().merged({"fridge": "done"}, true)
+		values._others = others
+	else:
+		var done := jobs.duplicate()
+		done[job] = int(done.get(job, 0)) + 1
+		values.jobs = done
+	return _change(values)
 
 # Sells that many of one kind, as far as there are, less Sol's share.
 func sell(kind: String, count: int) -> String:
@@ -165,6 +174,10 @@ func start_state() -> Dictionary:
 	var state := {"signed": over, "fridge": "done" if over else "open", "lines_ended": over}
 	state.merge(_others.get("start", {}), true)
 	return state
+
+# Is anything of the start written down? A signed save without it is from before there was one.
+func has_start() -> bool:
+	return _others.has("start")
 
 func set_start_state(values: Dictionary) -> String:
 	var state := start_state()

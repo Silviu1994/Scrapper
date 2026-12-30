@@ -108,7 +108,7 @@ func _signing() -> void:
 	var at := player.global_position
 	for code: Key in [KEY_V, KEY_E, KEY_G, KEY_F, KEY_F6, KEY_W, KEY_1]:
 		_key(code)
-	check(sheet.visible and paused and player.global_position == at and not game.editor.visible
+	check(sheet.visible and paused and player.global_position == at and game.editor == null
 			and not game.hud.buttons.visible, "No key does anything in the game")
 	sheet.field.text = ""
 	await _type("Ion7")

@@ -1,0 +1,17 @@
+extends RefCounted
+
+# Where a game opens around its start: the demo job in the depot's bay until it is finished or skipped,
+# and the depot after it. The job itself is data: `start` in data/contracts.tres.
+const CONTRACTS := preload("res://data/contracts.tres")
+const DEPOT := preload("res://data/maps/depot.tres")
+
+# The map and the job to open on, or an empty array where the start has no say. "played" is false for a
+# test that opens the game on the street.
+static func opens(save: SolSave, played: bool) -> Array:
+	# Done or skipped, or a job finished: the truck stands in the depot.
+	if save.start_state().fridge != "open":
+		return [DEPOT, null]
+	# A signed save that says nothing of the start is from before there was one.
+	if played and (save.player_name().is_empty() or save.has_start()):
+		return [CONTRACTS.start.map, CONTRACTS.start]
+	return []

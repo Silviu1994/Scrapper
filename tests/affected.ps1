@@ -54,7 +54,7 @@ function Get-Suites([string] $File) {
         '^tests/testing_(mode|stage|pieces)\.gd$' { 'testing:toy_box', 'testing:mirror', 'testing:kettle', 'testing:washer', 'testing:dryer', 'testing:dishwasher', 'testing:oven', 'testing:countertop_oven', 'testing:microwave', 'testing:fridge', 'testing:chest_freezer', 'testing:air_conditioner', 'testing:television', 'testing:indoor_ac', 'testing:water_heater', 'testing:boiler', 'testing:vehicle_lift', 'testing:id_badge'; $homeBattery; $industrial; 'testing:house_doors'; if ($path -ne 'tests/testing_mode.gd') { 'empty_plot' }; break }
         '^tests/play_fixture\.gd$' { $shared; break }
         '^tests/smoke_base\.gd$' { 'plot_smoke', 'appliance_smoke'; break }
-        '^tests/(audio|empty_plot|furniture|stacking|lids|bench|family_house|pipes|street|plot_smoke|appliance_smoke|crafting_smoke|panel_library|countertop_clearance|shredder_feed|car|ladder|contract|mechanic_view|selling|tool_shop|key_bar|smelter|truck|ramp|radio|cart|throwing|mining_truck|tall_hall|kept_parts|seat|depot|game_start|round_trip|climbing)\.gd$' { $Matches[1]; break }
+        '^tests/(audio|empty_plot|furniture|stacking|lids|bench|family_house|pipes|street|plot_smoke|appliance_smoke|crafting_smoke|panel_library|countertop_clearance|shredder_feed|car|ladder|contract|mechanic_view|selling|tool_shop|key_bar|smelter|truck|ramp|radio|cart|throwing|mining_truck|tall_hall|kept_parts|seat|depot|game_start|round_trip|climbing|demo_job)\.gd$' { $Matches[1]; break }
         '^project\.godot$' { 'empty_plot'; break }
 
         # Recipes and the component library.
@@ -172,23 +172,29 @@ function Get-Suites([string] $File) {
         # The plot, its editor and the workshop.
         '^scripts/salvage/plot_layout\.gd$|^scripts/ui/plot_editor\.gd$' { 'plot_smoke', 'empty_plot'; break }
         '^scripts/systems/safe_file\.gd$' { 'plot_smoke', 'empty_plot', 'selling'; break }
-        '^scripts/main\.gd$' { 'empty_plot', 'contract', 'selling', 'tool_shop', 'seat', 'depot', 'game_start', 'round_trip', 'testing:mechanic_manual', 'testing:l2_repairs', 'climbing'; break }
+        '^scripts/main\.gd$' { 'empty_plot', 'contract', 'selling', 'tool_shop', 'seat', 'depot', 'game_start', 'round_trip', 'testing:mechanic_manual', 'testing:l2_repairs', 'climbing', 'demo_job'; break }
         '^scenes/plot\.tscn$|^scripts/factory/waste_station\.gd$' { 'empty_plot'; break }
 
         # The start of a game: the sheet, the name signed on it and the ID badge.
         '^scripts/(systems/player_name|ui/agreement_sheet)\.gd$' { 'game_start'; break }
+        # The demo job in the depot's bay: where a game opens around it, what stands there and skipping it.
+        '^scripts/(factory/first_day|salvage/place_things|ui/skip_start)\.gd$' { 'demo_job'; break }
         '^scripts/factory/id_badge\.gd$' { 'game_start', 'testing:id_badge'; break }
 
         # Sol's bill and the page that pays it.
         '^scripts/factory/sol_bill\.gd$|^scripts/ui/bill_page\.gd$|^data/sol_bill\.tres$' { 'selling'; break }
         # What is kept in the truck, what Sol pays for it, the list that sells it and the save.
-        '^scripts/factory/(kept_stock|sol_prices)\.gd$|^scripts/ui/sell_page\.gd$|^scripts/systems/sol_save\.gd$|^data/prices\.tres$' { 'kept_parts', 'selling'; break }
+        '^scripts/factory/(kept_stock|sol_prices)\.gd$|^scripts/ui/sell_page\.gd$|^data/prices\.tres$' { 'kept_parts', 'selling'; break }
+        '^scripts/systems/sol_save\.gd$' { 'kept_parts', 'selling', 'demo_job'; break }
         # The tools, hand and bought, and the page that sells them.
         '^scripts/ui/tools_page\.gd$' { 'tool_shop', 'selling'; break }
         '^scripts/player/(cordless_tool|cutter_art|electric_screwdriver|electric_wrench)\.gd$|^data/upgrades/(electric_screwdriver|electric_wrench|powered)\.tres$' { 'tool_shop'; break }
 
         # The driver's seat, the truck's screen and the places it drives to.
-        '^scripts/factory/(wheel_seat|travel|travel_place|contract_list)\.gd$|^scripts/player/sitting\.gd$|^scripts/ui/(truck_screen|travel_page|road_shade)\.gd$' { 'seat', 'depot', 'round_trip'; break }
+        '^scripts/factory/(wheel_seat|travel|travel_place)\.gd$|^scripts/player/sitting\.gd$|^scripts/ui/(truck_screen|travel_page|road_shade)\.gd$' { 'seat', 'depot', 'round_trip'; break }
+
+        # The list of places and of the job a game starts with.
+        '^scripts/factory/contract_list\.gd$' { 'seat', 'depot', 'round_trip', 'demo_job'; break }
 
         # Maps as data, and the fence and gate of the depot's bay.
         '^data/maps/street\.tres$' { 'empty_plot', 'depot'; break }
@@ -203,7 +209,7 @@ function Get-Suites([string] $File) {
         # The smelter, its slots and trays, the scrap tank and the workshop sizes.
         '^scripts/factory/(smelter|smelter_slot|smelter_tray|furnace_button|scrap_tank|workshop_size)\.gd$' { 'smelter', 'shredder_feed'; if ($path -match 'workshop_size') { 'cart' }; break }
         '^scripts/factory/push_button\.gd$' { 'shredder_feed', 'contract'; break }
-        '^scripts/factory/(contract_button|contract_terms|job_rule)\.gd$|^scripts/ui/contract_screen\.gd$|^data/contracts?\.tres$' { 'contract', 'selling', 'depot', 'seat'; if ($path -match 'job_rule') { 'kept_parts' }; break }
+        '^scripts/factory/(contract_button|contract_terms|job_rule)\.gd$|^scripts/ui/contract_screen\.gd$|^data/contracts?\.tres$' { 'contract', 'selling', 'depot', 'seat'; if ($path -match 'contract_terms|contract_screen|contracts?\.tres') { 'demo_job' }; if ($path -match 'job_rule') { 'kept_parts' }; break }
         '^scripts/factory/line_settings\.gd$|^data/line\.tres$' { $processing; 'smelter'; 'cart'; break }
         '^scripts/factory/upgrade_definition\.gd$|^scripts/systems/game_state\.gd$' { 'tool_shop', 'crafting_smoke'; break }
         '^scripts/factory/(radio_art|radio_settings|radio_spot|radio_stand|radio_station|workshop_radio)\.gd$|^data/radio\.tres$|^audio/radio/' { 'radio', 'plot_smoke'; break }

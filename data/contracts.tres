@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="ContractList" load_steps=9 format=3]
+[gd_resource type="Resource" script_class="ContractList" load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://scripts/factory/contract_list.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/factory/contract_terms.gd" id="2"]
@@ -12,6 +12,20 @@ title = "One house"
 map = ExtResource("3")
 iron_share = 0.5
 
+[sub_resource type="Resource" id="demo"]
+script = ExtResource("2")
+title = "Demo job"
+map = ExtResource("6")
+iron_share = 1.0
+standing = [
+["porch_bench", Vector3(-9, 0, -77), 1],
+["fridge", Vector3(-9, 0, -83), 1]
+]
+machines = true
+arrival = Vector3(-4.2, 0.55, -80)
+arrival_yaw = 79.0
+first = true
+
 [sub_resource type="Resource" id="job_house"]
 script = ExtResource("4")
 contract = SubResource("one_house")
@@ -23,4 +37,5 @@ map = ExtResource("6")
 [resource]
 script = ExtResource("1")
 opening = SubResource("one_house")
+start = SubResource("demo")
 places = Array[ExtResource("4")]([SubResource("job_house"), SubResource("depot")])
