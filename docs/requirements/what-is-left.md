@@ -87,7 +87,7 @@ Rules and done points: [start of the game](game-start.md#rounds). The IDs S2 to 
 
 **Learned in S2**
 
-- **Older fault, a repair is suggested:** a screw on the fridge's compressor or liners can stop turning while the button is held. The head and its hit box move out as it turns
+- **Older fault, repaired in [L5](#l5-screws-that-keep-turning):** a screw on the fridge's compressor or liners can stop turning while the button is held. The head and its hit box move out as it turns
   and leave the crosshair (`scrap_component.gd`, `update_bolt`). Progress is kept, the player has to aim again.
 - The Factory stock box covers the bench's legs in the first view, and nothing on screen points to the truck behind the player. For S6 to answer.
 - From the fridge to the rollers is 19.7 m, and the rollers are folded at the start.
@@ -96,7 +96,7 @@ Rules and done points: [start of the game](game-start.md#rounds). The IDs S2 to 
 
 ### L5. Screws that keep turning
 
-**Status:** agreed on 30 December ("Yes, fix them").
+**Status:** agreed on 30 December ("Yes, fix them"), built and on master ("push it as it is"). The check of all 2426 fasteners passes; the tester's own round was still running then.
 
 **Now:** on the fridge's compressor and liners a screw can stop turning while the button is held and the mouse is still. The head and its hit box move out as it turns and leave the crosshair.
 
