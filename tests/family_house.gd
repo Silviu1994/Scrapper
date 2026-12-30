@@ -64,6 +64,7 @@ func _saved() -> void:
 	_lining()
 	await _siding()
 	_insulation()
+	_redrawn()
 	_back_door()
 	_rooms()
 	_hidden_frame()
@@ -289,6 +290,23 @@ func _lowest(id: String) -> float:
 		low = minf(low, (house * mesh.transform * mesh.get_aabb()).position.y)
 	model.free()
 	return low
+
+# What makes putting a place up fast: a batt drawn before is not worked out again, and nodes merged into a
+# batch leave their parent at once.
+func _redrawn() -> void:
+	var id: String = parts.keys().filter(func(key: String) -> bool: return line.catalog[key].kind == "insulation")[0]
+	var first := parts[id].shell.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+	var again := Node3D.new()
+	ModularObject.build_art(again, line.catalog[id])
+	var second := again.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+	check(second != first and second.mesh == first.mesh, "A batt drawn again shares its shape, on a node of its own")
+	again.free()
+	var boxes := Node3D.new()
+	for x in 3:
+		Geo.box(boxes, Vector3.ONE, Vector3(x, 0, 0), Geo.STEEL)
+	Geo.batch_static(boxes)
+	check(boxes.get_child_count() == 1 and boxes.get_child(0) is MultiMeshInstance3D, "Merged boxes leave only their batch")
+	boxes.free()
 
 # Wool behind every outer lining panel: lining, then batt, then the steel sheet.
 func _insulation() -> void:
