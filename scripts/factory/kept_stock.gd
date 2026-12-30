@@ -55,29 +55,31 @@ static func spec_for(kind: String, id: String) -> Dictionary:
 		spec.points = stretched
 	return spec
 
-# Brings what was kept aboard, before the place is built.
+# Brings what was kept aboard, before the place is built. A part that can't be put on the rack, for want
+# of room or because no library has its kind, stays in the save with no place.
 static func restore(line: ScrapLine, save: SolSave) -> void:
 	line.set_iron(save.iron)
 	for i in save.components.size():
 		var entry := save.components[i]
 		var id := "kept_%d/%s" % [i, entry.kind]
 		var spec := spec_for(entry.kind, id)
-		if spec.is_empty():
-			continue
-		var size := Slots.size_of(spec)
-		var place: Variant = _checked(entry.place, size, line.racked_parts, line.catalog)
-		if place == null:
-			place = _free_place(line.racked_parts, line.catalog, size)
-		# Without room it stays in the save, to be sold.
+		var place: Array = []
+		if not spec.is_empty():
+			var size := Slots.size_of(spec)
+			var saved: Variant = _checked(entry.place, size, line.racked_parts, line.catalog)
+			place = saved if saved != null else _free_place(line.racked_parts, line.catalog, size)
+		entry.place = place
 		if place.is_empty():
 			continue
-		entry.place = place
 		line.catalog[id] = spec
 		line.own_loose(id, place)
 
-# What leaves a finished job: the parts rack and a component in the hands.
-static func components(line: ScrapLine) -> Array[Dictionary]:
+# What leaves a finished job: the parts rack, a component in the hands, and what was kept without a place.
+static func components(line: ScrapLine, save: SolSave) -> Array[Dictionary]:
 	var kept: Array[Dictionary] = []
+	for entry: Dictionary in save.components:
+		if entry.place.is_empty():
+			kept.append(entry.duplicate())
 	for id: String in line.racked_parts:
 		kept.append({"kind": kind_of(line.catalog[id]), "place": line.racked_parts[id]})
 	if line.held and line.is_valuable(line.held):
@@ -95,19 +97,23 @@ static func left_in_hand(line: ScrapLine) -> String:
 
 # Why a job can't be taken with what is kept, or nothing. "catalog" is the place's parts as it stands.
 static func refusal(save: SolSave, job: Dictionary, catalog: Dictionary) -> String:
+	# "Sell first" is said only where there is something to sell.
 	var capacity := ScrapLine.SETTINGS.iron_capacity
-	if job.minimum_iron > 0 and save.iron + job.minimum_iron > capacity:
+	if job.minimum_iron > 0 and save.iron > 0 and save.iron + job.minimum_iron > capacity:
 		var room := maxi(0, capacity - save.iron)
 		return "Room for %d more ingot%s, this job needs %d. Sell first." % [room, "" if room == 1 else "s",
 			job.minimum_iron]
-	# With nothing kept, selling would free no room.
-	if job.components == 0 or save.components.is_empty() or _all_fit(save.components, catalog):
+	var sellable := save.components.any(func(entry: Dictionary) -> bool: return SolSave.price_of(entry.kind) > 0)
+	if job.components == 0 or not sellable or _all_fit(save.components, catalog):
 		return ""
 	return "No room on the rack for this job's %d components. Sell first." % job.components
 
 # Takes off the racks what the save no longer holds, after a sale.
 static func sold(line: ScrapLine, town: ScrapTown, save: SolSave) -> void:
-	var left := save.components.map(func(entry: Dictionary) -> String: return _mark(entry.kind, entry.place))
+	var left := []
+	for entry: Dictionary in save.components:
+		if not entry.place.is_empty():
+			left.append(_mark(entry.kind, entry.place))
 	for id: String in line.racked_parts.keys():
 		var mark := _mark(kind_of(line.catalog[id]), line.racked_parts[id])
 		if mark in left:

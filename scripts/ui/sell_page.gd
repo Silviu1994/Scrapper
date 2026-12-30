@@ -13,8 +13,12 @@ const TEAL := Color("7fdfce")
 const ACCENT := Color("ff9c46")
 const ERROR := Color("ff7a6b")
 const COLUMN := 400.0
+# The list scrolls past this height, so that the buttons under it stay on the screen.
+const LIST_HEIGHT := 450.0
+const BUTTON := Vector2(280, 52)
 
 var last_job := Label.new()
+var scroll := ScrollContainer.new()
 var columns := HBoxContainer.new()
 # Kind to {"count": Label, "one": Button, "all": Button}.
 var rows := {}
@@ -32,34 +36,51 @@ var _footer := HBoxContainer.new()
 func setup(normal: Font, bold: Font) -> void:
 	_normal = normal
 	_bold = bold
-	add_theme_constant_override("separation", 10)
+	add_theme_constant_override("separation", 8)
 	var title := Label.new()
 	title.text = "Sell"
-	ContractScreen.add_line(self, title, bold, 40, WHITE)
+	ContractScreen.add_line(self, title, bold, 32, WHITE)
 	ContractScreen.add_line(self, last_job, normal, 18, MUTED)
 	columns.add_theme_constant_override("separation", 28)
 	columns.alignment = BoxContainer.ALIGNMENT_CENTER
 	columns.custom_minimum_size = Vector2(COLUMN * 2 + 28, 0)
-	add_child(columns)
+	columns.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	columns.minimum_size_changed.connect(_fit_list)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.add_child(columns)
+	add_child(scroll)
 	var rule := ColorRect.new()
 	rule.color = Color("314852")
 	rule.custom_minimum_size = Vector2(0, 2)
 	add_child(rule)
-	ContractScreen.add_line(self, total, bold, 24, WHITE)
-	ContractScreen.add_line(self, account, normal, 20, MUTED)
-	ContractScreen.add_line(self, status, bold, 20, TEAL)
-	ContractScreen.add_line(self, question, bold, 22, ACCENT)
+	# Of one height with or without the question and the receipt, so that nothing under the pointer moves.
+	var figures := VBoxContainer.new()
+	figures.custom_minimum_size.y = 100
+	figures.add_theme_constant_override("separation", 4)
+	add_child(figures)
+	ContractScreen.add_line(figures, total, bold, 24, WHITE)
+	ContractScreen.add_line(figures, account, normal, 20, MUTED)
+	ContractScreen.add_line(figures, status, bold, 20, TEAL)
+	ContractScreen.add_line(figures, question, bold, 22, ACCENT)
 	_footer.alignment = BoxContainer.ALIGNMENT_CENTER
 	_footer.add_theme_constant_override("separation", 12)
 	add_child(_footer)
-	# "Keep them" comes to where "Sell everything" was, so a second click sells nothing.
-	ContractScreen.add_button(_footer, confirm, "Yes, sell everything", bold, "ff9c46", "132431", _confirmed)
-	ContractScreen.add_button(_footer, keep, "Keep them", bold, "294552", "f5f5ec", _ask.bind(false))
+	# "Keep them" takes the very place of "Sell everything", and the yes stands wholly beside it, so no
+	# second click on the first button can sell.
+	var aside := Control.new()
+	aside.custom_minimum_size = BUTTON
+	_footer.add_child(aside)
 	ContractScreen.add_button(_footer, everything, "Sell everything", bold, "ff9c46", "132431", _ask.bind(true))
+	ContractScreen.add_button(_footer, keep, "Keep them", bold, "294552", "f5f5ec", _ask.bind(false))
+	var beside := HBoxContainer.new()
+	beside.custom_minimum_size = BUTTON
+	_footer.add_child(beside)
+	ContractScreen.add_button(beside, confirm, "Yes, sell everything", bold, "ff9c46", "132431", _confirmed)
 
 # Lists what is there now. A row sold out stays in its place, so no second click hits another kind.
 func open(save: SolSave) -> void:
 	_build(save.stock().keys())
+	scroll.scroll_vertical = 0
 	_ask(false)
 	refresh(save)
 
@@ -86,7 +107,7 @@ func refresh(save: SolSave, error := "") -> void:
 			maxi(0, save.last.melted - save.last.minimum)]
 	status.text = error if error else _receipt(save.last_sale)
 	status.add_theme_color_override("font_color", ERROR if error else TEAL)
-	status.visible = not status.text.is_empty() and not question.visible
+	status.visible = not question.visible
 	everything.disabled = goods.is_empty()
 	if goods.is_empty():
 		_ask(false)
@@ -107,6 +128,11 @@ static func _receipt(sale: Dictionary) -> String:
 	var what: String = ("%d x %s" % [count, caption(sale.goods.keys()[0]).to_lower()] if sale.goods.size() == 1
 			else "everything")
 	return "Sold %s for %d credits. Sol kept %d." % [what, sale.total, sale.share]
+
+func _fit_list() -> void:
+	var wanted := columns.get_combined_minimum_size()
+	# Room beside the rows for the scroll bar.
+	scroll.custom_minimum_size = Vector2(wanted.x + 16, minf(wanted.y, LIST_HEIGHT))
 
 # Two columns, the first filled first, so the page stays low with every kind there is.
 func _build(kinds: Array) -> void:
@@ -152,7 +178,7 @@ func _row(column: Container, kind: String) -> void:
 	var all := Button.new()
 	ContractScreen.add_button(row, all, "Sell all", _bold, "ff9c46", "132431", _sell_row.bind(kind))
 	for button: Button in [one, all]:
-		button.custom_minimum_size = Vector2(70 if button == one else 108, 40)
+		button.custom_minimum_size = Vector2(70 if button == one else 120, 40)
 		button.add_theme_font_size_override("font_size", 17)
 		button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	rows[kind] = {"count": count, "one": one, "all": all}
@@ -164,7 +190,7 @@ func _sell_row(kind: String) -> void:
 # The question carries the numbers, so the total and the last receipt make room for it.
 func _ask(asking: bool) -> void:
 	total.visible = not asking
-	status.visible = not asking and not status.text.is_empty()
+	status.visible = not asking
 	question.visible = asking
 	confirm.visible = asking
 	keep.visible = asking

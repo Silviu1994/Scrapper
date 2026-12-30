@@ -29,6 +29,8 @@ func setup(normal: Font, bold: Font) -> void:
 	style.border_color = ACCENT
 	style.border_width_top = 5
 	style.set_content_margin_all(32)
+	style.content_margin_top = 18
+	style.content_margin_bottom = 18
 	panel.add_theme_stylebox_override("panel", style)
 	column.get_parent().add_child(panel)
 	column.reparent(panel)

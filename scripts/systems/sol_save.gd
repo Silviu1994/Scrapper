@@ -50,8 +50,9 @@ func share_of(amount: int) -> int:
 func payable() -> int:
 	return mini(credits, owed())
 
+# Is there anything Sol would pay for?
 func has_stock() -> bool:
-	return iron > 0 or not components.is_empty()
+	return not stock().is_empty()
 
 static func price_of(kind: String) -> int:
 	return PRICES.iron if kind == IRON else PRICES.components.get(kind, 0)

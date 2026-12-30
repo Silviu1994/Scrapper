@@ -31,6 +31,8 @@ func run() -> void:
 	await _hands_full_rack()
 	await _room_for_iron()
 	await _room_for_components()
+	await _no_place()
+	_nothing_to_sell()
 	for extra: String in ["", ".old"]:
 		if FileAccess.file_exists(sol + extra):
 			DirAccess.remove_absolute(sol + extra)
@@ -146,22 +148,63 @@ func _kinds() -> Array:
 				kinds.append(kind)
 	return kinds
 
+# What is wrong with a component: Sol must pay for it, a library must name it and the rack must take it.
+func _lacks(spec: Dictionary) -> String:
+	var kind := Kept.kind_of(spec)
+	var loose := Kept.spec_for(kind, "kept_0/" + kind)
+	var missing := []
+	if SolSave.price_of(kind) <= 0:
+		missing.append("a price")
+	if Kept.title_of(kind) in ["", kind]:
+		missing.append("a name")
+	if loose.is_empty() or Kept._free_place({}, {}, WorkshopRack.Slots.size_of(loose)).is_empty():
+		missing.append("a place on the rack")
+	return "" if missing.is_empty() else "%s '%s' has not %s" % [spec.title, kind, ", ".join(missing)]
+
+# Everything any library or recipe can give, with no count of kinds to keep up to date.
+func _every_component() -> void:
+	var specs := []
+	for library: Resource in [Kept.Appliances, Kept.Vehicles]:
+		for kind: String in library.components:
+			var part: Dictionary = library.component(kind)
+			if WorkshopRack.Slots.accepts(part):
+				specs.append(part.merged({"module": kind}))
+	var street := PlotLayout.new()
+	street.build_street()
+	var catalogs := [street.catalog(), appliances().catalog()]
+	for file in ResourceLoader.list_directory("res://data/objects"):
+		if file.ends_with(".tres"):
+			var recipe := load("res://data/objects/" + file) as ModularObject
+			if recipe:
+				var mounted := {}
+				recipe.mount(mounted, "recipe", Vector3.ZERO, 0.0)
+				catalogs.append(mounted)
+	for catalog: Dictionary in catalogs:
+		specs.append_array(catalog.values().filter(func(spec: Dictionary) -> bool:
+			return WorkshopRack.Slots.accepts(spec)))
+	var wrong := {}
+	for spec: Dictionary in specs:
+		var said := _lacks(spec)
+		if said:
+			wrong[said] = true
+	check(specs.size() > 100 and wrong.is_empty(),
+		"Every component there is has a price, a name and a rack place: %s" % [wrong.keys()])
+
 # Every kind that comes off whole can be kept, seen, taken and put back, on a job and in the yard.
 func _every_kind() -> void:
 	var kinds := _kinds()
-	check(kinds.size() == 15 and kinds.all(func(kind: String) -> bool: return SolSave.price_of(kind) > 0),
-		"All %d kinds of component have a price" % kinds.size())
-	var street := PlotLayout.new()
-	street.build_street()
-	var found := street.catalog().values().filter(func(spec: Dictionary) -> bool:
-		return WorkshopRack.Slots.accepts(spec) and SolSave.price_of(Kept.kind_of(spec)) == 0)
-	check(found.is_empty(), "and so does every component standing on the street")
+	_every_component()
+	# The largest first, as a player packs them: only the bottom shelf is deep enough for some.
+	var bulk := func(kind: String) -> float:
+		var size := WorkshopRack.Slots.size_of(Kept.spec_for(kind, "kept_0/" + kind))
+		return size.x * size.y * size.z
+	kinds.sort_custom(func(a: String, b: String) -> bool: return bulk.call(a) > bulk.call(b))
 	var each := {}
 	for kind: String in kinds:
 		each[kind] = 1
 	_stocked(3, each)
 	await _reopen()
-	check(game.map == YARD and line.racked_parts.size() == 15 and line.racked_iron == 3 and _one_owner(),
+	check(game.map == YARD and line.racked_parts.size() == kinds.size() and line.racked_iron == 3 and _one_owner(),
 		"One of each lies on the rack in the yard, with 3 ingots")
 	var id: String = line.racked_parts.keys()[0]
 	player.global_position = parts[id].global_position + Vector3(-1.2, -parts[id].global_position.y + 0.02 + game.town.crawler.global_position.y, 0)
@@ -262,13 +305,53 @@ func _hands_full_rack() -> void:
 		line.catalog["fill/%d" % filled] = spec
 		line.racked_parts["fill/%d" % filled] = place
 		filled += 1
-	check(Kept.left_in_hand(line) == spec.title and Kept.components(line).size() == filled,
+	check(Kept.left_in_hand(line) == spec.title and Kept.components(line, game.save).size() == filled,
 		"With the rack full the part in the hands is not kept, and is named")
 	iron_job(0)
 	game.use_station(game.get_node("Crawler/ContractButton"))
 	check("The rack is full: the %s in your hands stays behind." % spec.title.to_lower() in game.contract_screen.body.text,
 		"and FINISH says so: " + game.contract_screen.body.text)
 	game._close_screen()
+
+# Kept, but with no place: too many for the rack, and a kind no library has. It stays the player's through a
+# job and a sale.
+func _no_place() -> void:
+	_stocked(0, {"compressor": 40})
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(sol))
+	data.components.append({"kind": "traction_motor", "place": [0, 0, 0, "unit"]})
+	data.components.append({"kind": "traction_motor", "place": []})
+	_write(JSON.stringify(data))
+	await _reopen()
+	var aboard := line.racked_parts.size()
+	check(aboard > 0 and aboard < 40 and game.save.components.size() == 42, "Not all of 42 kept things find a place")
+	await _job()
+	iron_job(0)
+	check(await _finish() and game.save.count_of("compressor") == 40 and game.save.count_of("traction_motor") == 2,
+		"FINISH keeps what had no place")
+	game.use_station(game.booth)
+	game.booth_screen.sell_page.rows["compressor"].one.pressed.emit()
+	check(game.save.count_of("compressor") == 39 and game.save.count_of("traction_motor") == 2
+		and game.booth_screen.sell_page.status.text.begins_with("Sold 1 x compressor"), "A sale still goes through")
+	game.booth_screen.sell_page.everything.pressed.emit()
+	game.booth_screen.sell_page.confirm.pressed.emit()
+	check(game.save.count_of("compressor") == 0 and game.save.count_of("traction_motor") == 2
+		and line.racked_parts.is_empty() and not game.save.has_stock() and game.booth.prompt() == "[ E ]   Open",
+		"Everything sold leaves what Sol has no price for")
+	game._close_screen()
+
+func _nothing_to_sell() -> void:
+	var save := SolSave.new("")
+	var street := PlotLayout.new()
+	street.build_street()
+	var huge := {"components": 0, "minimum_iron": 2 * ScrapLine.SETTINGS.iron_capacity}
+	check(Kept.refusal(save, huge, {}).is_empty(), "With no ingot kept the board never asks to sell iron")
+	save.components = [{"kind": "traction_motor", "place": []}]
+	var catalog := street.catalog()
+	for i in 4:
+		for id: String in street.catalog():
+			catalog["%d/%s" % [i, id]] = catalog[id]
+	check(Kept.refusal(save, {"components": 200, "minimum_iron": 0}, catalog).is_empty(),
+		"nor to sell what Sol has no price for")
 
 func _board() -> ContractBoard:
 	return game.board

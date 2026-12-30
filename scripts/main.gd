@@ -402,7 +402,7 @@ func _end_contract() -> void:
 	var line := state.line
 	# The ingots still melting were paid for in scrap, so they count too.
 	var melted := line.melted + line.melting_count
-	var error := save.finish(line.contract.title, line.iron_to_sell(), KeptStock.components(line), melted,
+	var error := save.finish(line.contract.title, line.iron_to_sell(), KeptStock.components(line, save), melted,
 			line.job.minimum_iron)
 	if error:
 		_close_screen()

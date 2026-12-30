@@ -31,6 +31,8 @@ func run() -> void:
 	await _last_of_the_debt()
 	await _components()
 	await _one_by_one()
+	await _second_clicks()
+	await _long_list()
 	await _bad_saves()
 	check(FileAccess.get_file_as_bytes(slot) == layout_bytes, "The map layout file is unchanged")
 	_clean()
@@ -456,6 +458,118 @@ func _one_by_one() -> void:
 		ends.append([game.save.credits, game.save.paid, game.save.owed()])
 		game.booth_screen.close.pressed.emit()
 	check(ends[0] == ends[1] and ends[0] == [37, 13, 737], "Ten one by one and ten in a row leave the same: %s" % [ends])
+
+# A real click, through the window, on whatever is at that place.
+func _click(at: Vector2) -> void:
+	var move := InputEventMouseMotion.new()
+	move.position = at
+	move.global_position = at
+	root.push_input(move, true)
+	for down: bool in [true, false]:
+		var click := InputEventMouseButton.new()
+		click.button_index = MOUSE_BUTTON_LEFT
+		click.pressed = down
+		click.position = at
+		click.global_position = at
+		root.push_input(click, true)
+	for i in 3:
+		await process_frame
+
+# Places all over a button, its edges and corners too.
+func _all_over(button: Control) -> Array:
+	var rect := button.get_global_rect().grow(-1.0)
+	var places := []
+	for x: float in [0.0, 0.1, 0.25, 0.4, 0.5, 0.6, 0.75, 0.9, 1.0]:
+		for y: float in [0.0, 0.5, 1.0]:
+			places.append(rect.position + rect.size * Vector2(x, y))
+	return places
+
+# The same goods again, as at a fresh visit.
+func _again(kinds: Dictionary) -> void:
+	var entries: Array[Dictionary] = []
+	for kind: String in kinds:
+		for i in kinds[kind]:
+			entries.append({"kind": kind, "place": []})
+	game.save.components = entries
+	game.save.iron = 3
+	game.save.last_sale = {}
+	_page().open(game.save)
+	for i in 3:
+		await process_frame
+
+# The second click of a double click lands where the first did, wherever on the button that was.
+func _second_clicks() -> void:
+	root.size = Vector2i(1600, 900)
+	var goods := {"motherboard": 3, "motor": 3, "pump": 3}
+	await _kept(goods, 3)
+	game.use_station(game.booth)
+	var list := _page()
+	var wrong := []
+	await _again(goods)
+	for at: Vector2 in _all_over(list.everything):
+		await _again(goods)
+		var before: Dictionary = game.save.stock()
+		await _click(at)
+		var asked := list.confirm.visible
+		await _click(at)
+		if not asked or game.save.stock() != before:
+			wrong.append(at)
+	check(wrong.is_empty(), "No second click on Sell everything sells: %s" % [wrong])
+	await _again(goods)
+	await _click(list.everything.get_global_rect().get_center())
+	await _click(list.confirm.get_global_rect().get_center())
+	check(game.save.stock().is_empty(), "A click on the yes beside it does")
+	for button: String in ["one", "all"]:
+		wrong = []
+		for kind: String in [SolSave.IRON, "motherboard", "motor"]:
+			await _again(goods)
+			for at: Vector2 in _all_over(list.rows[kind][button]):
+				await _again(goods)
+				var others: Dictionary = game.save.stock()
+				others.erase(kind)
+				var had: int = game.save.count_of(kind)
+				await _click(at)
+				var sold: bool = game.save.count_of(kind) < had
+				await _click(at)
+				var left: Dictionary = game.save.stock()
+				left.erase(kind)
+				if not sold or left != others:
+					wrong.append([kind, at])
+		check(wrong.is_empty(), "A second click on 'Sell %s' never sells another kind: %s" % [button, wrong])
+	game.booth_screen.close.pressed.emit()
+
+# Every kind there is, ingots and a few more to come: the ways out stay on the screen, the rest scrolls.
+func _long_list() -> void:
+	var prices: Dictionary = SolSave.PRICES.components
+	var real := prices.duplicate()
+	for i in 6:
+		prices["later_%d" % i] = 5
+	var goods := {}
+	for kind: String in prices:
+		goods[kind] = 1
+	await _kept({}, 3)
+	for window: Vector2i in [Vector2i(1600, 900), Vector2i(1280, 720)]:
+		root.size = window
+		game.use_station(game.booth)
+		await _again(goods)
+		var screen: BoothScreen = game.booth_screen
+		var list := _page()
+		var view := Rect2(Vector2.ZERO, root.get_visible_rect().size)
+		var out := [screen.close, screen.see_bill, screen.see_tools, list.everything].filter(
+				func(button: Button) -> bool: return not view.encloses(button.get_global_rect()))
+		check(list.rows.size() == prices.size() + 1 and out.is_empty()
+			and list.columns.size.y > list.scroll.size.y, "With %d rows at %d x %d all the buttons are on the screen" % [
+				list.rows.size(), window.x, window.y])
+		list.scroll.scroll_vertical = 100000
+		for i in 3:
+			await process_frame
+		var last: Button = list.rows.values().back().one
+		check(list.scroll.get_global_rect().encloses(last.get_global_rect()), "and the last row can be scrolled to")
+		screen.close.pressed.emit()
+	for kind: String in prices.keys():
+		if not real.has(kind):
+			prices.erase(kind)
+	root.size = Vector2i(1600, 900)
 
 func _write(text: String) -> void:
 	var file := FileAccess.open(sol, FileAccess.WRITE)
