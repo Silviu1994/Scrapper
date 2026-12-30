@@ -19,7 +19,7 @@ const DISC_STRETCH := Vector2(0.5, 1.5) # Each disc is squashed by this much bot
 const DISC_SIDES := 7
 const DISC_DEPTH := 0.002
 
-static var _disc: CylinderMesh
+static var _disc: ArrayMesh
 static var _rust: ShaderMaterial
 
 # Roll the same I section along local X for a rail or Y for a column.
@@ -79,18 +79,20 @@ static func _patches(root: Node3D, spec: Dictionary, colors: Array) -> void:
 		var half: float = face[3] * 0.5
 		var turn := Vector3(90, 0, 0) if absf(out.z) > 0.5 else Vector3(0, 0, 90) if absf(out.x) > 0.5 else Vector3.ZERO
 		var flat := Basis.from_euler(turn * PI / 180.0)
+		# A disc has one side. Where "flat" points it into the steel, turn it over; its outline stays.
+		var flip := Basis.IDENTITY if (flat * Vector3.UP).dot(out) > 0.0 else Basis(Vector3.BACK, PI)
 		var along := -length * 0.5 + random.randf_range(BLOT_START.x, BLOT_START.y)
 		while along < length * 0.5 - BLOT_END:
 			var color: String = colors[random.randi() % colors.size()]
 			var paint: Color = (Geo.material(color) as ShaderMaterial).get_shader_parameter("paint")
 			var lift := 0.0015 + random.randf() * 0.001
 			var middle: Vector3 = axis * along + over * random.randf_range(-half, half) * 0.5
-			_blot(discs, random, middle + out * (face[0] + lift), [axis, over, out, flat], half, paint)
+			_blot(discs, random, middle + out * (face[0] + lift), [axis, over, out, flat, flip], half, paint)
 			along += random.randf_range(BLOT_GAP.x, BLOT_GAP.y)
 	_scatter(root, discs)
 
-# One torn blot round "middle". "face" is the way along it, over it, out of it and the basis lying flat
-# on it; "half" is half its width, which no disc passes.
+# One torn blot round "middle". "face" is the way along it, over it, out of it, the basis lying flat
+# on it and the one that turns a disc to face out; "half" is half its width, which no disc passes.
 static func _blot(discs: Array, random: RandomNumberGenerator, middle: Vector3, face: Array,
 		half: float, paint: Color) -> void:
 	var axis: Vector3 = face[0]
@@ -107,18 +109,13 @@ static func _blot(discs: Array, random: RandomNumberGenerator, middle: Vector3, 
 		at += over * (clampf(middle.dot(over) + random.randf_range(-spread, spread), -reach, reach) - middle.dot(over))
 		# Each disc lies a hair above the one before, so they never flicker.
 		at += (face[2] as Vector3) * disc * 0.0001
-		var basis: Basis = (face[3] as Basis) * Basis(Vector3.UP, random.randf() * TAU)
+		var basis: Basis = (face[3] as Basis) * Basis(Vector3.UP, random.randf() * TAU) * (face[4] as Basis)
 		discs.append([Transform3D(basis * Basis.from_scale(
 				Vector3(radius * stretch.x, DISC_DEPTH, radius * stretch.y)), at), paint])
 
 static func _scatter(root: Node3D, discs: Array) -> void:
 	if not _disc:
-		_disc = CylinderMesh.new()
-		_disc.radial_segments = DISC_SIDES
-		_disc.rings = 0
-		_disc.top_radius = 1.0
-		_disc.bottom_radius = 1.0
-		_disc.height = 1.0
+		_disc = _flat_disc()
 		_rust = ShaderMaterial.new()
 		_rust.shader = Geo.CORROSION
 		_rust.set_shader_parameter("wear", Geo.WEAR)
@@ -139,6 +136,31 @@ static func _scatter(root: Node3D, discs: Array) -> void:
 	node.visibility_range_end = 12.0
 	node.visibility_range_end_margin = 1.0
 	root.add_child(node)
+
+# Only the outer face of a disc is ever seen. Radius 1, and at half the height of a cylinder 1 high,
+# with that cylinder's cap corners and UVs.
+static func _flat_disc() -> ArrayMesh:
+	var corners := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var uvs := PackedVector2Array()
+	for i in DISC_SIDES:
+		var angle := TAU * i / DISC_SIDES
+		var spot := Vector2(sin(angle), cos(angle))
+		corners.append(Vector3(spot.x, 0.5, spot.y))
+		normals.append(Vector3.UP)
+		uvs.append(Vector2(spot.x + 1.0, spot.y + 3.0) * 0.25)
+	var order := PackedInt32Array()
+	for i in range(1, DISC_SIDES - 1):
+		order.append_array([0, i + 1, i]) # Clockwise from above is the front.
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = corners
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_TEX_UV] = uvs
+	arrays[Mesh.ARRAY_INDEX] = order
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return mesh
 
 static func cut_mark(parent: Node3D, point: Vector3, vertical: bool) -> Node3D:
 	var mark := Geo.group(parent, point, "PlasmaCut")

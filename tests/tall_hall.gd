@@ -82,6 +82,11 @@ func _finish() -> void:
 		most = maxi(most, parts[id].find_children("*", "MeshInstance3D", true, false).size()
 				+ parts[id].find_children("*", "MultiMeshInstance3D", true, false).size())
 	check(most <= RUSTED_PART_NODES, "A rusted frame part draws as %d mesh nodes at most" % most)
+	# Only a disc's outer face is seen: nothing closed, or each part costs thousands of triangles.
+	var discs: Array = parts[frame[0]].find_children("*", "MultiMeshInstance3D", true, false).filter(
+			func(node: MultiMeshInstance3D) -> bool: return node.multimesh.mesh is ArrayMesh)
+	check(discs.size() == 1 and discs[0].multimesh.mesh.get_faces().size() == 5 * 3,
+			"Each rust disc is one flat face of five triangles")
 
 # Each leaf of the wide door hangs on a post that stays, clear of the 4 m doorway.
 func _door_posts() -> void:
