@@ -155,7 +155,7 @@ func _failed_write() -> void:
 	check(game.town.crawler.tool_wall.hung == ["screwdriver", "electric wrench", "cutter"],
 		"What is bought hangs on the tool wall at once")
 	check(game.save.credits == 250 and game.save.upgrades == ["electric_wrench", "powered"] and page.status.text.is_empty()
-		and game.save.iron == 20 and not game.board.open, "With the iron still unsold, both are bought")
+		and game.save.iron == 20 and game.board.open, "With the iron still unsold, both are bought, and there is room for the next job")
 
 func _next_contract() -> void:
 	game.booth_screen.back.pressed.emit()
