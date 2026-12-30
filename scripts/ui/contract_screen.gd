@@ -23,7 +23,7 @@ func setup(normal: Font, bold: Font) -> void:
 func ask(job: Dictionary, lacking: Dictionary, melted: int, spare := 0, no_room := "", shredding := false) -> void:
 	heading.text = "End the contract?"
 	body.text = "%d / %d components on the rack.\n%d / %d iron melted.\nFull yield there: %d components, %d iron." % [
-		job.components - lacking.components, job.components, melted, job.minimum_iron, job.components, job.iron]
+		job.components - lacking.components, job.components, melted, job.minimum_iron, job.found, job.iron]
 	body.text += "\nYour ingots and the components on the rack or in your hands come with you."
 	body.text += " Everything else stays behind."
 	if no_room:

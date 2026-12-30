@@ -328,11 +328,16 @@ func _board_card(mid: Vector2, board: ContractBoard) -> void:
 	var held := state.line.held_gear
 	var text := "Put the %s down first" % held if held else board.prompt()
 	# Why a job can't be taken is longer than the card.
-	var width := maxf(408, font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x + 34)
+	var job := board.job
+	var parts: String = ("%d of %d" % [job.components, job.found]) if job.components < job.found else "all"
+	var asked := "%s components, %d iron" % [parts, job.minimum_iron]
+	var asked_width := font.get_string_size(asked, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x + 4
+	var width := maxf(408, maxf(font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x + 34,
+			203 + asked_width + 15))
 	var pos := Vector2(mid.x - width / 2, minf(size.y - 208, _top - 76))
 	_panel(Rect2(pos, Vector2(width, 76)))
 	_text(pos + Vector2(17, 30), terms.title, 21, WHITE, true)
-	_text(pos + Vector2(203, 30), "all components, %d iron" % board.job.minimum_iron, 17, TEAL, false, 190)
+	_text(pos + Vector2(203, 30), asked, 17, TEAL, false, maxf(190, asked_width))
 	_text(pos + Vector2(17, 58), text, 18,
 			ACCENT if held or not board.open else WHITE)
 

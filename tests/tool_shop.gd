@@ -155,17 +155,10 @@ func _failed_write() -> void:
 	check(game.town.crawler.tool_wall.hung == ["screwdriver", "electric wrench", "cutter"],
 		"What is bought hangs on the tool wall at once")
 	check(game.save.credits == 250 and game.save.upgrades == ["electric_wrench", "powered"] and page.status.text.is_empty()
-		and game.save.iron == 20 and "Sell first" not in game.board.refusal,
-		"With the iron still unsold, both are bought, and nothing has to be sold for the next job: " + game.board.refusal)
+		and game.save.iron == 20 and game.board.open, "With the iron still unsold, both are bought, and there is room for the next job")
 
 func _next_contract() -> void:
-	# Every appliance at once is more than the rack holds, so the board refuses it. The job taken from here
-	# on is the normal street.
-	var street := PlotLayout.new()
-	street.build_street()
-	check(street.save(slot).is_empty(), "Stage the normal street")
-	await _reopen()
-	_shop().back.pressed.emit()
+	game.booth_screen.back.pressed.emit()
 	game.booth_screen.sell_page.rows[SolSave.IRON].all.pressed.emit()
 	game.booth_screen.close.pressed.emit()
 	var old := game.get_instance_id()

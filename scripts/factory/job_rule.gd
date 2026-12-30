@@ -6,10 +6,10 @@ extends RefCounted
 const Slots := preload("res://scripts/factory/workshop_slots.gd")
 
 # Counted from the parts standing in the place. "kinds" is every component's title with its number, the
-# most numerous first, and "holders" the things they are on. Iron is the metal to shred, in ingots, without the steel frame of a house. No job
+# most numerous first, and "holders" the things they are on. "found" is how many stand there. Iron is the metal to shred, in ingots, without the steel frame of a house. No job
 # asks for more of it than the ingot rack holds.
 static func tally(catalog: Dictionary, share: float) -> Dictionary:
-	var found := {}
+	var titles := []
 	var holders := {}
 	var scrap := 0
 	for spec: Dictionary in catalog.values():
@@ -17,23 +17,34 @@ static func tally(catalog: Dictionary, share: float) -> Dictionary:
 		if spec.get("kept", false):
 			continue
 		if Slots.accepts(spec):
-			found[spec.title] = found.get(spec.title, 0) + 1
+			titles.append(spec.title)
 			holders[spec.object_id] = true
 		elif "steel" not in spec.get("connections", []):
 			scrap += ScrapLine.scrap_for(spec)
-	var order := found.keys()
-	var titles := order.duplicate()
-	titles.sort_custom(func(a: String, b: String) -> bool:
-		return found[a] > found[b] or found[a] == found[b] and order.find(a) < order.find(b))
-	var kinds := {}
-	var components := 0
-	for title: String in titles:
-		kinds[title] = found[title]
-		components += found[title]
 	@warning_ignore("integer_division")
 	var iron := scrap / ScrapLine.SCRAP_PER_INGOT
-	return {"kinds": kinds, "holders": holders, "components": components, "iron": iron,
-			"minimum_iron": mini(floori(iron * share), ScrapLine.SETTINGS.iron_capacity)}
+	return {"kinds": _by_title(titles), "holders": holders, "components": titles.size(), "found": titles.size(),
+			"iron": iron, "minimum_iron": mini(floori(iron * share), ScrapLine.SETTINGS.iron_capacity)}
+
+# The same job asking for only these of the place's components. "parts" is which ones.
+static func only(job: Dictionary, catalog: Dictionary, ids: Array) -> Dictionary:
+	var titles := catalog.keys().filter(func(id: String) -> bool: return id in ids).map(
+		func(id: String) -> String: return catalog[id].title)
+	return job.merged({"kinds": _by_title(titles), "components": ids.size(), "parts": ids}, true)
+
+# Each title with its number, the most numerous first and otherwise as they are met.
+static func _by_title(titles: Array) -> Dictionary:
+	var count := {}
+	for title: String in titles:
+		count[title] = count.get(title, 0) + 1
+	var order := count.keys()
+	var sorted := order.duplicate()
+	sorted.sort_custom(func(a: String, b: String) -> bool:
+		return count[a] > count[b] or count[a] == count[b] and order.find(a) < order.find(b))
+	var kinds := {}
+	for title: String in sorted:
+		kinds[title] = count[title]
+	return kinds
 
 # What the rack and the melted iron still lack. A kind too many never stands in for another.
 static func missing(job: Dictionary, catalog: Dictionary, racked: Dictionary, melted: int) -> Dictionary:

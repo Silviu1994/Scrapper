@@ -81,7 +81,7 @@ func _bulk(id: String) -> float:
 
 # A job of a suite's own, that asks for iron and no components, whatever stands in the place.
 func iron_job(minimum: int) -> void:
-	line.job = {"kinds": {}, "components": 0, "iron": 2 * minimum, "minimum_iron": minimum}
+	line.job = {"kinds": {}, "components": 0, "found": 0, "iron": 2 * minimum, "minimum_iron": minimum}
 	line.state.inventory_changed.emit()
 
 func press_e() -> void:

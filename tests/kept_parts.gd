@@ -34,7 +34,8 @@ func run() -> void:
 	await _room_for_components()
 	await _no_place()
 	await _own_size()
-	_too_big()
+	await _capped_streets()
+	await _capped_job()
 	_nothing_to_sell()
 	for extra: String in ["", ".old"]:
 		if FileAccess.file_exists(sol + extra):
@@ -372,53 +373,131 @@ func _own_size() -> void:
 				changed.append(spec.made_for)
 	check(changed.is_empty(), "Every appliance's own size is kept as it was mounted: %s" % [changed])
 
-# A job too big for an empty rack is refused, and nobody is told to sell for it.
-func _too_big() -> void:
+# The normal street with more things standing on it, each on a free spot.
+func _street_with(things: Array) -> PlotLayout:
 	var street := PlotLayout.new()
 	street.build_street()
-	var one := SolSave.new("")
-	one.components.append({"kind": "motherboard", "place": []})
-	var pumps := 0
-	var seen := []
+	var left := things.duplicate()
 	for z in range(-800, 1, 50):
 		for x in range(-250, 251, 50):
-			var device := {"key": "water_pump", "x": x, "z": z, "turn": 2}
-			if pumps < 3 and street.floor_problem(device).is_empty():
-				var catalog := street.catalog()
-				seen.append(_refusals(catalog, one))
-				street.floor_devices["device_%d" % (500 + pumps)] = device
-				pumps += 1
-	check(seen.size() == 3 and seen[0] == ["", ""], "The normal street stays open: %s" % [seen])
-	var right := true
-	for pair: Array in seen:
-		right = right and (pair == ["", ""] or pair[0] == pair[1] and pair[0].begins_with("The rack is too small")
-			or pair[0].is_empty() and pair[1].ends_with("Sell first."))
-	check(right, "With water pumps it is open, or refused for the rack's size: %s" % [seen])
-	var huge := street.catalog()
-	for i in 6:
-		for id: String in street.catalog():
-			huge["%d/%s" % [i, id]] = huge[id]
-	var said := _refusals(huge, one)
-	check(said[0] == said[1] and said[0].begins_with("The rack is too small"),
-		"A job no empty rack could hold is refused: %s" % [said])
+			var device := {"key": left[0] if left else "", "x": x, "z": z, "turn": 2}
+			if left and street.floor_problem(device).is_empty():
+				street.floor_devices["device_%d" % (500 + left.size())] = device
+				left.pop_front()
+	check(left.is_empty(), "%d things placed on the street" % things.size())
+	return street
 
-# The board's words with nothing kept and with one motherboard kept.
-func _refusals(catalog: Dictionary, one: SolSave) -> Array:
-	var job := JobRule.tally(catalog, 0.5)
-	return [Kept.refusal(SolSave.new(""), job, catalog), Kept.refusal(one, job, catalog)]
+# What is asked can all be racked, beside nothing but what is already there.
+func _packs(job: Dictionary, catalog: Dictionary, kept: Array[Dictionary]) -> bool:
+	var counted := JobRule.only(job, catalog, job.parts)
+	return (Kept._pack(kept, catalog, job.parts).size() == job.components and job.parts.size() == job.components
+		and counted.kinds == job.kinds)
+
+# A street holding more than the rack takes asks only for what fits, and is never locked.
+func _capped_streets() -> void:
+	var normal := _street_with([]).catalog()
+	var save := SolSave.new("")
+	var job := Kept.asked_job(save, normal, 0.5)
+	check(job.components == 37 and job.found == 37 and job.kinds == JobRule.tally(normal, 0.5).kinds
+		and Kept.refusal(save, job, normal).is_empty(), "The normal street asks for all 37 and is open")
+	var batteries := Devices.KEYS.filter(func(key: String) -> bool: return key.begins_with("home_battery"))
+	var streets := {"one water pump": _street_with(["water_pump"]).catalog(),
+		"two": _street_with(["water_pump", "water_pump"]).catalog(),
+		"three": _street_with(["water_pump", "water_pump", "water_pump"]).catalog(),
+		"and the largest battery": _street_with(["water_pump", batteries.back()]).catalog()}
+	var huge := normal.duplicate()
+	for i in 6:
+		for id: String in normal:
+			huge["%d/%s" % [i, id]] = normal[id]
+	streets["seven streets' worth"] = huge
+	var none: Array[Dictionary] = []
+	for name: String in streets:
+		var catalog: Dictionary = streets[name]
+		job = Kept.asked_job(save, catalog, 0.5)
+		check(job.components > 0 and job.components <= job.found and job.found > 37 and _packs(job, catalog, none)
+			and Kept.refusal(save, job, catalog).is_empty(), "%s: open, asks for %d of %d and they pack" % [
+				name, job.components, job.found])
+	job = Kept.asked_job(save, huge, 0.5)
+	check(job.components < job.found, "which is fewer than stand there")
+	# Kept parts that can be sold are in the way until they are sold.
+	save = SolSave.new(folder + "/selling.json")
+	for i in 6:
+		save.components.append({"kind": "compressor", "place": []})
+	var catalog: Dictionary = streets["one water pump"]
+	job = Kept.asked_job(save, catalog, 0.5)
+	check(Kept.refusal(save, job, catalog) == "No room on the rack for this job's %d components. Sell first." % job.components,
+		"With six compressors aboard: " + Kept.refusal(save, job, catalog))
+	var error := save.sell_all()
+	var after := Kept.refusal(save, Kept.asked_job(save, catalog, 0.5), catalog)
+	check(error.is_empty() and save.components.is_empty() and after.is_empty(),
+		"and after selling it is open: %s / %d left / %s" % [error, save.components.size(), after])
+	DirAccess.remove_absolute(folder + "/selling.json")
+	# Kept parts with no price stay aboard, so their room is not asked for.
+	var prices: Dictionary = SolSave.PRICES.components
+	var price: int = prices["compressor"]
+	prices.erase("compressor")
+	var empty: int = Kept.asked_job(SolSave.new(""), huge, 0.5).components
+	_stocked(0, {"compressor": 6})
+	await _reopen()
+	var aboard := line.racked_parts.size()
+	var kept: Array[Dictionary] = game.save.components
+	job = Kept.asked_job(game.save, huge, 0.5)
+	check(aboard == 6 and job.components < empty and _packs(job, huge, kept)
+		and Kept.refusal(game.save, job, huge).is_empty(),
+		"Six kept parts with no price: open, and %d asked where an empty rack takes %d" % [job.components, empty])
+	prices["compressor"] = price
+
+# A capped job from the board to FINISH: rack just what is asked and leave the rest standing.
+func _capped_job() -> void:
+	var street := _street_with(["water_pump"])
+	var prices: Dictionary = SolSave.PRICES.components
+	var price: int = prices["compressor"]
+	for unsold: int in [0, 2]:
+		check(street.save(slot).is_empty(), "A street with a water pump")
+		if unsold:
+			prices.erase("compressor")
+		_stocked(0, {"compressor": unsold} if unsold else {})
+		await _reopen()
+		var shown := _board().job.duplicate(true)
+		var words := get_nodes_in_group("board_text").map(func(label: Label3D) -> String: return label.text)
+		check(_board().open and shown.components < shown.found
+			and "Bring %d of %d components and %d iron" % [shown.components, shown.found, shown.minimum_iron] in words
+			and "FOUND THERE: %d COMPONENTS, %d IRON" % [shown.found, shown.iron] in words,
+			"With %d unsellable parts the board asks for %d of %d" % [unsold, shown.components, shown.found])
+		var old := game.get_instance_id()
+		game.use_station(_board())
+		check(await _adopt(old) and line.job.kinds == shown.kinds and line.job.components == shown.components
+			and line.job.found == shown.found, "The job there asks for the same")
+		var chosen: Array = line.job.parts
+		# One at a time, in the order they were counted in: the deep and the large go to their shelf first.
+		var racked := chosen.slice(0, -1).all(func(id: String) -> bool: return rack_components([id]))
+		check(racked and line.still_missing().components == 1, "All but one racked leaves one to bring")
+		check(rack_components([chosen.back()]) and line.still_missing().components == 0
+			and line.job.kinds == shown.kinds, "All that is asked racks, and the numbers have not moved")
+		var extras := line.catalog.keys().filter(func(id: String) -> bool:
+			return line.is_valuable(id) and id not in line.racked_parts).size()
+		for i in line.job.minimum_iron:
+			if line.ready_iron:
+				line.take_iron(false)
+				line.put_iron(true)
+			line.scrap = ScrapLine.SCRAP_PER_INGOT
+			line.press_furnace()
+			line.advance(60.0)
+		check(extras == shown.found - shown.components and line.job_met() and await _finish()
+			and game.save.components.size() == shown.components + unsold,
+			"and FINISH works with %d left on the street" % extras)
+		prices["compressor"] = price
+	var back := PlotLayout.new()
+	back.build_street()
+	check(back.save(slot).is_empty(), "The normal street again")
 
 func _nothing_to_sell() -> void:
 	var save := SolSave.new("")
-	var street := PlotLayout.new()
-	street.build_street()
-	var huge := {"components": 0, "minimum_iron": 2 * ScrapLine.SETTINGS.iron_capacity}
+	var huge := {"components": 0, "parts": [], "minimum_iron": 2 * ScrapLine.SETTINGS.iron_capacity}
 	check(Kept.refusal(save, huge, {}).is_empty(), "With no ingot kept the board never asks to sell iron")
 	save.components = [{"kind": "traction_motor", "place": []}]
-	var catalog := street.catalog()
-	for i in 4:
-		for id: String in street.catalog():
-			catalog["%d/%s" % [i, id]] = catalog[id]
-	check(not Kept.refusal(save, {"components": 200, "minimum_iron": 0}, catalog).ends_with("Sell first."),
+	var catalog := _street_with([]).catalog()
+	check(Kept.refusal(save, Kept.asked_job(save, catalog, 0.5), catalog).is_empty(),
 		"nor to sell what Sol has no price for")
 
 func _board() -> ContractBoard:

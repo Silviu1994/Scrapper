@@ -9,6 +9,7 @@ const Appliances := preload("res://data/objects/standard_components.tres")
 const Vehicles := preload("res://data/vehicles/vehicle_parts.tres")
 const ModuleArt := preload("res://scripts/salvage/device_module_art.gd")
 const CarArt := preload("res://scripts/vehicles/car_art.gd")
+const JobRule := preload("res://scripts/factory/job_rule.gd")
 
 # The library key of a part, whichever library it came from.
 static func kind_of(spec: Dictionary) -> String:
@@ -147,19 +148,28 @@ static func left_in_hand(line: ScrapLine) -> String:
 	var size := Slots.size_of(line.catalog[line.held])
 	return "" if _free_place(line.racked_parts, line.catalog, size) else line.catalog[line.held].title
 
-# Why a job can't be taken with what is kept, or nothing. "catalog" is the place's parts as it stands.
+# What a job at this place asks for: every component there, or only as many as the rack can take. Kept
+# parts Sol has no price for can't be sold, so their room is never asked for. The board and the job there
+# both get their numbers here.
+static func asked_job(save: SolSave, catalog: Dictionary, share: float) -> Dictionary:
+	var unsold: Array[Dictionary] = []
+	var arranged := _arrange(save.components)
+	for i: int in arranged:
+		var entry := save.components[i]
+		if SolSave.price_of(entry.kind) <= 0:
+			unsold.append(entry.merged({"place": arranged[i][1]}, true))
+	return JobRule.only(JobRule.tally(catalog, share), catalog, _pack(unsold, catalog, _packing_order(catalog)))
+
+# Why a job can't be taken with what is kept, or nothing. "job" is what asked_job gave for this catalog.
 static func refusal(save: SolSave, job: Dictionary, catalog: Dictionary) -> String:
-	# A job too big for an empty rack can't be taken at all, so no selling is asked for. "Sell first" is said
-	# only where there is something to sell.
-	if job.components > 0 and not _all_fit([], catalog):
-		return "The rack is too small for this job's %d components." % job.components
+	# "Sell first" is said only where there is something to sell.
 	var capacity := ScrapLine.SETTINGS.iron_capacity
 	if job.minimum_iron > 0 and save.iron > 0 and save.iron + job.minimum_iron > capacity:
 		var room := maxi(0, capacity - save.iron)
 		return "Room for %d more ingot%s, this job needs %d. Sell first." % [room, "" if room == 1 else "s",
 			job.minimum_iron]
-	var sellable := save.components.any(func(entry: Dictionary) -> bool: return SolSave.price_of(entry.kind) > 0)
-	if job.components == 0 or not sellable or _all_fit(save.components, catalog):
+	# What has no price fits beside what is asked, so only what can be sold is ever in the way.
+	if _pack(save.components, catalog, job.parts).size() == job.parts.size():
 		return ""
 	return "No room on the rack for this job's %d components. Sell first." % job.components
 
@@ -180,27 +190,40 @@ static func sold(line: ScrapLine, town: ScrapTown, save: SolSave) -> void:
 static func _mark(kind: String, place: Array) -> String:
 	return "%s %d %d %d" % [kind, place[0], place[1], place[2]]
 
-# The kept parts where they lie, then the place's own, packed as a player would: those that go on the
-# fewest shelves first, and of those the largest.
-static func _all_fit(kept: Array[Dictionary], place_catalog: Dictionary) -> bool:
+# The place's components as a player would pack them: those that go on the fewest shelves first, and of
+# those the largest.
+static func _packing_order(catalog: Dictionary) -> Array:
+	var waiting := catalog.keys().filter(func(id: String) -> bool:
+		return Slots.accepts(catalog[id]) and not catalog[id].get("kept", false))
+	waiting.sort_custom(func(a: String, b: String) -> bool:
+		var first := _rows(catalog[a])
+		var second := _rows(catalog[b])
+		return first < second or first == second and _bulk(catalog[a]) > _bulk(catalog[b]))
+	return waiting
+
+# The kept parts where they lie, then these of the place's, in turn. The ids of those that found a place.
+static func _pack(kept: Array[Dictionary], place_catalog: Dictionary, order: Array) -> Array:
 	var catalog := {}
 	var taken := {}
 	for pair: Array in _arrange(kept).values():
 		var id := "kept_%d" % taken.size()
 		catalog[id] = pair[0]
 		taken[id] = pair[1]
-	var waiting := place_catalog.keys().filter(func(id: String) -> bool: return Slots.accepts(place_catalog[id]))
-	waiting.sort_custom(func(a: String, b: String) -> bool:
-		var first := _rows(place_catalog[a])
-		var second := _rows(place_catalog[b])
-		return first < second or first == second and _bulk(place_catalog[a]) > _bulk(place_catalog[b]))
-	for id: String in waiting:
-		var place := _free_place(taken, catalog, Slots.size_of(place_catalog[id]))
+	var packed := []
+	# The rack only fills, so a size that found no place finds none later.
+	var full := {}
+	for id: String in order:
+		var size := Slots.size_of(place_catalog[id])
+		if full.has(size):
+			continue
+		var place := _free_place(taken, catalog, size)
 		if place.is_empty():
-			return false
+			full[size] = true
+			continue
 		catalog[id] = place_catalog[id]
 		taken[id] = place
-	return true
+		packed.append(id)
+	return packed
 
 static func _rows(spec: Dictionary) -> int:
 	var size := Slots.size_of(spec)

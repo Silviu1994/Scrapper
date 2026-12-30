@@ -209,9 +209,9 @@ func return_blocker(tray := -1) -> String:
 		return "Melting"
 	return "The tray is taken" if slots[tray].ingot else ""
 
-# Counts the place once, as the contract starts there. The numbers then stay.
-func start_job() -> void:
-	job = JobRule.tally(catalog, contract.iron_share)
+# Takes what the contract asks for as it starts there, from KeptStock.asked_job. The numbers then stay.
+func start_job(asked: Dictionary) -> void:
+	job = asked
 
 # Components not yet on the rack and iron not yet melted. See JobRule.missing.
 func still_missing() -> Dictionary:

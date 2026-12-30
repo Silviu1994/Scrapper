@@ -123,7 +123,7 @@ func _ready() -> void:
 	if clean:
 		stage.clean_finish(state.line.catalog)
 	if state.line.contract:
-		state.line.start_job()
+		state.line.start_job(KeptStock.asked_job(save, state.line.catalog, state.line.contract.iron_share))
 		# A place that asks for nothing has nothing to announce.
 		_job_announced = state.line.job_met()
 	KeptStock.restore(state.line, save)
@@ -282,7 +282,7 @@ func _job_at(terms: ContractTerms) -> Dictionary:
 	if terms.map.keeps_layout and not there.read(plot_path):
 		_report = there.read_error
 	_offered = there.catalog()
-	return JobRule.tally(_offered, terms.iron_share)
+	return KeptStock.asked_job(save, _offered, terms.iron_share)
 
 func _rebuild_floors() -> void:
 	var old := $RoomFloors
@@ -390,7 +390,9 @@ func _booth_done(error: String) -> void:
 		sounds.cue("upgrade", false, true)
 		_apply_upgrades()
 		if board:
-			board.update(KeptStock.refusal(save, board.job, _offered), _board_share(board.job))
+			# A sale can also free a place for something kept that Sol has no price for.
+			var job := KeptStock.asked_job(save, _offered, board.terms.iron_share)
+			board.update(job, KeptStock.refusal(save, job, _offered), _board_share(job))
 	booth_screen.refresh(save, error)
 
 func _board_share(job: Dictionary) -> int:
