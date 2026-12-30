@@ -13,7 +13,7 @@ enum Shadows { OFF, NEAR, FAR }
 const REACH: Array[float] = [0.0, 20.0, 55.0]
 const FINENESS: Array[int] = [2048, 2048, 4096]
 const SMOOTHINGS: Array[int] = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X]
-const LIMITS: Array[int] = [30, 60] # No higher: the cap keeps a laptop from drawing too much power.
+const LIMITS: Array[int] = [30, 60, 0] # 0 is unlimited, only by the player's choice: the other two keep a laptop from drawing too much power.
 
 static var path := "" # Empty: nothing is read or written, as in the tests.
 static var shadows: int = Shadows.FAR
@@ -129,6 +129,13 @@ static func fit() -> void:
 	window.scaling_3d_scale = share
 	window.msaa_3d = smoothing as Viewport.MSAA
 	Engine.max_fps = limit
+	# The screen's own rate holds the game back too.
+	var vsync := vsync_for(limit)
+	if DisplayServer.window_get_vsync_mode() != vsync:
+		DisplayServer.window_set_vsync_mode(vsync)
+
+static func vsync_for(cap: int) -> DisplayServer.VSyncMode:
+	return DisplayServer.VSYNC_DISABLED if cap == 0 else DisplayServer.VSYNC_ENABLED
 
 static func share_of(shown: Vector2i) -> float:
 	return clampf(float(size.y) / maxi(shown.y, 1), 0.25, 1.0)

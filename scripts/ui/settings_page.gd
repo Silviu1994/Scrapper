@@ -28,7 +28,7 @@ func setup(normal: Font, bold: Font) -> void:
 	_row(column, "Glow", "glow", {false: "Off", true: "On"}, func(value: bool) -> void: Settings.glow = value; _redraw())
 	_row(column, "Smooth edges", "smoothing", {Viewport.MSAA_DISABLED: "Off", Viewport.MSAA_2X: "Some", Viewport.MSAA_4X: "Full"},
 			func(value: int) -> void: Settings.smoothing = value; _redraw())
-	_row(column, "Frame limit", "limit", {30: "30 FPS", 60: "60 FPS"}, func(value: int) -> void: Settings.limit = value; _redraw())
+	_row(column, "Frame limit", "limit", {30: "30 FPS", 60: "60 FPS", 0: "Unlimited"}, func(value: int) -> void: Settings.limit = value; _redraw())
 	_row(column, "Frame counter", "frame_counter", {false: "Off", true: "On"}, _choose_counter)
 	_row(column, "Sound", "sound", {true: "On", false: "Off"}, sound_requested.emit)
 	ContractScreen.add_line(column, _label("Low and High set the shadows, shading, glow and edges together. Shadows and resolution cost the most speed."),

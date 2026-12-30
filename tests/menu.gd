@@ -244,10 +244,19 @@ func _effects(page: Control, drawn: Environment, sun: DirectionalLight3D) -> voi
 	check(drawn.glow_enabled and not drawn.ssao_enabled and not drawn.ssil_enabled, "Glow alone")
 	page.choices.smoothing[Viewport.MSAA_2X].pressed.emit()
 	check(root.msaa_3d == Viewport.MSAA_2X, "Edges alone")
+	page.choices.limit[0].pressed.emit()
+	check(Engine.max_fps == 0 and page.choices.limit[0].disabled, "The frame limit can be unlimited")
+	page.choices.graphics.high.pressed.emit()
+	page.choices.graphics.low.pressed.emit()
+	Settings.limit = 60
+	Settings.read()
+	check(Settings.limit == 0, "Unlimited is kept, and Low and High leave it alone")
 	page.choices.limit[30].pressed.emit()
 	check(Engine.max_fps == 30 and page.choices.limit[30].disabled, "The frame limit can be 30")
 	page.choices.limit[60].pressed.emit()
 	check(Engine.max_fps == 60, "And 60 again")
+	check(Settings.vsync_for(0) == DisplayServer.VSYNC_DISABLED and [30, 60].all(func(cap: int) -> bool:
+		return Settings.vsync_for(cap) == DisplayServer.VSYNC_ENABLED), "Only Unlimited lets the game run past the screen's rate")
 
 func _in_play() -> void:
 	var page: Control = game.hud.settings
