@@ -171,11 +171,17 @@ static func _boards(root: Node3D, size: Vector3, hole: AABB, face: float, out: i
 		if hole.size and x > hole.position.x - 0.055 and x < hole.end.x + 0.055:
 			ends = [Vector2(-size.y * 0.5, hole.position.y - 0.055), Vector2(hole.end.y + 0.055, size.y * 0.5)]
 		for run: Vector2 in ends:
-			Geo.box(root, Vector3(0.007, run.y - run.x, 0.002), Vector3(x, (run.x + run.y) * 0.5, face), LINING_TRIM)
+			if run.y > run.x:
+				Geo.box(root, Vector3(0.007, run.y - run.x, 0.002), Vector3(x, (run.x + run.y) * 0.5, face), LINING_TRIM)
 	# A cover strip down both edges shows where one panel ends.
 	for side: int in [-1, 1]:
 		Geo.box(root, Vector3(0.028, size.y, 0.012), Vector3(side * (size.x * 0.5 - 0.014), 0, face + 0.002 * out), LINING_TRIM)
-	Geo.box(root, Vector3(size.x, 0.09, 0.012), Vector3(0, -size.y * 0.5 + 0.045, face + 0.004 * out), LINING_TRIM)
+	# The skirting stops at a doorway.
+	var skirting := [Vector2(-size.x * 0.5, size.x * 0.5)]
+	if hole.size and hole.position.y <= -size.y * 0.5:
+		skirting = [Vector2(-size.x * 0.5, hole.position.x), Vector2(hole.end.x, size.x * 0.5)]
+	for run: Vector2 in skirting:
+		Geo.box(root, Vector3(run.y - run.x, 0.09, 0.012), Vector3((run.x + run.y) * 0.5, -size.y * 0.5 + 0.045, face + 0.004 * out), LINING_TRIM)
 
 # Each sheet carries its own folded edges, inner liner and section of livery.
 # Stop the bands at the vertical seams so the middle sheet reads as a door-sized load.

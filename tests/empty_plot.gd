@@ -146,15 +146,9 @@ func _test_yard_house() -> void:
 	select_key(KEY_0)
 	var door: ScrapComponent = parts[YARD_DOOR]
 	var light := YARD_PORCH + "head"
-	var roof_panels := [YARD_PORCH + "roof_0", YARD_PORCH + "roof_1"]
-	check(line.blocker(YARD_DOOR, 1) == "Remove Light over the front door first"
-		and line.blocker(light, 0) == "Remove Porch roof 1 first",
-		"The front door waits for its light and the light waits for the porch roof")
-	var loads := roof_panels + [light]
-	for index in loads.size():
-		if not await _remove_yard_porch_load(loads[index], origin + Vector3(6.5, 0.6, 3.0 + index * 2.0)):
-			return
-	check(line.blocker(YARD_DOOR, 1).is_empty(), "Taking off the porch roof and light unlocks the front door")
+	check(line.blocker(YARD_DOOR, 1).is_empty() and line.blocker(YARD_DOOR + "_right", 1).is_empty()
+		and line.blocker(light, 0).is_empty(),
+		"Both front leaves and the light over them are free with the porch up")
 	# Work from the ground first. Move the ladder in if the upper hinge needs it.
 	var ground := Vector3.ZERO
 	for index in [1, 0, 2]:
@@ -191,50 +185,11 @@ func _test_yard_house() -> void:
 		removed = line.held == YARD_DOOR and game.town.drop_at(origin + Vector3(4.5, 0.6, 0))
 	check(removed, "Take the released house door with E (ready %s, target %s, held '%s')" %
 		[ready, tool.target, line.held])
+	check([light, YARD_PORCH + "roof_0", YARD_PORCH + "roof_1"].all(func(id: String) -> bool:
+		return id in parts and line.progress(id, 0) == 0.0), "The door leaves with the porch roof and light still mounted")
 	var jamb := YARD_DOOR + "_jamb"
 	check(line.blocker(jamb, 0) == "Remove Side front door leaf first",
 		"The shared jamb still supports the second leaf")
-
-func _remove_yard_porch_load(id: String, drop_point: Vector3) -> bool:
-	var part := parts.get(id) as ScrapComponent
-	if not part:
-		check(false, "The yard house is missing " + id)
-		return false
-	for index in part.bolts.size():
-		var reached := sight(id, index) and tool.too_far.is_empty()
-		if not reached and id.begins_with(YARD_PORCH + "roof_"):
-			# The inner screw along the front beam is beside a porch post.
-			# A step ladder inside the porch reaches it from the clear side of the post.
-			var frame: Transform3D = game.plot.pose(0)
-			var bay_x := 2.0 if id.ends_with("_1") else 0.0
-			put_ladder_back()
-			if place_ladder(frame * Vector3(bay_x, 0.02, 3.65), frame * Vector3(bay_x, 0, 4.45)):
-				await physics_frame
-				reached = mount_ladder() and climb_to(id, index)
-		if reached:
-			turn_bolt(STEP)
-		if line.progress(id, index) < 1.0:
-			check(false, "Remove %s screw %d (reached %s, target %s, joint %d, reach '%s', blocker '%s')" %
-				[part.data.title, index + 1, reached, tool.target, tool.bolt_index, tool.too_far, line.blocker(id, index)])
-			put_ladder_back()
-			return false
-	put_ladder_back()
-	await physics_frame
-	var ready := id in line.ready
-	var targeted := ready and sight(id)
-	if ready and not targeted and id.begins_with(YARD_PORCH + "roof_"):
-		# Aim directly at the roof's underside from the porch floor.
-		var under := part.global_position
-		under.y = game.plot.Platform.height_at(game.plot, under) + 0.06
-		player.global_position = under
-		look(part.global_position)
-		targeted = tool.target == part
-	if targeted:
-		press_e()
-	var removed: bool = line.held == id and game.town.drop_at(drop_point)
-	check(removed, "Take %s (ready %s, aimed %s, held '%s')" % [part.data.title, ready, targeted, line.held])
-	await physics_frame
-	return removed
 
 func _open_test_yard(finish_name: String, sol_path: String) -> void:
 	game.queue_free()

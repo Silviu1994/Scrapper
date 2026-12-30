@@ -78,7 +78,7 @@ func build(key: String, spec: Dictionary, line: ScrapLine) -> void:
 			_plate_bolt(point)
 		elif large_fasteners:
 			_bolt(point)
-		elif spec.kind in ["lining", "slope", "siding", "porch"]:
+		elif spec.kind in ["lining", "slope", "ridge", "siding", "porch"]:
 			_wood_screw(point)
 		else:
 			_appliance_joint(point, spec.connections[i])
@@ -322,7 +322,7 @@ func update_bolt(index: int, amount: float) -> void:
 	if data.kind == "porch":
 		head.position.z = seat_plane(data) + WOOD_SCREW_SEAT + amount * 0.035
 		return
-	var seat := BOLT_SEAT if large_fasteners else WOOD_SCREW_SEAT if data.kind in ["lining", "slope", "siding"] else 0.028
+	var seat := BOLT_SEAT if large_fasteners else WOOD_SCREW_SEAT if data.kind in ["lining", "slope", "ridge", "siding"] else 0.028
 	var face := seat_plane(data) if data.kind == "slope" else float(data.size.z) * 0.5
 	head.position.z = face + seat + amount * 0.035
 	if not large_fasteners:

@@ -332,11 +332,12 @@ func _wall(recipe: ModularBuilding, slot: String, edge: String, index: int, kind
 		var part := modules.frame_wall(edge, index + offset, at, total > 1, leaf_width, right)
 		if edge == "front" and kind == "single_door" and fittings.has(LINING):
 			var under_porch := is_equal_approx(at.x, Porch.door_at(fittings, Vector2i(width, depth)))
-			if under_porch:
-				part.requires = ["porch_head"]
 			for module: Dictionary in modules.house_doorway(part, true, Porch.DOOR_TALL if under_porch else BuildingModules.HEIGHT):
 				if module.kind == "door":
 					module.frame_slot = slot
+				# The jamb carries the light over it, and the beam above waits for the jamb.
+				if under_porch and module.kind == "door_jamb":
+					module.requires.append("porch_head")
 				for rail: Dictionary in spans[edge_key]:
 					rail.requires.append(module.key)
 				recipe.parts.append(module)

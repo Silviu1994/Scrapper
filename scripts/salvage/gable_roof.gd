@@ -3,9 +3,9 @@ extends RefCounted
 # The pitched roof people built over Sol's flat steel one: iron sheets on timber. It follows from
 # the lining and a whole steel roof, so nothing extra is saved. The ridge runs along the longer side.
 #
-# Order: the lower sheets from the yard, then the ones above them, then the trusses and gable ends that
-# carried them, then the steel plates those stood on. Everything is placed from the middle of the
-# house: `u` runs along the ridge and `v` towards the eaves.
+# Order: from the top down. The ridge cap, then the top sheets, then the ones under them down to the
+# lower sheets, then the trusses and gable ends that carried them, then the steel plates those stood on.
+# Everything is placed from the middle of the house: `u` runs along the ridge and `v` towards the eaves.
 const Art := preload("res://scripts/salvage/gable_roof_art.gd")
 const BAY := BuildingModules.CELL # Between trusses, which stand on the seams of the steel plates.
 const SLOPE := 0.42 # Rise per metre.
@@ -28,6 +28,11 @@ const SCREW_INSET := 0.15 # Across from the middle of a truss, clear of the ribs
 const SCREW_UP := 0.18 # Up the slope from the lower edge, clear of the lap.
 const SHEET_THICK := 0.015
 const FACE_DROP := 0.01 # Flat steel below each course's roof line.
+const RIB_TOP := 0.03 # Of the ribs, above the roof line of their course.
+# The ridge cap, one folded length to a bay: a flat crown and a wing down each slope.
+const CROWN := 0.09
+const WING := 0.24
+const FOLD := 0.012 # How thick the folded steel is drawn.
 
 static func wanted(fittings: Dictionary, bays: Vector2i) -> bool:
 	if not fittings.has(BuildingBlueprint.LINING):
@@ -51,11 +56,14 @@ static func attach(recipe: ModularBuilding, bays: Vector2i) -> Dictionary:
 	var count := roundi(length / BAY)
 	var sheets := {}
 	var rows := courses(half)
+	for bay in count:
+		_cap(recipe, bay, count, half, yaw, rows)
 	for side: int in [1, -1]:
 		for bay in count:
 			var laid: Array[Dictionary] = []
-			for row in rows.size() - 1:
-				laid.append(_sheet(recipe, side, bay, count, half, yaw, rows, row))
+			# Top first, as each sheet is added after the one it waits for.
+			for row in range(rows.size() - 2, -1, -1):
+				laid.push_front(_sheet(recipe, side, bay, count, half, yaw, rows, row))
 			sheets[Vector2i(side, bay)] = laid
 	var stands: Array[String] = []
 	for joint in count + 1:
@@ -96,6 +104,26 @@ static func courses(half: float) -> Array[float]:
 		rows.append(lower + (length - lower) * i / above)
 	return rows
 
+# Lies over the top of both slopes, on the ribs, and is screwed down through its crown. Local +Z is up
+# and local X runs along the ridge.
+static func _cap(recipe: ModularBuilding, bay: int, count: int, half: float, yaw: float, rows: Array[float]) -> void:
+	var angle := atan(SLOPE)
+	var from := (bay - count * 0.5) * BAY - (RAKE if bay == 0 else 0.0)
+	var to := (bay + 1 - count * 0.5) * BAY + (RAKE if bay == count - 1 else 0.0)
+	var ribs := (rows.size() - 2) * STEP + RIB_TOP
+	var top := ridge_top(half) + ribs / cos(angle) - CROWN * 0.5 * SLOPE + FOLD
+	var size := Vector3(to - from, CROWN + 2.0 * WING * cos(angle), FOLD + WING * sin(angle))
+	var middle := (from + to) * 0.5
+	# Its screws stand in line with those of the sheets under it.
+	var screws := PackedVector2Array([Vector2((bay - count * 0.5) * BAY + SCREW_INSET - middle, 0),
+			Vector2((bay + 1 - count * 0.5) * BAY - SCREW_INSET - middle, 0)])
+	recipe.parts.append({"key": "gable_ridge_%d" % bay, "title": "Ridge cap %d" % (bay + 1), "kind": "ridge",
+			"material": "metal", "connection": "screw", "art": Art, "size": size,
+			"center": _put(yaw, Vector3(middle, top - size.z * 0.5, 0)), "rotation": Vector3(-90, yaw, 0),
+			"points": screws, "scrap": 1,
+			"scrap_yield": roundi(ScrapLine.SETTINGS.wall_scrap * size.x * size.y / SHEET_AREA),
+			"hint": "Two screws along its top, from the roof"})
+
 # One bay's width of iron. Local +Z is the exposed face and local +Y runs uphill.
 static func _sheet(recipe: ModularBuilding, side: int, bay: int, count: int, half: float, yaw: float,
 		rows: Array[float], row: int) -> Dictionary:
@@ -132,11 +160,10 @@ static func _sheet(recipe: ModularBuilding, side: int, bay: int, count: int, hal
 				Vector2(screws[1], SCREW_UP - length * 0.5)]),
 			"scrap": 1, "scrap_yield": roundi(ScrapLine.SETTINGS.wall_scrap * size.x * length / SHEET_AREA),
 			"ribs": ribs, "seat": raise - (low + high) * 0.5, "seat_depth": high - raise + FACE_DROP,
-			"top": int(row == rows.size() - 2),
-			"hint": "Two screws on top near its lower edge, from %s" % ("the ladder" if row == 0 else "the steel roof")}
-	# A sheet waits for the one below it.
-	if row:
-		part.requires = ["gable_sheet_%s_%d_%d" % [side_name.to_lower(), bay, row - 1]]
+			"hint": "Two screws on top near its lower edge, from %s" % ("the ladder or the roof" if row == 0 else "the roof")}
+	# A sheet waits for the one above it, and the top one for the ridge cap.
+	part.requires = ["gable_ridge_%d" % bay if row == rows.size() - 2
+			else "gable_sheet_%s_%d_%d" % [side_name.to_lower(), bay, row + 1]]
 	recipe.parts.append(part)
 	return {"key": key}
 

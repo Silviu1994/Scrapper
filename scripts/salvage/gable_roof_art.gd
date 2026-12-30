@@ -14,6 +14,8 @@ const INK := "263c47"
 const GLASS := "183740"
 const OXIDE := "ae482c"
 const CHORD := 0.12
+const RIB_DEEP := 0.04
+const TRUSS_WIDE := 0.09 # Of a porch's rafters and battens.
 const RIB_PITCH := 0.25
 const SHEET := 1.0 # Width of one sheet in a carried stack.
 const STEPS := 7 # Boxes that follow a slope, for collision.
@@ -22,6 +24,8 @@ static func build(root: Node3D, spec: Dictionary) -> void:
 	match spec.kind:
 		"slope":
 			_sheets(root, spec)
+		"ridge":
+			_ridge(root, spec.size)
 		"truss":
 			_truss(root, spec.half, _floor(spec), 0.0)
 			_blocks(root, spec, 0.0)
@@ -51,6 +55,15 @@ static func part_sections(spec: Dictionary) -> Array[AABB]:
 		sections.append(_block(Vector3(size.x, size.y, 0.03), Vector3(0, 0, face)))
 		sections.append(_block(Vector3(size.x, 0.03, lip), Vector3(0, -size.y * 0.5 + 0.015, face - lip * 0.5)))
 		return sections
+	if spec.kind == "ridge":
+		var peak := size.z * 0.5
+		sections.append(_block(Vector3(size.x, Roof.CROWN, Roof.FOLD), Vector3(0, 0, peak - Roof.FOLD * 0.5)))
+		var run := (size.y - Roof.CROWN) * 0.5 / 3.0
+		for i in 3:
+			for side: int in [-1, 1]:
+				sections.append(_block(Vector3(size.x, run, run * Roof.SLOPE + Roof.FOLD), Vector3(0,
+						side * (Roof.CROWN * 0.5 + (i + 0.5) * run), peak - (i + 0.5) * run * Roof.SLOPE - Roof.FOLD * 0.5)))
+		return sections
 	var half: float = spec.half
 	var low := _floor(spec)
 	var top := size.y * 0.5
@@ -73,20 +86,37 @@ static func part_sections(spec: Dictionary) -> Array[AABB]:
 static func _block(size: Vector3, center: Vector3) -> AABB:
 	return AABB(center - size * 0.5, size)
 
+# The library's ribbed iron: a flat sheet with its face at local z `face` and ribs running uphill.
+static func iron(root: Node3D, width: float, length: float, face: float, ribs: PackedFloat32Array) -> void:
+	Geo.box(root, Vector3(width, length, Roof.SHEET_THICK), Vector3(0, 0, face - Roof.SHEET_THICK * 0.5), IRON)
+	for x: float in ribs:
+		Geo.box(root, Vector3(0.055, length - 0.03, RIB_DEEP), Vector3(x, 0.015, face + RIB_DEEP * 0.5), RIB)
+
+# The library's timber frame under a porch's iron: rafters at `xs` running uphill, battens across at `ys`.
+static func frame(root: Node3D, size: Vector3, xs: Array, ys: Array) -> void:
+	for x: float in xs:
+		Geo.box(root, Vector3(TRUSS_WIDE, size.y, size.z), Vector3(x, 0, 0), TIMBER)
+	for y: float in ys:
+		Geo.box(root, Vector3(size.x, TRUSS_WIDE, size.z - 0.004), Vector3(0, y, 0), TIMBER_DARK)
+
 # Ribs run from the ridge down to the eave. The lower edge folds down below the screw seats.
 static func _sheets(root: Node3D, spec: Dictionary) -> void:
 	var size: Vector3 = spec.size
-	var seat: float = spec.seat
-	var end := size.y * 0.5
-	var face := seat - Roof.FACE_DROP
+	var face: float = spec.seat - Roof.FACE_DROP
 	var lip := face + size.z * 0.5
-	Geo.box(root, Vector3(size.x, size.y, Roof.SHEET_THICK), Vector3(0, 0, face - Roof.SHEET_THICK * 0.5), IRON)
-	for x: float in spec.ribs:
-		Geo.box(root, Vector3(0.055, size.y - 0.03, 0.04), Vector3(x, 0.015, seat + 0.01), RIB)
-	Geo.box(root, Vector3(size.x, 0.025, lip), Vector3(0, -end + 0.0125, face - lip * 0.5), IRON)
-	# Half of the ridge cap, on the topmost sheet. The other slope carries the rest.
-	if spec.top:
-		Geo.box(root, Vector3(size.x, 0.24, 0.025), Vector3(0, end - 0.11, seat + 0.04), RIDGE)
+	iron(root, size.x, size.y, face, spec.ribs)
+	Geo.box(root, Vector3(size.x, 0.025, lip), Vector3(0, -size.y * 0.5 + 0.0125, face - lip * 0.5), IRON)
+
+# One folded piece: the crown and a wing lying down each slope, meeting it without a gap.
+static func _ridge(root: Node3D, size: Vector3) -> void:
+	var angle := atan(Roof.SLOPE)
+	var peak := size.z * 0.5
+	Geo.box(root, Vector3(size.x, Roof.CROWN, Roof.FOLD), Vector3(0, 0, peak - Roof.FOLD * 0.5), RIDGE)
+	for side: int in [-1, 1]:
+		var along := Vector3(0, side * cos(angle), -sin(angle))
+		var normal := Vector3(0, side * sin(angle), cos(angle))
+		var middle := Vector3(0, side * Roof.CROWN * 0.5, peak - Roof.FOLD) + along * Roof.WING * 0.5 + normal * Roof.FOLD * 0.5
+		Geo.box(root, Vector3(size.x, Roof.WING, Roof.FOLD), middle, RIDGE, false, Vector3(-side * rad_to_deg(angle), 0, 0))
 
 # Each block widens the rafter under the two screw seats where neighboring sheets meet.
 static func _blocks(root: Node3D, spec: Dictionary, z: float) -> void:
@@ -209,6 +239,10 @@ static func bundle(shell: Node3D, spec: Dictionary) -> Vector3:
 		child.free()
 	if spec.kind == "slope":
 		return _stack(shell, spec.size)
+	if spec.kind == "ridge":
+		# A folded length is carried as it is.
+		_ridge(shell, spec.size)
+		return spec.size
 	var tints: Array = [TIMBER, TIMBER_DARK]
 	if spec.kind == "gable_end":
 		tints = [SIDING, TIMBER, SIDING, TRIM]

@@ -1,6 +1,6 @@
 extends RefCounted
 
-# The wooden porch of a home: what stands at the front door of a lined house. It is never saved.
+# The porch of a home, timber under an iron roof: what stands at the front door of a lined house. It is never saved.
 # It follows from the fittings, and a plain steel frame gets none. Local Y 0 is the house floor.
 const DOOR_WIDE := 2.0
 const BACK := 0.3 # The deck starts this far from the frame line, clear of the wall.
@@ -43,7 +43,8 @@ const EAVE_HEIGHT := 2.44 # Underside of the little roof over the posts. It rise
 const PITCH := 12.5
 const ROOF_FROM := 0.32
 const ROOF_TO := 2.55
-const ROOF_THICK := 0.07
+const ROOF_THICK := 0.07 # Of the timber frame.
+const SHEET_DEEP := 0.055 # Of the iron on it, ribs and all.
 const ROOF_LIP := 0.25
 const BEAM := Vector2(0.14, 0.06) # Tall, deep. It runs across the front of the posts.
 const BEAM_GAP := 0.025 # From the roof underside at the posts to the top of the beam.
@@ -68,7 +69,7 @@ static func attach(recipe: ModularBuilding, fittings: Dictionary, bays: Vector2i
 	var roofs := _roof(recipe, posts, wall)
 	_add(recipe, "porch_head", "Light over the front door", Vector3(DOOR_WIDE, BuildingModules.HEIGHT - DOOR_TALL - 0.01, 0.08),
 			Vector3(door, (BuildingModules.HEIGHT + DOOR_TALL + 0.01) * 0.5, wall + SKIN), Vector3.ZERO,
-			[Vector2(-0.93, -0.25), Vector2(0.93, -0.25)], roofs)
+			[Vector2(-0.93, -0.25), Vector2(0.93, -0.25)], [])
 	var length: float = posts[-1] - posts[0] + 0.3
 	var middle: float = (posts[0] + posts[-1]) * 0.5
 	var joints := posts.map(func(x: float) -> Vector2: return Vector2(x - middle, 0))
@@ -122,23 +123,41 @@ static func cleat_center(beam: Vector3) -> Vector3:
 	var top := Vector3(0, BEAM_GAP + beam.y * 0.5, -(POST + beam.z) * 0.5)
 	return top + down * CLEAT * 0.5
 
-# Two panels, hooked over the wall at the back and screwed from below at the front.
+# Two halves, as the main roof is built: a timber frame, hooked over the wall at the back and screwed
+# from below to the beam, and an iron sheet screwed on top of it. Returns the frames, which carry it all.
 static func _roof(recipe: ModularBuilding, posts: Array, wall: float) -> Array:
 	var from: float = posts[0] - ROOF_LIP
 	var wide: float = (posts[-1] + ROOF_LIP - from) * 0.5
 	var lean := deg_to_rad(PITCH)
 	var out := (ROOF_FROM + ROOF_TO) * 0.5
+	var long := (ROOF_TO - ROOF_FROM) / cos(lean)
+	var up := Vector3(0, cos(lean), sin(lean))
 	var under := Vector3(0, EAVE_HEIGHT + (POST_AT - out) * tan(lean), wall + out)
-	var middle := under + Vector3(0, cos(lean), sin(lean)) * ROOF_THICK * 0.5
+	var middle := under + up * ROOF_THICK * 0.5
 	var screw_y := (POST_AT - out) / cos(lean)
 	var screws := _roof_screws(posts)
+	var art: Script = load("res://scripts/salvage/gable_roof_art.gd") # Loaded late: the gable roof asks for BuildingBlueprint, which asks for this.
+	var pitch: float = art.RIB_PITCH
+	var rib_deep: float = art.RIB_DEEP
+	var sheet_area: float = art.Roof.SHEET_AREA
 	var keys := []
 	for i in 2:
 		middle.x = from + wide * (i + 0.5)
-		keys.append("porch_roof_%d" % i)
-		_add(recipe, keys[i], "Porch roof %d" % (i + 1), Vector3(wide, (ROOF_TO - ROOF_FROM) / cos(lean), ROOF_THICK),
+		var iron := "porch_roof_%d" % i
+		var ribs := PackedFloat32Array()
+		for k in range(ceili((middle.x - wide * 0.5) / pitch - 0.001), ceili((middle.x + wide * 0.5) / pitch - 0.001)):
+			ribs.append(k * pitch - middle.x)
+		# Its own screws go between the ribs, into the same batten as the frame's.
+		var points := [0, 1].map(func(j: int) -> Vector2:
+			return Vector2((floorf(screws[i * 2 + j] / pitch) + 0.5) * pitch - middle.x, -screw_y))
+		_add(recipe, iron, "Porch roof %d" % (i + 1), Vector3(wide, long, SHEET_DEEP),
+				middle + up * (ROOF_THICK + SHEET_DEEP) * 0.5, Vector3(PITCH - 90, 0, 0), points, [])
+		recipe.parts.back().merge({"material": "metal", "ribs": ribs, "seat_depth": rib_deep, "scrap": 1,
+				"scrap_yield": roundi(ScrapLine.SETTINGS.wall_scrap * wide * long / sheet_area)}, true)
+		keys.append("porch_frame_%d" % i)
+		_add(recipe, keys[i], "Porch roof frame %d" % (i + 1), Vector3(wide, long, ROOF_THICK),
 				middle, Vector3(90 + PITCH, 0, 0), [Vector2(screws[i * 2] - middle.x, screw_y),
-				Vector2(screws[i * 2 + 1] - middle.x, screw_y)], [])
+				Vector2(screws[i * 2 + 1] - middle.x, screw_y)], [iron])
 		recipe.parts.back().seat_depth = -CLEAT
 	return keys
 
@@ -187,27 +206,17 @@ static func _deck(recipe: ModularBuilding, porch: Dictionary) -> void:
 				Vector3(x, -BOARDS * 0.5, deck.get_center().y), Vector3(-90, 0, 0), points, standing)
 		recipe.parts.back().deck = true
 
-# The front siding waits for whatever leans on it, and the steel behind waits for the siding. The iron
-# roof above waits for the porch roof, which is in the way of its screws. The door is made low enough to swing.
+# The front siding waits for whatever leans on it, and the steel behind waits for the siding.
 static func hold(recipe: ModularBuilding, fittings: Dictionary, bays: Vector2i) -> void:
 	var porch := plan(fittings, bays)
 	if not porch:
 		return
 	var leaning := recipe.parts.filter(func(part: Dictionary) -> bool:
-		return part.key.begins_with("porch_roof") or part.has("at_wall"))
+		return part.key.begins_with("porch_frame") or part.has("at_wall"))
 	for part: Dictionary in recipe.parts:
-		if part.kind == "door" and part.get("edge", "") == "front":
-			if not part.has("house_hinge") and is_equal_approx(part.center.x, porch.door):
-				part.size.y = DOOR_TALL
-				part.center.y = DOOR_TALL * 0.5
-				part.requires = part.get("requires", []) + ["porch_head"]
-			continue
-		var over: bool = part.key.begins_with("gable_sheet_front") and part.key.ends_with("_0") or part.key == "gable_end_front"
-		if not over and not part.key.begins_with("siding_front"):
+		if not part.key.begins_with("siding_front"):
 			continue
 		for other: Dictionary in leaning:
-			if over and other.has("at_wall"):
-				continue
 			var reach: float = other.size.z if other.has("at_wall") else other.size.x
 			if absf(part.center.x - other.center.x) < (part.size.x + reach) * 0.5 - 0.001:
 				part.requires = part.get("requires", []) + [other.key]

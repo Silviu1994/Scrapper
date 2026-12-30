@@ -1435,13 +1435,13 @@ func _street() -> void:
 		if shot[0] == "plan":
 			# Lift the lid to see the whole floor.
 			for id: String in game.town.parts:
-				if game.state.line.catalog[id].kind in ["plate", "beam", "roof", "slope", "truss", "gable_end"]:
+				if game.state.line.catalog[id].kind in ["plate", "beam", "roof", "slope", "ridge", "truss", "gable_end"]:
 					game.town.parts[id].hide()
 		camera.look_at_from_position(shot[1], shot[2])
 		await capture("street_" + shot[0])
 	# A wheel bolt under the crosshair, as the player sees it.
 	for id: String in game.town.parts:
-		if game.state.line.catalog[id].kind in ["plate", "beam", "roof", "slope", "truss", "gable_end"]:
+		if game.state.line.catalog[id].kind in ["plate", "beam", "roof", "slope", "ridge", "truss", "gable_end"]:
 			game.town.parts[id].show()
 	game.hud.show()
 	var pilot: FirstPersonController = game.player

@@ -2333,6 +2333,7 @@ func _show_room(entry: Dictionary) -> void:
 	check(not own.is_empty(), "%s is built: %d parts" % [entry.name, own.size()])
 	if entry.name == "house:family_house":
 		await _house_doors("plot_%03d_" % entry.item)
+		await _house_roof("plot_%03d_" % entry.item, pose)
 	if not pictures:
 		return
 	var middle := pose.origin + Vector3.UP * 1.2
@@ -2358,15 +2359,41 @@ func _show_room(entry: Dictionary) -> void:
 	for id: String in lid:
 		parts[id].show()
 
+# The roofs come off from the top: caps before iron, iron before timber.
+func _house_roof(prefix: String, pose: Transform3D) -> void:
+	var needs := func(key: String) -> Array: return line.catalog[prefix + key].requires
+	check(needs.call("gable_sheet_front_2_2") == [prefix + "gable_ridge_2"]
+		and needs.call("gable_sheet_front_2_0") == [prefix + "gable_sheet_front_2_1"]
+		and needs.call("gable_ridge_2").is_empty()
+		and needs.call("porch_frame_0") == [prefix + "porch_roof_0"] and needs.call("porch_roof_0").is_empty(),
+		"Ridge cap, then sheets from the top down, and the porch's iron before its frame")
+	if not pictures:
+		return
+	await _view("house_ridge", pose * Vector3(-7.0, 8.0, 5.0), pose * Vector3(-2.0, 5.6, 0))
+	await _view("house_porch_iron", pose * Vector3(-4.5, 4.2, 11.5), pose * Vector3(0, 2.6, 7.2))
+	await _view("house_porch_under", pose * Vector3(-1.0, 0.9, 9.0), pose * Vector3(0.3, 2.7, 7.0))
+	# With the iron off the porch, its frame.
+	var iron: Array[ScrapComponent] = [parts[prefix + "porch_roof_0"], parts[prefix + "porch_roof_1"]]
+	for sheet in iron:
+		sheet.hide()
+	await _view("house_porch_frame", pose * Vector3(-3.0, 4.6, 10.5), pose * Vector3(0, 2.6, 7.2))
+	for sheet in iron:
+		sheet.show()
+
 func _house_doors(prefix: String) -> void:
 	var front := parts[prefix + "door_front_8"] as ScrapComponent
 	var other := parts[front.id + "_right"] as ScrapComponent
 	var jamb := parts[front.id + "_jamb"] as ScrapComponent
 	var inner := parts[prefix + "inner_600_835_600_965"] as ScrapComponent
 	check(front.data.size.x > other.data.size.x and front.bolts.size() == 3 and other.bolts.size() == 3
-		and jamb.data.requires == [front.id, other.id]
-		and front.data.requires == [prefix + "porch_head"] and other.data.requires == front.data.requires,
+		and jamb.data.requires == [front.id, other.id, prefix + "porch_head"]
+		and line.catalog[prefix + "porch_head"].requires.is_empty()
+		and is_equal_approx(jamb.data.size.y, preload("res://scripts/salvage/porch.gd").DOOR_TALL - 0.01),
 		"The unequal glazed leaves have three hinges each and share a jamb below the porch light")
+	check(parts.has(prefix + "porch_head") and parts.has(prefix + "porch_roof_0")
+		and [front, other].all(func(leaf: ScrapComponent) -> bool:
+			return leaf.data.requires.is_empty() and line.blocker(leaf.id, 0).is_empty()),
+		"Neither front leaf waits for the porch light or roof")
 	check(inner.bolts.size() == 2 and line.catalog[inner.id + "_jamb"].requires == [inner.id]
 		and line.catalog.values().any(func(spec: Dictionary) -> bool: return spec.title == "Inner wall" and inner.id + "_jamb" in spec.requires),
 		"The interior jamb supports the single leaf and comes off before the partition panels")

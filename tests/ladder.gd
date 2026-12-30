@@ -200,9 +200,11 @@ func _away(id: String) -> void:
 		"Take down " + line.catalog[id].title)
 
 func _roof() -> void:
-	# The lower sheets of the back, so the steel roof is open there.
+	# The sheets of the back, from the cap down, so the steel roof is open there.
 	for i in 2:
-		_away("plot_000_gable_sheet_rear_%d_0" % i)
+		_away("plot_000_gable_ridge_%d" % i)
+		for row in [2, 1, 0]:
+			_away("plot_000_gable_sheet_rear_%d_%d" % [i, row])
 	await physics_frame
 	await physics_frame
 	check(place_ladder(yard(-5.0, -9.0), at * Vector3(-5.0, 0.6, -6.0)) and ladder.form == Ladder.Form.LEAN,

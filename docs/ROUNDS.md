@@ -170,6 +170,9 @@ is kept, move it to Done as one line.
   [lift](<../tools/Vehicle lift.cmd>), [hall](<../tools/Mine hall.cmd>). The truck gives 56 loads and 1080 scrap.
 - **A workbench and a tool cabinet** (A4). [Preview](<../tools/Garage furniture.cmd>). The drawer unit turns to face the player when taken.
 - **No dust in the truck, and no crash between the maps.** The game now runs on Direct3D 12.
+- **Roofs and doors come apart as built.** Front door leaves wait for nothing. The ridge cap comes off first, in 3 m
+  lengths, then the iron from the top down. The porch roof is two iron sheets on two timber frames. Around inner doors only
+  the leaf and its casing are white. The house gives about 300 more scrap.
 
 ## Next
 

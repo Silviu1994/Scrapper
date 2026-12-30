@@ -60,7 +60,7 @@ func _saved() -> void:
 	var fasteners := 0
 	for spec: Dictionary in line.catalog.values():
 		fasteners += spec.bolts
-	check(parts.size() == 432 and fasteners == 969, "432 loads and 969 fasteners: got %d and %d" % [parts.size(), fasteners])
+	check(parts.size() == 440 and fasteners == 985, "440 loads and 985 fasteners: got %d and %d" % [parts.size(), fasteners])
 	_lining()
 	await _siding()
 	_insulation()
@@ -616,23 +616,29 @@ func _walk_up() -> void:
 # Outermost first: roof, beam, railings, posts and the deck last.
 func _porch_order() -> void:
 	var porch := parts.keys().filter(func(id: String) -> bool: return id.begins_with(PORCH))
-	check(porch.size() == 14 and porch.all(func(id: String) -> bool:
+	var iron := [PORCH + "roof_0", PORCH + "roof_1"]
+	check(porch.size() == 16 and porch.all(func(id: String) -> bool:
+		if id in iron:
+			return line.waste_destination(id).is_empty() and ScrapLine.scrap_for(line.catalog[id]) > 0
 		return line.waste_destination(id) == "Burner" and ScrapLine.scrap_for(line.catalog[id]) == 0),
-		"A wooden porch of 14 loads that pays nothing")
+		"A porch of 16 loads, wood that pays nothing under two iron sheets that pay")
 	var needs := func(id: String) -> Array: return line.catalog[PORCH + id].requires
 	check(needs.call("roof_0").is_empty() and needs.call("roof_1").is_empty()
-		and PORCH + "roof_0" in needs.call("beam") and PORCH + "beam" in needs.call("post_0")
+		and PORCH + "roof_0" in needs.call("frame_0") and PORCH + "frame_0" in needs.call("beam") and PORCH + "beam" in needs.call("post_0")
 		and PORCH + "rail_front" in needs.call("post_2") and PORCH + "post_0" in needs.call("deck_0")
 		and PORCH + "mat" in needs.call("deck_0") + needs.call("deck_1")
-		and PORCH + "head" in line.catalog[DOOR].requires,
-		"Roof, beam, railings, posts, then the deck")
-	var leaning := porch.filter(func(id: String) -> bool: return "_roof_" in id or id.ends_with("_rail_left") or id.ends_with("_rail_right"))
+		and needs.call("head").is_empty() and PORCH + "head" in line.catalog[DOOR + "_jamb"].requires,
+		"Iron, frame, beam, railings, posts, then the deck")
+	check([DOOR, DOOR + "_right"].all(func(id: String) -> bool:
+		return line.catalog[id].requires.is_empty() and line.blocker(id, 0).is_empty()),
+		"Both front leaves come off with the porch roof and light still up")
+	var leaning := porch.filter(func(id: String) -> bool: return "_frame_" in id or id.ends_with("_rail_left") or id.ends_with("_rail_right"))
 	check(leaning.all(func(id: String) -> bool:
 		return line.catalog.values().any(func(spec: Dictionary) -> bool:
 			return spec.kind == "siding" and id in spec.requires)), "The siding the porch leans on waits for it")
 	put_ladder_back()
 	var hidden := []
-	for key: String in ["roof_0", "roof_1"]:
+	for key: String in ["frame_0", "frame_1"]:
 		var roof: ScrapComponent = parts[PORCH + key]
 		for bolt in roof.bolts.size():
 			var point := roof.bolts[bolt].global_position
@@ -641,13 +647,24 @@ func _porch_order() -> void:
 			look(point)
 			if tool.target != roof or tool.bolt_index != bolt:
 				hidden.append([key, bolt])
-	check(hidden.is_empty(), "Aiming up from the porch deck selects the roof screws: %s" % [hidden])
+	check(hidden.is_empty(), "Aiming up from the porch deck selects the frame screws: %s" % [hidden])
+	# The light stays up until the jamb under it is to go, so it never hangs on nothing.
+	var carried := line.catalog.values().filter(func(spec: Dictionary) -> bool: return DOOR + "_jamb" in spec.requires)
+	check(carried.any(func(spec: Dictionary) -> bool: return spec.kind == "rail"),
+		"The jamb waits for the light over it, and the steel above waits for the jamb")
+	# Between its timbers the frame has nothing to aim or throw at.
+	var frame: ScrapComponent = parts[PORCH + "frame_0"]
+	var met := []
+	for x: float in [0.0, 0.32]:
+		var ray := PhysicsRayQueryParameters3D.create(frame.to_global(Vector3(x, 0.3, 0.3)), frame.to_global(Vector3(x, 0.3, 0.0)), 3)
+		met.append(player.get_world_3d().direct_space_state.intersect_ray(ray).get("collider") == frame)
+	check(met == [true, false], "The porch frame is solid at a rafter and open beside it: %s" % [met])
 	var unseen := []
-	for id: String in ["roof_0", "roof_1"]:
+	for id: String in ["roof_0", "roof_1", "frame_0", "frame_1", "head"]:
 		for bolt in 2:
 			if not sight(PORCH + id, bolt):
 				unseen.append([id, bolt])
-	check(unseen.is_empty(), "Every screw of the porch roof is in reach: %s" % [unseen])
+	check(unseen.is_empty(), "Every screw of the porch roof and the light under it is in reach with all of it up: %s" % [unseen])
 	put_ladder_back()
 
 # The iron roof over the steel one: which parts, what waits for what, and who can reach it.
@@ -656,26 +673,29 @@ func _gable() -> void:
 	for id: String in parts:
 		if "_gable_" in id:
 			kinds[line.catalog[id].kind] = kinds.get(line.catalog[id].kind, []) + [id]
-	check(kinds.slope.size() == 36 and kinds.truss.size() == 5 and kinds.gable_end.size() == 2,
-		"Thirty-six loads of roofing, five trusses and two gable ends")
+	check(kinds.slope.size() == 36 and kinds.ridge.size() == 6 and kinds.truss.size() == 5 and kinds.gable_end.size() == 2,
+		"Thirty-six loads of roofing, six ridge caps, five trusses and two gable ends")
 	check((kinds.truss + kinds.gable_end).all(func(id: String) -> bool:
 		return (line.catalog[id].connections == ["screw", "screw"] and line.waste_destination(id) == "Burner"
 			and ScrapLine.scrap_for(line.catalog[id]) == 0)), "The timber is on two screws, burns and pays nothing")
-	_iron(kinds.slope)
-	_roof_screw_faces(kinds.slope)
+	_iron(kinds.slope + kinds.ridge)
+	_roof_screw_faces(kinds.slope + kinds.ridge)
 	var lower: Array = kinds.slope.filter(func(id: String) -> bool: return id.ends_with("_0"))
 	check(lower.size() == 12 and kinds.slope.all(func(id: String) -> bool:
 		var row := id.right(1).to_int()
-		var waits: Array = line.catalog[id].requires.filter(func(other: String) -> bool: return PORCH not in other)
-		return waits == ([] if row == 0 else [id.left(-1) + str(row - 1)])),
-		"A sheet waits for the one below it")
-	# The porch roof is in the way of the screws above it, so it comes off first.
-	var above := lower.filter(func(id: String) -> bool: return not line.catalog[id].requires.is_empty())
-	check(above.size() == 3 and above.all(func(id: String) -> bool: return line.blocker(id, 0).begins_with("Remove Porch roof")),
-		"The iron over the porch waits for the porch roof: %s" % [above])
-	_away(PORCH + "roof_0")
-	_away(PORCH + "roof_1")
-	await physics_frame
+		var over: String = id.left(-1) + str(row + 1) if row < 2 else "plot_000_gable_ridge_" + id.get_slice("_", 5)
+		return line.catalog[id].requires == [over])
+		and kinds.ridge.all(func(id: String) -> bool: return line.catalog[id].requires.is_empty()),
+		"The ridge cap comes off first, then each sheet from the top down, with no wait for the porch")
+	# The porch roof stands under the lower front screws and is not in their way.
+	var front := lower.filter(func(id: String) -> bool: return "_sheet_front_" in id)
+	var covered := []
+	for id: String in front:
+		for screw in 2:
+			if not _from_yard(id, screw) and not _on_iron(id, screw):
+				covered.append([id, screw])
+	check(front.size() == 6 and covered.is_empty(), "Every lower front screw is in reach with the porch up: %s" % [covered])
+	put_ladder_back()
 	check(kinds.truss.all(func(id: String) -> bool: return line.catalog[id].requires.size() == 12)
 		and kinds.gable_end.all(func(id: String) -> bool: return line.catalog[id].requires.size() == 6),
 		"Then the trusses and gables that carried them")
@@ -746,7 +766,7 @@ func _other_roofs() -> void:
 	for key: String in ["kitchen", "bathroom"]:
 		var room: BuildingBlueprint = load("res://data/houses/%s.tres" % key)
 		counts.append(room.expand().parts.filter(func(part: Dictionary) -> bool: return part.key.begins_with("gable_")).size())
-	check(counts == [11, 11], "The ready-made rooms have a small one: %s" % [counts])
+	check(counts == [13, 13], "The ready-made rooms have a small one: %s" % [counts])
 	var frame := BuildingBlueprint.new()
 	for x in 6:
 		for row in 2:
@@ -788,39 +808,38 @@ func _up_to_roof(plate: String) -> bool:
 func _open_roof(kinds: Dictionary) -> void:
 	# Metre 7 of the front half lies in the open living room, under the third bay of front sheets.
 	var plate := "plot_000_roof_7_3"
-	var sheet := "plot_000_gable_sheet_front_2_0"
-	check(line.blocker(plate, 0) == "Remove Front roof sheet 3 lower first", "A plate under the iron stays shut")
-	check(_from_yard(sheet, 0), "Aim at the first sheet from the ladder")
-	for i in 2:
-		game.town.turn(parts[sheet], i, 10)
-	check(line.blocker(plate, 0) == "Take Front roof sheet 3 lower first", "A loose sheet still closes it")
-	check(_from_yard(sheet, 0) == false and game.town.pick_up(parts[sheet]), "Take the sheets down")
-	var load_size: Vector3 = parts[sheet].loose_size()
-	check(load_size.x < 3.1 and load_size.y < 0.3 and load_size.z < 1.1
-		and parts[sheet].wall_sections.all(func(section: CollisionShape3D) -> bool: return section.disabled),
-		"They are carried as a flat stack: %s" % load_size)
-	check(process_load(sheet, ScrapLine.scrap_for(line.catalog[sheet])),
-		"Feed them to the Recycler, which pays once")
-	await physics_frame
-	check(line.blocker("plot_000_roof_7_2", 0) == "Remove Front roof sheet 3 middle first",
-		"The inner plate is still closed: %s" % line.blocker("plot_000_roof_7_2", 0))
-	check(_up_to_roof(plate), "Then the ladder leads onto the steel roof: %.2f" % player.global_position.y)
-	put_ladder_back() # Or walking back that way would only get on it again.
-	check(await _walk_off(), "The open side of the bay leads back down to the yard")
-	for id: String in kinds.slope:
-		if id != sheet and id.ends_with("_0"):
-			_away(id)
-	for row in [1, 2]:
+	var sheet := "plot_000_gable_sheet_front_2_2"
+	var cap := "plot_000_gable_ridge_2"
+	check(line.blocker(plate, 0) == "Remove Front roof sheet 3 lower first"
+		and line.blocker(sheet, 0) == "Remove Ridge cap 3 first", "A plate under the iron stays shut, and the cap holds the top sheet")
+	check(_up_to_roof(plate), "The ladder leads onto the iron roof: %.2f" % player.global_position.y)
+	var climbed := player.global_position.y
+	for i in 120:
+		player.rotation.y = atan2(at.basis.z.x, at.basis.z.z)
 		await physics_frame
-		var missed := []
-		for id: String in kinds.slope:
-			if id.ends_with("_%d" % row):
-				for screw in 2:
-					if not _from_roof(id, screw):
-						missed.append([id, screw])
-		check(missed.is_empty(), "Row %d of screws is in reach from the steel roof: %s" % [row + 1, missed])
-		for id: String in kinds.slope:
-			if id.ends_with("_%d" % row):
+		player.step(Vector3.FORWARD, player.walk_speed, STEP)
+	check(player.global_position.y > climbed + 0.8, "And up it to the ridge: %.2f" % player.global_position.y)
+	await _reach_all(kinds.ridge, "ridge cap")
+	for id: String in [cap, "plot_000_gable_ridge_0"]:
+		check(strip_iron(id), "Unscrew and take " + line.catalog[id].title)
+		check(process_load(id, ScrapLine.scrap_for(line.catalog[id])), "The cap goes into the Recycler, which pays once")
+	for id: String in kinds.ridge:
+		if not line.detached(id):
+			_away(id)
+	for row in [2, 1, 0]:
+		await physics_frame
+		await physics_frame
+		var rank: Array = kinds.slope.filter(func(id: String) -> bool: return id.ends_with("_%d" % row))
+		await _reach_all(rank, "row %d" % (row + 1))
+		if row == 2:
+			check(strip_iron(sheet), "Unscrew and take a top sheet")
+			var load_size: Vector3 = parts[sheet].loose_size()
+			check(load_size.x < 3.1 and load_size.y < 0.3 and load_size.z < 1.1
+				and parts[sheet].wall_sections.all(func(section: CollisionShape3D) -> bool: return section.disabled),
+				"It is carried as a flat stack: %s" % load_size)
+			check(process_load(sheet, ScrapLine.scrap_for(line.catalog[sheet])), "Feed it to the Recycler, which pays once")
+		for id: String in rank:
+			if not line.detached(id):
 				_away(id)
 	await physics_frame
 	var unseen := []
@@ -841,6 +860,50 @@ func _open_roof(kinds: Dictionary) -> void:
 		_away(id)
 	check(line.blocker("plot_000_roof_0_0", 0).is_empty() and line.blocker("plot_000_roof_2_0", 0).is_empty(), "Then the plates are free")
 	player.global_position = at * Vector3(0, 0.01, 9)
+
+func _reach_all(ids: Array, what: String) -> void:
+	var missed := []
+	for id: String in ids:
+		for screw in 2:
+			if not _from_yard(id, screw) and not _on_iron(id, screw):
+				missed.append([id, screw])
+	put_ladder_back()
+	await physics_frame
+	check(missed.is_empty(), "Every screw of the %s is in reach from the roof or the ladder: %s" % [what, missed])
+
+# Stand on the iron itself near the screw and aim at it.
+func _on_iron(id: String, screw: int) -> bool:
+	put_ladder_back()
+	var point: Vector3 = parts[id].bolts[screw].global_position
+	var space := player.get_world_3d().direct_space_state
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = player.get_node("Collider").shape
+	query.collision_mask = player.collision_mask
+	for away: float in [0.7, 1.1, 1.5]:
+		for turn in 8:
+			var pos := point + Vector3.BACK.rotated(Vector3.UP, turn * PI / 4) * away
+			var ray := PhysicsRayQueryParameters3D.create(Vector3(pos.x, point.y + 1.5, pos.z),
+					Vector3(pos.x, point.y - 1.5, pos.z), 3, [player.get_rid()])
+			var hit := space.intersect_ray(ray)
+			var under := hit.get("collider") as ScrapComponent
+			if not under or under.data.kind not in ["slope", "ridge"] or hit.normal.y < 0.75:
+				continue
+			pos.y = hit.position.y + 0.06
+			query.transform.origin = pos + player.get_node("Collider").position
+			if not space.intersect_shape(query, 1).is_empty():
+				continue
+			player.global_position = pos
+			look(point)
+			if tool.target == parts[id] and tool.bolt_index == screw and tool.too_far.is_empty():
+				return true
+	return false
+
+# Off with a piece of the iron, its screws already proved in reach.
+func strip_iron(id: String) -> bool:
+	put_ladder_back()
+	for i in 2:
+		game.town.turn(parts[id], i, 10)
+	return game.town.pick_up(parts[id]) and line.held == id
 
 func _away(id: String) -> void:
 	put_ladder_back()

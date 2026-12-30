@@ -6,6 +6,11 @@ in [ROUNDS](ROUNDS.md).
 
 ## Said: the game
 
+- **Dismantle order follows how it is built.** "The door should not be limited" by the light over it, "we have the door frame there". The iron roof "should be removed from the top to bottom", because rain runs down and each sheet lies over the one below. (30 Dec)
+- **Ridge cap.** One item, "the first one to go down"; in 3 m lengths rather than one long piece. (30 Dec)
+- **Porch roof.** "Metal sheets also on the porch", like the main roof, full length, side by side. It is "a frame and metal sheets", "the same as the roof". (30 Dec)
+- **Inner doors.** "Only the door should be white, not the whole" panel around it. (30 Dec)
+
 - **Fridge interior.** Two full-depth shelves above a rounded step. Fit a shallow crisper in front of the compressor. Keep the rear power socket and the logic ribbon to the controls and compressor. (27 Dec)
 
 - **Sol appliances.** The current finish “looks rough”. For the fridge, “make it look as close to this image as possible” in a separate sandbox. The reference shows rounded cream doors, metal handles, molded liners and a charcoal frame. (27 Dec)

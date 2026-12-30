@@ -13,6 +13,8 @@ const IVORY_PANEL := "e4d4b8"
 const IVORY_STOP := "d1c0a3"
 const DARK_STEEL := "33383b"
 const BRASS := "a8884a"
+const Wall := preload("res://scripts/salvage/garage_art.gd")
+const Wood := preload("res://scripts/salvage/home_furniture_art.gd")
 
 static func build(root: Node3D, spec: Dictionary) -> void:
 	if spec.kind == "door_jamb":
@@ -144,8 +146,15 @@ static func _jamb(root: Node3D, spec: Dictionary) -> void:
 	var size: Vector3 = spec.size
 	var sections := part_sections(spec)
 	for section: AABB in sections:
-		Geo.rounded_box(root, section.size, section.get_center(),
-				SLATE if spec.exterior_door else IVORY, 0.006 if spec.exterior_door else 0.004)
+		if spec.exterior_door:
+			Geo.rounded_box(root, section.size, section.get_center(), SLATE, 0.006)
+		else:
+			# Beside and over an inner door it is the wall going on, so only the door stands out.
+			Wood._wood(root, section.size, section.get_center(), 0.006, true)
+	if not spec.exterior_door:
+		var hole := AABB(Vector3(-spec.door_clear.x * 0.5, -size.y * 0.5, -1), Vector3(spec.door_clear.x, spec.door_clear.y, 2))
+		for side: int in [1, -1]:
+			Wall._boards(root, size, hole, size.z * 0.5 * side, side)
 	var clear: Vector2 = spec.door_clear
 	var face := size.z * 0.5
 	var trim := 0.046

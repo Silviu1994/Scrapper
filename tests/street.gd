@@ -656,6 +656,12 @@ func _porch_off() -> void:
 	check(strip("plot_000_porch_mat") and game.town.drop_at(Vector3(-20, 0.3, -58)), "Take up the doormat")
 	await physics_frame
 	await physics_frame
+	# The roof from the top: both iron sheets, then the frames. Each is gone for a step before the next.
+	for key: String in ["roof_0", "roof_1", "frame_0", "frame_1"]:
+		check(strip("plot_000_porch_" + key) and game.town.drop_at(Vector3(-24 - line.dropped.size() % 4 * 3.0, 0.3, -66)),
+			"Take down the porch " + key)
+		await physics_frame
+		await physics_frame
 	var deck: ScrapComponent = parts["plot_000_porch_deck_0"]
 	var lifted := strip(deck.id)
 	var dropped: bool = lifted and game.town.drop_at(Vector3(-22, 0.3, -58))
