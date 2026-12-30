@@ -27,6 +27,7 @@ const CLOTH := "56594a"
 const GREY := "68716f"
 const GLASS := M.GLASS
 const SEAT_SCALE := 0.85
+const SEAT_Y := 1.095 # Where its drawing stands, on the seat box.
 
 static func draw(m: M, id: String, at: Vector3, space: Node3D) -> void:
 	var s := -1.0 if at.x < 0.0 else 1.0
@@ -45,7 +46,7 @@ static func draw(m: M, id: String, at: Vector3, space: Node3D) -> void:
 		"mine_tyre": _tyre(m, s)
 		"mine_rim": _rim(m, s)
 		"mine_windscreen": _windscreen(m)
-		"mine_seat": _seat(space, at)
+		"mine_seat": _seat(m, space, at)
 		"mine_dash": _dash(m)
 		"mine_belly_front": _belly(m, 0.0, 2.04)
 		"mine_belly_rear": _belly(m, -1.74, 0.0)
@@ -64,7 +65,9 @@ static func _box(x0: float, x1: float, y0: float, y1: float, z0: float, z1: floa
 	return AABB(a.min(b), (b - a).abs())
 
 # Rust and primer showing through, on a face across X. The same every time.
-static func _worn(m: M, x: float, z0: float, z1: float, y0: float, y1: float, count: int) -> void:
+# `clear` holds what stays clean, in (z, y): lettering and bolt heads.
+static func _worn(m: M, x: float, z0: float, z1: float, y0: float, y1: float, count: int,
+		clear: Array[Rect2] = []) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = roundi((x + z0 * 7.0 + y0 * 31.0) * 100.0) + 977
 	var out := signf(x) * 0.004
@@ -74,13 +77,20 @@ static func _worn(m: M, x: float, z0: float, z1: float, y0: float, y1: float, co
 		var w := rng.randf_range(0.015, 0.06)
 		var h := w * rng.randf_range(0.35, 0.8)
 		var color: String = [RUST, PRIMER, RUST][rng.randi() % 3]
+		var patch := Rect2(z - w, y - h * 0.6, w * 2.0, h * 1.6)
+		if clear.any(func(kept: Rect2) -> bool: return kept.intersects(patch)):
+			continue
 		m.prism(color, PackedVector2Array([Vector2(z - w, y), Vector2(z - w * 0.3, y + h), Vector2(z + w * 0.6, y + h * 0.6),
 			Vector2(z + w, y - h * 0.2), Vector2(z, y - h * 0.6)]), M.X, x, x + out, 0.0)
 
 # ---- Cab ----
 
 static func _roof(m: M) -> void:
-	m.box(OCHRE, Vector3(-1.42, 2.12, 1.55), Vector3(1.42, 2.26, 3.36), 0.05)
+	m.box(OCHRE, Vector3(-1.42, 2.18, 1.55), Vector3(1.42, 2.26, 3.36), 0.03)
+	for side: int in [-1, 1]:
+		m.box(OCHRE, Vector3(side * 1.38, 2.12, 1.55), Vector3(side * 1.42, 2.2, 3.36), 0.012)
+	for z: float in [1.55, 3.32]:
+		m.box(OCHRE, Vector3(-1.3, 2.12, z), Vector3(1.3, 2.2, z + 0.04), 0.008)
 	m.box(SLATE, Vector3(-1.42, 2.17, 3.24), Vector3(1.42, 2.24, 3.44), 0.02)
 	for x: float in [-1.34, 0.0, 1.34]:
 		m.box(OCHRE, Vector3(x - 0.06, 1.62, 3.2), Vector3(x + 0.06, 2.14, 3.27), 0.012)
@@ -89,7 +99,8 @@ static func _roof(m: M) -> void:
 		m.disc(AMBER, Vector3(x, 2.34, 3.0), M.Y, 0.08, 0.11, 0.035)
 
 static func _roof_sections() -> Array[AABB]:
-	var out: Array[AABB] = [_box(-1.42, 1.42, 2.12, 2.26, 1.55, 3.36)]
+	var out: Array[AABB] = [_box(-1.42, 1.42, 2.19, 2.26, 1.55, 3.36), _box(-1.42, -1.38, 2.12, 2.19, 1.55, 3.36),
+		_box(1.38, 1.42, 2.12, 2.19, 1.55, 3.36)]
 	for x: float in [-1.34, 0.0, 1.34]:
 		out.append(_box(x - 0.06, x + 0.06, 1.62, 2.12, 3.2, 3.22))
 	for x: float in [-0.9, 0.9]:
@@ -115,17 +126,21 @@ static func _door_sections(s: float) -> Array[AABB]:
 		_box(s * 1.385, s * 1.392, 1.62, 2.09, 2.42, 3.12)]
 
 static func _back(m: M) -> void:
-	m.box(OCHRE, Vector3(-1.42, 1.42, 1.55), Vector3(1.42, 1.62, 1.7), 0.02)
-	m.box(OCHRE, Vector3(-1.0, 1.02, 1.56), Vector3(1.0, 1.45, 1.64), 0.015)
-	m.box(OCHRE, Vector3(-1.42, 1.96, 1.55), Vector3(1.42, 2.12, 1.7), 0.02)
-	for x: float in [-1.36, -0.46, 0.46, 1.36]:
-		m.box(OCHRE, Vector3(x - 0.06, 1.6, 1.55), Vector3(x + 0.06, 1.98, 1.7), 0.015)
+	m.box(OCHRE, Vector3(-1.38, 1.42, 1.655), Vector3(1.38, 1.62, 1.7), 0.012)
+	m.box(OCHRE, Vector3(-0.96, 1.02, 1.655), Vector3(0.96, 1.45, 1.69), 0.012)
+	m.box(OCHRE, Vector3(-1.38, 1.96, 1.655), Vector3(1.38, 2.12, 1.7), 0.012)
+	for x: float in [-1.32, -0.46, 0.46, 1.32]:
+		m.box(OCHRE, Vector3(x - 0.06, 1.6, 1.655), Vector3(x + 0.06, 1.98, 1.7), 0.01)
+	# The ends lap back over the cab frame's rear posts and are screwed to them.
+	for side: int in [-1, 1]:
+		m.box(OCHRE, Vector3(side * 1.38, 1.42, 1.55), Vector3(side * 1.42, 2.12, 1.7), 0.012)
 	for x: float in [-0.91, 0.91]:
-		m.box(GLASS, Vector3(x - 0.4, 1.62, 1.62), Vector3(x + 0.4, 1.96, 1.627), 0.001)
-	m.box(OCHRE, Vector3(-0.4, 1.6, 1.57), Vector3(0.4, 1.98, 1.66), 0.012)
+		m.box(GLASS, Vector3(x - 0.4, 1.62, 1.672), Vector3(x + 0.4, 1.96, 1.679), 0.001)
+	m.box(OCHRE, Vector3(-0.4, 1.6, 1.655), Vector3(0.4, 1.98, 1.69), 0.008)
 
 static func _back_sections() -> Array[AABB]:
-	return [_box(-1.42, 1.42, 1.42, 2.12, 1.55, 1.7), _box(-1.0, 1.0, 1.02, 1.42, 1.56, 1.64)]
+	return [_box(-1.38, 1.38, 1.42, 2.12, 1.655, 1.7), _box(-0.96, 0.96, 1.02, 1.42, 1.655, 1.69),
+		_box(-1.42, -1.38, 1.42, 2.12, 1.55, 1.7), _box(1.38, 1.42, 1.42, 2.12, 1.55, 1.7)]
 
 # The cab's rear quarter, with the step ladder that hangs from it behind the front wheel.
 static func _side(m: M, s: float) -> void:
@@ -135,7 +150,8 @@ static func _side(m: M, s: float) -> void:
 		m.box(OCHRE, Vector3(s * 1.36, 1.6, z.x), Vector3(s * 1.42, 2.04, z.y), 0.012)
 	m.box(GLASS, Vector3(s * 1.385, 1.62, 1.8), Vector3(s * 1.392, 2.02, 2.22), 0.001)
 	m.text("Sol", Vector3(s * 1.425, 1.52, 2.03), 0.17, SLATE, s * 90.0)
-	_worn(m, s * 1.421, 1.72, 2.34, 1.43, 1.6, 6)
+	_worn(m, s * 1.421, 1.72, 2.34, 1.43, 1.6, 6, [Rect2(1.84, 1.4, 0.38, 0.22), Rect2(1.72, 1.44, 0.12, 0.12),
+		Rect2(2.21, 1.44, 0.12, 0.12)])
 	for y: float in [0.45, 0.72, 0.99]:
 		m.box(STEEL, Vector3(s * 1.36, y - 0.025, 1.2), Vector3(s * 1.5, y + 0.025, 1.52), 0.008)
 	for z: float in [1.22, 1.5]:
@@ -179,16 +195,24 @@ static func _windscreen(m: M) -> void:
 static func _windscreen_sections() -> Array[AABB]:
 	return [_box(-1.28, -0.06, 1.62, 2.12, 3.225, 3.25), _box(0.06, 1.28, 1.62, 2.12, 3.225, 3.25)]
 
-# The truck driver's seat on its sprung base, sized to this cab.
-static func _seat(space: Node3D, at: Vector3) -> void:
-	var seat := Geo.group(space, Vector3(at.x, 1.02, at.z), "Seat")
+# The truck driver's seat, on the seat box. A bracket at its door side is bolted to an upright of the
+# box, where the heads are seen over the cab's side wall.
+static func _seat(m: M, space: Node3D, at: Vector3) -> void:
+	for box: AABB in _seat_bracket(at):
+		m.box(STEEL, box.position, box.end, 0.005)
+	var seat := Geo.group(space, Vector3(at.x, SEAT_Y, at.z), "Seat")
 	seat.scale = Vector3.ONE * SEAT_SCALE
 	DriverSeat.draw(seat, false)
 
+static func _seat_bracket(at: Vector3) -> Array[AABB]:
+	return [_box(at.x + 0.21, at.x + 0.275, 1.5, 1.515, at.z + 0.05, at.z + 0.29),
+		_box(at.x + 0.255, at.x + 0.275, 1.43, 1.5, at.z + 0.05, at.z + 0.29)]
+
 static func _seat_sections(at: Vector3) -> Array[AABB]:
-	var out: Array[AABB] = []
-	for box: AABB in DriverSeat.SOLID:
-		out.append(Transform3D(Basis.from_scale(Vector3.ONE * SEAT_SCALE), Vector3(at.x, 1.02, at.z)) * box)
+	var out: Array[AABB] = _seat_bracket(at)
+	# The cushions.
+	for box: AABB in [DriverSeat.SOLID[1], DriverSeat.SOLID[2]]:
+		out.append(Transform3D(Basis.from_scale(Vector3.ONE * SEAT_SCALE), Vector3(at.x, SEAT_Y, at.z)) * box)
 	return out
 
 # A padded hood over the instruments, on the wall behind the nose compartment.
@@ -226,16 +250,22 @@ static func _bed_side(m: M, s: float) -> void:
 		M.X, s * 1.3, s * 1.49, 0.02)
 	for z: float in [-2.6, -1.35, -0.1, 1.0]:
 		m.box(SLATE, Vector3(s * 1.42, 1.42, z - 0.08), Vector3(s * 1.49, 2.15 if z < -2.0 else 2.22, z + 0.08), 0.02)
-	m.prism(SLATE, PackedVector2Array([Vector2(-3.5, 1.82), Vector2(-2.7, 1.38), Vector2(1.2, 1.38), Vector2(1.2, 1.46),
-		Vector2(-2.68, 1.46), Vector2(-3.5, 1.92)]), M.X, s * 1.3, s * 1.47, 0.012)
-	_worn(m, s * 1.431, -2.5, -1.5, 1.48, 2.1, 10)
-	_worn(m, s * 1.431, -1.2, -0.25, 1.48, 2.1, 9)
-	_worn(m, s * 1.431, 0.05, 0.85, 1.48, 2.1, 9)
+	m.prism(SLATE, PackedVector2Array([Vector2(-3.5, 1.82), Vector2(-2.7, 1.38), Vector2(1.2, 1.38), Vector2(1.2, 1.43),
+		Vector2(-2.68, 1.43), Vector2(-3.5, 1.9)]), M.X, s * 1.3, s * 1.47, 0.012)
+	# The tailgate is bolted to this flange.
+	m.box(SLATE, Vector3(s * 1.24, 1.96, -3.42), Vector3(s * 1.33, 2.12, -3.37), 0.006)
+	var clear: Array[Rect2] = [Rect2(-1.08, 1.66, 0.7, 0.34)]
+	for z: float in [-2.25, -1.05, -0.55, 0.65]:
+		clear.append(Rect2(z - 0.06, 1.43, 0.12, 0.12))
+	_worn(m, s * 1.431, -2.5, -1.5, 1.48, 2.1, 10, clear)
+	_worn(m, s * 1.431, -1.2, -0.25, 1.48, 2.1, 9, clear)
+	_worn(m, s * 1.431, 0.05, 0.85, 1.48, 2.1, 9, clear)
 	m.text("Sol", Vector3(s * 1.445, 1.82, -0.73), 0.32, SLATE, s * 90.0)
 
 static func _bed_side_sections(s: float) -> Array[AABB]:
 	var out: Array[AABB] = [_box(s * 1.32, s * 1.43, 1.42, 2.16, -2.7, 1.3), _box(s * 1.32, s * 1.43, 1.86, 2.16, -3.5, -2.7),
-		_box(s * 1.32, s * 1.43, 1.64, 1.86, -3.1, -2.7), _box(s * 1.32, s * 1.49, 2.16, 2.36, -3.5, 1.19)]
+		_box(s * 1.32, s * 1.43, 1.64, 1.86, -3.1, -2.7), _box(s * 1.32, s * 1.49, 2.16, 2.36, -3.5, 1.19),
+		_box(s * 1.24, s * 1.32, 1.96, 2.12, -3.42, -3.37)]
 	return out
 
 static func _tailgate(m: M) -> void:
@@ -249,14 +279,19 @@ static func _tailgate_sections() -> Array[AABB]:
 
 # The bed's front wall, with the shield that reaches out over the cab roof.
 static func _headboard(m: M) -> void:
-	m.box(OCHRE, Vector3(-1.32, 1.5, 1.2), Vector3(1.32, 2.34, 1.34), 0.03)
+	m.box(OCHRE, Vector3(-1.32, 1.5, 1.28), Vector3(1.32, 2.34, 1.34), 0.02)
+	for side: int in [-1, 1]:
+		m.box(OCHRE, Vector3(side * 1.28, 1.5, 1.2), Vector3(side * 1.32, 2.34, 1.29), 0.012)
+	m.box(OCHRE, Vector3(-1.21, 1.78, 1.2), Vector3(1.21, 2.34, 1.29), 0.02)
 	for x: float in [-0.66, 0.0, 0.66]:
 		m.box(SLATE, Vector3(x - 0.05, 1.54, 1.19), Vector3(x + 0.05, 2.26, 1.22), 0.008)
 	m.prism(SLATE, PackedVector2Array([Vector2(1.2, 2.3), Vector2(2.35, 2.33), Vector2(2.35, 2.4), Vector2(1.2, 2.4)]),
 		M.X, -1.45, 1.45, 0.02)
 
 static func _headboard_sections() -> Array[AABB]:
-	return [_box(-1.32, 1.32, 1.5, 2.3, 1.2, 1.34), _box(-1.45, 1.45, 2.3, 2.4, 1.2, 2.35)]
+	return [_box(-1.32, 1.32, 1.5, 2.3, 1.28, 1.34), _box(-1.32, -1.28, 1.5, 2.3, 1.2, 1.28),
+		_box(1.28, 1.32, 1.5, 2.3, 1.2, 1.28), _box(-1.21, 1.21, 1.78, 2.3, 1.2, 1.28),
+		_box(-1.45, 1.45, 2.3, 2.4, 1.2, 2.35)]
 
 # A plate of the bed floor, with its own lengths of the two sills that sit on the chassis rails.
 static func _floor(m: M, z0: float, z1: float) -> void:
@@ -265,10 +300,16 @@ static func _floor(m: M, z0: float, z1: float) -> void:
 		m.box(PRIMER, Vector3(x - 0.04, 1.498, z0 + 0.05), Vector3(x + 0.04, 1.51, z1 - 0.05), 0.004)
 	for side: int in [-1, 1]:
 		m.box(DARK, Vector3(side * 0.5, 0.98, z0 + 0.03), Vector3(side * 0.66, 1.42, z1 - 0.03), 0.02)
+		if z1 > 1.0:
+			m.box(SLATE, Vector3(side * 1.2, 1.49, z1 - 0.004), Vector3(side * 1.28, 1.72, z1 + 0.076), 0.008)
 
 static func _floor_sections(z0: float, z1: float) -> Array[AABB]:
-	return [_box(-1.32, 1.32, 1.42, 1.5, z0, z1), _box(-0.66, -0.5, 0.98, 1.42, z0 + 0.03, z1 - 0.03),
+	var out: Array[AABB] = [_box(-1.32, 1.32, 1.42, 1.5, z0, z1), _box(-0.66, -0.5, 0.98, 1.42, z0 + 0.03, z1 - 0.03),
 		_box(0.5, 0.66, 0.98, 1.42, z0 + 0.03, z1 - 0.03)]
+	if z1 > 1.0:
+		for side: int in [-1, 1]:
+			out.append(_box(side * 1.2, side * 1.28, 1.5, 1.72, z1, z1 + 0.076))
+	return out
 
 # The tail plate sweeps up behind the rear wheels.
 static func _tail(m: M) -> void:
@@ -305,16 +346,23 @@ static func _tyre(m: M, s: float) -> void:
 		var t := Vector2(p.y, -p.x) * 0.05
 		m.prism(RUB, PackedVector2Array([p * 0.6 - t, p * 0.6 + t, p * 0.65 + t, p * 0.65 - t]), M.X, -0.19, 0.19, 0.008)
 	# The locking ring that holds the tyre on its rim.
-	var ring := PackedVector2Array([Vector2(0.36, 0.19), Vector2(0.36, 0.215), Vector2(0.46, 0.215), Vector2(0.47, 0.19)])
+	var ring := PackedVector2Array([Vector2(0.29, 0.19), Vector2(0.29, 0.215), Vector2(0.46, 0.215), Vector2(0.47, 0.19)])
 	for i in ring.size():
 		ring[i].y *= s
 	if s < 0.0:
 		ring.reverse()
 	m.spin(SLATE, ring, Vector3.ZERO, M.X)
 
-static func _tyre_sections() -> Array[AABB]:
-	return [_box(-0.215, 0.215, 0.36, 0.65, -0.36, 0.36), _box(-0.215, 0.215, -0.65, -0.36, -0.36, 0.36),
-		_box(-0.215, 0.215, -0.5, 0.5, 0.36, 0.65), _box(-0.215, 0.215, -0.5, 0.5, -0.65, -0.36)]
+static func _tyre_sections(s: float) -> Array[AABB]:
+	var out: Array[AABB] = _ring(s * 0.19, s * 0.215, 0.2, 0.37)
+	out.append_array([_box(-0.215, 0.215, 0.36, 0.65, -0.36, 0.36), _box(-0.215, 0.215, -0.65, -0.36, -0.36, 0.36),
+		_box(-0.215, 0.215, -0.5, 0.5, 0.36, 0.65), _box(-0.215, 0.215, -0.5, 0.5, -0.65, -0.36)])
+	return out
+
+# A square ring about the axle, from x0 to x1.
+static func _ring(x0: float, x1: float, inner: float, outer: float) -> Array[AABB]:
+	return [_box(x0, x1, inner, outer, -outer, outer), _box(x0, x1, -outer, -inner, -outer, outer),
+		_box(x0, x1, -inner, inner, inner, outer), _box(x0, x1, -inner, inner, -outer, -inner)]
 
 static func _rim(m: M, s: float) -> void:
 	for o: float in [-1.0, 1.0]:
@@ -325,10 +373,13 @@ static func _rim(m: M, s: float) -> void:
 	m.disc(STEEL, Vector3.ZERO, M.X, 0.34, 0.26, 0.02)
 	m.disc(OCHRE, Vector3(s * 0.17, 0, 0), M.X, 0.11, 0.09, 0.03)
 
-static func _rim_sections() -> Array[AABB]:
-	return [_box(-0.135, 0.135, -0.24, 0.24, -0.24, 0.24), _box(-0.13, 0.13, 0.24, 0.34, -0.2, 0.2),
+static func _rim_sections(s: float) -> Array[AABB]:
+	# The outer flange the tyre's ring is bolted into, and the dish the hub bolts sit in.
+	var out: Array[AABB] = _ring(s * 0.135, s * 0.19, 0.2, 0.27)
+	out.append_array([_box(-0.135, 0.135, -0.24, 0.24, -0.24, 0.24), _box(-0.13, 0.13, 0.24, 0.34, -0.2, 0.2),
 		_box(-0.13, 0.13, -0.34, -0.24, -0.2, 0.2), _box(-0.13, 0.13, -0.2, 0.2, 0.24, 0.34),
-		_box(-0.13, 0.13, -0.2, 0.2, -0.34, -0.24)]
+		_box(-0.13, 0.13, -0.2, 0.2, -0.34, -0.24)])
+	return out
 
 # ---- Under the belly ----
 
@@ -360,6 +411,9 @@ static func _tray(m: M) -> void:
 static func _tray_sections() -> Array[AABB]:
 	var out: Array[AABB] = [_box(-0.6, -0.515, 0.64, 0.72, -0.9, 0.9), _box(0.515, 0.6, 0.64, 0.72, -0.9, 0.9),
 		_box(-0.47, 0.47, 0.64, 0.7, -0.9, -0.84), _box(-0.47, 0.47, 0.64, 0.7, 0.84, 0.9)]
+	for side: int in [-1, 1]:
+		for z: float in [-0.66, -0.22, 0.22, 0.66]:
+			out.append(_box(side * 0.43, side * 0.52, 0.68, 0.7, z - 0.035, z + 0.035))
 	for x: float in [-0.3, 0.0, 0.3]:
 		out.append(_box(x - 0.03, x + 0.03, 0.665, 0.7, -0.84, 0.84))
 	return out
@@ -404,14 +458,15 @@ static func _axle(m: M) -> void:
 	m.disc(STEEL, Vector3.ZERO, M.X, 0.05, 2.28, 0.012)
 	for side: int in [-1, 1]:
 		m.box(SLATE, Vector3(side * 0.52, -0.07, -0.08), Vector3(side * 0.66, 0.07, 0.08), 0.015)
-		m.box(SLATE, Vector3(side * 0.23, -0.07, -0.08), Vector3(side * 0.37, 0.07, 0.08), 0.012)
 		m.disc(DARK, Vector3(side * 1.07, 0, 0), M.X, 0.12, 0.14, 0.02)
+		# The hub the rim is bolted to.
+		m.disc(STEEL, Vector3(side * 1.12, 0, 0), M.X, 0.25, 0.04, 0.008)
 
 static func _axle_sections() -> Array[AABB]:
 	return [_box(-1.14, -0.66, -0.05, 0.05, -0.05, 0.05), _box(0.66, 1.14, -0.05, 0.05, -0.05, 0.05),
 		_box(-0.66, -0.52, -0.07, 0.07, -0.08, 0.08), _box(0.52, 0.66, -0.07, 0.07, -0.08, 0.08),
-		_box(-0.52, 0.52, -0.05, 0.05, -0.05, 0.05), _box(-0.34, -0.23, -0.07, 0.07, -0.08, 0.08),
-		_box(0.23, 0.34, -0.07, 0.07, -0.08, 0.08)]
+		_box(-0.52, 0.52, -0.05, 0.05, -0.05, 0.05), _box(-1.14, -1.1, -0.23, 0.23, -0.23, 0.23),
+		_box(1.1, 1.14, -0.23, 0.23, -0.23, 0.23)]
 
 # The ram that tips the bed, about its middle: barrel below, bright rod above.
 static func _cylinder(m: M) -> void:
@@ -431,52 +486,97 @@ static func _cross(m: M) -> void:
 static func _cross_sections() -> Array[AABB]:
 	return [_box(-0.5, 0.5, -0.09, 0.09, -0.09, 0.09)]
 
-# A front half of a rail, with its half of the cab floor, the wall ahead of the driver and the
-# posts the doors hang on.
+# Every bracket, post and tab of the frame, drawn and solid alike: [colour, box].
+static func _front_frame(s: float) -> Array:
+	var out := [
+		# The floor, the wheel well, the nose compartment with its walls, the A post.
+		[SLATE, _box(0.0, s * 1.0, 0.98, 1.02, 1.55, 3.24)], [SLATE, _box(s * 1.0, s * 1.36, 1.4, 1.42, 1.55, 3.15)],
+		[DARK, _box(s * 0.97, s * 1.0, 1.02, 1.41, 1.59, 3.2)], [DARK, _box(0.0, s * 1.0, 1.02, 1.42, 2.86, 2.9)],
+		[DARK, _box(0.0, s * 1.34, 1.42, 1.6, 2.86, 2.9)], [SLATE, _box(0.0, s * 1.36, 1.58, 1.62, 2.88, 3.24)],
+		[OCHRE, _box(s * 1.31, s * 1.358, 1.02, 2.12, 3.15, 3.238)],
+		# The cab frame: a header in front and behind, a rail along the top, the rear and side posts.
+		[OCHRE, _box(0.0, s * 1.31, 2.07, 2.12, 3.17, 3.224)], [OCHRE, _box(s * 1.31, s * 1.38, 2.12, 2.19, 1.57, 3.238)],
+		[OCHRE, _box(s * 1.31, s * 1.38, 1.42, 2.12, 1.57, 1.655)], [OCHRE, _box(0.0, s * 1.31, 2.07, 2.12, 1.57, 1.63)],
+		[OCHRE, _box(s * 1.31, s * 1.358, 1.42, 2.12, 1.74, 1.82)], [OCHRE, _box(s * 1.31, s * 1.358, 1.42, 2.12, 2.23, 2.31)],
+		# The beam the front motor hangs from.
+		[STEEL, _box(0.0, s * 0.52, 0.95, 0.98, 2.13, 2.57)],
+		# Behind the lower bolts of the nose, and the brackets of the dashboard cover.
+		[STEEL, _box(s * 0.76, s * 0.84, 1.02, 1.12, 3.19, 3.238)], [STEEL, _box(s * 0.96, s * 1.04, 1.47, 1.53, 2.73, 2.86)]]
+	# The seat box under the driver.
+	if s > 0.0:
+		out.append([DARK, _box(0.42, 0.82, 1.02, 1.41, 2.0, 2.44)])
+		out.append([STEEL, _box(0.845, 0.875, 1.02, 1.5, 2.2, 2.44)])
+	# The radiator frame the cooling fan is screwed to.
+	if s < 0.0:
+		for x: float in [-0.66, -0.24]:
+			out.append([STEEL, _box(x - 0.025, x + 0.025, 1.02, 1.52, 3.046, 3.092)])
+	_hangers(out, s, [0.12, 1.92], [0.95], [0.975])
+	# The splice the rear half is bolted to.
+	out.append([STEEL, _box(s * 0.48, s * 0.5, 0.74, 0.96, -0.36, 0.0)])
+	return out
+
+static func _rear_frame(s: float) -> Array:
+	var out := [
+		# The motor beam, the rams' bar, the pump's hanger.
+		[STEEL, _box(0.0, s * 0.52, 0.95, 0.98, -2.27, -1.83)], [STEEL, _box(0.0, s * 0.52, 0.865, 0.9, -1.62, -1.48)],
+		[STEEL, _box(0.0, s * 0.52, 0.71, 0.74, -1.31, -1.19)],
+		# The lamps and their bar.
+		[SLATE, _box(s * 0.68, s * 1.15, 0.9, 1.0, -3.32, -3.22)], [SLATE, _box(s * 0.75, s * 1.2, 0.96, 1.22, -3.34, -3.24)]]
+	# The spring hanger behind the axle. It also hides the axle's bolts from someone crouching behind.
+	out.append([STEEL, _box(s * 0.47, s * 0.71, 0.5, 0.72, -2.2, -2.16)])
+	# The outriggers the rear wheel guard is bolted to.
+	for z: float in [-2.775, -1.325]:
+		out.append([STEEL, _box(s * 0.66, s * 1.0, 0.98, 1.14, z - 0.05, z + 0.05)])
+	_hangers(out, s, [-0.12, -1.62], [-0.95, -3.25], [-0.225, -0.675, -1.875, -2.2, -2.6])
+	out.append([STEEL, _box(s * 0.48, s * 0.5, 0.74, 0.96, 0.0, 0.36)])
+	return out
+
+# What the belly pans, the cross members and the sills of the bed floor are bolted to.
+static func _hangers(out: Array, s: float, belly: Array, cross: Array, sills: Array) -> void:
+	for z: float in belly:
+		out.append([STEEL, _box(s * 0.455, s * 0.52, 0.7, 0.72, z - 0.035, z + 0.035)])
+		out.append([STEEL, _box(s * 0.455, s * 0.475, 0.64, 0.72, z - 0.035, z + 0.035)])
+		out.append([STEEL, _box(s * 0.4, s * 0.46, 0.64, 0.66, z - 0.035, z + 0.035)])
+	for z: float in cross:
+		out.append([STEEL, _box(s * 0.38, s * 0.5, 0.73, 0.76, z - 0.08, z + 0.08)])
+	for z: float in sills:
+		out.append([STEEL, _box(s * 0.47, s * 0.5, 0.96, 1.12, z - 0.04, z + 0.04)])
+
+static func _draw_frame(m: M, frame: Array) -> void:
+	for piece: Array in frame:
+		var box: AABB = piece[1]
+		m.box(piece[0], box.position, box.end, 0.008)
+
+static func _frame_sections(beam: AABB, frame: Array) -> Array[AABB]:
+	var out: Array[AABB] = [beam]
+	for piece: Array in frame:
+		out.append(piece[1])
+	return out
+
+# A front half of a rail, with its half of the cab floor and the frame the cab is hung on.
 static func _rail_front(m: M, s: float) -> void:
 	_beam(m, s, 0.004, 3.25)
-	m.box(SLATE, Vector3(s * 0.004, 0.98, 1.55), Vector3(s * 1.0, 1.02, 3.24), 0.008)
-	# Wheel wells, then the sides of the nose compartment.
-	m.box(SLATE, Vector3(s * 1.0, 1.4, 1.55), Vector3(s * 1.36, 1.42, 3.15), 0.008)
-	m.box(DARK, Vector3(s * 0.97, 1.0, 1.66), Vector3(s * 1.0, 1.41, 3.2), 0.004)
-	m.box(DARK, Vector3(s * 0.004, 1.0, 2.86), Vector3(s * 1.0, 1.42, 2.9), 0.004)
-	m.box(DARK, Vector3(s * 0.004, 1.4, 2.86), Vector3(s * 1.34, 1.6, 2.9), 0.004)
-	m.box(SLATE, Vector3(s * 0.004, 1.58, 2.88), Vector3(s * 1.36, 1.62, 3.24), 0.008)
-	m.box(OCHRE, Vector3(s * 1.31, 1.02, 3.19), Vector3(s * 1.358, 1.6, 3.24), 0.008)
-	# Beam the front motor hangs from, and the tabs the belly pan is bolted to.
-	m.box(STEEL, Vector3(s * 0.004, 0.95, 2.25), Vector3(s * 0.52, 0.98, 2.45), 0.006)
-	for z: float in [0.2, 1.1, 1.9]:
-		m.box(STEEL, Vector3(s * 0.5, 0.63, z - 0.03), Vector3(s * 0.52, 0.74, z + 0.03), 0.004)
+	_draw_frame(m, _front_frame(s))
 
 static func _rail_front_sections(s: float) -> Array[AABB]:
-	return [_box(s * 0.5, s * 0.68, 0.72, 0.98, 0.0, 3.25), _box(0.0, s * 1.0, 0.98, 1.02, 1.55, 3.24),
-		_box(s * 1.0, s * 1.36, 1.4, 1.42, 1.55, 3.15), _box(s * 0.97, s * 1.0, 1.02, 1.34, 1.66, 3.2),
-		_box(0.0, s * 1.0, 1.02, 1.42, 2.86, 2.9), _box(0.0, s * 1.34, 1.42, 1.58, 2.86, 2.9),
-		_box(0.0, s * 1.36, 1.58, 1.62, 2.88, 3.24), _box(s * 1.31, s * 1.358, 1.02, 1.58, 3.19, 3.24),
-		_box(0.0, s * 0.5, 0.95, 0.98, 2.25, 2.45)]
+	return _frame_sections(_box(s * 0.5, s * 0.68, 0.72, 0.98, 0.0, 3.25), _front_frame(s))
 
 # A rear half, with its halves of the motor beam, the pump's hanger, the rams' bar and the lamps.
 static func _rail_rear(m: M, s: float) -> void:
 	_beam(m, s, -3.35, -0.004)
-	m.box(STEEL, Vector3(s * 0.004, 0.95, -2.15), Vector3(s * 0.52, 0.98, -1.95), 0.006)
-	m.box(STEEL, Vector3(s * 0.004, 0.865, -1.62), Vector3(s * 0.52, 0.9, -1.48), 0.006)
-	m.box(STEEL, Vector3(s * 0.004, 0.71, -1.31), Vector3(s * 0.52, 0.74, -1.19), 0.006)
-	for z: float in [-1.6, -0.9, -0.2]:
-		m.box(STEEL, Vector3(s * 0.5, 0.63, z - 0.03), Vector3(s * 0.52, 0.74, z + 0.03), 0.004)
-	m.box(SLATE, Vector3(s * 0.68, 0.9, -3.32), Vector3(s * 1.15, 1.0, -3.22), 0.012)
-	m.box(SLATE, Vector3(s * 0.75, 0.96, -3.34), Vector3(s * 1.2, 1.22, -3.24), 0.012)
+	_draw_frame(m, _rear_frame(s))
 	m.box(RED, Vector3(s * 0.82, 1.03, -3.37), Vector3(s * 1.13, 1.17, -3.33), 0.012)
 
 static func _rail_rear_sections(s: float) -> Array[AABB]:
-	return [_box(s * 0.5, s * 0.68, 0.72, 0.98, -3.35, 0.0), _box(0.0, s * 0.5, 0.95, 0.98, -2.15, -1.95),
-		_box(0.0, s * 0.5, 0.865, 0.9, -1.62, -1.48), _box(0.0, s * 0.5, 0.71, 0.74, -1.31, -1.19),
-		_box(s * 0.68, s * 1.2, 0.9, 1.22, -3.37, -3.22)]
+	return _frame_sections(_box(s * 0.5, s * 0.68, 0.72, 0.98, -3.35, 0.0), _rear_frame(s))
 
 static func _beam(m: M, s: float, z0: float, z1: float) -> void:
 	m.box(DARK, Vector3(s * 0.5, 0.72, z0), Vector3(s * 0.68, 0.98, z1), 0.02)
 	for i in 10:
 		var z := lerpf(z0 + 0.12, z1 - 0.12, i / 9.0)
-		m.disc(EDGE, Vector3(s * 0.682, 0.93, z), M.X, 0.02, 0.016)
+		# The splice bolts have the joint to themselves.
+		if absf(z) > 0.4:
+			m.disc(EDGE, Vector3(s * 0.682, 0.93, z), M.X, 0.02, 0.016)
 
 static func sections(id: String, at: Vector3) -> Array[AABB]:
 	var s := -1.0 if at.x < 0.0 else 1.0
@@ -492,8 +592,8 @@ static func sections(id: String, at: Vector3) -> Array[AABB]:
 		"mine_floor": return _floor_sections(at.z - 0.825, at.z + 0.825)
 		"mine_floor_rear": return _tail_sections()
 		"mine_guard": return _guard_sections()
-		"mine_tyre": return _tyre_sections()
-		"mine_rim": return _rim_sections()
+		"mine_tyre": return _tyre_sections(s)
+		"mine_rim": return _rim_sections(s)
 		"mine_windscreen": return _windscreen_sections()
 		"mine_seat": return _seat_sections(at)
 		"mine_dash": return _dash_sections()

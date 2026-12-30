@@ -108,6 +108,8 @@ function Get-Suites([string] $File) {
 
         # The mining truck, and the test stand that carries it.
         '^data/vehicles/(mining_truck|parts/mine_[^/]+)\.tres$|^scripts/vehicles/mining_truck_art\.gd$|^tests/mining_stand\.gd$' { 'mining_truck'; break }
+        # The testing mode asks it about a vehicle too.
+        '^tests/fixings\.gd$' { 'mining_truck', 'empty_plot'; break }
         # The car's own library. The editor lists it too.
         '^data/vehicles/parts/battery_pack\.tres$' { 'car', 'mining_truck', 'empty_plot', 'lids'; $homeBattery; break }
         '^scripts/vehicles/car_parts_art\.gd$' { 'car', 'mining_truck', 'empty_plot'; $homeBattery; break }

@@ -5,6 +5,7 @@ const Stand := preload("res://tests/mining_stand.gd")
 const CarArt := preload("res://scripts/vehicles/car_art.gd")
 const VehicleParts := preload("res://data/vehicles/vehicle_parts.tres")
 const Slots := preload("res://scripts/factory/workshop_slots.gd")
+const Fixings := preload("res://tests/fixings.gd")
 const TRUCK := "device_1"
 const HOME := Vector3(0, 0, -72)
 const WHEELS := ["fl", "fr", "rl", "rr"]
@@ -41,6 +42,7 @@ func run() -> void:
 	_library()
 	await _stage()
 	_shape()
+	_fixings()
 	await _from_the_ground()
 	await _high_work()
 	await _stage()
@@ -76,6 +78,13 @@ func _library() -> void:
 	check(recipe.assembly.size() == 55 and outside.is_empty(), "55 loads, all from the vehicle library")
 	check(recipe.lift_arms.size() == 4 and is_equal_approx(recipe.lift_height, 1.45), "The data says how a lift carries it")
 	check(not Devices.KEYS.has("mining_truck"), "No list offers it for the bare ground")
+
+# In any order the recipe allows, so with the wheels, the bed or the cab off in whatever turn.
+func _fixings() -> void:
+	var loose := Fixings.loose_bolts(line, parts, TRUCK)
+	check(loose.is_empty(), "Every bolt goes into something that cannot leave first: %s" % [loose])
+	var unheld := Fixings.unheld(line, TRUCK)
+	check(unheld.is_empty(), "Every part rests on something that cannot leave first: %s" % [unheld])
 
 # World boxes of one part, as the player and the tools meet it.
 func _boxes(key: String) -> Array[AABB]:
@@ -266,7 +275,7 @@ func _take_apart(label: String, order: Array) -> void:
 	var early := false
 	var iron := state.refined.metal
 	var emptied := 0
-	var seen_locked := true
+	var adrift := {}
 	for key: String in order:
 		var id := TRUCK + "/" + key
 		if not line.blocker(id).is_empty():
@@ -318,10 +327,14 @@ func _take_apart(label: String, order: Array) -> void:
 			line.advance(60)
 			paid += line.scrap - before
 			await process_frame
+		for loose: String in Fixings.unheld(line, TRUCK, false):
+			if not adrift.has(loose):
+				adrift[loose] = key
 		# The truck comes down again between parts, so the next one is judged from the ground.
 		stand.set_height(0.0)
 		await physics_frame
 	check(missed.is_empty(), "Take the truck apart, %s: %s" % [label, missed])
+	check(adrift.is_empty(), "No remaining part touches nothing, %s (part: after taking) %s" % [label, adrift])
 	check(not early, "The last rail stays locked until the end, %s" % label)
 	var racked := KEPT.filter(func(key: String) -> bool: return (TRUCK + "/" + key) in line.racked_parts).size()
 	check(racked == 10 and burnt == BURNT.size() and paid == 1080 and state.refined.metal == iron,

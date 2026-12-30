@@ -4,4 +4,4 @@
 
 [resource]
 script = ExtResource("1")
-definition = {"title": "Driver's seat", "kind": "part", "recovery": "scrap", "size": Vector3(0.44, 1.07, 0.4), "connection": "bolt", "points": PackedVector2Array(-0.13, -0.155, 0.13, -0.155), "material": "fabric"}
+definition = {"title": "Driver's seat", "kind": "part", "recovery": "scrap", "size": Vector3(0.6, 0.84, 0.56), "connection": "bolt", "points": PackedVector2Array(-0.09, -0.09, -0.25, -0.09), "material": "fabric", "seat_depth": 0.005}

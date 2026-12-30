@@ -31,15 +31,16 @@ static func place(parent: Node3D, at: Vector3, turned: float) -> StaticBody3D:
 		seat.add_child(collider)
 	return seat
 
-# Only the drawing. "bolted" draws the heads on its floor plate; a seat that is taken out has its own.
-static func draw(seat: Node3D, bolted := true) -> void:
-	_base(seat, bolted)
+# Only the drawing. A seat that is taken out sits on a box of its vehicle instead of on the sprung base.
+static func draw(seat: Node3D, based := true) -> void:
+	if based:
+		_base(seat)
 	_cushions(seat)
 
 # A bolted floor plate, the spring under its rubber gaiter, and the pan with its adjuster.
-static func _base(seat: Node3D, bolted: bool) -> void:
+static func _base(seat: Node3D) -> void:
 	Geo.box(seat, Vector3(0.34, 0.025, 0.34), Vector3(0, 0.0125, 0), Geo.STEEL)
-	for x: float in ([-0.135, 0.135] if bolted else []):
+	for x: float in [-0.135, 0.135]:
 		for z: float in [-0.135, 0.135]:
 			Geo.drum(seat, 0.018, 0.016, Vector3(x, 0.031, z), Geo.EDGE, Vector3.ZERO, 6)
 	Geo.drum(seat, 0.075, 0.3, Vector3(0, 0.175, 0), Geo.DARK, Vector3.ZERO, 16)

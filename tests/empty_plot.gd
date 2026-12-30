@@ -300,7 +300,8 @@ func _menu() -> void:
 func _catalog() -> void:
 	var layout := PlotLayout.new()
 	var current := ["microwave", "washer", "fridge", "dryer", "dishwasher", "oven", "countertop_oven", "dining_table", "chair", "bed", "double_bed", "low_table", "sofa", "armchair", "toilet", "sink", "television", "shower", "wardrobe", "dressing", "chest_of_drawers", "counter", "sink_counter", "bookshelf", "shoe_rack", "desk", "bedside_table", "water_heater", "boiler", "air_conditioner", "chest_freezer", "tv_cabinet", "kitchen_base", "kitchen_drawers", "kitchen_sink", "kitchen_tall", "washing_line", "garden_table", "garden_chair", "grill", "porch_bench", "toy_box", "car", "home_battery", "home_battery_2", "home_battery_3"]
-	check(layout.Devices.KEYS == current and layout.Devices.FLOOR.size() == current.size()
+	check(layout.Devices.KEYS == current and layout.Devices.LIFTED == ["mining_truck"]
+		and layout.Devices.FLOOR.size() == current.size() + 1 and layout.Devices.FLOOR.has("mining_truck")
 		and layout.Devices.FLOOR.has_all(current), "F6 offers only the appliances, the furniture and the car")
 	check(layout.recipes.has_all(current), "B editor offers the same objects")
 

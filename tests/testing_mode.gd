@@ -4,6 +4,7 @@ extends "res://tests/play_fixture.gd"
 # the way a player does it: reach, order and payout are checked. With a window it also takes pictures.
 #   -- --pieces toy_box,mirror,kettle      -- --changed      add --check-only to skip the pictures
 # Add --compare-finishes for matching assembled fronts in place of the usual teardown pictures.
+const Fixings := preload("res://tests/fixings.gd")
 const Pieces := preload("res://tests/testing_pieces.gd")
 const Stage := preload("res://tests/testing_stage.gd")
 const CarArt := preload("res://scripts/vehicles/car_art.gd")
@@ -173,6 +174,10 @@ func _take_apart(entry: Dictionary) -> void:
 		for row: Dictionary in Devices.recipe(name).assembly:
 			lifts[entry.id + "/" + row.key] = row.lift
 		await _lifted_views(entry)
+		var loose := Fixings.loose_bolts(line, parts, entry.id)
+		var unheld := Fixings.unheld(line, entry.id)
+		check(loose.is_empty() and unheld.is_empty(), "%s: in any order, bolts into nothing %s, parts on nothing %s"
+				% [name, loose, unheld])
 	if name in ["washer", "dryer"]:
 		_laundry_alignment(entry)
 	if name == "dryer":

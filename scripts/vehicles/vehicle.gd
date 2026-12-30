@@ -32,6 +32,12 @@ func mount(catalog: Dictionary, instance_id: String, origin: Vector3, yaw: float
 		# A load hung from below: its bolts go through the other face.
 		if entry.has("under_seat"):
 			spec.seat_depth = entry.under_seat
+		# The right hand twin of a part whose bolts are all towards one end.
+		if entry.get("mirrored", false):
+			var points: PackedVector2Array = spec.points.duplicate()
+			for i in points.size():
+				points[i].x = -points[i].x
+			spec.points = points
 		# The art picks its drawing by this. "module" belongs to the appliance library.
 		spec.vehicle_part = spec.module
 		spec.erase("module")

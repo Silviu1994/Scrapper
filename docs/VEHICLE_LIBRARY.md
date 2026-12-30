@@ -85,4 +85,8 @@ Its parts are `data/vehicles/parts/mine_*.tres`, drawn by `scripts/vehicles/mini
 is a tyre (rubber, for the Burner) and a rim; a traction motor is a cover and a core. The battery packs,
 charger, fan and driving computer are the car's, the pump is the appliance library's.
 
+Every bolt goes into another part that cannot leave first, and every part rests on one
+(`tests/fixings.gd`). The frame's brackets, posts and tabs are listed once in the art, drawn and solid alike.
+A right hand part whose bolts sit towards one end is marked `mirrored` in the assembly.
+
 Until the lift is in, `tests/mining_stand.gd` holds it up: `tools/Mining truck.cmd`, **L** raises and lowers.
