@@ -1,7 +1,7 @@
 # Run from any directory. With no arguments, run every suite.
 # -Changed runs only the suites that the uncommitted files need (see affected.ps1), never all of them.
 param(
-    [ValidatePattern('^(audio|empty_plot|furniture|stacking|lids|bench|family_house|pipes|street|plot_smoke|appliance_smoke|crafting_smoke|panel_library|countertop_clearance|shredder_feed|car|ladder|contract|mechanic_view|selling|tool_shop|key_bar|smelter|truck|ramp|radio|cart|throwing|lift|mining_truck|tall_hall|truck_garage|kept_parts|seat|depot|game_start|round_trip|climbing|demo_job|screws)$')]
+    [ValidatePattern('^(audio|empty_plot|furniture|stacking|lids|bench|family_house|pipes|street|plot_smoke|appliance_smoke|crafting_smoke|panel_library|countertop_clearance|shredder_feed|car|ladder|contract|mechanic_view|selling|tool_shop|key_bar|smelter|truck|ramp|radio|cart|throwing|lift|mining_truck|tall_hall|truck_garage|kept_parts|seat|depot|game_start|round_trip|climbing|demo_job|screws|ladder_line)$')]
     [string[]] $Suite,
     [switch] $Changed
 )
@@ -25,7 +25,7 @@ if ($Changed) {
         if ($named) { $Suite = $named }
     } else { Write-Host 'No changed file needs a suite.' }
 } elseif (-not $Suite) {
-    $Suite = 'audio', 'empty_plot', 'furniture', 'stacking', 'lids', 'bench', 'family_house', 'pipes', 'street', 'plot_smoke', 'appliance_smoke', 'crafting_smoke', 'panel_library', 'countertop_clearance', 'shredder_feed', 'car', 'ladder', 'contract', 'mechanic_view', 'selling', 'tool_shop', 'key_bar', 'smelter', 'truck', 'ramp', 'radio', 'cart', 'throwing', 'lift', 'mining_truck', 'tall_hall', 'kept_parts', 'seat', 'depot', 'game_start', 'round_trip', 'climbing', 'demo_job', 'screws'
+    $Suite = 'audio', 'empty_plot', 'furniture', 'stacking', 'lids', 'bench', 'family_house', 'pipes', 'street', 'plot_smoke', 'appliance_smoke', 'crafting_smoke', 'panel_library', 'countertop_clearance', 'shredder_feed', 'car', 'ladder', 'contract', 'mechanic_view', 'selling', 'tool_shop', 'key_bar', 'smelter', 'truck', 'ramp', 'radio', 'cart', 'throwing', 'lift', 'mining_truck', 'tall_hall', 'kept_parts', 'seat', 'depot', 'game_start', 'round_trip', 'climbing', 'demo_job', 'screws', 'ladder_line'
     $pieces += 'truck_garage'
 } elseif ($Suite -contains 'truck_garage') {
     $pieces += 'truck_garage'

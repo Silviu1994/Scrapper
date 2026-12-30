@@ -74,6 +74,7 @@ $cases = @(
     @('testing:toy_box', 'scripts/player/screwdriver.gd'),
     @('screws testing:toy_box', 'scripts/salvage/scrap_component.gd'),
     @('screws', 'tests/screws.gd'),
+    @('ladder_line', 'scripts/ui/ladder_hint.gd', 'tests/ladder_line.gd'),
     @('testing:radiator testing:low_table', 'scripts/player/wrench.gd', 'scripts/salvage/device_carry.gd'),
     @('family_house street', 'data/rooms/kitchen.tres'),
     @('plot_smoke family_house street', 'data/objects/building_modules.tres', 'scripts/sites/asphalt.gd'),

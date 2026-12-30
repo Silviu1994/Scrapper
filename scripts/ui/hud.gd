@@ -20,6 +20,7 @@ const FONTS: Array[String] = ["Bahnschrift", "Arial"]
 const Devices := preload("res://scripts/salvage/device_catalog.gd")
 const KeyBar := preload("res://scripts/ui/key_bar.gd")
 const ToolWall := preload("res://scripts/factory/tool_wall.gd")
+const LadderHint := preload("res://scripts/ui/ladder_hint.gd")
 const FIT_OPTIONS := {
 	"panel": "Panel", "single_door": "Door", "plate": "Roof plate",
 	"shelf": "Storage", "double_door": "Double door", "device": "Devices", "stairs": "Stairs",
@@ -35,6 +36,7 @@ var test_yard := false
 var frame_height: float = BuildingModules.HEIGHT # A yard with a taller hall says its own.
 var way := "" # With no job running, what to do next. Stays up until it is done.
 var target: Node3D
+var ladder_hint := LadderHint.new()
 var message := ""
 var timer := 0.0
 var buttons := VBoxContainer.new()
@@ -103,6 +105,7 @@ func update_sound() -> void:
 	sound_button.text = "Sound   /   On" if state.sound_enabled else "Sound   /   Off"
 
 func _inventory_changed() -> void:
+	ladder_hint.forget()
 	queue_redraw()
 
 func show_pause(value: bool) -> void:
@@ -593,11 +596,19 @@ func _component_card(mid: Vector2, part: ScrapComponent) -> void:
 			if reason.begins_with("Requires"):
 				reason = joint + "   /   " + reason
 	var show_progress := not loose and not reason and index >= 0
+	# The general line gives way to where else on this thing there is work.
+	var above: ScrapComponent = null
+	if not reason and index < 0 and prompt == "Aim at a fastener" and part.data.has("object_id"):
+		above = ladder_hint.find(tool.town, part)
+	if above:
+		prompt = "%s on top   /   Climb up with the ladder" % above.data.title
 	# The label sits centred on the right, and a long title pushes it along and widens the card.
 	var named := heavy.get_string_size(part.data.title, HORIZONTAL_ALIGNMENT_LEFT, -1, 21).x
 	var labelled := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
 	var at := maxf(203.0 + (190.0 - labelled) * 0.5, 17.0 + named + 18.0)
 	var wide := ceilf(maxf(408.0, at + labelled + 17.0))
+	if above:
+		wide = maxf(wide, ceilf(font.get_string_size(prompt, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x + 34.0))
 	pos.x -= (wide - 408.0) * 0.5
 	# Keep the entire service face visible while working on a small object.
 	if part.data.has("object_id"):

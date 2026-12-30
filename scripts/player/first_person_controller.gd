@@ -52,6 +52,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		handle_control(event)
 
+# How high the eyes are above the feet of the player standing, crouched or not.
+func standing_eyes() -> float:
+	return _eye_height
+
 func handle_control(event: InputEvent) -> void:
 	if event is InputEventMouseMotion:
 		rotate_y(-event.screen_relative.x * sensitivity)
