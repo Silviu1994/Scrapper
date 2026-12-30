@@ -55,7 +55,7 @@ static func _patch(grass: Node3D, rng: RandomNumberGenerator, middle: Vector2, r
 	# Three overlapping flecks make a ragged edge; their heights differ so they never flicker.
 	for i in 3:
 		var offset := Vector2.from_angle(rng.randf() * TAU) * radius * 0.35
-		Geo.drum(grass, radius * rng.randf_range(0.45, 0.65), 0.002,
+		Geo.sized_drum(grass, radius * rng.randf_range(0.45, 0.65), 0.002,
 				Vector3(middle.x + offset.x, rng.randf_range(0.0125, 0.0155), middle.y + offset.y),
 				DIRT, Vector3(0, rng.randf() * 360.0, 0), 7)
 	for i in int(BLADES * radius * 2.0):
@@ -64,4 +64,4 @@ static func _patch(grass: Node3D, rng: RandomNumberGenerator, middle: Vector2, r
 		var height := rng.randf_range(0.1, 0.32) * (1.0 - 0.4 * spot.distance_to(middle) / radius)
 		var tilt := Vector3(rng.randf_range(-28, 28), rng.randf() * 360.0, rng.randf_range(-28, 28))
 		var color := STRAW[tint if rng.randf() < 0.75 else rng.randi() % STRAW.size()]
-		Geo.drum(grass, 0.018, height, Vector3(spot.x, height * 0.4, spot.y), color, tilt, 3, 0.0)
+		Geo.sized_drum(grass, 0.018, height, Vector3(spot.x, height * 0.4, spot.y), color, tilt, 3, 0.0)
