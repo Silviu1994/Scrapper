@@ -163,7 +163,7 @@ func _draw() -> void:
 	var hands_free := not state.line.hands_full()
 	# A yard with a contract of its own has no layout to edit.
 	var show_device_key := place.keeps_layout and fit_mode.is_empty() and not carrying_device
-	_panel(Rect2(36, 34, 349, 112 if show_device_key else 83 if test_yard or place.keeps_layout else 49))
+	_panel(Rect2(36, 34, 349, 141 if show_device_key else 83 if test_yard or place.keeps_layout else 49))
 	_text(Vector2(56, 64), Travel.name_of(place).to_upper(), 17, ACCENT, true)
 	if test_yard:
 		_text(Vector2(56, 98), "Esc   Controls", 21, WHITE, true)
@@ -186,7 +186,7 @@ func _draw() -> void:
 		_text(Vector2(228, 98), "F   Fit parts", 21, WHITE, true)
 	if show_device_key:
 		_text(Vector2(56, 129), "F then 6   Place devices", 18, MUTED, true)
-		_text(Vector2(225, 129), "M   Scrapper Manual", 18, MUTED)
+		_text(Vector2(56, 158), "M   Scrapper Manual", 18, MUTED)
 	_stock(size.y - 36)
 	_bar = KeyBar.entries(tool)
 	var hint := "" if timer > 0 and hands_free else _line_hint()
