@@ -58,7 +58,7 @@ try {
     if ($GodotArgs) { $pass.GodotArgs = $GodotArgs }
     if ($Suite) { $pass.Suite = $Suite }
     if ($Changed) { $pass.Changed = $true }
-    & (Join-Path 'C:\OLD_D\Alone\.claude\scripts' 'godot_queue.ps1') @pass
+    & (Join-Path $PSScriptRoot 'godot_queue.ps1') @pass
     $code = $LASTEXITCODE
 }
 finally { $mine.ReleaseMutex() }

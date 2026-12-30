@@ -6,7 +6,7 @@ For whoever continues as manager, in another Claude account or on the new PC. St
 [ROUNDS](ROUNDS.md) and [TASTE](TASTE.md). Delete this file when everything below is joined or restarted.
 
 ## On the new PC
-1. Clone the repository to `C:\OLD_D\Alone` (the scripts name that path), or copy the whole `C:\OLD_D` folder there.
+1. Clone the repository to any folder, or copy the old one there. The reports and briefs still name the old `C:\OLD_D\Alone`.
 2. Each unfinished piece is a branch, `wip/...`, listed below. To go on with one: `git fetch`, then
    `git worktree add .claude\worktrees\<name> wip/<name>`. Import once, then put back the `*.import` files the import rewrites.
 3. Godot 4.6.3: `tests\verify.ps1` finds it through `GODOT4`, then `Downloads`, then PATH.

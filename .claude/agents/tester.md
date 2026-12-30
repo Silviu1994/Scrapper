@@ -32,7 +32,7 @@ nothing in the project; you report to the manager.
 
 Runs in different folders may go side by side; the queue makes runs in one folder wait. Never start Godot, or `verify.ps1`, directly. From the project folder:
 
-    powershell -NoProfile -ExecutionPolicy Bypass -File C:\OLD_D\Alone\.claude\scripts\godot_queue.ps1 -Project . -Changed
+    powershell -NoProfile -ExecutionPolicy Bypass -File .claude\scripts\godot_queue.ps1 -Project . -Changed
 
 It can wait a long time for its turn, so run it in the background and read code meanwhile. Exit 75 means it never got a turn:
 try once more, then report it. Never close a Godot you didn't start; the developer may be playing.
