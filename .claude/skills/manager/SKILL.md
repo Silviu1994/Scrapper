@@ -14,6 +14,10 @@ asking until it is clear, never by assuming.
 
 ## Start
 
+Both Claude and Codex follow [shared requirement ownership](../../../docs/requirements/README.md).
+Run `./tools/requirement.ps1 List` before assigning work. Claim the existing requirement ID once
+before implementation, report each agent's progress there and record the outcome before release.
+
 1. Read `docs/TASTE.md`, `docs/ROUNDS.md` and `docs/DIRECTION.md`.
 2. Run `git status` and `git worktree list`, and look for other sessions working on the game. Leave work that another
    session is doing to that session, and say so.

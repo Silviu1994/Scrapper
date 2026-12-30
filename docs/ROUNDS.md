@@ -1,9 +1,13 @@
 # Rounds
 
+Before starting a round, check [who is working on it](requirements/README.md) and claim its ID.
+
 Each round is one small change the developer can try in 5 to 10 minutes. Keep this page short. When a round
 is kept, move it to Done as one line.
 
 ## Done
+
+- **[Scrapper Manual](requirements/mechanic-manual.md).** Press M for clean illustrations, removal steps and recoverable parts under Appliances and Furniture.
 
 - **Salvage rust and a manual test yard.** The colony's salvage uses a shared weathered finish. Open `Test Yard.cmd` to try
   the same live appliances, furniture, batteries and fixtures clean or weathered. Every launch starts fresh and leaves both saves alone.
@@ -237,9 +241,6 @@ In short: a shorter drive (suggested), B6 the old yard goes, A6 the garage as a 
 Build only what a requirements file asks for. If its status is still waiting or draft, get a yes on its choices first.
 
 ## Later, in no fixed order
-
-- **[Scrapper Manual](requirements/mechanic-manual.md).** An illustrated guide to every appliance and piece of furniture.
-  Show how to dismantle each one and which parts the player can recover.
 
 - **Pipes, round 2: take them** (agreed). [Requirements](requirements/pipes.md)
 - **Finish and furnish it.** [Home components](requirements/home-components.md)

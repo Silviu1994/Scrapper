@@ -12,6 +12,8 @@ will see in the game before you say what changed in the code. Say so when someth
 wasn't checked.
 
 Claude uses the roles in `.claude/agents/`. Codex starts at [AGENTS.md](AGENTS.md).
+Both teams check [shared requirement ownership](docs/requirements/README.md) before assigning or starting work.
+Run `./tools/requirement.ps1 List` and claim the existing ID once across linked worktrees.
 Both managers share the [manager procedure](.claude/skills/manager/SKILL.md), project files and test queue.
 
 `/manager` is the developer's single contact for the game: it works out what they want, then runs the `requirements`,

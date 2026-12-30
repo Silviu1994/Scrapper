@@ -1,5 +1,9 @@
 # Scrapper Manual
 
+**mechanic-manual | Implemented and verified | Codex / Terra | e2ad3cf**
+
+The manual passed 120 headless checks and 70 windowed checks before integration.
+
 Press **M** during play to take out your bound Scrapper Manual. Aim at an appliance or piece of
 furniture first to open its illustrated spread. Use **M** or **Esc** to put the book away and resume play.
 
