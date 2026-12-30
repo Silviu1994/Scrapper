@@ -104,7 +104,8 @@ func mount(catalog: Dictionary, instance_id: String, origin: Vector3, yaw: float
 				for i in points.size():
 					points[i].x = signf(points[i].x) * screw_line
 			assert(points.size() == 4 or (entry.has("panel") and points.size() == 2), id)
-		assert(points.is_empty() == entry.get("freestanding", false) and size[size.min_axis_index()] > 0.0, id)
+		# A frame that stays has nothing to undo, and is not lifted either.
+		assert(points.is_empty() == (entry.get("freestanding", false) or entry.get("stays", false)) and size[size.min_axis_index()] > 0.0, id)
 		assert(not entry.has("connections") or entry.connections.size() == points.size(), id)
 		var connections: Array[String] = []
 		for i in points.size():
@@ -161,6 +162,8 @@ func mount(catalog: Dictionary, instance_id: String, origin: Vector3, yaw: float
 				spec.points = sockets
 		if entry.get("freestanding", false):
 			catalog[id].freestanding = true
+		if entry.get("stays", false):
+			spec.stays = true
 		if entry.has("porthole"):
 			catalog[id].porthole = entry.porthole
 		if entry.has("opening"):

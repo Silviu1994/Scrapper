@@ -66,6 +66,7 @@ $cases = @(
     @("$appliance testing:countertop_oven", 'data/objects/countertop_oven.tres',
         'scripts/salvage/countertop_oven_art.gd', 'scripts/salvage/countertop_oven_cavity_art.gd',
         'scripts/salvage/countertop_oven_cavity_art.gd.uid'),
+    @('tall_hall', 'data/halls/tall_hall.tres', 'scripts/salvage/hall_plan.gd', 'scripts/salvage/hall_art.gd', 'tools/mine_hall.gd'),
     @('stacking', 'scripts/salvage/kitchenware.gd', 'data/objects/kettle.tres'),
     @('family_house', 'scripts/salvage/radiators.gd'),
     @('testing:toy_box', 'scripts/player/screwdriver.gd'),

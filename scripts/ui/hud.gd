@@ -26,6 +26,7 @@ var player: FirstPersonController
 var state: GameState
 var place: MapPlan # The map of this scene.
 var test_yard := false
+var frame_height: float = BuildingModules.HEIGHT # A yard with a taller hall says its own.
 var target: Node3D
 var message := ""
 var timer := 0.0
@@ -158,7 +159,7 @@ func _draw() -> void:
 	else:
 		_contract_count()
 		var span := BuildingModules.FRAME_CELL
-		_text(Vector2(215, 64), "%d × %d × %d m cells" % [span, span, BuildingModules.HEIGHT], 17, TEAL, true)
+		_text(Vector2(215, 64), "%d × %d × %s m cells" % [span, span, String.num(frame_height).trim_suffix(".0")], 17, TEAL, true)
 	if fit_mode in FIT_OPTIONS:
 		_text(Vector2(56, 98), "Fitting   /   " + FIT_OPTIONS[fit_mode], 24, WHITE, true)
 		_draw_fitting(mid)
@@ -487,7 +488,10 @@ func _component_card(mid: Vector2, part: ScrapComponent) -> void:
 		label = "%d/%d %s  ·  %s" % [removed, part.bolts.size(), "ends cut" if steel else noun,
 			"Intact" if valuable else label]
 		prompt = "Aim at a fastener"
-		if part.bolts.is_empty():
+		if part.data.get("stays", false):
+			label = "Steel"
+			prompt = "Nothing to undo"
+		elif part.bolts.is_empty():
 			label = String(part.data.material).capitalize() if not waste.is_empty() else "%d scrap" % ScrapLine.scrap_for(part.data)
 			prompt = "[ E ]   Lift it off"
 		if part.data.get("key") in ["wardrobe_doors", "left_doors", "right_doors"]:
@@ -510,7 +514,8 @@ func _component_card(mid: Vector2, part: ScrapComponent) -> void:
 				"door":
 					prompt = "E   Close door" if part.door_open else "E   Open door   /   Two exterior hinge bolts"
 				"roof":
-					prompt = "Bolts on top   /   Climb up with the ladder" if player.eyes.global_position.y < part.global_position.y else "Two bolts on top, one over each beam"
+					prompt = "Bolts on top   /   Climb up with the ladder" if player.eyes.global_position.y < part.global_position.y else ("Four bolts on top, two over each beam" if part.bolts.size() == 4
+							else "Two bolts on top, one over each beam")
 				"stair_treads", "stair_landing":
 					prompt = "Two bolts on the outside of the stairs"
 		var salvage_input := "Click LMB" if test_yard else "Hold LMB"

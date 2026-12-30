@@ -46,9 +46,11 @@ static func piece(written: String) -> Dictionary:
 		return {"name": name, "kind": "lift"}
 	var parts := name.split(":")
 	if parts.size() == 2:
-		var folder: String = {"room": "rooms", "walls": "rooms", "house": "houses"}.get(parts[0], "")
+		var folder: String = {"room": "rooms", "walls": "rooms", "house": "houses", "hall": "halls"}.get(parts[0], "")
 		var path := "res://data/%s/%s.tres" % [folder, parts[1]]
 		if folder and ResourceLoader.exists(path):
+			if folder == "halls":
+				return {"name": name, "kind": "hall", "path": path}
 			return {"name": name, "kind": "room", "path": path, "bare": parts[0] == "walls"}
 	return {}
 
@@ -93,6 +95,10 @@ static func names_for(files: Array) -> Array:
 			rooms["room:" + base] = true
 		elif path.begins_with("data/houses/"):
 			rooms["house:" + base] = true
+		elif path.begins_with("data/halls/"):
+			rooms["hall:" + base] = true
+		elif base in ["hall_plan", "hall_art"]:
+			rooms["hall:tall_hall"] = true
 		elif base == "wall_pipes":
 			rooms["room:" + ROOM] = true
 		elif path == "data/objects/building_modules.tres" or base in ["building_blueprint", "building_modules",

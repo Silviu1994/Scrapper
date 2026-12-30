@@ -338,6 +338,8 @@ func will_release(id: String, index: int, delta: float, mode: String) -> bool:
 func blocker(id: String, index := -1, mode := "auto") -> String:
 	if not catalog.has(id) or detached(id):
 		return "Already removed"
+	if catalog[id].get("stays", false):
+		return "The frame stays"
 	if held_gear:
 		return "Set the %s down first" % held_gear
 	if held_iron > 0:
