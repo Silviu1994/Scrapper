@@ -305,16 +305,15 @@ func update_bolt(index: int, amount: float) -> void:
 	if data.connections[index] == "steel":
 		return
 	head.rotation.z = amount * TAU * 2.0
+	# Only the head moves out. Its socket stays where the screw started, so a view held still keeps it.
 	if data.has("hardware"):
 		var height: float = data.hardware.height
 		if data.get("edge_screws", false):
 			var side := signf(head.position.y)
 			head.basis = Basis(Vector3.RIGHT, -side * PI / 2) * Basis(Vector3.BACK, amount * TAU * 2.0)
 			head.position.y = side * (data.rim + 0.003 + height * (0.5 + amount * 0.75))
-			sockets[index].position = head.position
 			return
 		head.position.z = seat_plane(data) + 0.003 + height * (0.5 + amount * 0.75)
-		sockets[index].position.z = head.position.z
 		return
 	if roof_plate:
 		head.position.z = data.size.z * 0.5 + PLATE_BOLT_SEAT + amount * 0.012
@@ -326,8 +325,8 @@ func update_bolt(index: int, amount: float) -> void:
 	var face := seat_plane(data) if data.kind == "slope" else float(data.size.z) * 0.5
 	head.position.z = face + seat + amount * 0.035
 	if not large_fasteners:
-		# A shallow socket stays put, so that a half turned bolt cannot catch a ladder either.
-		sockets[index].position.z = (data.size.z * 0.5 + seat if data.has("socket_depth") else head.position.z) + 0.005
+		# A shallow socket is measured from the sheet, the others from the screw at its start.
+		sockets[index].position.z = (data.size.z * 0.5 if data.has("socket_depth") else face) + seat + 0.005
 
 # Boards that people and loads can stand on.
 func is_deck() -> bool:
@@ -397,7 +396,7 @@ func bolt_at(hit: Vector3) -> int:
 		var point := to_local(hit)
 		if data.get("edge_screws", false):
 			for i in bolts.size():
-				if bolts[i].visible and point.distance_to(bolts[i].position) <= maxf(data.hardware.target * 0.6, data.hardware.diameter * 0.625 if data.connections[i] == "screw" else 0.0):
+				if bolts[i].visible and point.distance_to(sockets[i].position) <= maxf(data.hardware.target * 0.6, data.hardware.diameter * 0.625 if data.connections[i] == "screw" else 0.0):
 					return i
 			return -1
 		if point.z >= seat_plane(data) - 0.005:

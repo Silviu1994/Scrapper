@@ -71,6 +71,8 @@ $cases = @(
     @('stacking', 'scripts/salvage/kitchenware.gd', 'data/objects/kettle.tres'),
     @('family_house', 'scripts/salvage/radiators.gd'),
     @('testing:toy_box', 'scripts/player/screwdriver.gd'),
+    @('screws testing:toy_box', 'scripts/salvage/scrap_component.gd'),
+    @('screws', 'tests/screws.gd'),
     @('testing:radiator testing:low_table', 'scripts/player/wrench.gd', 'scripts/salvage/device_carry.gd'),
     @('family_house street', 'data/rooms/kitchen.tres'),
     @('plot_smoke family_house street', 'data/objects/building_modules.tres', 'scripts/sites/asphalt.gd'),
