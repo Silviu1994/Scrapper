@@ -76,7 +76,10 @@ func _draw_board() -> void:
 	if owes:
 		_line("Sol keeps %d for your debt" % _keeps, 1.55, 0.055, "8a3a0c" if open else ink)
 	Geo.box(frame, Vector3(WIDTH - 0.5, 0.012, 0.004), Vector3(0, 1.495, 0.02), header)
-	_backed(_line("FOUND THERE: %d COMPONENTS, %d IRON" % [job.found, job.iron], 1.43, 0.06, "8a3a0c" if open else ink), sheet)
+	# A capped job's list is what to bring, not all that stands there.
+	var capped: bool = job.components < job.found
+	var head := "BRING THESE (THERE: %d COMPONENTS, %d IRON)" if capped else "FOUND THERE: %d COMPONENTS, %d IRON"
+	_backed(_line(head % [job.found, job.iron], 1.43, 0.052 if capped else 0.06, "8a3a0c" if open else ink), sheet)
 	_list(ink, sheet)
 	_back(frame)
 	Geo.batch_static(frame)

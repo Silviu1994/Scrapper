@@ -10,6 +10,8 @@ const Vehicles := preload("res://data/vehicles/vehicle_parts.tres")
 const ModuleArt := preload("res://scripts/salvage/device_module_art.gd")
 const CarArt := preload("res://scripts/vehicles/car_art.gd")
 const JobRule := preload("res://scripts/factory/job_rule.gd")
+# How many of the roomiest parts are tried left out one at a time, before searching by halves.
+const ONE_BY_ONE := 6
 
 # The library key of a part, whichever library it came from.
 static func kind_of(spec: Dictionary) -> String:
@@ -158,7 +160,7 @@ static func asked_job(save: SolSave, catalog: Dictionary, share: float) -> Dicti
 		var entry := save.components[i]
 		if SolSave.price_of(entry.kind) <= 0:
 			unsold.append(entry.merged({"place": arranged[i][1]}, true))
-	return JobRule.only(JobRule.tally(catalog, share), catalog, _pack(unsold, catalog, _packing_order(catalog)))
+	return JobRule.only(JobRule.tally(catalog, share), catalog, _most(unsold, catalog, _packing_order(catalog)))
 
 # Why a job can't be taken with what is kept, or nothing. "job" is what asked_job gave for this catalog.
 static func refusal(save: SolSave, job: Dictionary, catalog: Dictionary) -> String:
@@ -201,33 +203,69 @@ static func _packing_order(catalog: Dictionary) -> Array:
 		return first < second or first == second and _bulk(catalog[a]) > _bulk(catalog[b]))
 	return waiting
 
-# The kept parts where they lie, then these of the place's, in turn. The ids of those that found a place.
-static func _pack(kept: Array[Dictionary], place_catalog: Dictionary, order: Array) -> Array:
-	var catalog := {}
-	var taken := {}
+# All of the order if it packs. If not, the parts that take the most shelf are left out, as few as let all
+# the rest pack. Passing over each part that finds no place is kept where it asks for more.
+static func _most(kept: Array[Dictionary], place_catalog: Dictionary, order: Array) -> Array:
+	var passed_over := _pack(kept, place_catalog, order)
+	if passed_over.size() == order.size():
+		return passed_over
+	var roomiest := order.duplicate()
+	roomiest.sort_custom(func(a: String, b: String) -> bool:
+		var first := _floor(place_catalog[a])
+		var second := _floor(place_catalog[b])
+		return first > second or first == second and _bulk(place_catalog[a]) > _bulk(place_catalog[b]))
+	var best := []
+	# This many left out is known not to pack, and that many does.
+	var low := 0
+	var high := order.size()
+	while high - low > 1:
+		# A few are tried one by one, as a packing can fail with one part more left out. Then by halves.
+		@warning_ignore("integer_division")
+		var count := low + 1 if low < ONE_BY_ONE else (low + high) / 2
+		var left_out := {}
+		for id: String in roomiest.slice(0, count):
+			left_out[id] = true
+		var rest := order.filter(func(id: String) -> bool: return not left_out.has(id))
+		var packed := _pack(kept, place_catalog, rest, true)
+		if packed.size() == rest.size():
+			high = count
+			best = packed
+		else:
+			low = count
+	return passed_over if passed_over.size() > best.size() else best
+
+# The kept parts where they lie, then these of the place's, in turn. The ids of those that found a place,
+# up to the first that found none where all are wanted.
+static func _pack(kept: Array[Dictionary], place_catalog: Dictionary, order: Array, all := false) -> Array:
+	var shelves := _shelves({}, {})
 	for pair: Array in _arrange(kept).values():
-		var id := "kept_%d" % taken.size()
-		catalog[id] = pair[0]
-		taken[id] = pair[1]
+		_fill(shelves, pair[1], Slots.size_of(pair[0]))
 	var packed := []
 	# The rack only fills, so a size that found no place finds none later.
 	var full := {}
 	for id: String in order:
 		var size := Slots.size_of(place_catalog[id])
-		if full.has(size):
-			continue
-		var place := _free_place(taken, catalog, size)
+		var place: Array = [] if full.has(size) else _first_free(shelves, size)
 		if place.is_empty():
+			if all:
+				break
 			full[size] = true
 			continue
-		catalog[id] = place_catalog[id]
-		taken[id] = place
+		_fill(shelves, place, size)
 		packed.append(id)
 	return packed
 
 static func _rows(spec: Dictionary) -> int:
 	var size := Slots.size_of(spec)
 	return range(Slots.HEIGHTS.size()).filter(func(row: int) -> bool: return Slots.fits(size, row)).size()
+
+# The shelf a part covers, in units.
+static func _floor(spec: Dictionary) -> int:
+	var size := Slots.size_of(spec)
+	return Slots.span(size) * _deep(size)
+
+static func _deep(size: Vector3) -> int:
+	return ceili(size.z / Slots.UNIT - 0.0001)
 
 static func _bulk(spec: Dictionary) -> float:
 	var size := Slots.size_of(spec)
@@ -250,9 +288,43 @@ static func _checked(saved: Array, size: Vector3, taken: Dictionary, catalog: Di
 
 # The first free place from the bottom shelf up, or an empty array.
 static func _free_place(taken: Dictionary, catalog: Dictionary, size: Vector3) -> Array:
+	return _first_free(_shelves(taken, catalog), size)
+
+# The shelves in whole units: on each, one mask of the taken columns for every unit of depth.
+static func _shelves(taken: Dictionary, catalog: Dictionary) -> Array:
+	var shelves := []
 	for row in Slots.HEIGHTS.size():
-		if Slots.fits(size, row):
-			var place := Slots.nearest(taken, catalog, row, -Slots.WIDTH * 0.5, size, 0)
-			if place:
-				return place
+		var lines := []
+		lines.resize(Slots.BOTTOM_UNITS)
+		lines.fill(0)
+		shelves.append(lines)
+	for id: String in taken:
+		_fill(shelves, taken[id], Slots.size_of(catalog[id]))
+	return shelves
+
+static func _fill(shelves: Array, place: Array, size: Vector3) -> void:
+	var mask := ((1 << Slots.span(size)) - 1) << int(place[1])
+	for depth in range(place[2], place[2] + _deep(size)):
+		shelves[place[0]][depth] |= mask
+
+# The place Slots.nearest gives at a shelf's front left, found from the masks, which is far quicker.
+static func _first_free(shelves: Array, size: Vector3) -> Array:
+	var width := Slots.span(size)
+	var mask := (1 << width) - 1
+	for row in Slots.HEIGHTS.size():
+		if not Slots.fits(size, row):
+			continue
+		var best := []
+		var nearest := Slots.COLUMNS + Slots.BOTTOM_UNITS
+		for depth in Slots.max_depth(row, size) + 1:
+			var blocked := 0
+			for line in range(depth, depth + _deep(size)):
+				blocked |= shelves[row][line]
+			for column in mini(Slots.COLUMNS - width + 1, nearest - depth):
+				if not blocked & (mask << column):
+					best = [row, column, depth, "unit"]
+					nearest = column + depth
+					break
+		if best:
+			return best
 	return []

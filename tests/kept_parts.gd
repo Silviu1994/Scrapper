@@ -398,6 +398,7 @@ func _capped_streets() -> void:
 	var normal := _street_with([]).catalog()
 	var save := SolSave.new("")
 	var job := Kept.asked_job(save, normal, 0.5)
+	_places_as_the_rack(normal)
 	check(job.components == 37 and job.found == 37 and job.kinds == JobRule.tally(normal, 0.5).kinds
 		and Kept.refusal(save, job, normal).is_empty(), "The normal street asks for all 37 and is open")
 	var batteries := Devices.KEYS.filter(func(key: String) -> bool: return key.begins_with("home_battery"))
@@ -413,12 +414,24 @@ func _capped_streets() -> void:
 	var none: Array[Dictionary] = []
 	for name: String in streets:
 		var catalog: Dictionary = streets[name]
+		var from := Time.get_ticks_msec()
 		job = Kept.asked_job(save, catalog, 0.5)
+		var took := Time.get_ticks_msec() - from
+		print("COUNT %s: %d of %d, %d ms, small ones first leaves out %d, left there %s" % [name, job.components,
+			job.found, took, _small_first(catalog, job.parts), catalog.keys().filter(func(id: String) -> bool:
+				return WorkshopRack.Slots.accepts(catalog[id]) and id not in job.parts).map(
+				func(id: String) -> String: return catalog[id].title).slice(0, 8)])
 		check(job.components > 0 and job.components <= job.found and job.found > 37 and _packs(job, catalog, none)
 			and Kept.refusal(save, job, catalog).is_empty(), "%s: open, asks for %d of %d and they pack" % [
 				name, job.components, job.found])
 	job = Kept.asked_job(save, huge, 0.5)
 	check(job.components < job.found, "which is fewer than stand there")
+	var one: Dictionary = streets["one water pump"]
+	job = Kept.asked_job(save, one, 0.5)
+	var left := one.keys().filter(func(id: String) -> bool:
+		return WorkshopRack.Slots.accepts(one[id]) and id not in job.parts)
+	check(job.components >= 37 and left.map(func(id: String) -> String: return one[id].title) == ["Centrifugal pump body"],
+		"One pump more: the pump body is left out, and %d are asked" % job.components)
 	# Kept parts that can be sold are in the way until they are sold.
 	save = SolSave.new(folder + "/selling.json")
 	for i in 6:
@@ -437,56 +450,81 @@ func _capped_streets() -> void:
 	var price: int = prices["compressor"]
 	prices.erase("compressor")
 	var empty: int = Kept.asked_job(SolSave.new(""), huge, 0.5).components
-	_stocked(0, {"compressor": 6})
-	await _reopen()
-	var aboard := line.racked_parts.size()
-	var kept: Array[Dictionary] = game.save.components
-	job = Kept.asked_job(game.save, huge, 0.5)
-	check(aboard == 6 and job.components < empty and _packs(job, huge, kept)
-		and Kept.refusal(game.save, job, huge).is_empty(),
+	var holding := SolSave.new("")
+	for i in 6:
+		holding.components.append({"kind": "compressor", "place": []})
+	job = Kept.asked_job(holding, huge, 0.5)
+	check(job.components < empty and _packs(job, huge, holding.components)
+		and Kept.refusal(holding, job, huge).is_empty(),
 		"Six kept parts with no price: open, and %d asked where an empty rack takes %d" % [job.components, empty])
 	prices["compressor"] = price
 
-# A capped job from the board to FINISH: rack just what is asked and leave the rest standing.
+# Counting finds each part the very place the rack itself would.
+func _places_as_the_rack(catalog: Dictionary) -> void:
+	var taken := {}
+	var differ := []
+	for id: String in Kept._packing_order(catalog):
+		var size := WorkshopRack.Slots.size_of(catalog[id])
+		var rack := []
+		for row in WorkshopRack.Slots.HEIGHTS.size():
+			if rack.is_empty() and WorkshopRack.Slots.fits(size, row):
+				rack = WorkshopRack.Slots.nearest(taken, catalog, row, -WorkshopRack.Slots.WIDTH * 0.5, size, 0)
+		var counted := Kept._free_place(taken, catalog, size)
+		if counted != rack:
+			differ.append([id, counted, rack])
+		if rack:
+			taken[id] = rack
+	check(taken.size() == 37 and differ.is_empty(), "A part is counted into the place the rack gives it: %s" % [differ])
+
+# How many of these have no place left for a player who racks the small ones first, from the bottom shelf up.
+func _small_first(catalog: Dictionary, ids: Array) -> int:
+	var order := ids.duplicate()
+	order.sort_custom(func(a: String, b: String) -> bool: return Kept._bulk(catalog[a]) < Kept._bulk(catalog[b]))
+	var taken := {}
+	for id: String in order:
+		var place := Kept._free_place(taken, catalog, WorkshopRack.Slots.size_of(catalog[id]))
+		if place:
+			taken[id] = place
+	return ids.size() - taken.size()
+
+# A capped job from the board to FINISH, with kept parts Sol has no price for aboard: rack just what is
+# asked and leave the rest standing.
 func _capped_job() -> void:
-	var street := _street_with(["water_pump"])
 	var prices: Dictionary = SolSave.PRICES.components
 	var price: int = prices["compressor"]
-	for unsold: int in [0, 2]:
-		check(street.save(slot).is_empty(), "A street with a water pump")
-		if unsold:
-			prices.erase("compressor")
-		_stocked(0, {"compressor": unsold} if unsold else {})
-		await _reopen()
-		var shown := _board().job.duplicate(true)
-		var words := get_nodes_in_group("board_text").map(func(label: Label3D) -> String: return label.text)
-		check(_board().open and shown.components < shown.found
-			and "Bring %d of %d components and %d iron" % [shown.components, shown.found, shown.minimum_iron] in words
-			and "FOUND THERE: %d COMPONENTS, %d IRON" % [shown.found, shown.iron] in words,
-			"With %d unsellable parts the board asks for %d of %d" % [unsold, shown.components, shown.found])
-		var old := game.get_instance_id()
-		game.use_station(_board())
-		check(await _adopt(old) and line.job.kinds == shown.kinds and line.job.components == shown.components
-			and line.job.found == shown.found, "The job there asks for the same")
-		var chosen: Array = line.job.parts
-		# One at a time, in the order they were counted in: the deep and the large go to their shelf first.
-		var racked := chosen.slice(0, -1).all(func(id: String) -> bool: return rack_components([id]))
-		check(racked and line.still_missing().components == 1, "All but one racked leaves one to bring")
-		check(rack_components([chosen.back()]) and line.still_missing().components == 0
-			and line.job.kinds == shown.kinds, "All that is asked racks, and the numbers have not moved")
-		var extras := line.catalog.keys().filter(func(id: String) -> bool:
-			return line.is_valuable(id) and id not in line.racked_parts).size()
-		for i in line.job.minimum_iron:
-			if line.ready_iron:
-				line.take_iron(false)
-				line.put_iron(true)
-			line.scrap = ScrapLine.SCRAP_PER_INGOT
-			line.press_furnace()
-			line.advance(60.0)
-		check(extras == shown.found - shown.components and line.job_met() and await _finish()
-			and game.save.components.size() == shown.components + unsold,
-			"and FINISH works with %d left on the street" % extras)
-		prices["compressor"] = price
+	prices.erase("compressor")
+	check(_street_with(["water_pump"]).save(slot).is_empty(), "A street with a water pump")
+	_stocked(0, {"compressor": 2})
+	await _reopen()
+	var shown := _board().job.duplicate(true)
+	var words := get_nodes_in_group("board_text").map(func(label: Label3D) -> String: return label.text)
+	check(_board().open and shown.components < shown.found
+		and "Bring %d of %d components and %d iron" % [shown.components, shown.found, shown.minimum_iron] in words
+		and "BRING THESE (THERE: %d COMPONENTS, %d IRON)" % [shown.found, shown.iron] in words,
+		"With 2 unsellable parts aboard the board asks for %d of %d" % [shown.components, shown.found])
+	var old := game.get_instance_id()
+	game.use_station(_board())
+	check(await _adopt(old) and line.job.kinds == shown.kinds and line.job.components == shown.components
+		and line.job.found == shown.found, "The job there asks for the same")
+	var chosen: Array = line.job.parts
+	# One at a time, in the order they were counted in.
+	var racked := chosen.slice(0, -1).all(func(id: String) -> bool: return rack_components([id]))
+	check(racked and line.still_missing().components == 1, "All but one racked leaves one to bring")
+	check(rack_components([chosen.back()]) and line.still_missing().components == 0
+		and line.job.kinds == shown.kinds, "All that is asked racks, and the numbers have not moved")
+	var extras := line.catalog.keys().filter(func(id: String) -> bool:
+		return line.is_valuable(id) and id not in line.racked_parts).size()
+	for i in line.job.minimum_iron:
+		if line.ready_iron:
+			line.take_iron(false)
+			line.put_iron(true)
+		line.scrap = ScrapLine.SCRAP_PER_INGOT
+		line.press_furnace()
+		line.advance(60.0)
+	check(extras == shown.found - shown.components and line.job_met() and await _finish()
+		and game.save.components.size() == shown.components + 2,
+		"and FINISH works with %d left on the street" % extras)
+	prices["compressor"] = price
 	var back := PlotLayout.new()
 	back.build_street()
 	check(back.save(slot).is_empty(), "The normal street again")
