@@ -1,6 +1,6 @@
 # What is left
 
-**Status:** written on 30 December at the developer's request ("write requirements with what was left to go"). A6 and J1 are agreed, B6 and L1 are done. The start was rewritten later that day: S2 to S6 are
+**Status:** written on 30 December at the developer's request ("write requirements with what was left to go"). J1 is agreed. A6, B6, L1 and S2 are done. The start was rewritten later that day: S2 to S6 are
 a draft with open [choices](#questions-for-the-developer). L2 is accepted. L3 and L4 are proposals.
 
 **Goal:** from the first screw of the fridge to the mining garage, everything planned for the start, the depot and the garage can be played as one game.
