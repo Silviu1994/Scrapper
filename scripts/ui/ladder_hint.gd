@@ -2,7 +2,7 @@ extends RefCounted
 
 # Which part of a thing lies on top of it, too high to see its fasteners from the floor. Worked out from
 # the fasteners themselves: free to be taken off, every one still in faces up and is above the eyes of
-# the player standing. The card of any part of the same thing names it.
+# the player standing. The card of any part of the same thing names it. Only for things that stand free.
 const Reach := preload("res://scripts/player/reach.gd")
 const UP := 0.9 # How much of a fastener's way out has to point up.
 
@@ -18,7 +18,7 @@ func forget() -> void:
 # lowest: the first a climb comes to.
 func find(town: ScrapTown, part: ScrapComponent) -> ScrapComponent:
 	var player := town.player
-	if player.ladder or not town.ladder:
+	if player.ladder or not town.ladder or not applies(part):
 		return null
 	_scan(town, part.data.object_id)
 	var feet := player.global_position.y
@@ -36,6 +36,11 @@ func find(town: ScrapTown, part: ScrapComponent) -> ScrapComponent:
 			found = other
 			lowest = height
 	return found
+
+# Not a building, whose roof has a line of its own, nor a vehicle on a lift, where the button does the
+# job: a ladder would send the player the wrong way.
+static func applies(part: ScrapComponent) -> bool:
+	return not part.data.has("footprint") and not part.data.has("lift")
 
 func _scan(town: ScrapTown, object_id: String) -> void:
 	if object_id == _object:

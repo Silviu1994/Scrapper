@@ -2,7 +2,8 @@ extends "res://tests/play_fixture.gd"
 
 # The line that points to the ladder: in the demo job it names the fridge's motherboard once the top
 # panel is off, from the floor on every side, and never where its screws can be turned from there.
-# Also prints every library part whose fasteners face up above the eyes. Only the test's own files are used.
+# A building and a vehicle on a lift give no line. Also prints every other library part whose fasteners
+# face up above the eyes. Only the test's own files are used.
 const LadderHint := preload("res://scripts/ui/ladder_hint.gd")
 const Stage := preload("res://tests/testing_stage.gd")
 const Pieces := preload("res://tests/testing_pieces.gd")
@@ -48,6 +49,10 @@ func _demo_job() -> void:
 	front.y = middle.y
 	_stand(front, parts[FRIDGE + "/freezer"])
 	check(_find(FRIDGE + "/freezer") == parts[board], "The freezer door names the board")
+	# As the line marks a part that a load rests on.
+	line.catalog[board].occupied = true
+	check(_find(FRIDGE + "/door") == null, "With a load on the board there is no line")
+	line.catalog[board].erase("occupied")
 	# A jump, crouching and standing on something.
 	var floor_y := player.global_position.y
 	player.global_position.y = floor_y + 0.9
@@ -131,6 +136,9 @@ func _list() -> void:
 	spare_tools = GameState.sold_tools()
 	var listed := {}
 	var near := {}
+	var left_out := {} # By thing: parts that would be named, did it stand free.
+	var named := {}
+	var wanted := ["Sol hatchback", "Bay 01", "Truck hall", "Mining truck"]
 	for names: Array in [["manual", "car"], ["vehicle_lift"], ["house:family_house"], ["hall:tall_hall", "mining_truck"]]:
 		var stage := Stage.new()
 		for name: String in names:
@@ -164,12 +172,22 @@ func _list() -> void:
 				if height == -INF:
 					continue
 				height -= game.plot.Platform.height_at(game.plot, part.global_position)
+				if not LadderHint.applies(part):
+					if height > player.standing_eyes() and (raised or part.data.has("footprint")):
+						var thing: String = part.data.object_title
+						left_out[thing] = left_out.get(thing, 0) + 1
+						if _named(part):
+							named[thing] = true
+					continue
 				var label := "%s / %s%s" % [part.data.object_title, part.data.title,
 						"  (%s, lift %s)" % [names[0], "up" if raised else "down"] if not lifts.is_empty() else ""]
 				var into: Dictionary = listed if height > player.standing_eyes() else near
 				if height > 1.2:
 					var was: Vector2 = into.get(label, Vector2(height, height))
 					into[label] = Vector2(minf(was.x, height), maxf(was.y, height))
+	for thing: String in wanted:
+		check(left_out.get(thing, 0) > 0, "%s had parts to leave out: %d" % [thing, left_out.get(thing, 0)])
+	check(named.is_empty(), "No line on a building or a vehicle on a lift: %s" % [named.keys()])
 	print("LINE can appear (screws face up above %.2f m):" % player.standing_eyes())
 	for label: String in listed:
 		print("  LINE ", label, "  %.2f to %.2f m" % [listed[label].x, listed[label].y])
@@ -178,3 +196,19 @@ func _list() -> void:
 		print("  NEAR ", label, "  %.2f to %.2f m" % [near[label].x, near[label].y])
 	check(listed.keys().any(func(label: String) -> bool: return "Motherboard" in label),
 			"The fridge's motherboard is on the list")
+
+# What the card of this part would say to someone on the floor under it, with nothing left in the way
+# of any part of its thing.
+func _named(part: ScrapComponent) -> bool:
+	var needed := {}
+	for id: String in line.catalog:
+		if line.catalog[id].object_id == part.data.object_id:
+			needed[id] = line.catalog[id].requires
+			line.catalog[id].requires = [] as Array[String]
+	player.global_position = Vector3(part.global_position.x,
+			game.plot.Platform.height_at(game.plot, part.global_position) + 0.02, part.global_position.z)
+	hint.forget()
+	var found := hint.find(game.town, part) != null
+	for id: String in needed:
+		line.catalog[id].requires = needed[id]
+	return found

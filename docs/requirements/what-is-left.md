@@ -129,7 +129,8 @@ Rules and done points: [start of the game](game-start.md#rounds). The IDs S2 to 
 
 - It shows while the player looks at the thing from below, the part is free to be taken off, and its screws face up above the player's eyes.
 - It gives way to anything more useful on the card: a fastener under the crosshair, its progress, a blocked part's reason. It is gone once the player's eyes are above the screws or the part is off.
-- It follows from the part's screws and height, for every library thing. No list of names, nothing for the fridge alone.
+- It is for things standing free: appliances, furniture and fixtures. Not for buildings, whose roofs have their own line, nor for vehicles on a lift, where the lift button does the job.
+- It follows from the part's screws and height, and from what the thing is. No list of names, nothing for the fridge alone.
 - The fridge and all other things stay as they are.
 
 **Done when**
