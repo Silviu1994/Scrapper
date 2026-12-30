@@ -129,6 +129,8 @@ Rules and done points: [start of the game](game-start.md#rounds). The IDs S2 to 
 
 - **Older fault, repaired in [L5](#l5-screws-that-keep-turning):** a screw on the fridge's compressor or liners can stop turning while the button is held. The head and its hit box move out as it turns
   and leave the crosshair (`scrap_component.gd`, `update_bolt`). Progress is kept, the player has to aim again.
+- **Answered in [L6](#l6-a-line-that-points-to-the-ladder):** the fridge's motherboard is needed for the demo job, and its two screws face up at 1.97 m. From the floor nothing shows it and nothing says to use
+  the ladder. The ladder works on every side, and no order loses the board. The game has such a line for roof bolts only (`hud.gd`, "Climb up with the ladder").
 - The Factory stock box covers the bench's legs in the first view, and nothing on screen points to the truck behind the player. For S6 to answer.
 - From the fridge to the rollers is 19.7 m, and the rollers are folded at the start.
 - Esc on the skip question goes back into the game, "Keep going" goes back to the menu. FINISH does the same.
@@ -136,7 +138,7 @@ Rules and done points: [start of the game](game-start.md#rounds). The IDs S2 to 
 
 ### L5. Screws that keep turning
 
-**Status:** agreed on 30 December ("Yes, fix them"), built and on master ("push it as it is"). The check of all 2426 fasteners passes; the tester's own round was still running then.
+**Status:** agreed on 30 December ("Yes, fix them"), built and on master ("push it as it is"). Tested afterwards with real input: works. Older and the same as before: a half-turned frame, roof or sheet bolt aimed at afresh at its very tip often misses from the side.
 
 **Now:** on the fridge's compressor and liners a screw can stop turning while the button is held and the mouse is still. The head and its hit box move out as it turns and leave the crosshair.
 
@@ -156,6 +158,31 @@ Rules and done points: [start of the game](game-start.md#rounds). The IDs S2 to 
 3. Looking away stops the screw.
 
 **Playtest:** does unscrewing feel steady?
+
+### L6. A line that points to the ladder
+
+**Status:** dropped on 31 December ("Keep it removed"). The height rule is gone, so whatever the tool reaches can be undone and nothing sends the player to the ladder. The code and its check were removed; the text below is history.
+
+**Suggested, not agreed:** the line stays until the board is really taken, not only unscrewed. `tests/ladder_line.gd` asks the finder and doesn't see whether the card draws the line.
+
+**The player gets:** when a part lies on top of a thing, too high to see its screws from the floor, the card says so: "Motherboard on top / Climb up with the ladder".
+
+**Rules**
+
+- It shows while the player looks at the thing from below, the part is free to be taken off, and its screws face up above the player's eyes.
+- It gives way to anything more useful on the card: a fastener under the crosshair, its progress, a blocked part's reason. It is gone once the player's eyes are above the screws or the part is off.
+- It is for things standing free: appliances, furniture and fixtures. Not for buildings, whose roofs have their own line, nor for vehicles on a lift, where the lift button does the job.
+- It follows from the part's screws and height, and from what the thing is. No list of names, nothing for the fridge alone.
+- The fridge and all other things stay as they are.
+
+**Done when**
+
+1. In the demo job, with the top panel off, looking at the fridge from the floor on any side shows the line. With the panel on, or the board off, it doesn't.
+2. On the ladder the card is as today.
+3. A list of all library things says where the line appears. It appears nowhere that the screws can be turned from the floor.
+4. Nothing is cut off at 1280x720.
+
+**Playtest:** does a new player get the ladder by themselves?
 
 ### L2. Small repairs
 
