@@ -89,6 +89,8 @@ Rules and done points: [start of the game](game-start.md#rounds). The IDs S2 to 
 
 - **Older fault, repaired in [L5](#l5-screws-that-keep-turning):** a screw on the fridge's compressor or liners can stop turning while the button is held. The head and its hit box move out as it turns
   and leave the crosshair (`scrap_component.gd`, `update_bolt`). Progress is kept, the player has to aim again.
+- **Open, a hint is suggested:** the fridge's motherboard is needed for the demo job, and its two screws face up at 1.97 m. From the floor nothing shows it and nothing says to use
+  the ladder. The ladder works on every side, and no order loses the board. The game has such a line for roof bolts only (`hud.gd`, "Climb up with the ladder").
 - The Factory stock box covers the bench's legs in the first view, and nothing on screen points to the truck behind the player. For S6 to answer.
 - From the fridge to the rollers is 19.7 m, and the rollers are folded at the start.
 - Esc on the skip question goes back into the game, "Keep going" goes back to the menu. FINISH does the same.

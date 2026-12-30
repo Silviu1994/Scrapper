@@ -15,7 +15,7 @@
 **Now, 30 December in the evening.** B6 (the old yard is gone) and L1 (the drive to the street, 14.8 to 8.0 s, the first one 27.8 to 17.0 s) are kept ("Keep both") and on master.
 S2, the demo job, is kept ("Keep it") and on local master. What it left open is in [what is left](requirements/what-is-left.md). The new opening is in [game-start](requirements/game-start.md).
 A6 from GitHub (`6e6e15f`) is joined with it on local master, all mapped suites pass. Both are on GitHub.
-L5, screws that stopped turning while the button was held, is repaired and on master, and tested. Being checked: whether a new player can reach the two screws of the fridge's circuit board (1.97 m high), which the demo job needs.
+L5, screws that stopped turning while the button was held, is repaired and on master, and tested. Open question to the developer: a line that sends the player to the ladder for the fridge's motherboard, see [what is left](requirements/what-is-left.md).
 J1 is free to start on the other PC. S3 to S5 change the same files and wait for it, unless the developer says otherwise. Not run for S2: failed saves, double presses, loads on the cart or worktable.
 Left of L1: the dark screen stands still while it waits, now round L4 in [what is left](requirements/what-is-left.md).
 
