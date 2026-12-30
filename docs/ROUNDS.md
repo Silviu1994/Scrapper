@@ -234,7 +234,7 @@ Build only what a requirements file asks for. If its status is still waiting or 
 
 ## Later, in no fixed order
 
-- **[Mechanic manual](requirements/mechanic-manual.md).** An illustrated guide to every appliance and piece of furniture.
+- **[Scrapper Manual](requirements/mechanic-manual.md).** An illustrated guide to every appliance and piece of furniture.
   Show how to dismantle each one and which parts the player can recover.
 
 - **Pipes, round 2: take them** (agreed). [Requirements](requirements/pipes.md)

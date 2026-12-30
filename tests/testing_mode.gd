@@ -8,6 +8,7 @@ extends "res://tests/play_fixture.gd"
 const Pieces := preload("res://tests/testing_pieces.gd")
 const Stage := preload("res://tests/testing_stage.gd")
 const SharedBattery := preload("res://data/vehicles/parts/battery_pack.tres")
+const ManualCheck := preload("res://tests/manual_check.gd")
 const PICTURES := "user://testing_mode"
 const FOV := 35.0
 const FRONT_TOLERANCE := 0.001
@@ -65,6 +66,12 @@ func run() -> void:
 	var arguments := OS.get_cmdline_user_args()
 	var compressor_pictures := "--compressor-pictures-only" in arguments
 	pictures = DisplayServer.get_name() != "headless" and "--check-only" not in arguments
+	if "mechanic_manual" in names:
+		names.erase("mechanic_manual")
+		await ManualCheck.run(self)
+		if names.is_empty():
+			finish()
+			return
 	if compressor_pictures and (names != ["air_compressor"] or not pictures):
 		check(false, "Compressor pictures require a window and --pieces air_compressor")
 		finish()

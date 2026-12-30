@@ -13,6 +13,7 @@ const FrameTool := preload("res://scripts/player/frame_tool.gd")
 const CONTRACTS := preload("res://data/contracts.tres")
 const SOL_YARD := preload("res://data/maps/sol_yard.tres")
 const MobileFactory := preload("res://scripts/factory/mobile_factory.gd")
+const MechanicManual := preload("res://scripts/ui/mechanic_manual.gd")
 const TESTING_STAGE_PATH := "res://tests/testing_stage.gd"
 const TEST_YARD_FINISHES := ["clean", "weathered"]
 ## The game itself. The previews in tools/ are scenes built on it.
@@ -33,6 +34,7 @@ var editor: PlotEditor
 var fitter: FrameTool
 var contract_screen: ContractScreen
 var booth_screen: BoothScreen
+var manual: MechanicManual
 var board: ContractBoard
 var booth: SolBooth
 var save: SolSave
@@ -220,6 +222,10 @@ func _ready() -> void:
 	hud.place = map
 	hud.test_yard = _test_yard
 	hud.initialize(player.tool, player)
+	manual = MechanicManual.new()
+	add_child(manual)
+	manual.setup(hud.font, hud.heavy)
+	manual.closed.connect(_close_screen)
 	if map.keeps_layout:
 		editor = PlotEditor.new()
 		editor.hide()
@@ -352,11 +358,13 @@ func _hold_for_screen() -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 func _screen_open() -> bool:
-	return (contract_screen and contract_screen.visible) or (booth_screen and booth_screen.visible)
+	return (contract_screen and contract_screen.visible) or (booth_screen and booth_screen.visible) or (manual and manual.visible)
 
 func _close_screen() -> void:
 	contract_screen.hide()
 	booth_screen.hide()
+	manual.search.release_focus()
+	manual.hide()
 	hud.show()
 	set_paused(false)
 
@@ -490,9 +498,16 @@ func _input(event: InputEvent) -> void:
 		return
 	if _screen_open():
 		# E also closes the booth, as it opened it.
-		if event.is_action_pressed("ui_cancel") or (booth_screen.visible and _pressed_e(event)):
+		if (event.is_action_pressed("ui_cancel") or (booth_screen.visible and _pressed_e(event))
+				or (manual.visible and _pressed_m(event) and not manual.is_search_editing())):
 			_close_screen()
 			get_viewport().set_input_as_handled()
+		return
+	if not get_tree().paused and _pressed_m(event):
+		var aimed := player.tool.target as ScrapComponent
+		_hold_for_screen()
+		manual.open(aimed)
+		get_viewport().set_input_as_handled()
 		return
 	if map.keeps_layout and not get_tree().paused:
 		if event.is_action_pressed("edit_plot"):
@@ -514,6 +529,9 @@ func _input(event: InputEvent) -> void:
 
 func _pressed_e(event: InputEvent) -> bool:
 	return event is InputEventKey and event.physical_keycode == KEY_E and event.pressed and not event.echo
+
+func _pressed_m(event: InputEvent) -> bool:
+	return event is InputEventKey and event.physical_keycode == KEY_M and event.pressed and not event.echo
 
 func _notification(what: int) -> void:
 	if not is_node_ready():

@@ -149,7 +149,7 @@ function Get-Suites([string] $File) {
         # The plot, its editor and the workshop.
         '^scripts/salvage/plot_layout\.gd$|^scripts/ui/plot_editor\.gd$' { 'plot_smoke', 'empty_plot'; break }
         '^scripts/systems/safe_file\.gd$' { 'plot_smoke', 'empty_plot', 'sol_booth'; break }
-        '^scripts/main\.gd$' { 'empty_plot', 'contract', 'sol_yard', 'sol_booth', 'tool_shop'; break }
+        '^scripts/main\.gd$' { 'empty_plot', 'contract', 'sol_yard', 'sol_booth', 'tool_shop', 'testing:mechanic_manual'; break }
         '^scenes/plot\.tscn$|^scripts/factory/waste_station\.gd$' { 'empty_plot'; break }
 
         # The booth, its screen, the bill and what it saves.
@@ -184,7 +184,8 @@ function Get-Suites([string] $File) {
         # Shared code with no suite of its own: the testing mode on one simple object.
         # The HUD and the key bar at its foot.
         '^scripts/ui/key_bar\.gd$' { 'key_bar', 'shredder_feed'; break }
-        '^scripts/ui/hud\.gd$' { 'key_bar', 'empty_plot', 'shredder_feed'; $shared; break }
+        '^scripts/ui/(mechanic_manual|manual_book|manual_catalog|manual_illustration)\.gd$|^tests/manual_check\.gd$' { 'testing:mechanic_manual'; break }
+        '^scripts/ui/hud\.gd$' { 'key_bar', 'empty_plot', 'shredder_feed', 'testing:mechanic_manual'; $shared; break }
         '^scripts/player/wrench\.gd$' { 'testing:radiator'; break }
         '^scripts/player/salvage_tool\.gd$' { 'tool_shop', 'testing:toy_box', 'empty_plot', 'shredder_feed'; break }
         '^scripts/salvage/connections\.gd$' { 'tool_shop', 'testing:toy_box', 'empty_plot'; break }

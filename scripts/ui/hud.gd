@@ -137,9 +137,12 @@ func _draw() -> void:
 		if state.line.contract:
 			var keys := "0  Auto    1  Screwdriver    2  Wrench    3  Cutter    5  Plasma    "
 			keys += "B  Edit plot    F  Fit parts    " if place.keeps_layout else ""
-			_text(mid + Vector2(-550, 282), keys + "V  Mechanic view", 20, MUTED, false, 1100)
+			_text(mid + Vector2(-550, 282), keys + "V  Mechanic view    M  Scrapper Manual", 20, MUTED, false, 1100)
+		else:
+			_text(mid + Vector2(-550, 282), "M  Scrapper Manual", 20, MUTED, false, 1100)
 		return
 	if not state.line.contract:
+		_text(Vector2(36, 36), "M   Scrapper Manual", 18, MUTED)
 		_bar = KeyBar.entries(tool)
 		_draw_idle(mid)
 		return
@@ -156,10 +159,13 @@ func _draw() -> void:
 	_text(Vector2(56, 64), place.title.to_upper(), 17, ACCENT, true)
 	if test_yard:
 		_text(Vector2(56, 98), "Esc   Controls", 21, WHITE, true)
+		_text(Vector2(210, 98), "M   Scrapper Manual", 18, MUTED)
 	else:
 		_contract_count()
 		var span := BuildingModules.FRAME_CELL
 		_text(Vector2(215, 64), "%d × %d × %d m cells" % [span, span, BuildingModules.HEIGHT], 17, TEAL, true)
+		if not place.keeps_layout:
+			_text(Vector2(56, 98), "M   Scrapper Manual", 20, WHITE)
 	if fit_mode in FIT_OPTIONS:
 		_text(Vector2(56, 98), "Fitting   /   " + FIT_OPTIONS[fit_mode], 24, WHITE, true)
 		_draw_fitting(mid)
@@ -168,7 +174,8 @@ func _draw() -> void:
 		_text(Vector2(56, 98), "B   Edit layout", 21, WHITE, true)
 		_text(Vector2(228, 98), "F   Fit parts", 21, WHITE, true)
 	if show_device_key:
-		_text(Vector2(56, 129), "F  then  6     Place devices", 18, MUTED, true)
+		_text(Vector2(56, 129), "F then 6   Place devices", 18, MUTED, true)
+		_text(Vector2(225, 129), "M   Scrapper Manual", 18, MUTED)
 	_stock(size.y - 36)
 	_bar = KeyBar.entries(tool)
 	var hint := "" if timer > 0 and hands_free else _line_hint()

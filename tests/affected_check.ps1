@@ -89,6 +89,8 @@ $cases = @(
     @('ladder', 'scripts/ladder/ladder.gd', 'tests/ladder.gd'),
     @('ladder mechanic_view', 'scripts/player/reach.gd'),
     @('mechanic_view', 'scripts/player/mechanic_view.gd', 'tests/mechanic_view.gd'),
+    @('testing:mechanic_manual', 'scripts/ui/mechanic_manual.gd', 'scripts/ui/manual_book.gd', 'scripts/ui/manual_catalog.gd',
+        'scripts/ui/manual_illustration.gd', 'tests/manual_check.gd'),
     @('testing:chest_freezer testing:countertop_oven shredder_feed', 'data/materials/salvage_clean_two_sided.gdshader'),
     @('testing:toy_box testing:fridge', 'data/materials/paint_finish.gdshaderinc'),
     @('testing:television testing:chest_freezer testing:sofa testing:washer',
