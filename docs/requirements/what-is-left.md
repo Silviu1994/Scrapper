@@ -14,22 +14,22 @@ These are recorded for planning. None is included in L2.
 
 ### UI1. Game menu
 
-**UI1 | Verified | Claude | `wip/performance`, e559b2d | Accepted by the developer | Next: merge into master after L2 is committed**
+**UI1 | Done | On master, 5ce9fbb and 33af2c4 | Accepted by the developer on 30 and 31 December**
 
 Give the player a game menu. Chosen by the developer: a title screen (Play, Settings, Quit) and the Esc menu
-(Resume, Settings, Quit), sharing one settings page with resolution, window or full screen, Low / High graphics
-and sound. The first start picks Low on a graphics chip inside the processor, High on a graphics card.
+(Resume, Settings, Quit), sharing one settings page with resolution, window or full screen, Low / High graphics,
+a row for shadows and for each effect, a frame limit (30, 60 or Unlimited) and sound. The first start picks Low on a graphics chip inside the processor, High on a graphics card.
 
 ### UI2. Frame counter
 
-**UI2 | Verified | Claude | `wip/performance`, e559b2d | Accepted by the developer | Next: merge into master after L2 is committed**
+**UI2 | Done | On master, 5ce9fbb | Accepted by the developer on 30 December**
 
 Show the current frame rate in frames per second (FPS) during play. It stands at the top middle, above every
 panel and also at the wheel, and is switched on the settings page (off at first). It updates once a second.
 
 ### PF1. Skip what's behind walls
 
-**PF1 | Requested | Unclaimed | Best after UI1 and UI2 are merged**
+**PF1 | Requested | Unclaimed**
 
 **Why:** "this game should work on a potato" (30 December). The game also draws the rooms the player can't see.
 On Low graphics at 1600 x 900 the living room takes 1,987 draws, the street 268.

@@ -12,6 +12,8 @@ is kept, move it to Done as one line.
 - **[The compactor](requirements/compactor.md).** It replaces the Burner: a ram presses everything that isn't metal into blocks, dropped into a bin with no limit. It is on wheels, on the truck's far side, and is pushed like the cart.
 - **[Scrapper Manual pagination](requirements/mechanic-manual.md).** Numbered spreads run from overview through steps and parts. The index lists each item's opening page.
 - **[L2 small repairs](requirements/what-is-left.md#l2-small-repairs).** Fixed six issues and removed windblown dust while retaining surface dirt and rust.
+- **[Game menu and settings](requirements/what-is-left.md#ui1-game-menu).** The game opens on a title screen, and Esc opens a menu. Both lead to one settings page:
+  resolution, full screen, Low or High, shadows and each effect by itself, a frame limit of 30, 60 or Unlimited, a frame counter and sound. Low has no shadows or effects.
 - **A loading screen.** After Play and on the way to another place, the workshop truck drives under the Colony Salvage plate and arrives when the place is ready.
 - **[Scrapper Manual](requirements/mechanic-manual.md).** Press M for clean illustrations, removal steps and recoverable parts under Appliances and Furniture.
 
@@ -258,8 +260,6 @@ Build only what a requirements file asks for. If its status is still waiting or 
 
 ## Later, in no fixed order
 
-- [UI1 Game menu](requirements/what-is-left.md#ui1-game-menu) and
-  [UI2 Frame counter](requirements/what-is-left.md#ui2-frame-counter) are built and accepted on `wip/performance`, not merged yet.
 - [PF1 Skip what's behind walls](requirements/what-is-left.md#pf1-skip-whats-behind-walls) (asked for on 30 December): a faster game indoors.
 
 - **Pipes, round 2: take them** (agreed). [Requirements](requirements/pipes.md)
