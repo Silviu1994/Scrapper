@@ -193,7 +193,7 @@ in [ROUNDS](ROUNDS.md).
 ## Said: working together
 
 - Codex and Claude should "use the same project files and testing rules". (26 Dec)
-- Building is done by agents on Sonnet. (26 Dec)
+- Building is done by agents on Sonnet. (26 Dec) Tests: "the simple tests should be done my haiku, sonnet will decide". (30 Dec)
 - Several test runs side by side: "remove the 1 at a time testing limit, the pc is fixed". (28 Dec)
 - Test "only if there is a change in the code", and "only in the particular library that they are changing". While working,
   agents use only the testing mode; the library's tests run once, before a commit. Shared code, such as the screwdriver,

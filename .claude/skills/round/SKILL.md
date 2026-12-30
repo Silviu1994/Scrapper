@@ -14,10 +14,10 @@ If that is empty, use the first item under Next in `docs/ROUNDS.md`.
 2. **Start clean.** Run `git status`. If there are uncommitted changes, ask whether to commit them first.
 3. **Build.** Read how the nearest similar feature works and follow it. Keep to this one change. If you notice
    something else, mention it at the end instead of fixing it.
-4. **Check.** Add or update a check for the new behavior. Show a new or changed thing in the testing mode, only that thing,
+4. **Check.** The `tester` agent, on Sonnet, decides on every run below and judges it; the `runner`, on Haiku, does the simple ones. Add or update a check for the new behavior. Show a new or changed thing in the testing mode, only that thing,
    once (the command is under Commands in `CLAUDE.md`); seen working, stop. A new thing also gets its mapping in
    `tests/affected.ps1`. For visual changes, use the `look` skill and fix what looks wrong.
 5. **Hand over.** Reply with what changed in the game, where to go and what to try, and what you could not check.
    Then ask: keep, change or drop?
-6. **Close.** On keep, update `docs/ROUNDS.md`, run `.\tests\verify.ps1 -Changed` once, and commit with a short message. On drop, list the files that would
+6. **Close.** On keep, update `docs/ROUNDS.md`, have the `tester` run `-Changed` once, and commit with a short message. On drop, list the files that would
    be reverted and confirm before undoing them.

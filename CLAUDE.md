@@ -99,6 +99,8 @@ Several Godot runs may go side by side, in different folders. Agents run imports
 - When a new thing is added, or an existing one is changed, show it in the testing mode: load only that thing, once. Once
   it has been seen working, stop: no repeat runs and no extra pieces. A new thing also gets its library mapping in
   `tests/affected.ps1` in the same round.
+- The main session never runs tests itself. The `tester` agent on Sonnet decides what to run, judges the result and takes special
+  screenshots and measurements. The `runner` agent on Haiku runs the suites and the testing mode for it. A builder on Sonnet still checks its own work.
 - While working, use only the testing mode. Run `-Changed` once, before a commit: the changed library's suites and no
   others. Skip tests when only documents, agents or skills changed. Add a check for new behavior.
 - Look at a screenshot of every visual change yourself before showing it.
