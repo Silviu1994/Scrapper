@@ -55,7 +55,7 @@ function Get-Suites([string] $File) {
         '^tests/testing_(mode|stage|pieces)\.gd$' { 'testing:toy_box', 'testing:mirror', 'testing:kettle', 'testing:washer', 'testing:dryer', 'testing:dishwasher', 'testing:oven', 'testing:countertop_oven', 'testing:microwave', 'testing:fridge', 'testing:chest_freezer', 'testing:air_conditioner', 'testing:television', 'testing:indoor_ac', 'testing:water_heater', 'testing:boiler', 'testing:vehicle_lift', 'testing:id_badge', 'testing:sol_kiosk'; $homeBattery; $industrial; 'testing:house_doors'; if ($path -ne 'tests/testing_mode.gd') { 'empty_plot' }; break }
         '^tests/play_fixture\.gd$' { $shared; break }
         '^tests/smoke_base\.gd$' { 'plot_smoke', 'appliance_smoke'; break }
-        '^tests/(audio|empty_plot|furniture|stacking|lids|bench|family_house|pipes|street|plot_smoke|appliance_smoke|crafting_smoke|panel_library|countertop_clearance|shredder_feed|car|ladder|contract|mechanic_view|selling|tool_shop|key_bar|smelter|truck|ramp|radio|cart|throwing|mining_truck|tall_hall|kept_parts|seat|depot|game_start|round_trip|climbing|demo_job|compactor|screws|menu)\.gd$' { $Matches[1]; break }
+        '^tests/(audio|empty_plot|furniture|stacking|lids|bench|family_house|pipes|street|plot_smoke|appliance_smoke|crafting_smoke|panel_library|countertop_clearance|shredder_feed|car|ladder|contract|mechanic_view|selling|tool_shop|key_bar|smelter|truck|ramp|radio|cart|throwing|mining_truck|tall_hall|kept_parts|seat|depot|game_start|round_trip|climbing|demo_job|compactor|screws|menu|moving_in)\.gd$' { $Matches[1]; break }
         '^project\.godot$' { 'menu', 'empty_plot'; break }
 
         # Recipes and the component library.
@@ -176,7 +176,7 @@ function Get-Suites([string] $File) {
         '^scripts/salvage/plot_layout\.gd$' { 'plot_smoke', 'empty_plot', 'street', 'testing:truck_garage'; break }
         '^scripts/ui/plot_editor\.gd$' { 'plot_smoke', 'empty_plot'; break }
         '^scripts/systems/safe_file\.gd$' { 'plot_smoke', 'empty_plot', 'selling'; break }
-        '^scripts/main\.gd$' { 'empty_plot', 'contract', 'selling', 'tool_shop', 'seat', 'depot', 'game_start', 'round_trip', 'testing:mechanic_manual', 'testing:l2_repairs', 'climbing', 'demo_job', 'compactor', 'menu', 'testing:truck_garage'; break }
+        '^scripts/main\.gd$' { 'empty_plot', 'contract', 'selling', 'tool_shop', 'seat', 'depot', 'game_start', 'round_trip', 'testing:mechanic_manual', 'testing:l2_repairs', 'climbing', 'demo_job', 'compactor', 'menu', 'moving_in', 'testing:truck_garage'; break }
         '^scenes/plot\.tscn$' { 'empty_plot'; break }
         '^scripts/factory/compactor\.gd$' { 'compactor', 'empty_plot', 'throwing', 'demo_job', 'ramp', 'cart'; break }
 
@@ -192,7 +192,7 @@ function Get-Suites([string] $File) {
         '^scripts/factory/sol_bill\.gd$|^scripts/ui/(kiosk_screen|job_page|bill_page)\.gd$|^data/sol_bill\.tres$' { 'selling', 'demo_job'; break }
         # What is kept in the truck, what Sol pays for it, the list that sells it and the save.
         '^scripts/factory/(kept_stock|sol_prices)\.gd$|^scripts/ui/sell_page\.gd$|^data/prices\.tres$' { 'kept_parts', 'selling'; break }
-        '^scripts/systems/sol_save\.gd$' { 'kept_parts', 'selling', 'demo_job'; break }
+        '^scripts/systems/sol_save\.gd$' { 'kept_parts', 'selling', 'demo_job', 'moving_in'; break }
         # The tools, hand and bought, and the page that sells them.
         '^scripts/ui/tools_page\.gd$' { 'tool_shop', 'selling'; break }
         '^scripts/player/(cordless_tool|cutter_art|electric_screwdriver|electric_wrench)\.gd$|^data/upgrades/(electric_screwdriver|electric_wrench|powered)\.tres$' { 'tool_shop'; break }
@@ -208,6 +208,10 @@ function Get-Suites([string] $File) {
         '^scripts/salvage/map_plan\.gd$|^scripts/sites/steel_fence\.gd$' { 'depot', 'testing:truck_garage'; break }
         '^scripts/sites/yard_gate\.gd$|^data/maps/[^/]+\.tres$' { 'depot'; break }
         '^scripts/factory/(mobile_factory|tool_wall)\.gd$' { 'truck', 'empty_plot', 'shredder_feed', 'ramp', 'tool_shop'; break }
+        # Moving in: the bag, what comes out of it and where it goes.
+        '^scripts/belongings/' { 'moving_in'; break }
+        # The player's own things are drawn by the cab.
+        '^scripts/factory/cabin\.gd$' { 'truck', 'empty_plot', 'shredder_feed', 'ramp', 'moving_in'; break }
         '^scripts/factory/(cabin|cab_shell|truck_layout|truck_chassis|trailer_front)\.gd$|^scenes/factory/mobile_factory\.tscn$' { 'truck', 'empty_plot', 'shredder_feed', 'ramp'; break }
         '^scripts/factory/side_door(_art)?\.gd$' { 'truck', 'empty_plot', 'depot'; break }
         '^scripts/factory/(scrapper|scrapper_art|feed_clip)\.gd$|^data/materials/shredder_(enamel|feed|rust)\.gdshader$' { 'shredder_feed'; break }

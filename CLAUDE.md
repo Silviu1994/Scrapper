@@ -88,7 +88,9 @@ Several Godot runs may go side by side, in different folders. Agents run imports
   wheel to the street: a furnished Family house and a road. What stands on a place from the start is listed in its map (`buildings`, `ground`, `lifts` in
   `data/maps`). It is data (`start` in `data/contracts.tres`, with the things that stand there, mounted by
   `place_things.gd`), opens only until it is finished or skipped from the Esc menu (`first_day.gd`) and doesn't count
-  as a finished job.
+  as a finished job. The player arrives in the trailer (`arrival` there). Their picture, bear, toy car and plant wait in a
+  bag on the bunk (`scripts/belongings/`): E takes one out, E on its outline sets it down. `placed` in the save's "start"
+  lists those in place; without it, all are.
 - The driver's seat (`wheel_seat.gd`, `sitting.gd`) holds the truck's screen (`truck_screen.gd`), which only drives: the
   depot and the job taken, from the places in `data/contracts.tres`. There is no FINISH: once a job's minimum is met the
   wheel leads back to the depot. In the loading bay (`data/maps/depot.tres`, `kiosk`) Sol's kiosk (`kiosk_screen.gd`)

@@ -22,8 +22,8 @@ standing = [
 ["fridge", Vector3(-9, 0, -83), 1]
 ]
 machines = true
-arrival = Vector3(-4.2, 0.55, -80)
-arrival_yaw = 79.0
+arrival = Vector3(5.5, 1.1, -80.33)
+arrival_yaw = -126.0
 first = true
 
 [sub_resource type="Resource" id="job_house"]

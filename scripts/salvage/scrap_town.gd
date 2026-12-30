@@ -12,6 +12,8 @@ const WorktableStand := preload("res://scripts/worktable/worktable_stand.gd")
 const RadioStand := preload("res://scripts/factory/radio_stand.gd")
 const PictureStand := preload("res://scripts/gear/picture_stand.gd")
 var picture: FamilyPicture
+const Belongings := preload("res://scripts/belongings/belongings.gd")
+var belongings: Belongings
 var radio: WorkshopRadio
 var ladder: Ladder # Null on a map without the kit, as is the worktable.
 var worktable: Worktable
@@ -105,6 +107,12 @@ func add_picture(movable: bool) -> void:
 	picture = FamilyPicture.new()
 	_add_standing(picture, PictureStand.new(), crawler.picture_spot(), movable)
 
+# The player's own things and the bag they come in. After add_picture().
+func add_belongings(save: SolSave, fresh: bool) -> void:
+	belongings = Belongings.new()
+	add_child(belongings)
+	belongings.setup(self, save, fresh)
+
 func _add_standing(gear: StandingGear, shelf: GearStand, at: Vector3, movable: bool) -> void:
 	crawler.add_child(shelf)
 	shelf.position = at
@@ -119,7 +127,7 @@ func held_gear() -> Gear:
 	for gear: Gear in [ladder, worktable, radio, picture]:
 		if gear and gear.title == line.held_gear:
 			return gear
-	return null
+	return belongings.held() if belongings else null
 
 func _add_compactor() -> void:
 	compactor = Compactor.new()

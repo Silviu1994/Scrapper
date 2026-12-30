@@ -225,6 +225,8 @@ func _draw() -> void:
 		_cart_card(mid, cart.card(target))
 	elif at_press:
 		_cart_card(mid, press.card(target))
+	elif _belonging_card():
+		_cart_card(mid, _belonging_card())
 	elif hands_free and target is ScrapComponent:
 		_component_card(mid, target)
 	elif target is WorkshopRadio:
@@ -259,6 +261,11 @@ func _draw() -> void:
 		_machine_card(mid, target.title)
 	_draw_messages(mid, hint)
 
+# Of the bag, or of the place of what came out of it. Empty at anything else.
+func _belonging_card() -> Array:
+	var belongings := tool.town.belongings
+	return belongings.card(target) if belongings and target else []
+
 # The key beside MECHANIC VIEW. With empty hands the key bar already says it.
 func mechanic_key() -> String:
 	return "[ V ]" if state.line.hands_full() else ""
@@ -272,7 +279,9 @@ func _draw_idle(mid: Vector2) -> void:
 	# With an appliance in the hands E sets it down, so no door or button offers it.
 	var device := not state.line.held_device.is_empty()
 	_stack_messages(hint)
-	if target is WorkshopRadio and not full:
+	if _belonging_card():
+		_cart_card(mid, _belonging_card())
+	elif target is WorkshopRadio and not full:
 		_radio_card(mid, target)
 	elif not full and (target is StandingGear or target is GearStand and target.gear is StandingGear):
 		_gear_card(mid, target if target is Gear else target.gear)
