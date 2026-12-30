@@ -89,7 +89,7 @@ Rules and done points: [start of the game](game-start.md#rounds). The IDs S2 to 
 
 - **Older fault, repaired in [L5](#l5-screws-that-keep-turning):** a screw on the fridge's compressor or liners can stop turning while the button is held. The head and its hit box move out as it turns
   and leave the crosshair (`scrap_component.gd`, `update_bolt`). Progress is kept, the player has to aim again.
-- **Being answered in [L6](#l6-a-line-that-points-to-the-ladder):** the fridge's motherboard is needed for the demo job, and its two screws face up at 1.97 m. From the floor nothing shows it and nothing says to use
+- **Answered in [L6](#l6-a-line-that-points-to-the-ladder):** the fridge's motherboard is needed for the demo job, and its two screws face up at 1.97 m. From the floor nothing shows it and nothing says to use
   the ladder. The ladder works on every side, and no order loses the board. The game has such a line for roof bolts only (`hud.gd`, "Climb up with the ladder").
 - The Factory stock box covers the bench's legs in the first view, and nothing on screen points to the truck behind the player. For S6 to answer.
 - From the fridge to the rollers is 19.7 m, and the rollers are folded at the start.
@@ -121,7 +121,9 @@ Rules and done points: [start of the game](game-start.md#rounds). The IDs S2 to 
 
 ### L6. A line that points to the ladder
 
-**Status:** agreed on 30 December ("Yes, add the line").
+**Status:** agreed on 30 December ("Yes, add the line"), built, tested and kept on 31 December ("Keep it").
+
+**Suggested, not agreed:** the line stays until the board is really taken, not only unscrewed. `tests/ladder_line.gd` asks the finder and doesn't see whether the card draws the line.
 
 **The player gets:** when a part lies on top of a thing, too high to see its screws from the floor, the card says so: "Motherboard on top / Climb up with the ladder".
 

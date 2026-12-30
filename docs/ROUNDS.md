@@ -173,6 +173,7 @@ is kept, move it to Done as one line.
   the leaf and its casing are white. The house gives about 300 more scrap.
 - **Never trapped.** Space pulls you up over a ledge up to about chest height, except with a big load. "I'm stuck" in the
   Esc menu puts you inside the truck. With the middle roof sheets still on, the button is the only way out of the roof space.
+- **A line that points to the ladder** (L6). With the fridge's top panel off, its card says "Motherboard on top / Climb up with the ladder".
 - **Screws keep turning** (L5). A started screw turns until it is out while the button is held; its aiming spot no longer moves away with the head.
 - **The demo job** (S2). A new game starts in the Depot's bay with a porch bench and a fridge: one ingot, two components, FINISH, first sale, then the
   family house. "Skip the start" is in the Esc menu. [Open it](<../tools/Game start.cmd>).
