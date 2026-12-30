@@ -245,6 +245,12 @@ func _finish_and_drive() -> void:
 	_named("Sol yard")
 	_way("Sell your iron at the Sol booth", "In the yard with iron unsold")
 	said = travel_says()
+	var tabs: Array = ["sell", "buy", "bill"].map(func(tab: String) -> String:
+		return game.truck_screen.pages[tab].tab.text)
+	check("Sell your iron at the Sol booth first" in said
+		and tabs == ["SELL\nAt the Sol booth", "BUY\nAt the Sol booth", "BILL\nAt the Sol booth"],
+		"In the yard the seat names the booth: %s %s" % [tabs, said])
+	said = travel_says()
 	check("You are here" in said and not travel_open("Sol yard") and not travel_open("One house"),
 		"In the yard it says where the truck stands: %s" % [said])
 
@@ -279,14 +285,13 @@ func _take_something_loose() -> String:
 func _held_after_finish(id: String) -> void:
 	check(line.held == id and not id.is_empty(), "It is still in the hands after FINISH: " + id)
 	var title: String = line.catalog[id].title
-	tool.target = game.town.component_rack as Node3D
-	var keys := KeyBar.entries(tool)
-	check(game.hud._line_hint() == "%s   /   [ G ]   Set it down" % title
-		and keys.all(func(entry: Dictionary) -> bool: return not "E" in entry.caps),
-		"Only setting it down with G is offered: %s" % [keys])
 	# Down at the aisle's floor, where there is room for it.
 	await _at_the_seat()
 	look((wheel().get_parent() as Node3D).to_global(WheelSeat.STANDS[0] + Vector3(0, 0, -1.0)))
+	var keys := KeyBar.entries(tool)
+	check(game.hud._line_hint() == "%s   /   [ G ]   Set it down" % title
+		and keys.map(func(entry: Dictionary) -> String: return entry.text) == ["Set down", "Throw"],
+		"The keys that work are listed, setting down and throwing: %s" % [keys])
 	check(tool.drop() and not line.hands_full(), "and G does it")
 
 # The numbers follow a street changed in the editor, during the job and from the yard.

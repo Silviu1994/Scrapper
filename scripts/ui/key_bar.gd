@@ -61,6 +61,8 @@ static func _carried(tool: SalvageTool) -> Array[Dictionary]:
 			found.append(_row(["R"], "Rotate"))
 		if line.held_device and town.device.can_turn_over():
 			found.append(_row(["T"], "Turn over"))
+		if tool.throwing.ready_to_throw():
+			found.append(_row([CLICK], "Throw"))
 		return found
 	# At the cart, and pushing it, the cart says which keys work.
 	for row: Array in town.cart.keys(target) if town.cart else []:

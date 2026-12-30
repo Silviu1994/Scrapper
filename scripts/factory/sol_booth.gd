@@ -10,13 +10,14 @@ const WIDTH := 2.4
 const DEPTH := 1.6
 const HEIGHT := 2.66
 const COUNTER := 0.32 # How far it stands out from the front.
+const TITLE := "Sol booth"
 
 var save: SolSave
 
 func setup(source: SolSave) -> void:
 	save = source
 	name = "SolBooth"
-	title = "Sol booth"
+	title = TITLE
 	var frame := Geo.group(self, Vector3.ZERO, "Frame")
 	_cabin(frame)
 	_front(frame)

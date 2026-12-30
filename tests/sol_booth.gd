@@ -118,7 +118,7 @@ func _aim_at(station: Node3D, front: float) -> void:
 
 func _sale() -> void:
 	var said := travel_says()
-	check(not travel_open("One house") and "Sell your iron at the Sol yard first" in said,
+	check(not travel_open("One house") and "Sell your iron at the Sol booth first" in said,
 		"The job is dark and says to sell first: %s" % [said])
 	check("Pays at least 450 credits   /   Sol keeps 113 for your debt" in said,
 		"The travel page shows the full payment and Sol's share")

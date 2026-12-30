@@ -17,6 +17,10 @@ static func market() -> String:
 			return place.title()
 	return ""
 
+# What a player standing on this map is told to sell at: the booth where one stands, else its place.
+static func seller(here: MapPlan) -> String:
+	return SolBooth.TITLE if here.booth != Vector3.ZERO else market()
+
 # Loaded when asked: the places' maps and jobs lead back to scripts that ask for these names.
 static func _places() -> Array:
 	return (load("res://data/contracts.tres") as ContractList).places
@@ -45,7 +49,7 @@ static func blocker(place: TravelPlace, here: MapPlan, save: SolSave, job: Dicti
 	if place.contract:
 		# The next job's ingots would take the place of these.
 		if save.unsold():
-			return "Sell your iron at the %s first" % market()
+			return "Sell your iron at the %s first" % seller(here)
 		var full := JobRule.room_blocker(job)
 		if full:
 			return full

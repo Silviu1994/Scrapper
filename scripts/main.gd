@@ -303,7 +303,7 @@ func _sit_down(seat: WheelSeat) -> void:
 	sitting.sit(seat)
 	hud.hide()
 	_counted.clear()
-	truck_screen.open()
+	truck_screen.open(Travel.seller(map))
 	_show_travel()
 	if interactive:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE

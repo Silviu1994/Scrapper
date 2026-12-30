@@ -6,7 +6,6 @@ extends Control
 signal stand_requested
 signal travel_requested(place: TravelPlace)
 
-const Travel := preload("res://scripts/factory/travel.gd")
 const WIDTH := 660.0
 const MARGIN := 22.0
 const ENAMEL := Color("2f4a4c")
@@ -21,6 +20,7 @@ var _tabs := HBoxContainer.new()
 var _scroll := ScrollContainer.new()
 var _font: Font
 var _bold: Font
+var _seller := "" # Who the dark tabs send to, as said where the truck stands.
 
 func setup(normal: Font, bold: Font) -> void:
 	_font = normal
@@ -72,17 +72,25 @@ func add_page(id: String, caption: String, page: Control = null) -> void:
 		tab.custom_minimum_size = Vector2(0, 58)
 		tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		tab.add_theme_font_size_override("font_size", 19)
-		pages[id] = {"tab": tab, "page": null}
-	var button: Button = pages[id].tab
+		pages[id] = {"tab": tab, "caption": caption, "page": null}
 	pages[id].page = page
-	button.disabled = page == null
-	button.text = caption if page else caption + "\nAt the %s" % Travel.market()
-	button.add_theme_font_size_override("font_size", 19 if page else 15)
+	_label(id)
 	if page:
 		page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		_scroll.add_child(page)
 
-func open() -> void:
+# A tab with no page stays dark and says where it is.
+func _label(id: String) -> void:
+	var button: Button = pages[id].tab
+	var page: Control = pages[id].page
+	button.disabled = page == null
+	button.text = pages[id].caption if page else "%s\nAt the %s" % [pages[id].caption, _seller]
+	button.add_theme_font_size_override("font_size", 19 if page else 15)
+
+func open(seller: String) -> void:
+	_seller = seller
+	for id: String in pages:
+		_label(id)
 	turn_to("travel")
 	show()
 
