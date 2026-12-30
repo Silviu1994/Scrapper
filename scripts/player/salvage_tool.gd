@@ -187,7 +187,8 @@ func scan(delta: float) -> void:
 	else:
 		_shelf.sync("")
 	var collider := hit.get("collider") as Node3D
-	var next: Node3D = collider if collider is Station or collider is ScrapComponent else null
+	# In the Sol yard what lies in the truck is only seen.
+	var next: Node3D = collider if collider is Station or collider is ScrapComponent and not stowed() else null
 	if not next:
 		next = _open_door(origin, hit.get("position", origin - eyes.global_basis.z * reach))
 	# A disappearing screw head can leave the ray just outside a thin

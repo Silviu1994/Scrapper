@@ -49,9 +49,9 @@ func check(ok: bool, label: String) -> void:
 		printerr("FAIL: ", label)
 
 # Every component of the place not on the parts rack yet goes there, as if taken off and stored, the
-# largest first, as a player packs them. False: one of them found no room.
-func rack_components() -> bool:
-	var waiting := line.catalog.keys().filter(func(id: String) -> bool:
+# largest first, as a player packs them. False: one of them found no room. With "only", just those.
+func rack_components(only: Array = []) -> bool:
+	var waiting := (only if only else line.catalog.keys()).filter(func(id: String) -> bool:
 		return line.is_valuable(id) and id not in line.racked_parts)
 	waiting.sort_custom(func(a: String, b: String) -> bool: return _bulk(a) > _bulk(b))
 	for id: String in waiting:
@@ -81,7 +81,7 @@ func _bulk(id: String) -> float:
 
 # A job of a suite's own, that asks for iron and no components, whatever stands in the place.
 func iron_job(minimum: int) -> void:
-	line.job = {"kinds": {}, "components": 0, "iron": 2 * minimum, "minimum_iron": minimum}
+	line.job = {"kinds": {}, "components": 0, "found": 0, "iron": 2 * minimum, "minimum_iron": minimum}
 	line.state.inventory_changed.emit()
 
 func press_e() -> void:

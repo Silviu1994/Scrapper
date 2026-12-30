@@ -54,7 +54,7 @@ function Get-Suites([string] $File) {
         '^tests/testing_(mode|stage|pieces)\.gd$' { 'testing:toy_box', 'testing:mirror', 'testing:kettle', 'testing:washer', 'testing:dryer', 'testing:dishwasher', 'testing:oven', 'testing:countertop_oven', 'testing:microwave', 'testing:fridge', 'testing:chest_freezer', 'testing:air_conditioner', 'testing:television', 'testing:indoor_ac', 'testing:water_heater', 'testing:boiler', 'testing:vehicle_lift'; $homeBattery; $industrial; 'testing:house_doors'; if ($path -ne 'tests/testing_mode.gd') { 'empty_plot' }; break }
         '^tests/play_fixture\.gd$' { $shared; break }
         '^tests/smoke_base\.gd$' { 'plot_smoke', 'appliance_smoke'; break }
-        '^tests/(audio|empty_plot|furniture|stacking|lids|bench|family_house|pipes|street|plot_smoke|appliance_smoke|crafting_smoke|panel_library|countertop_clearance|shredder_feed|car|ladder|contract|mechanic_view|sol_yard|sol_booth|tool_shop|key_bar|smelter|truck|ramp|radio|cart|throwing|mining_truck|tall_hall)\.gd$' { $Matches[1]; break }
+        '^tests/(audio|empty_plot|furniture|stacking|lids|bench|family_house|pipes|street|plot_smoke|appliance_smoke|crafting_smoke|panel_library|countertop_clearance|shredder_feed|car|ladder|contract|mechanic_view|sol_yard|sol_booth|tool_shop|key_bar|smelter|truck|ramp|radio|cart|throwing|mining_truck|tall_hall|kept_parts)\.gd$' { $Matches[1]; break }
         '^project\.godot$' { 'empty_plot'; break }
 
         # Recipes and the component library.
@@ -167,7 +167,9 @@ function Get-Suites([string] $File) {
         '^scenes/plot\.tscn$|^scripts/factory/waste_station\.gd$' { 'empty_plot'; break }
 
         # The booth, its screen, the bill and what it saves.
-        '^scripts/factory/(sol_booth|sol_bill)\.gd$|^scripts/ui/(booth_screen|bill_page)\.gd$|^scripts/systems/sol_save\.gd$|^data/sol_bill\.tres$' { 'sol_booth', 'sol_yard'; break }
+        '^scripts/factory/(sol_booth|sol_bill)\.gd$|^scripts/ui/(booth_screen|bill_page)\.gd$|^data/sol_bill\.tres$' { 'sol_booth', 'sol_yard'; break }
+        # What is kept in the truck, what Sol pays for it, the list that sells it and the save.
+        '^scripts/factory/(kept_stock|sol_prices)\.gd$|^scripts/ui/sell_page\.gd$|^scripts/systems/sol_save\.gd$|^data/prices\.tres$' { 'kept_parts', 'sol_booth', 'sol_yard'; break }
         # The tools, hand and bought, and the booth page that sells them.
         '^scripts/ui/tools_page\.gd$' { 'tool_shop', 'sol_booth'; break }
         '^scripts/player/(cordless_tool|cutter_art|electric_screwdriver|electric_wrench)\.gd$|^data/upgrades/(electric_screwdriver|electric_wrench|powered)\.tres$' { 'tool_shop'; break }
@@ -184,7 +186,7 @@ function Get-Suites([string] $File) {
         # The smelter, its slots and trays, the scrap tank and the workshop sizes.
         '^scripts/factory/(smelter|smelter_slot|smelter_tray|furnace_button|scrap_tank|workshop_size)\.gd$' { 'smelter', 'shredder_feed'; if ($path -match 'workshop_size') { 'cart' }; break }
         '^scripts/factory/push_button\.gd$' { 'shredder_feed', 'contract'; break }
-        '^scripts/factory/(contract_button|contract_terms|job_rule)\.gd$|^scripts/ui/contract_screen\.gd$|^data/contracts?\.tres$' { 'contract', 'sol_yard', 'sol_booth'; break }
+        '^scripts/factory/(contract_button|contract_terms|job_rule)\.gd$|^scripts/ui/contract_screen\.gd$|^data/contracts?\.tres$' { 'contract', 'sol_yard', 'sol_booth'; if ($path -match 'job_rule') { 'kept_parts' }; break }
         '^scripts/factory/line_settings\.gd$|^data/line\.tres$' { $processing; 'smelter'; 'cart'; break }
         '^scripts/factory/upgrade_definition\.gd$|^scripts/systems/game_state\.gd$' { 'tool_shop', 'crafting_smoke'; break }
         '^scripts/factory/(radio_art|radio_settings|radio_spot|radio_stand|radio_station|workshop_radio)\.gd$|^data/radio\.tres$|^audio/radio/' { 'radio', 'plot_smoke'; break }

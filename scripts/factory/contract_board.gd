@@ -7,15 +7,17 @@ const Finish := Sol.Finish
 const WIDTH := 1.7
 
 var terms: ContractTerms
-var job := {} # What its place holds. See JobRule.tally.
-## Lit and taking a contract. Dark while the last one still has iron to sell.
+var job := {} # What is asked there and what it holds. See KeptStock.asked_job.
+## Lit and taking a contract. Dark while the truck has no room for it.
 var open := true
+var refusal := "" # Why it is dark.
 var _keeps := 0 # What Sol would keep of the minimum payment. None once the debt is paid.
 
-func setup(contract: ContractTerms, counted: Dictionary, takes: bool, keeps: int) -> void:
+func setup(contract: ContractTerms, counted: Dictionary, why_not: String, keeps: int) -> void:
 	terms = contract
 	job = counted
-	open = takes
+	refusal = why_not
+	open = refusal.is_empty()
 	_keeps = keeps
 	name = "ContractBoard"
 	title = "Contract board"
@@ -28,10 +30,13 @@ func setup(contract: ContractTerms, counted: Dictionary, takes: bool, keeps: int
 	_draw_board()
 
 # Draws the board again after a sale or a payment changed what it says.
-func update(takes: bool, keeps: int) -> void:
-	if takes == open and keeps == _keeps:
+func update(counted: Dictionary, why_not: String, keeps: int) -> void:
+	var same: bool = counted.kinds == job.kinds and why_not.is_empty() == open and keeps == _keeps
+	job = counted
+	refusal = why_not
+	if same:
 		return
-	open = takes
+	open = refusal.is_empty()
 	_keeps = keeps
 	for child in get_children():
 		if not child is CollisionShape3D:
@@ -39,7 +44,7 @@ func update(takes: bool, keeps: int) -> void:
 	_draw_board()
 
 func prompt() -> String:
-	return "[ E ]   Start the contract" if open else "Sell your iron at the booth first"
+	return "[ E ]   Start the contract" if open else refusal
 
 func _draw_board() -> void:
 	var sheet := Finish.CREAM if open else "4c4940"
@@ -65,12 +70,16 @@ func _draw_board() -> void:
 	# With a share to show, the lines above the list close up.
 	var owes := _keeps > 0
 	_line(terms.title.to_upper(), 1.83, 0.12, ink)
-	_line("Bring all components and %d iron" % job.minimum_iron, 1.72 if owes else 1.71, 0.075, ink)
-	_line("Minimum payment %d credits" % (job.minimum_iron * terms.iron_price), 1.63 if owes else 1.605, 0.062, ink)
+	var parts: String = ("%d of %d" % [job.components, job.found]) if job.components < job.found else "all"
+	_line("Bring %s components and %d iron" % [parts, job.minimum_iron], 1.72 if owes else 1.71, 0.075, ink)
+	_line("Minimum payment %d credits" % (job.minimum_iron * SolSave.PRICES.iron), 1.63 if owes else 1.605, 0.062, ink)
 	if owes:
 		_line("Sol keeps %d for your debt" % _keeps, 1.55, 0.055, "8a3a0c" if open else ink)
 	Geo.box(frame, Vector3(WIDTH - 0.5, 0.012, 0.004), Vector3(0, 1.495, 0.02), header)
-	_backed(_line("FOUND THERE: %d COMPONENTS, %d IRON" % [job.components, job.iron], 1.43, 0.06, "8a3a0c" if open else ink), sheet)
+	# A capped job's list is what to bring, not all that stands there.
+	var capped: bool = job.components < job.found
+	var head := "BRING THESE (THERE: %d COMPONENTS, %d IRON)" if capped else "FOUND THERE: %d COMPONENTS, %d IRON"
+	_backed(_line(head % [job.found, job.iron], 1.43, 0.052 if capped else 0.06, "8a3a0c" if open else ink), sheet)
 	_list(ink, sheet)
 	_back(frame)
 	Geo.batch_static(frame)
@@ -94,7 +103,8 @@ func _list(color: String, sheet: String) -> void:
 	var step := minf(0.072, 0.43 / maxf(rows - 1, 1))
 	for i in titles.size():
 		@warning_ignore("integer_division")
-		var across := -0.33 if i < rows else 0.33
+		# A capped job can list long names on the right, which need to stand a little further out.
+		var across := -0.33 if i < rows else (0.37 if job.components < job.found else 0.33)
 		_backed(_line(JobRule.counted(titles[i], job.kinds[titles[i]]), 1.355 - step * (i % rows), minf(0.064, step * 0.9),
 				color, across), sheet)
 

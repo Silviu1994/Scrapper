@@ -89,8 +89,7 @@ func _new_game() -> void:
 
 # A save in the yard: these credits and tools, and this many ingots sold or still waiting.
 func _set_up(credits: int, owned: Array, iron: int) -> void:
-	_write(JSON.stringify({"version": 3, "credits": credits, "paid": 0, "iron_sold": 0, "upgrades": owned,
-		"contract": {"iron": iron, "melted": iron, "minimum": 20, "price": 10, "sold": false, "taken": 0}}))
+	_write(JSON.stringify({"version": 4, "money": {"credits": credits}, "owned": {"upgrades": owned}, "iron": iron}))
 	await _reopen()
 
 func _write(text: String) -> void:
@@ -116,12 +115,12 @@ func _short_and_bought() -> void:
 	await _set_up(0, [], 40)
 	var screen := _shop()
 	var page := screen.tools_page
-	check(page.is_visible_in_tree() and not screen.sale_page.visible and page.buttons.keys() == TOOLS,
+	check(page.is_visible_in_tree() and not screen.sell_page.visible and page.buttons.keys() == TOOLS,
 		"The booth has a page with the three tools")
 	check(_says(page) == ["Need 250 more", "Need 250 more", "Need 400 more"] and _dark(page) == [true, true, true],
 		"With no credits each button is dark and says what is missing: %s" % [_says(page)])
 	screen.back.pressed.emit()
-	screen.sell.pressed.emit()
+	screen.sell_page.rows[SolSave.IRON].all.pressed.emit()
 	screen.see_tools.pressed.emit()
 	check(game.save.credits == 300 and _says(page) == ["Buy", "Buy", "Need 100 more"] and _dark(page) == [false, false, true],
 		"300 credits buy one electric tool, and are 100 short of the cutter: %s" % [_says(page)])
@@ -156,11 +155,11 @@ func _failed_write() -> void:
 	check(game.town.crawler.tool_wall.hung == ["screwdriver", "electric wrench", "cutter"],
 		"What is bought hangs on the tool wall at once")
 	check(game.save.credits == 250 and game.save.upgrades == ["electric_wrench", "powered"] and page.status.text.is_empty()
-		and game.save.unsold() == 20 and not game.board.open, "With the iron still unsold, both are bought")
+		and game.save.iron == 20 and game.board.open, "With the iron still unsold, both are bought, and there is room for the next job")
 
 func _next_contract() -> void:
 	game.booth_screen.back.pressed.emit()
-	game.booth_screen.sell.pressed.emit()
+	game.booth_screen.sell_page.rows[SolSave.IRON].all.pressed.emit()
 	game.booth_screen.close.pressed.emit()
 	var old := game.get_instance_id()
 	game.use_station(game.board)
@@ -192,14 +191,12 @@ func _arrived(old: int) -> bool:
 	return true
 
 func _bad_saves() -> void:
-	_write('{"version":3,"credits":7,"paid":0,"iron_sold":0,"upgrades":["drill","powered"],"contract":'
-			+ '{"iron":1,"melted":1,"minimum":1,"price":1,"sold":true,"taken":0}}')
+	_write('{"version":4,"money":{"credits":7},"owned":{"upgrades":["drill","powered"]}}')
 	await _reopen()
 	check(game.save.credits == 7 and state.purchased == ["powered"] and game.save.upgrades == ["powered"],
 		"A tool this game does not know is left out, the rest loads")
 	for owned: String in ['"powered"', '["powered","powered"]', '[3]']:
-		var text := ('{"version":3,"credits":1,"paid":0,"iron_sold":0,"upgrades":%s,"contract":'
-				+ '{"iron":1,"melted":1,"minimum":1,"price":1,"sold":true,"taken":0}}') % owned
+		var text := '{"version":4,"money":{"credits":1},"owned":{"upgrades":%s}}' % owned
 		_write(text)
 		await _reopen()
 		check(state.purchased.is_empty() and "protected" in game.hud.message
@@ -229,7 +226,7 @@ func _previews() -> void:
 	screen.tools_page.buttons.electric_wrench.pressed.emit()
 	check(game.save.upgrades.size() == 2 and game.save.credits == 150, "enough for two of them")
 	screen.back.pressed.emit()
-	screen.sell.pressed.emit()
+	screen.sell_page.rows[SolSave.IRON].all.pressed.emit()
 	screen.close.pressed.emit()
 	var old := game.get_instance_id()
 	game.use_station(game.board)

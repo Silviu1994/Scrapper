@@ -257,7 +257,7 @@ func _confirm_and_cancel() -> void:
 	var next: int
 	var screen: ContractScreen = game.contract_screen
 	check(screen.visible and paused and not game.hud.visible
-		and "Your ingots come with you. Everything else stays behind." in screen.body.text, "Pressing with the job met asks before ending")
+		and "in your hands come with you. Everything else stays behind." in screen.body.text, "Pressing with the job met asks before ending")
 	press_escape()
 	check(not screen.visible and not paused and game.hud.visible and button.lit and line.melted == 46,
 		"Esc keeps the contract going")
@@ -324,7 +324,10 @@ func _end_and_restart() -> void:
 	check("46 iron melted" in game.hud.message and "1 above" in game.hud.message,
 		"The yard says how it went: " + game.hud.message)
 	game.use_station(game.booth)
-	game.booth_screen.sell.pressed.emit()
+	check(game.save.components.size() == 37 and line.racked_parts.size() == 37 and state.refined.metal == 46,
+		"The 37 components and 46 ingots are kept")
+	game.booth_screen.sell_page.everything.pressed.emit()
+	game.booth_screen.sell_page.confirm.pressed.emit()
 	game.booth_screen.close.pressed.emit()
 	old = game.get_instance_id()
 	var board := game.get_node("ContractBoard") as ContractBoard

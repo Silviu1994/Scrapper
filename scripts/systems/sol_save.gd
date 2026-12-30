@@ -1,14 +1,20 @@
 class_name SolSave
 extends RefCounted
 
-# What the player has with Sol: the credits, the debt, and the iron of the last finished contract
-# until it is sold. Its own file, never the map layout. Each change is one write, so nothing is paid twice.
+# What the player has with Sol: the credits, the debt, the tools, and what is kept in the truck until it
+# is sold. Its own file, never the map layout. Each change is one write, so nothing is paid twice.
+# Every section has a default when it is missing, and a section this game doesn't know is written back
+# as it was read, so a later round can add one without a new version.
 const SafeFile := preload("res://scripts/systems/safe_file.gd")
 const PATH := "user://sol_save.json"
 ## The previews in tools/ write here instead.
 const PREVIEW_PATH := "user://sol_preview.json"
-const VERSION := 3
+const VERSION := 4
 const BILL: SolBill = preload("res://data/sol_bill.tres")
+const PRICES: SolPrices = preload("res://data/prices.tres")
+## The kind that stands for ingots wherever goods are counted.
+const IRON := "iron"
+const _SECTIONS := ["version", "money", "owned", "iron", "components", "jobs", "last"]
 
 var path: String
 var found := false # A readable save is on disk.
@@ -18,39 +24,65 @@ var _protected := false
 var credits := 0
 var paid := 0 # Paid off the bill so far. It only goes up.
 var iron_sold := 0 # Every ingot ever sold to Sol.
+var earned := 0 # What every sale was worth in all, before Sol's share.
 var upgrades: Array[String] = [] # IDs of the upgrades bought at the booth.
-# The last finished contract: ingots brought back, ingots melted, the minimum and one ingot's price.
-var iron := 0
-var melted := 0
-var minimum := 0
-var price := 0
-var sold := false
-var taken := 0 # Sol's share of that sale, once it is made.
+var size := 0 # The truck bought, by its place in the workshop sizes.
+var iron := 0 # Ingots kept in the truck, not sold yet.
+# {"kind": library key, "place": its place on the parts rack}, and "from": the appliance that built it to
+# its own size, where one did.
+var components: Array[Dictionary] = []
+var jobs := {} # Job title to how often it was finished.
+var last := {"melted": 0, "minimum": 0} # The last finished job.
+var last_sale := {} # {"goods": {kind: count}, "total", "share"} of the sale just made, or nothing.
+# The name, the start of the game and whatever a later round adds, as read.
+var _others := {}
 
 func _init(file := "") -> void:
 	path = file
 
-# Ingots waiting to be sold. While there are any, the contract is not finished.
-func unsold() -> int:
-	return 0 if sold else iron
-
-func total() -> int:
-	return iron * price
-
 func owed() -> int:
 	return maxi(0, BILL.total() - paid)
 
-# Sol's part of an amount: its cut, and never more than is still owed.
+# Sol's part of the next amount earned. It is worked out on everything earned so far, so ten sold one by
+# one cost the same as ten at once, and it is never more than is still owed.
 func share_of(amount: int) -> int:
-	return mini(BILL.cut(amount), owed())
-
-# Sol's part of the last contract's sale: as it was taken, or as it would be now.
-func share() -> int:
-	return taken if sold else share_of(total())
+	return mini(BILL.cut(earned + amount) - BILL.cut(earned), owed())
 
 # The most that can be paid extra.
 func payable() -> int:
 	return mini(credits, owed())
+
+# Is there anything Sol would pay for?
+func has_stock() -> bool:
+	return not stock().is_empty()
+
+static func price_of(kind: String) -> int:
+	return PRICES.iron if kind == IRON else PRICES.components.get(kind, 0)
+
+func count_of(kind: String) -> int:
+	if kind == IRON:
+		return iron
+	return components.filter(func(entry: Dictionary) -> bool: return entry.kind == kind).size()
+
+# Everything there is to sell, kind to count: ingots first, then in the price list's order.
+func stock() -> Dictionary:
+	var goods := {}
+	for kind: String in [IRON] + PRICES.components.keys():
+		var count := count_of(kind)
+		if count:
+			goods[kind] = count
+	return goods
+
+# What these goods would fetch, as far as they are in stock.
+func quote(wanted: Dictionary) -> Dictionary:
+	var goods := {}
+	var total := 0
+	for kind: String in wanted:
+		var count := mini(wanted[kind], count_of(kind))
+		if count > 0 and price_of(kind) > 0:
+			goods[kind] = count
+			total += count * price_of(kind)
+	return {"goods": goods, "total": total, "share": share_of(total)}
 
 func read() -> void:
 	if path.is_empty() or not FileAccess.file_exists(path):
@@ -67,18 +99,38 @@ func read() -> void:
 		_protected = true
 		read_error = "Sol save unreadable. The original file is protected."
 
-# Why the contract could not be handed in, or nothing.
-func finish(brought: int, melted_iron: int, minimum_iron: int, iron_price: int) -> String:
-	return _change({"iron": brought, "melted": melted_iron, "minimum": minimum_iron, "price": iron_price, "sold": false,
-		"taken": 0})
+# A finished job: what stays in the truck and how it went. Why it could not be saved, or nothing.
+func finish(job: String, brought: int, kept: Array[Dictionary], melted: int, minimum: int) -> String:
+	var done := jobs.duplicate()
+	done[job] = int(done.get(job, 0)) + 1
+	return _change({"iron": brought, "components": kept.duplicate(true), "jobs": done,
+		"last": {"melted": melted, "minimum": minimum}})
 
-# Sells every waiting ingot, less Sol's share. With none waiting it does nothing.
-func sell() -> String:
-	if not unsold():
+# Sells that many of one kind, as far as there are, less Sol's share.
+func sell(kind: String, count: int) -> String:
+	return _sell({kind: count})
+
+func sell_all() -> String:
+	return _sell(stock())
+
+func _sell(wanted: Dictionary) -> String:
+	last_sale = {}
+	var sale := quote(wanted)
+	if sale.goods.is_empty():
 		return ""
-	var cut := share_of(total())
-	return _change({"sold": true, "taken": cut, "credits": credits + total() - cut, "paid": paid + cut,
-		"iron_sold": iron_sold + iron})
+	var left := components.duplicate()
+	for kind: String in sale.goods:
+		var count: int = sale.goods[kind] if kind != IRON else 0
+		for i in range(left.size() - 1, -1, -1):
+			if count and left[i].kind == kind:
+				left.remove_at(i)
+				count -= 1
+	var ingots: int = sale.goods.get(IRON, 0)
+	var error := _change({"iron": iron - ingots, "iron_sold": iron_sold + ingots, "components": left,
+		"earned": earned + sale.total, "paid": paid + sale.share, "credits": credits + sale.total - sale.share})
+	if not error:
+		last_sale = sale
+	return error
 
 # Pays extra off the bill, as far as the credits and the debt reach.
 func pay(amount: int) -> String:
@@ -99,6 +151,31 @@ func buy(id: String) -> String:
 	owned.append(id)
 	return _change({"credits": credits - GameState.UPGRADES[id].price, "upgrades": owned})
 
+# The signed name, or nothing yet.
+func player_name() -> String:
+	return _others.get("name", "")
+
+func set_player_name(value: String) -> String:
+	return _set_section("name", value)
+
+# How far the start of the game is: "signed", "fridge" ("open", "done" or "skipped") and "lines_ended".
+# A save with a finished job has it all behind it.
+func start_state() -> Dictionary:
+	var over := not jobs.is_empty()
+	var state := {"signed": over, "fridge": "done" if over else "open", "lines_ended": over}
+	state.merge(_others.get("start", {}), true)
+	return state
+
+func set_start_state(values: Dictionary) -> String:
+	var state := start_state()
+	state.merge(values, true)
+	return _set_section("start", state)
+
+func _set_section(key: String, value: Variant) -> String:
+	var others := _others.duplicate(true)
+	others[key] = value
+	return _change({"_others": others})
+
 # Takes the new values only if they reach the disk.
 func _change(values: Dictionary) -> String:
 	if _protected:
@@ -107,9 +184,12 @@ func _change(values: Dictionary) -> String:
 	for key: String in values:
 		before[key] = get(key)
 		set(key, values[key])
-	var json := JSON.stringify({"version": VERSION, "credits": credits, "paid": paid, "iron_sold": iron_sold,
-		"upgrades": upgrades, "contract": {"iron": iron, "melted": melted, "minimum": minimum, "price": price, "sold": sold, "taken": taken}})
-	if not SafeFile.write(path, json):
+	var data := {"version": VERSION,
+		"money": {"credits": credits, "paid": paid, "iron_sold": iron_sold, "earned": earned},
+		"owned": {"upgrades": upgrades, "size": size}, "iron": iron, "components": components, "jobs": jobs,
+		"last": last}
+	data.merge(_others)
+	if not SafeFile.write(path, JSON.stringify(data)):
 		for key: String in before:
 			set(key, before[key])
 		return "Could not save. Check local storage."
@@ -119,35 +199,57 @@ func _change(values: Dictionary) -> String:
 func _decode(data: Variant) -> bool:
 	if not data is Dictionary or typeof(data.get("version")) != TYPE_FLOAT or data.version != VERSION:
 		return false
-	var last: Variant = data.get("contract")
-	if not last is Dictionary or typeof(last.get("sold")) != TYPE_BOOL:
+	for key: String in ["money", "owned", "jobs", "last", "start"]:
+		if not data.get(key, {}) is Dictionary:
+			return false
+	var money: Dictionary = data.get("money", {})
+	var owned: Dictionary = data.get("owned", {})
+	var result: Dictionary = data.get("last", {})
+	var numbers := [data.get("iron", 0.0), owned.get("size", 0.0)]
+	for key: String in ["credits", "paid", "iron_sold", "earned"]:
+		numbers.append(money.get(key, 0.0))
+	for key: String in ["melted", "minimum"]:
+		numbers.append(result.get(key, 0.0))
+	numbers.append_array(data.get("jobs", {}).values())
+	if not numbers.all(_count) or not data.get("name", "") is String:
 		return false
-	for key: String in ["credits", "paid", "iron_sold"]:
-		if not _count(data.get(key)):
-			return false
-	for key: String in ["iron", "melted", "minimum", "price", "taken"]:
-		if not _count(last.get(key)):
-			return false
-	var owned: Variant = data.get("upgrades")
-	if not owned is Array:
+	var tools: Variant = owned.get("upgrades", [])
+	if not tools is Array:
 		return false
 	var ids: Array[String] = []
-	for id: Variant in owned:
+	for id: Variant in tools:
 		if not id is String or id in ids:
 			return false
 		# A tool from an older game is left out, not held against the save.
 		if GameState.UPGRADES.has(id):
 			ids.append(id)
+	var entries: Variant = data.get("components", [])
+	if not entries is Array:
+		return false
+	var kept: Array[Dictionary] = []
+	for entry: Variant in entries:
+		if not entry is Dictionary or not entry.get("kind") is String or not entry.get("place") is Array:
+			return false
+		var part := {"kind": entry.kind, "place": entry.place}
+		if entry.get("from") is String:
+			part.from = entry.from
+		kept.append(part)
 	upgrades = ids
-	credits = int(data.credits)
-	paid = int(data.paid)
-	iron_sold = int(data.iron_sold)
-	iron = int(last.iron)
-	melted = int(last.melted)
-	minimum = int(last.minimum)
-	price = int(last.price)
-	sold = last.sold
-	taken = int(last.taken)
+	components = kept
+	size = int(owned.get("size", 0))
+	iron = int(data.get("iron", 0))
+	credits = int(money.get("credits", 0))
+	paid = int(money.get("paid", 0))
+	iron_sold = int(money.get("iron_sold", 0))
+	earned = int(money.get("earned", 0))
+	last = {"melted": int(result.get("melted", 0)), "minimum": int(result.get("minimum", 0))}
+	jobs = {}
+	for title: String in data.get("jobs", {}):
+		jobs[title] = int(data.jobs[title])
+	_others = {}
+	for key: String in data:
+		if key not in _SECTIONS:
+			_others[key] = data[key]
 	return true
 
 # JSON decodes numbers as floats.

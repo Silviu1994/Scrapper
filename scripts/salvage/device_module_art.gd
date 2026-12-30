@@ -107,6 +107,10 @@ static func build(root: Node3D, spec: Dictionary) -> void:
 		"piston_compressor_head":
 			preload("res://scripts/salvage/piston_compressor_head_art.gd").build(root, spec)
 			return
+		"centrifugal_pump":
+			# A kept one. On its appliance the appliance's own art draws the same casting.
+			preload("res://scripts/salvage/water_pump_art.gd").build(root, spec.merged({"key": "pump_body"}, true))
+			return
 		"heating_element":
 			_heating_element(root, size, face)
 			if symbol == "washer":
