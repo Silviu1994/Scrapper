@@ -1,8 +1,8 @@
 extends "res://tests/play_fixture.gd"
 
 # The tools: what each takes over a fastener, owned or not, the cutter a steel joint asks for, and the
-# booth's tools page, which sells them once, in one write. Only the test's own files are used.
-const PREVIEW := preload("res://tools/sol_base_preview.tscn")
+# tools page on the truck's screen in the depot, which sells them once, in one write. Only the test's own
+# files are used.
 const SINGLE := preload("res://tools/bathroom_preview.tscn")
 const ElectricWrench := preload("res://scripts/player/electric_wrench.gd")
 const ElectricScrewdriver := preload("res://scripts/player/electric_screwdriver.gd")
@@ -14,7 +14,7 @@ var sol := folder + "/sol.json"
 func _initialize() -> void:
 	# Each move builds its own scene. Give it the same isolated files.
 	node_added.connect(func(node: Node):
-		if node.scene_file_path in [PLOT.resource_path, PREVIEW.resource_path, SINGLE.resource_path]:
+		if node.scene_file_path in [PLOT.resource_path, SINGLE.resource_path]:
 			node.interactive = false
 			node.plot_path = slot
 			node.save_path = sol)
@@ -33,7 +33,7 @@ func run() -> void:
 	await _failed_write()
 	await _next_contract()
 	await _bad_saves()
-	await _previews()
+	await _single_preview()
 	if FileAccess.file_exists(sol + ".old"):
 		DirAccess.remove_absolute(sol + ".old")
 	finish()
@@ -43,7 +43,8 @@ func _reopen() -> void:
 	paused = false
 	await restore()
 	current_scene = game
-	await to_yard()
+	# With a finished job the game opens in the depot, at the wheel. The tool rack is used on foot.
+	game._stand_up()
 
 func _times() -> void:
 	var expected := [["screwdriver", 1.5, 0.5], ["wrench", 1.5, 0.5]]
@@ -123,7 +124,7 @@ func _rack() -> void:
 	check(wall.hung.is_empty() and Connections.available("wrench", state) and Connections.available("screwdriver", state),
 		"Both tools can be taken from their own hooks")
 
-# A save in the yard: these credits and tools, and this many ingots sold or still waiting.
+# A save in the depot: these credits and tools, and this many ingots sold or still waiting.
 func _set_up(credits: int, owned: Array, iron: int) -> void:
 	_write(JSON.stringify({"version": 4, "money": {"credits": credits}, "owned": {"upgrades": owned}, "iron": iron,
 		"jobs": {"One house": 1}}))
@@ -134,10 +135,14 @@ func _write(text: String) -> void:
 	file.store_string(text)
 	file.close()
 
-func _shop() -> BoothScreen:
-	game.use_station(game.booth)
-	game.booth_screen.see_tools.pressed.emit()
-	return game.booth_screen
+# Sit at the wheel with a page of the truck's screen open.
+func _shop(tab := "buy") -> void:
+	_at_wheel()
+	game.truck_screen.turn_to(tab)
+
+func _sell_iron() -> void:
+	_shop("sell")
+	game.seat_pages.sell.rows[SolSave.IRON].all.pressed.emit()
 
 func _says(page: ToolsPage) -> Array:
 	return TOOLS.map(func(id: String) -> String: return page.buttons[id].text)
@@ -150,15 +155,14 @@ func _spent() -> int:
 
 func _short_and_bought() -> void:
 	await _set_up(0, [], 40)
-	var screen := _shop()
-	var page := screen.tools_page
-	check(page.is_visible_in_tree() and not screen.sell_page.visible and page.buttons.keys() == TOOLS,
-		"The booth has a page with the three tools")
+	_shop()
+	var page: ToolsPage = game.seat_pages.buy
+	check(page.is_visible_in_tree() and not game.seat_pages.sell.is_visible_in_tree() and page.buttons.keys() == TOOLS,
+		"The truck's screen has a page with the three tools")
 	check(_says(page) == ["Need 250 more", "Need 250 more", "Need 400 more"] and _dark(page) == [true, true, true],
 		"With no credits each button is dark and says what is missing: %s" % [_says(page)])
-	screen.back.pressed.emit()
-	screen.sell_page.rows[SolSave.IRON].all.pressed.emit()
-	screen.see_tools.pressed.emit()
+	_sell_iron()
+	_shop()
 	check(game.save.credits == 300 and _says(page) == ["Buy", "Buy", "Need 100 more"] and _dark(page) == [false, false, true],
 		"300 credits buy one electric tool, and are 100 short of the cutter: %s" % [_says(page)])
 	page.buttons.electric_screwdriver.pressed.emit()
@@ -180,7 +184,8 @@ func _short_and_bought() -> void:
 func _failed_write() -> void:
 	await _set_up(900, [], 20)
 	_rack_e("wrench")
-	var page := _shop().tools_page
+	_shop()
+	var page: ToolsPage = game.seat_pages.buy
 	var before := FileAccess.get_file_as_bytes(sol)
 	DirAccess.make_dir_absolute(sol + ".tmp")
 	page.buttons.electric_wrench.pressed.emit()
@@ -196,9 +201,8 @@ func _failed_write() -> void:
 		and game.save.iron == 20, "With the iron still unsold, both are bought")
 
 func _next_contract() -> void:
-	game.booth_screen.back.pressed.emit()
-	game.booth_screen.sell_page.rows[SolSave.IRON].all.pressed.emit()
-	game.booth_screen.close.pressed.emit()
+	_sell_iron()
+	game._stand_up()
 	_rack_e("powered")
 	check(Connections.owned("plasma", state) and not Connections.available("powered", state)
 		and not Connections.available("plasma", state), "Storing the cutter puts both modes on the rack")
@@ -250,34 +254,16 @@ func _bad_saves() -> void:
 	check(not FileAccess.file_exists(sol) and FileAccess.get_file_as_string(sol + ".old") == older
 		and "set aside" in game.hud.message, "A save from before the tools is set aside")
 
-func _launch(scene: PackedScene) -> void:
+func _single_preview() -> void:
 	paused = false
+	check(PlotLayout.new().save(slot).is_empty(), "Give the bathroom preview an isolated empty layout")
 	game.queue_free()
 	await process_frame
-	game = scene.instantiate()
+	game = SINGLE.instantiate()
 	root.add_child(game)
 	current_scene = game
 	state = game.state
 	await physics_frame
-
-func _previews() -> void:
-	await _launch(PREVIEW)
-	check(game.save.credits == 650 and game.save.upgrades.is_empty() and state.purchased.is_empty(),
-		"Sol base.cmd starts with credits and no bought tool")
-	var screen := _shop()
-	screen.tools_page.buttons.electric_screwdriver.pressed.emit()
-	screen.tools_page.buttons.electric_wrench.pressed.emit()
-	check(game.save.upgrades.size() == 2 and game.save.credits == 150, "enough for two of them")
-	screen.back.pressed.emit()
-	screen.sell_page.rows[SolSave.IRON].all.pressed.emit()
-	screen.close.pressed.emit()
-	var old := game.get_instance_id()
-	check(await drive("One house") and await _arrived(old) and line.contract != null and tool.wrench.get_script() == ElectricWrench
-		and tool.screwdriver.get_script() == ElectricScrewdriver, "and the seat leads to a contract with them")
-	await _launch(PREVIEW)
-	check(game.save.credits == 650 and game.save.upgrades.is_empty(), "The next launch starts over")
-	check(PlotLayout.new().save(slot).is_empty(), "Give the bathroom preview an isolated empty layout")
-	await _launch(SINGLE)
 	check(TOOLS.all(func(id: String) -> bool: return id in state.purchased), "A preview of single things owns every tool")
 	check(state.line.contract != null and state.line.job_met() and not game.player.tool.stowed()
 		and not game.town.crawler.has_node("ContractButton"),

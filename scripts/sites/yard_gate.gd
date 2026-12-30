@@ -1,15 +1,12 @@
 extends RefCounted
 
-# A double gate of a company yard. Local +Z faces into the yard. Open for the workshop to drive through,
-# the leaves are swung out, and a short piece of fence closes each side to the body; the leaf on the side
-# with the worktable and ladder is folded back along the outside of the fence. Shut, the two leaves meet
-# in the middle. Each leaf turns on its own hinge. It is art only; the yard holds the collision.
+# A double gate of a company yard, shut: the two leaves meet in the middle. Local +Z faces into the yard.
+# Each leaf turns on its own hinge. It is art only; the yard holds the collision.
 const Sol := preload("res://scripts/salvage/washer_casing.gd")
 const Finish := Sol.Finish
-const Steel := preload("res://scripts/sites/steel_fence.gd")
 const HEIGHT := 2.2
 
-static func build(parent: Node3D, width: float, shut := false) -> void:
+static func build(parent: Node3D, width: float) -> void:
 	var gate := Geo.group(parent, Vector3.ZERO, "Gate")
 	for side: int in [-1, 1]:
 		var x := side * (width * 0.5 - 0.17)
@@ -17,17 +14,10 @@ static func build(parent: Node3D, width: float, shut := false) -> void:
 		Geo.box(gate, Vector3(0.38, 0.25, 0.38), Vector3(x, 0.5, 0), Sol.ORANGE)
 		Geo.box(gate, Vector3(0.2, 0.16, 0.2), Vector3(x, HEIGHT + 0.58, 0), "ffb458", false, Vector3.ZERO, true)
 		var leaf := Geo.group(gate, Vector3(x, 0, 0), "LeafLeft" if side < 0 else "LeafRight")
-		# A leaf's own +X runs from its hinge. Shut, it runs to the middle; open, out of the yard.
-		if shut:
-			leaf.rotation.y = 0.0 if side < 0 else PI
-		else:
-			Steel.stretch(gate, Vector3(side * (MapPlan.BODY + 0.05), 0, 0), Vector3(x, 0, 0), false)
-			if side > 0:
-				leaf.position.z = -0.14 # Clear of the fence it lies against.
-			else:
-				leaf.rotation.y = PI / 2
-		# The badge is on the face turned away from the workshop, or into the yard from a shut gate.
-		_leaf(leaf, width * 0.5 - 0.37, -side if shut else side)
+		# A leaf's own +X runs from its hinge to the middle.
+		leaf.rotation.y = 0.0 if side < 0 else PI
+		# The badge is on the face turned into the yard.
+		_leaf(leaf, width * 0.5 - 0.37, -side)
 	Geo.batch_static(gate)
 
 # One leaf from its hinge along local +X of its own, with the badge on its +Z or -Z face.

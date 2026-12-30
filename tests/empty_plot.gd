@@ -54,15 +54,15 @@ func _test_yard() -> void:
 		if line.catalog[id].object_id == plant:
 			plant_id = id
 			break
-	check(game.hud.test_yard and game.editor == null and game.fitter == null and game.booth == null,
+	check(game.hud.test_yard and game.editor == null and game.fitter == null and game.seat_pages.is_empty(),
 		"The yard has no layout or Sol interactions")
 	check(game.town.ladder != null and game.town.worktable != null and game.town.scrapper != null
-		and state.purchased == GameState.booth_tools() and not tool.stowed(),
+		and state.purchased == GameState.sold_tools() and not tool.stowed(),
 		"The player can use the workshop, ladder and every tool")
 	check(game.plot_path.is_empty() and game.save.path.is_empty() and game.save.credits == 0 and not game.save.found
 		and not game.plot.save(game.plot_path).is_empty() and not game.save.finish("One house", 1, [] as Array[Dictionary], 1, 1).is_empty(),
 		"Both save paths are disconnected from disk")
-	game._leave(load("res://data/maps/sol_yard.tres"), null)
+	game._leave(load("res://data/maps/depot.tres"), null)
 	check(not game._leaving, "The yard cannot leave for Sol")
 	check(line.catalog.values().all(func(spec: Dictionary) -> bool: return not spec.weathered),
 		"Clean finish applies to actual salvage parts, including the wall fixtures")

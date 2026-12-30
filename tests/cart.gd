@@ -43,7 +43,7 @@ func run() -> void:
 	await _radio()
 	await _on_the_deck()
 	await _finished()
-	await _yard()
+	await _depot()
 	finish()
 
 func _load(street := false) -> void:
@@ -603,7 +603,7 @@ func _finished() -> void:
 	var old := game.get_instance_id()
 	game.contract_screen.show()
 	game._end_contract()
-	await drive("Sol yard")
+	await drive("Depot")
 	for i in 8:
 		await physics_frame
 	game = current_scene
@@ -798,14 +798,14 @@ func _on_the_deck() -> void:
 			player.step(Vector3.LEFT, player.walk_speed, 1.0 / 60.0)
 		check(player.global_position.distance_to(from) > 0.5, "And the player walks away")
 
-func _yard() -> void:
+func _depot() -> void:
 	game.free()
 	await process_frame
 	game = PLOT.instantiate()
 	game.interactive = false
 	game.plot_path = slot
-	game.opens_on = preload("res://data/maps/sol_yard.tres")
+	game.opens_on = preload("res://data/maps/depot.tres")
 	root.add_child(game)
 	var crawler: Node3D = game.get_node("Crawler")
 	check(game.town.cart == null and crawler.get_node("CartStand/HungCart") != null
-		and crawler.get_node("CartStand").collision_layer == 0, "In the Sol yard it only hangs there")
+		and crawler.get_node("CartStand").collision_layer == 0, "In the depot it only hangs there")

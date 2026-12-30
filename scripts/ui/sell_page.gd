@@ -12,18 +12,11 @@ const MUTED := Color("bdd2d8")
 const TEAL := Color("7fdfce")
 const ACCENT := Color("ff9c46")
 const ERROR := Color("ff7a6b")
-const COLUMN := 400.0
-# The list scrolls past this height, so that the buttons under it stay on the screen.
-const LIST_HEIGHT := 450.0
-const BUTTON := Vector2(280, 52)
+const BUTTON := Vector2(250, 48)
 
-## Said after "Nothing to sell", by a screen that has somewhere to send the player.
-var empty_hint := ""
-## Laid out for the truck's screen: one column, and a list that takes the height there is.
-var narrow := false
 var last_job := Label.new()
 var scroll := ScrollContainer.new()
-var columns := HBoxContainer.new()
+var list := VBoxContainer.new()
 # Kind to {"count": Label, "one": Button, "all": Button}.
 var rows := {}
 var total := Label.new()
@@ -45,54 +38,44 @@ func setup(normal: Font, bold: Font) -> void:
 	title.text = "Sell"
 	ContractScreen.add_line(self, title, bold, 32, WHITE)
 	ContractScreen.add_line(self, last_job, normal, 18, MUTED)
-	columns.add_theme_constant_override("separation", 28)
-	columns.alignment = BoxContainer.ALIGNMENT_CENTER
-	columns.custom_minimum_size = Vector2(0 if narrow else COLUMN * 2 + 28, 0)
-	columns.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	columns.minimum_size_changed.connect(_fit_list)
+	list.add_theme_constant_override("separation", 6)
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.add_child(columns)
+	scroll.add_child(list)
 	add_child(scroll)
-	if narrow:
-		size_flags_vertical = Control.SIZE_EXPAND_FILL
-		scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	# The list takes the height there is, and scrolls past it, so the buttons under it stay on the screen.
+	scroll.custom_minimum_size = Vector2(0, 120)
+	size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var rule := ColorRect.new()
 	rule.color = Color("314852")
 	rule.custom_minimum_size = Vector2(0, 2)
 	add_child(rule)
 	# Of one height with or without the question and the receipt, so that nothing under the pointer moves.
 	var figures := VBoxContainer.new()
-	figures.custom_minimum_size.y = 100
+	figures.custom_minimum_size.y = 112
 	figures.add_theme_constant_override("separation", 4)
 	add_child(figures)
 	ContractScreen.add_line(figures, total, bold, 24, WHITE)
 	ContractScreen.add_line(figures, account, normal, 20, MUTED)
 	ContractScreen.add_line(figures, status, bold, 20, TEAL)
 	ContractScreen.add_line(figures, question, bold, 22, ACCENT)
-	if narrow:
-		figures.custom_minimum_size.y = 112
-		for line: Label in [total, account, status, question]:
-			line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			line.add_theme_font_size_override("font_size", 18)
+	for line: Label in [total, account, status, question]:
+		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		line.add_theme_font_size_override("font_size", 18)
 	_footer.alignment = BoxContainer.ALIGNMENT_CENTER
 	_footer.add_theme_constant_override("separation", 12)
 	add_child(_footer)
 	# "Keep them" takes the very place of "Sell everything", and the yes stands wholly beside it, so no
 	# second click on the first button can sell.
-	var aside := Control.new()
-	aside.custom_minimum_size = BUTTON
-	aside.visible = not narrow
-	_footer.add_child(aside)
 	ContractScreen.add_button(_footer, everything, "Sell everything", bold, "ff9c46", "132431", _ask.bind(true))
 	ContractScreen.add_button(_footer, keep, "Keep them", bold, "294552", "f5f5ec", _ask.bind(false))
 	var beside := HBoxContainer.new()
 	beside.custom_minimum_size = BUTTON
 	_footer.add_child(beside)
 	ContractScreen.add_button(beside, confirm, "Yes, sell everything", bold, "ff9c46", "132431", _confirmed)
-	if narrow:
-		# Two places are enough: "Keep them" takes the first, and the yes stands beside it.
-		for button: Control in [everything, keep, beside, confirm]:
-			button.custom_minimum_size = Vector2(250, 48)
+	for button: Control in [everything, keep, confirm]:
+		button.custom_minimum_size = BUTTON
 
 # Lists what is there now. A row sold out stays in its place, so no second click hits another kind.
 func open(save: SolSave) -> void:
@@ -116,7 +99,7 @@ func refresh(save: SolSave, error := "") -> void:
 		row.all.text = "Sell all %d" % count if count else "Sold"
 	var sale := save.quote(goods)
 	total.text = ("Everything: %d credits   /   Sol keeps %d   /   You get %d" % [sale.total, sale.share,
-			sale.total - sale.share] if goods else "Nothing to sell" + empty_hint)
+			sale.total - sale.share] if goods else "Nothing to sell")
 	account.text = "%s   /   Your credits: %d" % [
 			"Still owed: %d credits" % save.owed() if save.owed() else "Debt paid", save.credits]
 	last_job.visible = save.last.melted > 0
@@ -146,28 +129,13 @@ static func _receipt(sale: Dictionary) -> String:
 			else "everything")
 	return "Sold %s for %d credits. Sol kept %d." % [what, sale.total, sale.share]
 
-func _fit_list() -> void:
-	var wanted := columns.get_combined_minimum_size()
-	# Room beside the rows for the scroll bar.
-	scroll.custom_minimum_size = (Vector2(0, 120) if narrow
-			else Vector2(wanted.x + 16, minf(wanted.y, LIST_HEIGHT)))
-
-# Two columns, the first filled first, so the page stays low with every kind there is.
 func _build(kinds: Array) -> void:
-	for child in columns.get_children():
-		columns.remove_child(child)
+	for child in list.get_children():
+		list.remove_child(child)
 		child.queue_free()
 	rows = {}
-	var sides := 1 if narrow else 2
-	var half := ceili(kinds.size() / float(sides))
-	for side in sides if kinds.size() > 1 else kinds.size():
-		var column := VBoxContainer.new()
-		column.add_theme_constant_override("separation", 6)
-		column.custom_minimum_size.x = 0 if narrow else COLUMN
-		column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		columns.add_child(column)
-		for kind: String in kinds.slice(side * half, (side + 1) * half):
-			_row(column, kind)
+	for kind: String in kinds:
+		_row(list, kind)
 
 func _row(column: Container, kind: String) -> void:
 	var card := PanelContainer.new()

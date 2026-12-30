@@ -2,7 +2,6 @@ extends RefCounted
 
 # The truck from outside and in, for looking at: `render.gd -- --truck-only`. With `--depot` as well,
 # only the loading bay.
-const PREVIEW := preload("res://tools/sol_base_preview.tscn")
 const DEPOT := preload("res://tools/sol_depot_preview.tscn")
 const Layout := preload("res://scripts/factory/truck_layout.gd")
 
@@ -22,18 +21,15 @@ var crawler: Node3D
 func run(render: SceneTree) -> void:
 	tree = render
 	OS.add_logger(Stop.new())
-	# `--lengths` draws only the longer trailers, `--yard` only the Sol yard, `--depot` only the loading bay.
+	# `--lengths` draws only the longer trailers, `--depot` only the loading bay.
 	var only := OS.get_cmdline_user_args()
 	if "--depot" in only:
 		await _depot()
 		return
-	if "--lengths" not in only and "--yard" not in only:
-		await _outside_and_in()
-	if "--yard" not in only:
-		for panels: int in [5, 7]:
-			await _length(panels)
 	if "--lengths" not in only:
-		await _yard()
+		await _outside_and_in()
+	for panels: int in [5, 7]:
+		await _length(panels)
 
 func _outside_and_in() -> void:
 	await _open(Layout.SMALL.duplicate(true))
@@ -80,7 +76,7 @@ func _outside_and_in() -> void:
 				["outside_house_door", 55.0, Vector3(-8.0, 0.9, door - 3.2), Vector3(-2.8, 0.5, door)],
 				["corner", 50.0, Vector3(-12.0, 2.6, Layout.front(3) + 8.0), Vector3(0, 0.9, 7.5)]]:
 			await _shot("%s_%s" % [row[0], state], row[1], row[2], row[3])
-	crawler.show_tools(GameState.booth_tools(), ["screwdriver", "wrench", "powered"])
+	crawler.show_tools(GameState.sold_tools(), ["screwdriver", "wrench", "powered"])
 	await _shot("tool_wall_electric", 50.0, Vector3(0.2, 1.65, 1.6), Vector3(-2.7, 1.6, 1.41))
 	game.free()
 	await tree.process_frame
@@ -92,26 +88,6 @@ func _length(panels: int) -> void:
 	await _open(sections)
 	var middle := Layout.front(panels) * 0.5
 	await _shot("length_%d" % panels, 45.0, Vector3(-(15 + panels * 2.0), 2.0, middle), Vector3(0, 0.7, middle))
-	game.free()
-	await tree.process_frame
-
-# Backed into the Sol yard's open gate.
-func _yard() -> void:
-	var path := "user://render-%d.json" % Time.get_ticks_usec()
-	game = PREVIEW.instantiate()
-	game.interactive = false
-	game.plot_path = path
-	game.save_path = path + ".sol"
-	tree.root.add_child(game)
-	await _look_from_here()
-	for row: Array in [["yard_from_inside", 70.0, Vector3(5.5, 1.9, -7.5), Vector3(-0.5, 0.9, 1.5)],
-			["yard_up_the_ramp", 65.0, Vector3(0.6, 0.7, -7.5), Vector3(0, 1.1, 2)],
-			["yard_from_outside", 55.0, Vector3(-11, 1.8, 17), Vector3(0, 0.9, 5)],
-			["yard_gate_beside", 60.0, Vector3(8.5, 1.5, 6), Vector3(1, 0.8, 0)],
-			["yard_cab_door", 60.0, Vector3(9.0, 1.2, 9.0), Vector3(2.6, 0.7, 11.8)],
-			["yard_cab_inside", 80.0, Vector3(0, 1.65, 9.6), Vector3(2.0, 0.9, 12.3)]]:
-		await _shot(row[0], row[1], row[2], row[3])
-	DirAccess.remove_absolute(path + ".sol")
 	game.free()
 	await tree.process_frame
 

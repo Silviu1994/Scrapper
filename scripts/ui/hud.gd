@@ -213,8 +213,6 @@ func _draw() -> void:
 		_text(pos + Vector2(17, 58), rack.prompt(), 18, WHITE)
 	elif not carrying_device and target is FurnaceButton:
 		_furnace_card(mid, target.slot)
-	elif target is SolBooth:
-		_booth_card(mid, target)
 	elif not carrying_device and target is FoldButton:
 		_fold_card(mid, target.fold)
 	elif target is SideDoor:
@@ -251,8 +249,6 @@ func _draw_idle(mid: Vector2) -> void:
 		_seat_card(mid, target)
 	elif target is FoldButton and not device:
 		_fold_card(mid, target.fold)
-	elif target is SolBooth:
-		_booth_card(mid, target)
 	elif target is SideDoor and not device:
 		_door_card(mid, target)
 	elif target is IdBadge:
@@ -362,17 +358,6 @@ func _contract_count() -> void:
 			21, WHITE if lacking.components else TEAL, true)
 	_text(pos + Vector2(19, 60), "Iron %d / %d" % [line.melted, job.minimum_iron], 21, WHITE if lacking.iron else TEAL, true)
 
-func _booth_card(mid: Vector2, booth: SolBooth) -> void:
-	var pos := Vector2(mid.x - 204, minf(size.y - 208, _top - 76))
-	var text := booth_prompt(booth)
-	_panel(Rect2(pos, Vector2(408, 76 if text else 46)))
-	_text(pos + Vector2(17, 30), booth.title, 21, WHITE, true)
-	_text(pos + Vector2(203, 30), "%d credits" % booth.save.credits, 17, TEAL, false, 190)
-	_text(pos + Vector2(17, 58), text, 18, WHITE)
-
-func booth_prompt(booth: SolBooth) -> String:
-	return _offer(booth.prompt())
-
 func _seat_card(mid: Vector2, seat: WheelSeat) -> void:
 	var pos := Vector2(mid.x - 204, minf(size.y - 204, _top - 76))
 	_panel(Rect2(pos, Vector2(408, 76)))
@@ -411,7 +396,7 @@ func _tool_rack_card(mid: Vector2, slot: ToolWall.Slot) -> void:
 	_panel(Rect2(pos, Vector2(408, 76)))
 	_text(pos + Vector2(17, 30), slot.title, 21, WHITE, true)
 	_text(pos + Vector2(203, 30), "Tool rack", 17, TEAL, false, 190)
-	var action := "Sold at the Sol booth"
+	var action := "Sold at the %s" % Travel.market()
 	if owned:
 		action = "[ E ]   Take" if Connections.stored(slot.tool, state) else "[ E ]   Hang up"
 	_text(pos + Vector2(17, 58), action, 18, WHITE if owned else ACCENT)

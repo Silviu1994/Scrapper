@@ -128,7 +128,7 @@ func toggle_storage(slot: String) -> void:
 		notice.emit("Free your hands first")
 		return
 	if not Connections.owned(slot, state):
-		notice.emit("The cutter is sold at the Sol booth")
+		notice.emit("The cutter is sold at the %s" % Travel.market())
 		return
 	stop()
 	if Connections.stored(slot, state):
@@ -210,7 +210,7 @@ func scan(delta: float) -> void:
 	else:
 		_shelf.sync("")
 	var collider := hit.get("collider") as Node3D
-	# In the Sol yard what lies in the truck is only seen.
+	# With no contract running what lies in the truck is only seen.
 	var next: Node3D = collider if collider is Station or collider is ScrapComponent and not stowed() else null
 	if not next:
 		next = _open_door(origin, hit.get("position", origin - eyes.global_basis.z * reach))

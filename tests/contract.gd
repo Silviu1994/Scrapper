@@ -1,6 +1,6 @@
 extends "res://tests/play_fixture.gd"
 
-# The contract: the count of melted iron, the button that ends it and the yard it leads to.
+# The contract: the count of melted iron, the button that ends it and the depot it leads to.
 var button: ContractButton
 
 func _initialize() -> void:
@@ -301,7 +301,7 @@ func _arrive(old: int) -> bool:
 	tool = player.tool
 	state = game.state
 	line = state.line
-	button = game.get_node("Crawler/ContractButton")
+	button = game.get_node_or_null("Crawler/ContractButton") # The depot has none.
 	return true
 
 func _end_and_restart() -> void:
@@ -323,13 +323,14 @@ func _end_and_restart() -> void:
 		and not button.lit, "A double-click ends the contract once, where the truck stands, with none running")
 	check("46 iron melted" in game.hud.message and "1 above" in game.hud.message, "It says how it went: " + game.hud.message)
 	old = game.get_instance_id()
-	check(await drive("Sol yard") and await _arrive(old), "The seat leads to the Sol yard")
-	game.use_station(game.booth)
+	check(await drive("Depot") and await _arrive(old), "The seat leads to the depot")
+	_at_wheel()
+	game.truck_screen.turn_to("sell")
 	check(game.save.components.size() == 37 and line.racked_parts.size() == 37 and state.refined.metal == 46,
 		"The 37 components and 46 ingots are kept")
-	game.booth_screen.sell_page.everything.pressed.emit()
-	game.booth_screen.sell_page.confirm.pressed.emit()
-	game.booth_screen.close.pressed.emit()
+	game.seat_pages.sell.everything.pressed.emit()
+	game.seat_pages.sell.confirm.pressed.emit()
+	game._stand_up()
 	old = game.get_instance_id()
 	check(await drive("One house") and await _arrive(old), "The seat starts the contract again")
 	check(line.contract != null and line.melted == 0 and state.refined.metal == 0 and line.racked_iron == 0

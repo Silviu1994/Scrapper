@@ -130,9 +130,9 @@ func _signing() -> void:
 	_key(KEY_ENTER)
 	check(not sheet.visible and not paused and PlayerName.current() == LETTERS, "Enter signs")
 	check(_badge_name() == LETTERS, "The badge shows the name")
-	game.booth_screen.open(game.save)
-	check(game.booth_screen.bill_page.made_out.text.ends_with(LETTERS), "The bill is made out to the name")
-	game.booth_screen.hide()
+	var bill := _bill()
+	check(bill.made_out.text.ends_with(LETTERS), "The bill is made out to the name")
+	bill.free()
 
 	await _open()
 	check(not game.sheet.visible and not paused and _badge_name() == LETTERS, "A new scene does not ask again")
@@ -171,10 +171,19 @@ func _signing() -> void:
 	var badge: IdBadge = game.badge
 	check(badge.font.get_string_size(LONGEST, HORIZONTAL_ALIGNMENT_LEFT, -1, IdBadge.PIXELS).x
 			* badge.name_label.pixel_size <= IdBadge.SIZE.x, "The longest name fits on the badge")
-	game.booth_screen.open(game.save)
+	var long_bill := _bill()
 	await process_frame
-	check(game.booth_screen.bill_page.made_out.size.x <= BillPage.WIDTH - 48, "The longest name fits on the bill")
-	game.booth_screen.hide()
+	check(long_bill.made_out.size.x <= BillPage.WIDTH - 48, "The longest name fits on the bill")
+	long_bill.free()
+
+# The bill as the truck's screen shows it, made out from the game's save. The seat has its pages only in
+# the depot.
+func _bill() -> BillPage:
+	var page := BillPage.new()
+	root.add_child(page)
+	page.setup(game.hud.font, game.hud.heavy)
+	page.refresh(game.save)
+	return page
 
 # A save with a finished job and no name: asked once, at the depot, where the badge renames.
 func _asked_once_and_renamed() -> void:

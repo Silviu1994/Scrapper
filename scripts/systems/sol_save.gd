@@ -25,7 +25,7 @@ var credits := 0
 var paid := 0 # Paid off the bill so far. It only goes up.
 var iron_sold := 0 # Every ingot ever sold to Sol.
 var earned := 0 # What every sale was worth in all, before Sol's share.
-var upgrades: Array[String] = [] # IDs of the upgrades bought at the booth.
+var upgrades: Array[String] = [] # IDs of the upgrades bought from Sol.
 var size := 0 # The truck bought, by its place in the workshop sizes.
 var iron := 0 # Ingots kept in the truck, not sold yet.
 # {"kind": library key, "place": its place on the parts rack}, and "from": the appliance that built it to
@@ -143,9 +143,9 @@ func pay(amount: int) -> String:
 func missing(id: String) -> int:
 	return maxi(0, GameState.UPGRADES[id].price - credits)
 
-# Buys one of the booth's tools, paid in full. One already owned, or too dear, does nothing.
+# Buys one of Sol's tools, paid in full. One already owned, or too dear, does nothing.
 func buy(id: String) -> String:
-	if id in upgrades or id not in GameState.booth_tools() or missing(id):
+	if id in upgrades or id not in GameState.sold_tools() or missing(id):
 		return ""
 	var owned := upgrades.duplicate()
 	owned.append(id)
