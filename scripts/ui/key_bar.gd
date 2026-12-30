@@ -54,6 +54,14 @@ static func _carried(tool: SalvageTool) -> Array[Dictionary]:
 	var line := town.line
 	var target := tool.target
 	var found: Array[Dictionary] = []
+	# With the job closed nothing takes a load any more: it can only be set down.
+	if not line.contract and not line.held_gear:
+		found.append(_row(["G"], "Set down"))
+		if line.held_device or ScrapLine.device_part(town.parts[line.held].data):
+			found.append(_row(["R"], "Rotate"))
+		if line.held_device and town.device.can_turn_over():
+			found.append(_row(["T"], "Turn over"))
+		return found
 	# At the cart, and pushing it, the cart says which keys work.
 	for row: Array in town.cart.keys(target) if town.cart else []:
 		found.append(_row(row[0], row[1], row[2]))

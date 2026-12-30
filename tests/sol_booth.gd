@@ -118,7 +118,7 @@ func _aim_at(station: Node3D, front: float) -> void:
 
 func _sale() -> void:
 	var said := travel_says()
-	check(not travel_open("One house") and "Sell your iron at the booth first" in said,
+	check(not travel_open("One house") and "Sell your iron at the Sol yard first" in said,
 		"The job is dark and says to sell first: %s" % [said])
 	check("Pays at least 450 credits   /   Sol keeps 113 for your debt" in said,
 		"The travel page shows the full payment and Sol's share")
@@ -163,7 +163,7 @@ func _sale() -> void:
 	_adds_up(200)
 	check(screen.values["Still owed"].text == "700 credits" and screen.values["Sol's share"].text == "50 credits",
 		"The screen shows what was taken and what is left")
-	check(screen.sell.disabled and screen.status.text == "Contract finished" and screen.values["Credits"].text == "150",
+	check(screen.sell.disabled and screen.status.text == "Contract finished   /   Go to the wheel" and screen.values["Credits"].text == "150",
 		"The button is spent and the contract finished")
 	check(_stored().get("credits") == 150.0 and _stored().get("paid") == 50.0 and _stored().get("iron_sold") == 20.0
 		and _stored().get("contract", {}).get("sold") == true, "One write holds the credits, the debt and the sold iron")

@@ -24,6 +24,7 @@ func ask(job: Dictionary, lacking: Dictionary, melted: int, spare := 0) -> void:
 	body.text = "%d / %d components on the rack.\n%d / %d iron melted.\nFull yield there: %d components, %d iron." % [
 		job.components - lacking.components, job.components, melted, job.minimum_iron, job.components, job.iron]
 	body.text += "\nYour ingots come with you. Everything else stays behind."
+	body.text += "\nThen drive on from the wheel."
 	if spare > 0:
 		body.text += "\nScrap for %d more ingot%s stays in the tank." % [spare, "" if spare == 1 else "s"]
 	show()

@@ -6,6 +6,7 @@ extends Control
 signal stand_requested
 signal travel_requested(place: TravelPlace)
 
+const Travel := preload("res://scripts/factory/travel.gd")
 const WIDTH := 660.0
 const MARGIN := 22.0
 const ENAMEL := Color("2f4a4c")
@@ -34,6 +35,8 @@ func setup(normal: Font, bold: Font) -> void:
 	bezel.offset_right = -MARGIN
 	bezel.offset_top = MARGIN
 	bezel.offset_bottom = -MARGIN
+	# A wider page takes its room from the view, never past the edge.
+	bezel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	bezel.add_theme_stylebox_override("panel", _box(ENAMEL, EDGE, 7, 22, 24))
 	bezel.draw.connect(_screws.bind(bezel))
 	var column := VBoxContainer.new()
@@ -61,7 +64,7 @@ func setup(normal: Font, bold: Font) -> void:
 	stand.custom_minimum_size.x = 440
 	hide()
 
-# A page of the screen. With no control yet its button stays dark: it is only at the depot.
+# A page of the screen. With no control yet its button stays dark: it is only where Sol deals.
 func add_page(id: String, caption: String, page: Control = null) -> void:
 	if not pages.has(id):
 		var tab := Button.new()
@@ -73,7 +76,7 @@ func add_page(id: String, caption: String, page: Control = null) -> void:
 	var button: Button = pages[id].tab
 	pages[id].page = page
 	button.disabled = page == null
-	button.text = caption if page else caption + "\nAt the depot"
+	button.text = caption if page else caption + "\nAt the %s" % Travel.market()
 	button.add_theme_font_size_override("font_size", 19 if page else 15)
 	if page:
 		page.size_flags_horizontal = Control.SIZE_EXPAND_FILL

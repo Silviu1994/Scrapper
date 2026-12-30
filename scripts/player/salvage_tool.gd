@@ -1,6 +1,7 @@
 class_name SalvageTool
 extends Node3D
 
+const Travel := preload("res://scripts/factory/travel.gd")
 signal focus_changed(target: Node3D)
 signal notice(message: String)
 signal station_used(station: Station)
@@ -111,7 +112,7 @@ func select_mode(value: String) -> bool:
 	stop()
 	if not Connections.owned(value, state):
 		# Only the cutter can be missing.
-		notice.emit("The cutter is sold at the Sol booth")
+		notice.emit("The cutter is sold at the %s" % Travel.market())
 		return false
 	mode = value
 	_equip()

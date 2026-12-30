@@ -4,6 +4,7 @@ extends VBoxContainer
 # The places the truck can drive to. See Travel.entries for what an entry holds.
 signal travel_requested(place: TravelPlace)
 
+const Travel := preload("res://scripts/factory/travel.gd")
 const WHITE := Color("f5f5ec")
 const MUTED := Color("bdd2d8")
 const ACCENT := Color("ff9c46")
@@ -60,7 +61,9 @@ func _card(entry: Dictionary) -> void:
 	button.disabled = entry.closed or entry.reason != ""
 	button.add_theme_color_override("font_disabled_color", Color("5c7880"))
 	buttons[entry.title] = button
-	if entry.reason:
+	if entry.here:
+		_line(column, Travel.HERE, _bold, 18, TEAL)
+	if entry.reason and entry.reason != Travel.HERE:
 		_line(column, entry.reason, _bold, 18, ACCENT)
 	var job: Dictionary = entry.job
 	if job.is_empty():

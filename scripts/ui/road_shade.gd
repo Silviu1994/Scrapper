@@ -23,6 +23,8 @@ func fall() -> void:
 	await move.finished
 
 func lift() -> void:
+	falling = false
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	color.a = 1.0
 	show()
 	var move := create_tween()

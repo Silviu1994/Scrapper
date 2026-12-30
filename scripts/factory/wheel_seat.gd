@@ -4,6 +4,7 @@ extends Station
 # The driver's seat and its wheel, to aim at: E sits down there. It holds where a sitter looks from
 # and where they get up to, all in the cab's own coordinates.
 const Layout := preload("res://scripts/factory/truck_layout.gd")
+const Cabin := preload("res://scripts/factory/cabin.gd")
 const SEAT := Vector3(0.74, 0, Layout.CAB_DEPTH - 1.71)
 const EYE := Vector3(0.74, 1.68, SEAT.z - 0.12)
 const PITCH := -13.0 # Degrees down, over the wheel.
@@ -24,6 +25,10 @@ func _init() -> void:
 		collider.shape = shape
 		collider.position = box.get_center()
 		add_child(collider)
+
+# The dash's own screen would show half behind the road computer, so it is put away for the sitter.
+func show_dash_screen(shown: bool) -> void:
+	(get_parent().get_node(Cabin.DASH_SCREEN) as Node3D).visible = shown
 
 # The view from the seat, as a camera stands.
 func view() -> Transform3D:

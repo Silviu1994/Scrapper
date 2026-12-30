@@ -162,12 +162,12 @@ func _ready() -> void:
 	scrapper.held_up.connect(hud.notify)
 	# The ramp closes the back. In the Sol yard it has no buttons and stays down.
 	$Crawler.ramp.held_up.connect(hud.notify)
-	$Crawler.name_place(map.title)
+	$Crawler.name_place(Travel.name_of(map))
 	# The cab's side doors stay locked without the kit, as that cab stands outside the fence.
 	for door: SideDoor in $Crawler.side_doors:
 		door.held_up.connect(hud.notify)
 		if not map.kit:
-			door.locked = "Locked in the Sol yard"
+			door.locked = "Locked in the %s" % map.title
 	if map.kit:
 		$Crawler.ramp.add_buttons($World)
 	var smelter := Smelter.new()
@@ -262,7 +262,8 @@ func _ready() -> void:
 			hud.notify("Could not place " + ", ".join(stage_errors), 10.0)
 		return
 	if booth and save.unsold():
-		_report += ("   /   " if _report else "") + "Sell your iron at the Sol booth"
+		_report += ("   /   " if _report else "") + "Sell your iron at the %s" % booth.title
+	_point_the_way()
 	if save.read_error:
 		_report = save.read_error
 	if _report:
@@ -432,6 +433,7 @@ func _booth_done(error: String) -> void:
 	if error.is_empty():
 		sounds.cue("upgrade", false, true)
 		_apply_upgrades()
+		_point_the_way()
 	booth_screen.refresh(save, error)
 
 func _end_contract() -> void:
@@ -448,7 +450,17 @@ func _end_contract() -> void:
 	var report := "Contract complete   /   %d iron melted, %d above" % [melted, melted - line.job.minimum_iron]
 	_close_screen()
 	_close_job()
+	_point_the_way()
 	hud.notify(report, 8.0)
+
+# With no job running: sell what is unsold, where that can be done, and then take the wheel.
+func _point_the_way() -> void:
+	if state.line.contract or _test_yard:
+		hud.way = ""
+	elif booth and save.unsold():
+		hud.way = "Sell your iron at the %s" % booth.title
+	else:
+		hud.way = "Contract finished   /   Go to the wheel"
 
 # The job is over where the truck stands: the tools are put away and the workshop's own things go
 # back to it. The player leaves from the seat.
@@ -459,9 +471,11 @@ func _close_job() -> void:
 		player.tool.mechanic.toggle()
 	player.tool.stop()
 	sounds.cutter.stop()
-	# It was counted with the rest. The rack takes it, or else a tray.
-	if state.line.held_iron and not state.line.put_iron(true):
-		state.line.put_iron(false)
+	if town.cart:
+		town.cart.let_go()
+	# It was counted with the rest. The rack takes it, or else a tray. It never stays in the hands.
+	if state.line.held_iron and not state.line.put_iron(true) and not state.line.put_iron(false):
+		state.line.held_iron = 0
 	for gear: Gear in [town.ladder, town.worktable, town.radio, town.picture]:
 		if gear:
 			gear.fetch()
@@ -483,12 +497,20 @@ func _leave(to: MapPlan, contract: ContractTerms) -> void:
 
 func _reload() -> void:
 	if get_tree().reload_current_scene() != OK:
-		_leaving = false
-		_next = []
-		_report = ""
-		hud.show()
-		set_paused(false)
-		hud.notify("Could not load the map. Reopen the game.", 8.0)
+		_load_failed()
+
+func _load_failed() -> void:
+	_leaving = false
+	_next = []
+	_report = ""
+	# Out of the dark and off the seat, so the message is seen.
+	if _by_road:
+		_by_road = false
+		shade.lift()
+	_stand_up()
+	hud.show()
+	set_paused(false)
+	hud.notify("Could not load the map. Reopen the game.", 8.0)
 
 # What is owned goes into the hands and onto the tool wall.
 func _apply_upgrades() -> void:

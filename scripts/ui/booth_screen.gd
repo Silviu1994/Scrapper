@@ -106,7 +106,7 @@ func refresh(save: SolSave, error := "") -> void:
 	sell.visible = save.iron > 0
 	sell.disabled = not save.unsold()
 	sell.text = "Sell all ingots" if save.unsold() else "Sold"
-	status.text = error if error else ("" if save.unsold() else ("Contract finished" if save.iron else "Nothing to sell"))
+	status.text = error if error else ("" if save.unsold() else ("Contract finished" if save.iron else "Nothing to sell") + "   /   Go to the wheel")
 	status.add_theme_color_override("font_color", Color("ff7a6b") if error else TEAL)
 	status.visible = not status.text.is_empty()
 	bill_page.refresh(save, error)

@@ -18,6 +18,7 @@ func setup(sitter: FirstPersonController) -> void:
 
 func sit(on: WheelSeat) -> void:
 	seat = on
+	seat.show_dash_screen(false)
 	_left = player.global_position
 	_from = player.eyes.global_transform
 	player.velocity = Vector3.ZERO
@@ -45,4 +46,5 @@ func stand() -> void:
 	player.process_mode = Node.PROCESS_MODE_PAUSABLE
 	player.tool.show()
 	player.eyes.make_current()
+	seat.show_dash_screen(true)
 	seat = null
