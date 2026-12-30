@@ -99,21 +99,47 @@ func read() -> void:
 		_protected = true
 		read_error = "Sol save unreadable. The original file is protected."
 
-# A finished job: what stays in the truck and how it went. Why it could not be saved, or nothing. The job
-# that starts a game is not counted among the finished ones: it only says that the start is done.
-func finish(job: String, brought: int, kept: Array[Dictionary], melted: int, minimum: int,
-		first := false) -> String:
-	var values := {"iron": brought, "components": kept.duplicate(true),
-		"last": {"melted": melted, "minimum": minimum}}
-	if first:
-		var others := _others.duplicate(true)
-		others.start = start_state().merged({"fridge": "done"}, true)
-		values._others = others
-	else:
-		var done := jobs.duplicate()
-		done[job] = int(done.get(job, 0)) + 1
-		values.jobs = done
-	return _change(values)
+# The job that starts a game, handed in: what stays in the truck, how it went and that the start is done, in
+# one write. It is not counted among the finished ones. Why it could not be saved, or nothing.
+func finish_start(brought: int, kept: Array[Dictionary], melted: int, minimum: int) -> String:
+	var others := _others.duplicate(true)
+	others.start = start_state().merged({"fridge": "done"}, true)
+	return _change({"iron": brought, "components": kept.duplicate(true),
+		"last": {"melted": melted, "minimum": minimum}, "_others": others})
+
+# The job taken at the kiosk, or brought back to the depot and not handed in yet. Empty with neither.
+func job() -> Dictionary:
+	return _others.get("job", {})
+
+# The title of the job to drive to, or nothing.
+func taken_job() -> String:
+	return "" if job().get("waiting", false) else job().get("title", "")
+
+# The title of the job waiting to be handed in, or nothing.
+func waiting_job() -> String:
+	return job().get("title", "") if job().get("waiting", false) else ""
+
+# One job at a time: with one taken or waiting, another is not.
+func take(title: String) -> String:
+	return "" if job() else _set_section("job", {"title": title, "waiting": false})
+
+# Back from a job: what stays in the truck and how it went, in one write. It waits to be handed in.
+func bring_back(title: String, brought: int, kept: Array[Dictionary], melted: int, minimum: int) -> String:
+	var others := _others.duplicate(true)
+	others.job = {"title": title, "waiting": true, "melted": melted, "minimum": minimum}
+	return _change({"iron": brought, "components": kept.duplicate(true), "_others": others})
+
+# Counts the waiting job as finished. It pays nothing by itself.
+func hand_in() -> String:
+	var title := waiting_job()
+	if not title:
+		return ""
+	var done := jobs.duplicate()
+	done[title] = int(done.get(title, 0)) + 1
+	var others := _others.duplicate(true)
+	others.erase("job")
+	return _change({"jobs": done, "last": {"melted": int(job().get("melted", 0)),
+		"minimum": int(job().get("minimum", 0))}, "_others": others})
 
 # Sells that many of one kind, as far as there are, less Sol's share.
 func sell(kind: String, count: int) -> String:
@@ -212,7 +238,7 @@ func _change(values: Dictionary) -> String:
 func _decode(data: Variant) -> bool:
 	if not data is Dictionary or typeof(data.get("version")) != TYPE_FLOAT or data.version != VERSION:
 		return false
-	for key: String in ["money", "owned", "jobs", "last", "start"]:
+	for key: String in ["money", "owned", "jobs", "last", "start", "job"]:
 		if not data.get(key, {}) is Dictionary:
 			return false
 	var money: Dictionary = data.get("money", {})
@@ -224,6 +250,11 @@ func _decode(data: Variant) -> bool:
 	for key: String in ["melted", "minimum"]:
 		numbers.append(result.get(key, 0.0))
 	numbers.append_array(data.get("jobs", {}).values())
+	var taken: Dictionary = data.get("job", {})
+	if not taken.get("title", "") is String or not taken.get("waiting", false) is bool:
+		return false
+	for key: String in ["melted", "minimum"]:
+		numbers.append(taken.get(key, 0.0))
 	if not numbers.all(_count) or not data.get("name", "") is String:
 		return false
 	var tools: Variant = owned.get("upgrades", [])

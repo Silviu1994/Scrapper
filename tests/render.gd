@@ -779,6 +779,17 @@ func _key_bar() -> void:
 	for i in 8:
 		await process_frame
 	await capture("bar_depot_%d" % DisplayServer.window_get_size().y)
+	game._stand_up()
+	game.hud.notify("Contract complete   /   27 iron melted, 7 above", 60.0)
+	var kiosk: Node3D = game.kiosk
+	game.player.global_position = kiosk.to_global(Vector3(0, 0.02, 2.6))
+	await physics_frame
+	await physics_frame
+	_aim(game.player, kiosk.global_position + Vector3.UP * 1.5)
+	game.hud.focus(game.player.tool.target)
+	for i in 4:
+		await process_frame
+	await capture("bar_kiosk_%d" % DisplayServer.window_get_size().y)
 	DirAccess.remove_absolute(path + ".sol")
 	game.free()
 	await process_frame
@@ -803,6 +814,10 @@ func run() -> void:
 		return
 	if "--tools-only" in options:
 		await _tools()
+		quit()
+		return
+	if "--kiosk-only" in options:
+		await _kiosk()
 		quit()
 		return
 	if "--contract-only" in options:
@@ -1504,7 +1519,7 @@ func _street() -> void:
 	game.free()
 	await process_frame
 
-# Each hand and electric tool in the hand, at rest and at work, then the tools page at the seat.
+# Each hand and electric tool in the hand, at rest and at work, then the kiosk's tools page.
 func _tools() -> void:
 	# Without any, so the hand tools are in the hand first.
 	var none: Array[String] = []
@@ -1555,19 +1570,79 @@ func _tools() -> void:
 	game.save_path = game.plot_path + ".sol"
 	root.add_child(game)
 	await physics_frame
+	var screen: KioskScreen = game.kiosk_screen
 	game.save.credits = 100
-	game._show_screen()
-	game.truck_screen.turn_to("sell")
-	await _counted_shot(game, "sale_with_tools")
-	game.truck_screen.turn_to("buy")
-	var shop: ToolsPage = game.seat_pages.buy
-	await _counted_shot(game, "tools_page_short")
+	game.use_station(game.kiosk)
+	screen.ways[screen.sell_page].pressed.emit()
+	await _yard_shot(game, "kiosk_sale_with_tools")
+	screen.ways[screen.tools_page].pressed.emit()
+	await _yard_shot(game, "tools_page_short")
 	game.save.credits = 650
-	shop.refresh(game.save)
-	await _counted_shot(game, "tools_page_afford")
-	shop.buttons.electric_screwdriver.pressed.emit()
-	await _counted_shot(game, "tools_page_bought")
+	screen.refresh(game.save, game._jobs())
+	await _yard_shot(game, "tools_page_afford")
+	screen.tools_page.buttons.electric_screwdriver.pressed.emit()
+	await _yard_shot(game, "tools_page_bought")
 	DirAccess.remove_absolute(game.save_path)
+
+# The depot: the kiosk from the ramp and close, each page of its screen and the wheel. At 1600 x 900.
+func _kiosk() -> void:
+	root.size = Vector2i(1600, 900)
+	var path := "user://render-%d.json" % Time.get_ticks_usec()
+	var game := preload("res://tools/sol_depot_preview.tscn").instantiate()
+	game.interactive = false
+	game.plot_path = path
+	game.save_path = path + ".sol"
+	root.add_child(game)
+	var pilot: FirstPersonController = game.player
+	pilot.set_physics_process(false)
+	game._show_screen()
+	await _yard_shot(game, "wheel_depot_no_job")
+	game._stand_up()
+	var kiosk: Node3D = game.kiosk
+	var crawler: Node3D = game.town.crawler
+	var look_from := func(label: String, stand: Vector3, aim: Vector3) -> void:
+		pilot.global_position = stand
+		await physics_frame
+		await physics_frame
+		_aim(pilot, aim)
+		pilot.eyes.make_current()
+		game.hud.focus(pilot.tool.target)
+		await _yard_shot(game, label)
+	var low: Vector3 = crawler.to_global(Vector3(0, 0, -6.0))
+	await look_from.call("kiosk_from_ramp_top", crawler.to_global(Vector3(0, 0.02, 0.4)), Vector3(low.x, 0.6, low.z))
+	await look_from.call("kiosk_from_ramp_foot", Vector3(low.x, 0.02, low.z), kiosk.global_position + Vector3.UP * 1.3)
+	await look_from.call("kiosk_close", kiosk.to_global(Vector3(0, 0.02, 2.4)), kiosk.global_position + Vector3.UP * 1.45)
+	await look_from.call("kiosk_back", kiosk.to_global(Vector3(0.9, 0.02, -2.4)), kiosk.global_position + Vector3.UP * 1.3)
+	# A job brought back and waiting, with what it kept, as the save holds it.
+	var parts: Array[Dictionary] = []
+	for kind: String in ["motherboard", "motherboard", "motor", "pump", "compressor"]:
+		parts.append({"kind": kind, "place": []})
+	game.save.bring_back("One house", 47, parts, 47, 47)
+	game.use_station(kiosk)
+	await _yard_shot(game, "kiosk_job_waiting")
+	var screen: KioskScreen = game.kiosk_screen
+	screen.job_page.hand_in.pressed.emit()
+	await _yard_shot(game, "kiosk_handed_in_no_room")
+	screen.ways[screen.sell_page].pressed.emit()
+	await _yard_shot(game, "kiosk_sell")
+	screen.sell_page.everything.pressed.emit()
+	screen.sell_page.confirm.pressed.emit()
+	screen.ways[screen.tools_page].pressed.emit()
+	await _yard_shot(game, "kiosk_buy")
+	screen.ways[screen.bill_page].pressed.emit()
+	await _yard_shot(game, "kiosk_bill")
+	screen.ways[screen.job_page].pressed.emit()
+	await _yard_shot(game, "kiosk_job_to_take")
+	screen.job_page.take["One house"].pressed.emit()
+	await _yard_shot(game, "kiosk_job_taken")
+	screen.close.pressed.emit()
+	game.use_station(crawler.find_child("Wheel", true, false))
+	for i in 60:
+		await process_frame
+	await _yard_shot(game, "wheel_depot_job_taken")
+	DirAccess.remove_absolute(path + ".sol")
+	game.free()
+	await process_frame
 
 func _counted_shot(game: Node, label: String) -> void:
 	for i in 8:
@@ -1575,53 +1650,34 @@ func _counted_shot(game: Node, label: String) -> void:
 	print("%s: %d draw calls" % [label, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)])
 	await capture(label)
 
-# The contract: the button dark and lit, the count and the question.
+
+func _yard_shot(game: Node, label: String) -> void:
+	for i in 8:
+		await process_frame
+	print("%s: %d draw calls" % [label, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)])
+	await capture(label)
+
+# The contract: the wheel with the Depot dark and lit, and the question.
 func _contract() -> void:
+	root.size = Vector2i(1600, 900)
 	var street := Fixture.PlotLayout.new()
 	street.build_street()
 	var game := _open(street)
 	await physics_frame
 	await physics_frame
-	var pilot: FirstPersonController = game.player
-	pilot.set_physics_process(false)
-	var crawler: Node3D = game.town.crawler
-	var button: Node3D = crawler.get_node("ContractButton")
 	var line: ScrapLine = game.state.line
-	pilot.global_position = crawler.to_global(Vector3(-2.3, -1.06, -1.7))
-	await physics_frame
-	line.melted = line.job.minimum_iron - 1
-	game.state.inventory_changed.emit()
-	game.hud.timer = 0
-	_aim(pilot, button.global_position)
-	game.hud.focus(pilot.tool.target)
-	await capture("contract_dark")
+	# The street's own job with nothing brought, then with nothing left to bring.
+	game.use_station(game.town.crawler.find_child("Wheel", true, false))
+	for i in 60:
+		await process_frame
+	await _yard_shot(game, "wheel_job_dark")
+	line.job = line.job.merged({"kinds": {}}, true)
 	line.melted = line.job.minimum_iron
-	line.job.kinds = {} # As if every component were on the rack.
-	game.state.inventory_changed.emit()
-	await capture("contract_lit")
-	# The back of the workshop, with the CAST button on the other side.
-	var camera := Camera3D.new()
-	game.add_child(camera)
-	camera.fov = 62.0
-	camera.make_current()
-	game.hud.hide()
-	camera.look_at_from_position(crawler.to_global(Vector3(0.3, 0.9, -8.6)), crawler.to_global(Vector3(0, 0.4, 0)))
-	await capture("contract_back")
-	game.hud.show()
-	pilot.eyes.make_current()
-	game.town.ladder.take()
-	pilot.tool._equip()
-	_aim(pilot, button.global_position)
-	game.hud.focus(pilot.tool.target)
-	await capture("contract_ladder")
-	game.town.ladder.go_home()
-	pilot.tool._equip()
-	_aim(pilot, button.global_position)
-	game.use_station(button)
-	await capture("contract_ask")
+	game._show_travel()
+	await _yard_shot(game, "wheel_job_lit")
+	game.truck_screen.travel.buttons["Depot"].pressed.emit()
+	await _yard_shot(game, "contract_ask")
 	game._close_screen()
-	game.set_paused(true)
-	await capture("contract_paused")
 	paused = false
 	game.free()
 	await process_frame
@@ -1729,7 +1785,7 @@ func _mechanic_closeup(game: Node, pilot: FirstPersonController, label: String) 
 	camera.queue_free()
 	return true
 
-# The worktable: hung beside the ladder, in the hands, set down, and loaded.
+# The worktable: hung beside the ladder, in the hands, set down, loaded.
 func _worktable() -> void:
 	var layout := Fixture.PlotLayout.new()
 	layout.build_street()

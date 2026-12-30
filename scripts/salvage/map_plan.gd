@@ -25,7 +25,7 @@ const DECK := 1.08 # Height of the workshop floor at the top of its ramp.
 @export var kit := true
 ## The span of the east fence, counted from the north, that is a shut gate. -1: none.
 @export var gate := -1
-## Sol deals on the truck's screen here, and the player arrives at the wheel.
+## Sol deals here, at its kiosk, and the player arrives at the wheel.
 @export var market := false
 ## Metres of ground inside the fence past the margin, on the east.
 @export var east := 0.0
@@ -36,6 +36,9 @@ const DECK := 1.08 # Height of the workshop floor at the top of its ramp.
 ## Where the player stands on arriving, and which way they face in degrees. For maps with no saved layout.
 @export var arrival := Vector3.ZERO
 @export var arrival_yaw := 0.0
+## Where Sol's kiosk stands, and which way it faces in degrees. Zero: no kiosk.
+@export var kiosk := Vector3.ZERO
+@export var kiosk_yaw := 0.0
 ## Buildings beyond the fence, never reached, as rows for the shapes of industrial_horizon.gd.
 ## Empty leaves the far ruins of the desert.
 @export var scenery: Array = []

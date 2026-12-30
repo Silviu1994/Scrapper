@@ -246,6 +246,8 @@ func _draw() -> void:
 		_text(pos + Vector2(17, 58), rack.prompt(), 18, WHITE)
 	elif not carrying_device and target is FurnaceButton:
 		_furnace_card(mid, target.slot)
+	elif target is SolKiosk:
+		_kiosk_card(mid, target)
 	elif not carrying_device and target is FoldButton:
 		_fold_card(mid, target.fold)
 	elif target is SideDoor:
@@ -253,8 +255,6 @@ func _draw() -> void:
 			_door_card(mid, target)
 	elif target is WheelSeat:
 		_seat_card(mid, target)
-	elif not carrying_device and target is ContractButton:
-		_contract_card(mid)
 	elif target is Station and (target is Scrapper or not carrying_device):
 		_machine_card(mid, target.title)
 	_draw_messages(mid, hint)
@@ -282,6 +282,8 @@ func _draw_idle(mid: Vector2) -> void:
 		_seat_card(mid, target)
 	elif target is FoldButton and not device:
 		_fold_card(mid, target.fold)
+	elif target is SolKiosk:
+		_kiosk_card(mid, target)
 	elif target is SideDoor and not device:
 		_door_card(mid, target)
 	elif target is IdBadge:
@@ -391,6 +393,17 @@ func _contract_count() -> void:
 			21, WHITE if lacking.components else TEAL, true)
 	_text(pos + Vector2(19, 60), "Iron %d / %d" % [line.melted, job.minimum_iron], 21, WHITE if lacking.iron else TEAL, true)
 
+func _kiosk_card(mid: Vector2, kiosk: SolKiosk) -> void:
+	var pos := Vector2(mid.x - 204, minf(size.y - 208, _top - 76))
+	var text := kiosk_prompt(kiosk)
+	_panel(Rect2(pos, Vector2(408, 76 if text else 46)))
+	_text(pos + Vector2(17, 30), kiosk.title, 21, WHITE, true)
+	_text(pos + Vector2(203, 30), "%d credits" % kiosk.save.credits, 17, TEAL, false, 190)
+	_text(pos + Vector2(17, 58), text, 18, WHITE)
+
+func kiosk_prompt(kiosk: SolKiosk) -> String:
+	return _offer(kiosk.prompt())
+
 func _seat_card(mid: Vector2, seat: WheelSeat) -> void:
 	var pos := Vector2(mid.x - 204, minf(size.y - 204, _top - 76))
 	_panel(Rect2(pos, Vector2(408, 76)))
@@ -402,26 +415,6 @@ func seat_prompt() -> String:
 		return "[ E ]   Sit down"
 	var held := state.line.held_gear
 	return "Put the %s down first" % held if held else "Put it down first"
-
-func _contract_card(mid: Vector2) -> void:
-	var line := state.line
-	var pos := mid + Vector2(-204, 52)
-	_panel(Rect2(pos, Vector2(408, 76)))
-	_text(pos + Vector2(17, 30), "Contract", 21, WHITE, true)
-	_text(pos + Vector2(203, 30), "%d / %d iron" % [line.melted, line.job.minimum_iron], 17, TEAL, false, 190)
-	var usable := line.job_met() and not line.held_gear
-	_text(pos + Vector2(17, 58), contract_prompt(), 18, WHITE if usable else ACCENT)
-
-func contract_prompt() -> String:
-	var lacking := state.line.still_missing()
-	if lacking.components:
-		var parts := "%d component%s" % [lacking.components, "" if lacking.components == 1 else "s"]
-		return parts + (" and %d iron to go" % lacking.iron if lacking.iron else " to go")
-	if lacking.iron:
-		return "%d more iron to melt" % lacking.iron
-	# E sets the ladder down first, whatever is aimed at.
-	var held := state.line.held_gear
-	return "Put the %s down first" % held if held else "[ E ]   End the contract"
 
 func _tool_rack_card(mid: Vector2, slot: ToolWall.Slot) -> void:
 	var pos := mid + Vector2(-204, 52)
@@ -513,7 +506,7 @@ func _line_hint() -> String:
 				return line.load_blocker(loaded)
 			return "[ E ] Carry " + target.data.object_title.to_lower()
 		if "steel" in target.data.connections and not Connections.owned("plasma", state):
-			return "The cutter is sold at the %s" % Travel.market()
+			return "The cutter is sold at the depot"
 		return ""
 	if line.shredding:
 		return "Shredding %s   /   %d%%" % [line.shredding_title(), floori(100 * line.shred_fraction)]

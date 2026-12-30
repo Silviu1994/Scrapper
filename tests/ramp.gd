@@ -11,6 +11,15 @@ var outside: FoldButton
 var inside: FoldButton
 var said: Array[String] = []
 
+func _initialize() -> void:
+	# A move to another map builds its own scene. Give it the same isolated files.
+	node_added.connect(func(node: Node):
+		if node.scene_file_path == PLOT.resource_path:
+			node.interactive = false
+			node.plot_path = slot
+			node.save_path = folder + "/sol.json")
+	super()
+
 func run() -> void:
 	var layout := PlotLayout.new()
 	check(layout.save(slot).is_empty(), "Save an empty layout")
@@ -210,29 +219,19 @@ func _player_inside() -> void:
 	check(ramp.progress == 1.0 and Vector2(player.global_position.x - here.x, player.global_position.z - here.z).length() < 0.02,
 		"Closed, and they are not pushed: %s" % crawler.to_local(player.global_position))
 
-# With the back closed: FINISH and the Burner from outside, and leaving through FINISH.
+# With the back closed: the Compactor from outside, and leaving from the wheel.
 func _the_rest() -> void:
-	var finish_button: Node3D = crawler.get_node("ContractButton")
-	await _stand(_spot(-2.5, -1.3, -1.06))
-	look(finish_button.global_position)
-	check(tool.target == finish_button, "FINISH is in reach and in sight")
 	var press: Node3D = crawler.get_node("Compactor")
 	await _stand(_spot(6.3, 5.3, -1.06))
 	look(press.global_position)
 	await _stand(_spot(6.1, 5.3, -1.06))
 	look(press.global_position)
-	check(tool.target == press, "The Compactor too")
+	check(tool.target == press, "The Compactor is in reach and in sight")
 	current_scene = game
-	game.save = SolSave.new(slot + ".sol")
+	game.save = SolSave.new(folder + "/sol.json")
 	line.melted = line.job.minimum_iron
-	await _stand(_spot(-2.5, -1.3, -1.06))
-	look(finish_button.global_position)
-	press_e()
-	check(game.contract_screen.visible, "FINISH asks")
-	game.contract_screen.confirmed.emit()
-	await process_frame
-	check(current_scene == game and game.state.line.contract == null, "And closes the job where the truck stands")
-	check(await drive("Depot") and current_scene.map.title == DEPOT.title, "The seat leaves")
+	iron_job(0)
+	check(await drive_back() and game.map.title == DEPOT.title, "The seat leaves")
 	if current_scene:
 		current_scene.queue_free()
 		current_scene = null
@@ -243,7 +242,8 @@ func _depot() -> void:
 	game = preload("res://tools/sol_depot_preview.tscn").instantiate()
 	game.interactive = false
 	game.plot_path = slot
-	game.save_path = slot + ".sol"
+	game.save_path = folder + "/sol.json"
+	game.opens_on = DEPOT
 	root.add_child(game)
 	await _frames(3)
 	var bay_ramp: RampDoor = game.get_node("Crawler").ramp

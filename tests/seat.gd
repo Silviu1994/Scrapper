@@ -7,7 +7,6 @@ const STREET := preload("res://data/maps/street.tres")
 const CONTRACTS := preload("res://data/contracts.tres")
 const Travel := preload("res://scripts/factory/travel.gd")
 const TruckLayout := preload("res://scripts/factory/truck_layout.gd")
-const KeyBar := preload("res://scripts/ui/key_bar.gd")
 const UP_KEYS: Array[Key] = [KEY_E, KEY_ESCAPE, KEY_W, KEY_A, KEY_S, KEY_D]
 
 func _initialize() -> void:
@@ -30,26 +29,12 @@ func run() -> void:
 	await _full_hands()
 	await _during_the_job()
 	await _finish_and_drive()
-	game._stand_up()
 	await _sit_and_stand("in the depot")
 	await _back_to_the_job()
+	await _two_visits()
 	await _after_the_editor()
 	await _load_fails()
 	finish()
-
-func _adopt() -> void:
-	for i in 6:
-		await physics_frame
-	game = current_scene
-	player = game.player
-	tool = player.tool
-	state = game.state
-	line = state.line
-	parts = game.town.parts
-	player.set_physics_process(false)
-	tool.set_physics_process(false)
-	await physics_frame
-	await physics_frame
 
 func _key(code: Key) -> void:
 	var key := InputEventKey.new()
@@ -157,6 +142,17 @@ func _load_fails() -> void:
 		and player.eyes.current and game.hud.message == "Could not load the map. Reopen the game.",
 		"A failed load lifts the dark, gets the player up and says so")
 
+# The dashboard holds what it lists and stays wholly in view, with the long list of what is still missing.
+func _on_screen() -> void:
+	var window := root.size
+	root.size = Vector2i(1600, 900)
+	for i in 3:
+		await process_frame
+	var bezel: Control = game.truck_screen.get_node("Bezel")
+	check(game.truck_screen.visible and root.get_visible_rect().encloses(bezel.get_global_rect()),
+		"The wheel's screen is wholly on the screen: %s" % [bezel.get_global_rect()])
+	root.size = window
+
 func _full_hands() -> void:
 	line.racked_iron = 1
 	state.refined.metal = 1
@@ -176,134 +172,135 @@ func _during_the_job() -> void:
 	press_e()
 	var page: TravelPage = game.truck_screen.travel
 	var said := page.said()
-	check(page.buttons.values().all(func(button: Button) -> bool: return button.disabled),
-		"During a job every place is dark")
-	check(said[0] == "Finish this job first: 37 components and 47 iron to go."
-		and "Bring all components and %d iron" % line.job.minimum_iron in said
-		and "Found there: %d components, %d iron" % [line.job.components, line.job.iron] in said,
-		"It says what is missing, with the job's own numbers: " + said[0])
-	var page_top := func(kinds: Dictionary, components: int) -> String:
-		page.show_entries([], {"kinds": kinds, "components": components, "iron": 5})
-		return page.said()[0]
-	check(page_top.call({"Pump": 2, "Motherboard": 1}, 3) == "Finish this job first: 2 pumps, 1 motherboard, 5 iron",
-		"Four kinds or fewer are named: " + page.said()[0])
-	game._show_travel()
-	for id: String in game.truck_screen.pages:
-		var tab: Button = game.truck_screen.pages[id].tab
-		check(tab.disabled == (id != "travel") and ("At the Depot" in tab.text) == (id != "travel"),
-			"Only the travel page is open: " + tab.text.replace("\n", " "))
+	check(page.buttons.keys() == ["Depot", "One house"]
+		and page.buttons.values().all(func(button: Button) -> bool: return button.disabled),
+		"During a job the wheel lists the depot and the job, both dark: %s" % [page.buttons.keys()])
+	check(said[1] == "Still to bring: 37 components, 47 iron"
+		and said.slice(2) == PackedStringArray(["ONE HOUSE", "You are here"]),
+		"It says what is missing and where the truck stands: %s" % [said])
+	await _on_screen()
+	var buttons: Array = game.truck_screen.find_children("*", "Button", true, false).map(
+			func(button: Button) -> String: return button.text)
+	check(buttons == ["Drive there", "Drive there", "Stand up   [ E / Esc / W A S D ]"],
+		"The screen only drives, with no selling, buying or bill: %s" % [buttons])
 	page.buttons["Depot"].pressed.emit()
 	await physics_frame
-	check(current_scene == game and not game.shade.falling, "An unfinished job can't be left")
+	check(current_scene == game and not game.shade.falling and not game.contract_screen.visible,
+		"An unfinished job can't be left")
 	var melted := line.melt_fraction
 	for i in 30:
 		await process_frame
 	check(line.melt_fraction > melted or line.melted > 0, "The ingot goes on melting while the player sits")
 	check(game.radio.powered and game.radio.speaker.playing and game.radio.can_process(), "The radio plays on")
 	line.advance(60.0)
-	check(page.said()[0].ends_with("46 iron to go."), "The screen follows what comes out of the smelter: " + page.said()[0])
+	check(page.said()[1].ends_with(", 46 iron"), "The screen follows what comes out of the smelter: " + page.said()[1])
 	_key(KEY_E)
 
 func _finish_and_drive() -> void:
 	check(rack_components(), "Every component goes on the rack")
 	line.melted = line.job.minimum_iron
 	line.set_iron(2)
-	# The cart is being pushed as FINISH is confirmed.
-	var button := game.get_node("Crawler/ContractButton") as ContractButton
-	game.use_station(button)
-	check("wheel" in game.contract_screen.body.text, "The question says to drive on from the wheel")
-	check(game.town.cart.take_down() and game.town.cart.pushed, "The cart is pushed")
-	game.contract_screen.confirm.pressed.emit()
-	await physics_frame
-	check(current_scene == game and line.contract == null and tool.stowed() and not tool.wrench.visible
-		and game.save.iron == 2, "FINISH closes the job where the truck stands and puts the tools away")
-	check(not game.town.cart.pushed and player.pushing == null and not line.hands_full(), "and lets go of the cart")
-	_way("Contract finished   /   Go to the wheel", "After FINISH")
-	for i in 700:
-		game.hud._process(1.0 / 60.0)
-	check(game.hud.timer <= 0.0 and game.hud._line_hint() == game.hud.way, "and it stays when the message is gone")
-	await _at_the_seat()
-	press_e()
-	check(game.sitting.seat == wheel(), "E works after it")
-	_key(KEY_E)
-	_way("", "Once the player has sat")
-	var part: ScrapComponent = parts[line.racked_parts.keys()[0]]
-	tool.target = part
-	tool.interact()
-	check(line.held.is_empty(), "Nothing more is picked up")
-	_key(KEY_B)
-	check(not game.editor.visible and not paused, "The plot editor stays shut")
-	var said := travel_says()
-	check("No room on the rack for this job's 37 components. Sell first at the Depot." in said
-		and not travel_open("One house")
-		and travel_open("Depot"),
-		"With the job finished the depot lights, and the job says what is in the way: %s" % [said])
-	var tabs: Array = ["sell", "buy", "bill"].map(func(tab: String) -> String:
-		return game.truck_screen.pages[tab].tab.text)
-	check(tabs == ["SELL\nAt the Depot", "BUY\nAt the Depot", "BILL\nAt the Depot"],
-		"Out at the job the seat's pages are dark and name the depot: %s" % [tabs])
 	await _at_the_seat()
 	press_e()
 	game.truck_screen.travel.buttons["Depot"].pressed.emit()
-	await process_frame
-	await process_frame
+	check(game.contract_screen.visible and game.contract_screen.heading.text == "Drive back to the depot?" and paused,
+		"Picking the Depot asks first")
+	game.contract_screen.confirm.pressed.emit()
+	for i in 6:
+		await physics_frame
 	check(game.shade.falling and game.shade.visible, "Leaving goes dark for a moment")
 	for i in 120:
 		await physics_frame
 		if current_scene != null and current_scene != game:
 			break
-	await _adopt()
-	check(game.map == DEPOT and line.contract == null and not paused and game.sitting.seat == wheel(),
-		"and the truck is in the depot, the player at the wheel")
+	await adopt()
+	check(game.map == DEPOT and line.contract == null and not paused and game.sitting.seat != null
+		and game.save.iron == 2 and game.save.waiting_job() == "One house" and not line.hands_full(),
+		"The truck is in the depot, the player at the wheel, the job waiting")
+	_key(KEY_E)
 	_named("Depot")
-	_way("", "In the depot with iron unsold")
-	said = travel_says()
-	check("You are here" in said and not travel_open("Depot") and not travel_open("One house"),
-		"In the depot it says where the truck stands: %s" % [said])
+	_way("Hand in your job at the Sol kiosk", "Back from the job")
+	for i in 700:
+		game.hud._process(1.0 / 60.0)
+	check(game.hud.timer <= 0.0 and game.hud._line_hint() == game.hud.way, "and it stays with no message")
+	var part: ScrapComponent = parts[line.racked_parts.keys()[0]]
+	tool.target = part
+	tool.interact()
+	check(line.held.is_empty(), "Nothing is picked up in the depot")
+	_key(KEY_B)
+	check(game.editor == null and not paused, "There is no plot editor")
+	var said := travel_says()
+	check(said == ["DEPOT", "You are here", "Hand in your job at the Sol kiosk."],
+		"With a job waiting the wheel shows the depot alone: %s" % [said])
 
 func _back_to_the_job() -> void:
-	_at_wheel()
-	game.truck_screen.turn_to("sell")
-	game.seat_pages.sell.everything.pressed.emit()
-	game.seat_pages.sell.confirm.pressed.emit()
-	game._stand_up()
-	_way("", "Sold")
-	# A saved game that opens in the depot with nothing left to sell.
+	game.use_station(game.kiosk)
+	var jobs: JobPage = game.kiosk_screen.job_page
+	check(not jobs.take.has("One house") and jobs.said_lines().count("ONE HOUSE") == 1,
+		"While it waits the job has its one card, to hand it in: %s" % [jobs.said_lines()])
+	game._take(CONTRACTS.opening)
+	check(game.save.waiting_job() == "One house", "and asking for one changes nothing")
+	jobs.hand_in.pressed.emit()
+	check(game.save.jobs == {"One house": 1} and game.save.job().is_empty(), "Handing in counts it as finished")
+	var full := "No room on the rack for this job's 37 components. Sell first."
+	check(jobs.take["One house"].disabled and full in jobs.said_lines(),
+		"With the truck too full the job is refused: %s" % [jobs.said_lines()])
+	game._take(CONTRACTS.opening)
+	check(game.save.job().is_empty(), "and not taken")
+	game.kiosk_screen.close.pressed.emit()
+	_way("Sell first at the Sol kiosk", "With the truck too full")
+	var told := travel_says()
+	check(told == ["DEPOT", "You are here", "Sell first at the Sol kiosk."], "and the wheel says to sell: %s" % [told])
+	game.use_station(game.kiosk)
+	jobs = game.kiosk_screen.job_page
+	game.kiosk_screen.sell_page.everything.pressed.emit()
+	game.kiosk_screen.sell_page.confirm.pressed.emit()
+	check(not jobs.take["One house"].disabled, "Sold, it can be taken")
+	game.kiosk_screen.close.pressed.emit()
+	_way("Take a job at the Sol kiosk", "With no job taken")
+	var said := travel_says()
+	check(said == ["DEPOT", "You are here", "Take a job at the Sol kiosk."], "The wheel says where jobs are: %s" % [said])
+	hand_in_and_take()
+	check(game.save.taken_job() == "One house", "The job is taken")
+	_way("", "With a job taken")
+	# A saved game opens in the depot, and still lists the job.
 	await restore()
 	current_scene = game
-	await _adopt()
-	check(game.map.market and game.sitting.seat != null, "The saved game opens in the depot, at the wheel")
+	await adopt()
+	check(game.map.market and game.sitting.seat != null and game.save.taken_job() == "One house",
+		"The saved game opens in the depot, at the wheel")
 	_key(KEY_E)
-	_way("", "On foot in the depot")
-	check(await drive("One house"), "Sold, the seat drives to the job")
-	await _adopt()
+	said = travel_says()
+	check(said == ["DEPOT", "You are here", "ONE HOUSE"] and travel_open("One house") and not travel_open("Depot"),
+		"The wheel lists the depot and the taken job: %s" % [said])
+	check(await drive("One house"), "The seat drives to the job")
+	await adopt()
 	check(game.map == STREET and line.contract != null and not tool.stowed() and line.melted == 0,
 		"A fresh job on the street")
 
 func _way(expected: String, when: String) -> void:
 	check(game.hud.way == expected, "%s the screen keeps saying: %s" % [when, game.hud.way])
 
-# Something that isn't asked for may be in the hands at FINISH. It can then only be set down.
-func _take_something_loose() -> String:
-	for id: String in line.catalog:
-		if (line.catalog[id].get("freestanding", false) and not line.is_valuable(id) and line.blocker(id).is_empty()
-				and game.town.pick_up(parts[id])):
-			return id
-	return ""
+# Nothing piles up over the drives there and back: nodes, orphans, what hangs on the root and sound buses.
+func _census() -> Array:
+	return [game.find_children("*", "", true, false).size(), root.get_child_count(),
+		int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)), AudioServer.bus_count, paused]
 
-func _held_after_finish(id: String) -> void:
-	check(line.held == id and not id.is_empty(), "It is still in the hands after FINISH: " + id)
-	var title: String = line.catalog[id].title
-	# Down at the aisle's floor, where there is room for it.
-	await _at_the_seat()
-	look((wheel().get_parent() as Node3D).to_global(WheelSeat.STANDS[0] + Vector3(0, 0, -1.0)))
-	var keys := KeyBar.entries(tool)
-	check(game.hud._line_hint() == "%s   /   [ G ]   Set it down" % title
-		and keys.map(func(entry: Dictionary) -> String: return entry.text) == ["Set down", "Throw"],
-		"The keys that work are listed, setting down and throwing: %s" % [keys])
-	check(tool.drop() and not line.hands_full(), "and G does it")
+func _two_visits() -> void:
+	var depots := []
+	var streets := []
+	for i in 2:
+		iron_job(0)
+		check(await drive_back(), "Back to the depot")
+		depots.append(_census())
+		hand_in_and_take()
+		check(await drive("One house"), "and to the next job")
+		await adopt()
+		streets.append(_census())
+	check(depots.size() == 2 and depots[0] == depots[1], "Two visits leave the same depot behind: %s" % [depots])
+	check(streets.size() == 2 and streets[0] == streets[1], "Two visits leave the same street behind: %s" % [streets])
 
-# The numbers follow a street changed in the editor, during the job and after it.
+# The numbers follow a street changed in the editor, during the job and on the kiosk's card.
 func _after_the_editor() -> void:
 	var components: int = line.job.components
 	for id: String in game.plot.floor_devices.keys():
@@ -315,12 +312,10 @@ func _after_the_editor() -> void:
 	await restore()
 	current_scene = game
 	var expected := "Found there: %d components, %d iron" % [line.job.components, line.job.iron]
-	check(line.job.components < components and expected in travel_says(), "The page shows the job's own numbers: " + expected)
-	line.melted = line.job.minimum_iron
-	check(rack_components(), "The rest of the components go on the rack")
-	var carried := _take_something_loose()
-	game.use_station(game.get_node("Crawler/ContractButton"))
-	game.contract_screen.confirm.pressed.emit()
-	await physics_frame
-	await _held_after_finish(carried)
-	check(expected in travel_says(), "and the same after FINISH")
+	check(line.job.components < components, "Without its car the street asks for less")
+	game._open_kiosk()
+	var said: PackedStringArray = game.kiosk_screen.job_page.said_lines()
+	check(expected in said and "12 motherboards" in said and "4 electric motors" in said
+			and not "3 battery packs" in said and not "1 drive unit" in said,
+		"The kiosk's card shows the job's own numbers: %s" % [said])
+	game._close_screen()

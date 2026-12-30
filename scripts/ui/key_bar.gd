@@ -139,9 +139,7 @@ static func _iron(town: ScrapTown, target: Node3D) -> Dictionary:
 static func _presses(town: ScrapTown, button: PushButton) -> bool:
 	if button is FoldButton:
 		return button.fold.blocker().is_empty()
-	if button is FurnaceButton:
-		return town.line.furnace_blocker((button as FurnaceButton).slot).is_empty()
-	return button is ContractButton and town.line.job_met()
+	return button is FurnaceButton and town.line.furnace_blocker((button as FurnaceButton).slot).is_empty()
 
 static func _door(door: SideDoor) -> String:
 	return "" if door.blocker() else ("Close" if door.goal > 0.0 else "Open")

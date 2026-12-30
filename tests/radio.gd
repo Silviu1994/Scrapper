@@ -413,11 +413,11 @@ func _finished() -> void:
 	await _before_picture()
 	select_key(KEY_G)
 	await _from(Vector3(-18, 0.02, -66), Vector3(-18, 0, -67.2))
-	await _set_picture("outside before FINISH")
+	await _set_picture("outside before leaving")
 	await _before_shelf()
 	select_key(KEY_G)
 	await _from(Vector3(-16, 0.02, -66), Vector3(-16, 0, -67.6))
-	await _place_it("outside before FINISH")
+	await _place_it("outside before leaving")
 	check(rack_components(), "The washer's components go on the rack")
 	for i in line.job.minimum_iron:
 		if line.ready_iron:
@@ -426,20 +426,19 @@ func _finished() -> void:
 		line.scrap = ScrapLine.SCRAP_PER_INGOT
 		line.press_furnace()
 		line.advance(60.0)
-	var button := game.get_node("Crawler/ContractButton") as ContractButton
-	await _from(crawler.to_global(Vector3(-2.5, -1.06, -1.5)), button.global_position)
-	press_e()
 	var old := game.get_instance_id()
+	_at_wheel()
 	_jump(1, 20.0)
+	game.truck_screen.travel.buttons["Depot"].pressed.emit()
 	game.contract_screen.confirm.pressed.emit()
-	await physics_frame
-	check(game.radio.at_home() and game.radio.powered and not game.radio.portable and line.contract == null,
-		"FINISH sends the radio back to its shelf, still on")
-	await drive("Depot")
+	for i in 120:
+		await physics_frame
+		if current_scene != null and current_scene.get_instance_id() != old:
+			break
 	for i in 6:
 		await physics_frame
 	game = current_scene
-	check(game != null and game.get_instance_id() != old, "FINISH leads to the depot")
+	check(game != null and game.get_instance_id() != old, "Leaving leads to the depot")
 	player = game.player
 	tool = player.tool
 	line = game.state.line

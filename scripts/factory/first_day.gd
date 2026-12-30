@@ -9,7 +9,8 @@ const DEPOT := preload("res://data/maps/depot.tres")
 # test that opens the game on the street.
 static func opens(save: SolSave, played: bool) -> Array:
 	# Done or skipped, or a job finished: the truck stands in the depot.
-	if save.start_state().fridge != "open":
+	# A job taken or waiting, too: it is driven to or handed in from there.
+	if save.start_state().fridge != "open" or save.job():
 		return [DEPOT, null]
 	# A signed save that says nothing of the start is from before there was one.
 	if played and (save.player_name().is_empty() or save.has_start()):

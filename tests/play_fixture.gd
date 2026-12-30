@@ -356,6 +356,65 @@ func drive(title: String) -> bool:
 			return true
 	return false
 
+# The scene that the last key or click asked for, taken over once it is up.
+func adopt() -> void:
+	for i in 6:
+		await physics_frame
+	game = current_scene
+	player = game.player
+	tool = player.tool
+	state = game.state
+	line = state.line
+	parts = game.town.parts
+	player.set_physics_process(false)
+	tool.set_physics_process(false)
+	await physics_frame
+	await physics_frame
+
+# Picks the Depot at the wheel and answers yes: the job is brought back. False: the Depot is dark there, or
+# the game stayed. On true the depot is up and taken over.
+func drive_back() -> bool:
+	_at_wheel()
+	var button: Button = game.truck_screen.travel.buttons["Depot"]
+	if button.disabled:
+		game._stand_up()
+		return false
+	var old := game.get_instance_id()
+	button.pressed.emit()
+	game.contract_screen.confirm.pressed.emit()
+	for i in 120:
+		await physics_frame
+		if current_scene != null and current_scene.get_instance_id() != old:
+			await adopt()
+			return true
+	return false
+
+# What the question on leaving a job says, then the player stays and stands up.
+func leaving_says() -> String:
+	_at_wheel()
+	game.truck_screen.travel.buttons["Depot"].pressed.emit()
+	var said: String = game.contract_screen.body.text if game.contract_screen.visible else ""
+	game._close_screen()
+	game._stand_up()
+	return said
+
+# Drives back from the job and hands it in at the kiosk. False: the game stayed at the job.
+func finish_job() -> bool:
+	if not await drive_back():
+		return false
+	game.use_station(game.kiosk)
+	game.kiosk_screen.job_page.hand_in.pressed.emit()
+	game.kiosk_screen.close.pressed.emit()
+	return true
+
+# At the depot's kiosk: hands in what waits there, and takes the next job.
+func hand_in_and_take(title := "One house") -> void:
+	game.use_station(game.kiosk)
+	if game.save.waiting_job():
+		game.kiosk_screen.job_page.hand_in.pressed.emit()
+	game.kiosk_screen.job_page.take[title].pressed.emit()
+	game.kiosk_screen.close.pressed.emit()
+
 # Sits down with the screen on. A player who has just arrived in the depot sits already.
 func _at_wheel() -> void:
 	if not game.sitting.seat:

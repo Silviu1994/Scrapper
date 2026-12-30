@@ -126,6 +126,7 @@ func run() -> void:
 			"lift": await _show_lift(entry)
 			"hall": await _show_hall(entry)
 			"badge": await _show_badge(entry)
+			"kiosk": await _show_kiosk(entry)
 			_: await _take_apart(entry)
 		pictures = had_pictures
 	finish()
@@ -165,8 +166,8 @@ func _l2_repairs() -> void:
 	player.set_physics_process(false)
 	player.tool.set_physics_process(false)
 	line = game.state.line
-	check(line.contract != null and line.job_met() and not game.town.crawler.has_node("ContractButton")
-		and not player.tool.stowed(), "The Mine hall preview has tools and no FINISH")
+	check(line.contract != null and line.job_met()
+		and not player.tool.stowed(), "The Mine hall preview has tools")
 	var world := game.get_node("World") as WorldEnvironment
 	check(not world.environment.fog_enabled and not game.sites.find_child("WindblownDust", true, false),
 		"The Mine hall preview has neither airborne dust nor distance haze")
@@ -2403,6 +2404,31 @@ func _show_badge(entry: Dictionary) -> void:
 		if pictures:
 			await _view("%s_%s" % [entry.name, row[0]], entry.origin + Vector3(-0.1, 0.05, -0.55), entry.origin)
 	PlayerName.forget()
+
+# Aimed at from in front, it opens its screen. Walked into from any side, it stands.
+func _show_kiosk(entry: Dictionary) -> void:
+	var kiosk: SolKiosk = entry.kiosk
+	player.global_position = kiosk.to_global(Vector3(0, 0.02, 2.0))
+	await physics_frame
+	await physics_frame
+	look(kiosk.to_global(Vector3(0, 1.45, SolKiosk.DEPTH * 0.5)))
+	check(tool.target == kiosk and game.hud.kiosk_prompt(kiosk) == "[ E ]   Open", "The kiosk is aimed at")
+	press_e()
+	check(game.kiosk_screen.visible and paused and game.kiosk_screen.job_page.is_visible_in_tree(), "E opens its screen on the jobs")
+	game.kiosk_screen.close.pressed.emit()
+	for side: Vector3 in [Vector3.BACK, Vector3.FORWARD, Vector3.LEFT, Vector3.RIGHT]:
+		player.global_position = kiosk.to_global(side * 2.0 + Vector3.UP * 0.02)
+		player.velocity = Vector3.ZERO
+		for i in 90:
+			await physics_frame
+			player.rotation.y = atan2(side.x, side.z)
+			player.step(Vector3.FORWARD, player.walk_speed, STEP)
+		var at := kiosk.to_local(player.global_position)
+		check(absf(at.x) > SolKiosk.WIDTH * 0.5 + 0.2 or absf(at.z) > SolKiosk.DEPTH * 0.5 + 0.2,
+				"It can't be walked through from %s: stopped at %s" % [side, at])
+	if pictures:
+		await _view(entry.name + "_front", kiosk.to_global(Vector3(0, 1.6, 4.6)), kiosk.to_global(Vector3(0, 1.25, 0)))
+		await _view(entry.name + "_side", kiosk.to_global(Vector3(3.6, 1.9, 3.0)), kiosk.to_global(Vector3(0, 1.2, 0)))
 
 # A wall, floor or roof change is looked at, not taken apart: the house suites do that.
 func _show_room(entry: Dictionary) -> void:

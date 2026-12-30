@@ -1,7 +1,7 @@
 extends "res://tests/play_fixture.gd"
 
 # The start of a game: a porch bench and a fridge in the depot's bay, taken apart with the truck's own
-# machines until FINISH, or skipped from the Esc menu. Only the test's own files are used.
+# machines and handed in at the Sol kiosk, or skipped from the Esc menu. Only the test's own files are used.
 const CONTRACTS := preload("res://data/contracts.tres")
 const STREET := preload("res://data/maps/street.tres")
 const DEPOT := preload("res://data/maps/depot.tres")
@@ -81,8 +81,8 @@ func _first_visit() -> void:
 			scrap += ScrapLine.scrap_for(spec)
 	check(scrap == 125, "125 scrap stands there: %d" % scrap)
 	check(game.town.ladder and game.town.worktable and game.town.cart and game.town.scrapper
-		and game.town.crawler.has_node("Compactor") and game.town.crawler.has_node("ContractButton"),
-		"Compactor, rollers, ladder, worktable, cart and FINISH work here")
+		and game.town.crawler.has_node("Compactor") and not game.town.crawler.has_node("ContractButton")
+		and game.kiosk != null, "Compactor, rollers, ladder, worktable, cart and Sol's kiosk work here, with no FINISH")
 	check(not tool.stowed() and state.stored_tools.is_empty() and state.purchased.is_empty()
 		and Connections.owned("screwdriver", state) and Connections.owned("wrench", state), "Both hand tools are with the player")
 	check(game.editor == null and game.fitter == null and game.badge.collision_layer == 0,
@@ -90,12 +90,19 @@ func _first_visit() -> void:
 	for thing: String in [BENCH, FRIDGE]:
 		check(player.global_position.distance_to(game.town.parts[_ids(thing)[0]].global_position) < 6.5,
 			"%s is a few steps from where the player arrives" % thing)
-	var said := " ".join(travel_says())
-	check("Finish this job first" in said and "You are here" in said and not travel_open("One house"),
-		"The travel page is dark and still says You are here: %s" % said)
-	_at_wheel()
-	check(not game.truck_screen.pages.sell.tab.disabled and not game.save.has_stock(), "Selling shows an empty stock")
-	game._stand_up()
+	var said := travel_says()
+	check(said == ["DEPOT", "You are here", "Still to bring: 1 motherboard, 1 compressor, 1 iron"] and not travel_open("Depot"),
+		"The wheel only says what the bay's job still needs: %s" % [said])
+	game.use_station(game.kiosk)
+	var jobs: JobPage = game.kiosk_screen.job_page
+	check(jobs.hand_in.disabled and jobs.take["One house"].disabled and not game.save.has_stock()
+		and "Still to bring: 1 motherboard, 1 compressor, 1 iron" in jobs.said_lines()
+		and "Hand in the demo job first" in jobs.said_lines(),
+		"The kiosk shows the job, not yet to be handed in, and the house dark: %s" % [jobs.said_lines()])
+	jobs.hand_in.pressed.emit()
+	game._take(CONTRACTS.opening)
+	check(line.contract == CONTRACTS.start and game.save.job().is_empty(), "Neither goes through early")
+	game.kiosk_screen.close.pressed.emit()
 	_map_floor()
 
 # --- Doing the job -----------------------------------------------------------------------------------
@@ -177,32 +184,40 @@ func _store() -> void:
 			look(rack.to_global(Vector3(-x, height, 0.2)))
 			press_e()
 
-# One ingot, then FINISH as the player presses it.
+# One ingot, then the job handed in at the kiosk as the player does it.
 func _finish_job() -> void:
 	line.advance(30)
 	check(game.town.press_furnace(0), "Melt: %s, %d scrap" % [line.furnace_blocker(0), line.scrap])
 	line.advance(60)
-	var button: ContractButton = game.town.crawler.get_node("ContractButton")
-	check(line.job_met() and button.lit, "FINISH lights: %s" % [line.still_missing()])
-	player.global_position = game.town.crawler.to_global(Vector3(-2.5, -1.06, -1.5))
-	look(button.global_position)
+	check(line.job_met() and game.hud.way == "Hand in your job at the Sol kiosk",
+		"The job is met and the player is sent to the kiosk: %s / %s" % [line.still_missing(), game.hud.way])
+	var said := travel_says()
+	check(said == ["DEPOT", "You are here", "Hand in your job at the Sol kiosk."],
+		"and the wheel says the same: %s" % [said])
+	player.global_position = Vector3(game.kiosk.global_position.x, 0.02, game.kiosk.global_position.z) \
+			+ game.kiosk.global_basis.z * 1.8
+	look(game.kiosk.global_position + Vector3.UP * 1.4)
 	press_e()
-	check(game.contract_screen.visible, "FINISH asks")
-	game.contract_screen.confirm.pressed.emit()
+	check(game.kiosk_screen.visible and not game.kiosk_screen.job_page.hand_in.disabled, "Hand in lights")
+	game.kiosk_screen.job_page.hand_in.pressed.emit()
 
 func _finished(label: String) -> void:
 	var kept := _saved()
 	var kinds := kept.components.map(func(entry: Dictionary) -> String: return entry.kind)
 	kinds.sort()
-	check(kept.iron == 1 and kinds == ["compressor", "motherboard"] and kept.jobs.is_empty()
+	check(kept.iron == 1 and kinds == ["compressor", "motherboard"] and kept.jobs.is_empty() and kept.credits == 0
 		and kept.start_state().fridge == "done", "%s: one ingot and two parts are saved, the start is done: %s" % [label, kinds])
 	check(line.racked_iron + line.ready_iron == 1 and line.racked_parts.size() == 2 and line.held.is_empty(),
 		"%s: each is owned once" % label)
-	check(line.contract == null and tool.stowed() and game.hud.way.ends_with("Go to the wheel"),
-		"%s: the tools are put away and the player is sent to the wheel" % label)
-	var said := " ".join(travel_says())
-	check("You are here" in said and "Finish this job" not in said and travel_open("One house"),
-		"%s: the wheel travels at once: %s" % [label, said])
+	var jobs: JobPage = game.kiosk_screen.job_page
+	check("Demo job handed in: 1 iron melted, 0 above the minimum" in jobs.said_lines()
+		and not jobs.take["One house"].disabled, "%s: the kiosk says so and offers the house: %s" % [label, jobs.said_lines()])
+	game.kiosk_screen.close.pressed.emit()
+	check(line.contract == null and tool.stowed() and game.hud.way == "Take a job at the Sol kiosk",
+		"%s: the tools are put away and the player is sent to take a job: %s" % [label, game.hud.way])
+	var said := travel_says()
+	check(said == ["DEPOT", "You are here", "Take a job at the Sol kiosk."],
+		"%s: the wheel lists the depot alone: %s" % [label, said])
 
 func _rack_report() -> void:
 	var house: ContractTerms = CONTRACTS.opening
@@ -215,13 +230,13 @@ func _rack_report() -> void:
 	print("REPORT: travel page: ", " | ".join(travel_says()))
 
 func _sell(kind: String) -> Array:
-	_at_wheel()
+	game.use_station(game.kiosk)
 	if kind:
-		game.seat_pages.sell.sell_requested.emit(kind, 1)
+		game.kiosk_screen.sell_requested.emit(kind, 1)
 	else:
-		game.seat_pages.sell.sell_all_requested.emit()
+		game.kiosk_screen.sell_all_requested.emit()
 	var sale: Dictionary = game.save.last_sale.duplicate()
-	game._stand_up()
+	game.kiosk_screen.close.pressed.emit()
 	return [sale.get("total", 0), sale.get("share", 0)]
 
 func _bench_first() -> void:
@@ -230,6 +245,7 @@ func _bench_first() -> void:
 	_finish_job()
 	_finished("Bench first")
 	_rack_report()
+	_take_the_house()
 	check(_sell(SolSave.IRON) == [10, 3], "The ingot alone pays 10, with 3 to Sol")
 	var kept := _saved()
 	await _open()
@@ -237,6 +253,14 @@ func _bench_first() -> void:
 	check(game.map == DEPOT and line.contract == null and again.credits == kept.credits and again.paid == 3
 		and again.credits == 7 and again.iron == 0 and line.racked_parts.size() == 2,
 		"After a restart the numbers are the same: %d credits, %d paid" % [again.credits, again.paid])
+
+# Taken at the kiosk, the house is at the wheel, and the player is sent there once.
+func _take_the_house() -> void:
+	game.use_station(game.kiosk)
+	game.kiosk_screen.job_page.take["One house"].pressed.emit()
+	game.kiosk_screen.close.pressed.emit()
+	check(game.save.taken_job() == "One house" and game.hud.way == "Go to the wheel" and travel_open("One house"),
+		"The house is taken and the wheel drives there: %s" % game.hud.way)
 
 func _fridge_first() -> void:
 	await _new()
@@ -275,7 +299,7 @@ func _quitting() -> void:
 	var kept := _saved()
 	check(game.map == DEPOT and line.contract == CONTRACTS.start and not game.sheet.visible and _whole()
 		and kept.iron == 0 and kept.components.is_empty(),
-		"Quit before FINISH: bench and fridge are whole and the racks empty")
+		"Quit before handing in: bench and fridge are whole and the racks empty")
 
 # The menu's button, then the question's. True when the next scene is up.
 func _skip(label: String) -> void:
@@ -452,7 +476,8 @@ func _later_visit() -> void:
 	DirAccess.remove_absolute(sol)
 	PlayerName.forget()
 	var before := SolSave.new(sol)
-	check(before.set_player_name("Ana").is_empty() and before.finish("One house", 3, [] as Array[Dictionary], 3, 2).is_empty(),
+	check(before.set_player_name("Ana").is_empty() and before.bring_back("One house", 3, [] as Array[Dictionary], 3, 2).is_empty()
+		and before.hand_in().is_empty(),
 		"Save a finished job from before this round")
 	await _open()
 	check(game.map == DEPOT and line.contract == null and line.catalog.is_empty() and game.sitting.seat != null

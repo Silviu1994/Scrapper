@@ -1,7 +1,7 @@
 class_name ContractScreen
 extends Control
 
-# Asks before the contract ends. The game is paused behind it.
+# Asks before the truck leaves a job for the depot. The game is paused behind it.
 signal cancelled
 signal confirmed
 
@@ -14,34 +14,30 @@ func setup(normal: Font, bold: Font) -> void:
 	var column := column_on(self, 22)
 	add_line(column, heading, bold, 44, Color("f5f5ec"))
 	add_line(column, body, normal, 24, Color("bdd2d8"))
-	add_button(column, confirm, "End contract", bold, "ff9c46", "132431", confirmed.emit)
+	add_button(column, confirm, "Drive there", bold, "ff9c46", "132431", confirmed.emit)
 	add_button(column, keep, "Keep going", bold, "294552", "f5f5ec", cancelled.emit)
 	hide()
 
-# "spare" is the ingots the scrap in the tank would still make. "no_room" is a component in the hands that
-# the parts rack can't take, "shredding" a load still in the Recycler, and "own" the titles of the player's
-# components that are off the rack.
-func ask(job: Dictionary, lacking: Dictionary, melted: int, spare := 0, no_room := "", shredding := false,
+# "spare" is the ingots the scrap in the tank would still make, "shredding" a load still in the Recycler,
+# and "own" the titles of the player's components that are off the rack.
+func ask(job: Dictionary, lacking: Dictionary, melted: int, spare := 0, shredding := false,
 		own := PackedStringArray()) -> void:
-	heading.text = "End the contract?"
+	heading.text = "Drive back to the depot?"
 	body.text = "%d / %d components on the rack.\n%d / %d iron melted.\nFull yield there: %d components, %d iron." % [
 		job.components - lacking.components, job.components, melted, job.minimum_iron, job.found, job.iron]
-	body.text += "\nYour ingots and the components on the rack or in your hands come with you."
-	body.text += " Everything else stays behind."
-	if no_room:
-		body.text += "\nThe rack is full: the %s in your hands stays behind." % no_room.to_lower()
+	body.text += "\nThe job ends here: you can't drive back to this place."
+	body.text += "\nYour ingots and the components on the rack come with you. Everything else stays behind."
 	if own.size() == 1:
 		body.text += "\nYour own %s is not on the rack and stays behind." % own[0].to_lower()
 	elif own:
 		body.text += "\n%d of your own components are not on the rack and stay behind." % own.size()
 	if shredding:
 		body.text += "\nThe load in the Recycler stays behind."
-	body.text += "\nThen drive on from the wheel."
 	if spare > 0:
 		body.text += "\nScrap for %d more ingot%s stays in the tank." % [spare, "" if spare == 1 else "s"]
 	show()
 
-# A full screen over the paused game with a centred column, as this one is built.
+# A full screen over the paused game with a centred column, as this and the kiosk's screen are built.
 static func column_on(screen: Control, gap: int) -> VBoxContainer:
 	screen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var shade := ColorRect.new()

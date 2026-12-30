@@ -205,10 +205,8 @@ func _strip_job() -> void:
 			keeps.append(id)
 	fixture.check(keeps.size() == line.catalog.size() - 144 and line.racked_parts.size() == 10
 			and line.melted == 47 and line.job_met(), "The frame stays, all ten components are racked and 47 ingots melt")
-	var button := game.get_node("Crawler/ContractButton") as ContractButton
-	game.use_station(button)
-	game._end_contract()
-	fixture.check(line.contract == null and game.save.jobs.is_empty(), "FINISH completes the preview job in memory")
+	fixture.check(game.save.jobs.is_empty(),
+			"The preview job counts nothing")
 
 func _strip_part(id: String, phases: Dictionary) -> bool:
 	var part: ScrapComponent = parts.get(id)

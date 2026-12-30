@@ -3,7 +3,7 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $affected = Join-Path $PSScriptRoot 'affected.ps1'
 $appliance = 'appliance_smoke crafting_smoke panel_library countertop_clearance lids'
-$testing = 'testing:toy_box testing:mirror testing:kettle testing:washer testing:dryer testing:dishwasher testing:oven testing:countertop_oven testing:microwave testing:fridge testing:chest_freezer testing:air_conditioner testing:television testing:indoor_ac testing:water_heater testing:boiler testing:vehicle_lift testing:id_badge testing:home_battery testing:home_battery_2 testing:home_battery_3 testing:air_compressor testing:distribution_cabinet testing:water_pump testing:house_doors'
+$testing = 'testing:toy_box testing:mirror testing:kettle testing:washer testing:dryer testing:dishwasher testing:oven testing:countertop_oven testing:microwave testing:fridge testing:chest_freezer testing:air_conditioner testing:television testing:indoor_ac testing:water_heater testing:boiler testing:vehicle_lift testing:id_badge testing:sol_kiosk testing:home_battery testing:home_battery_2 testing:home_battery_3 testing:air_compressor testing:distribution_cabinet testing:water_pump testing:house_doors'
 $cases = @(
     @('compactor empty_plot throwing demo_job ramp cart', 'scripts/factory/compactor.gd', 'tests/compactor.gd'),
     @('testing:truck_garage', 'data/maps/truck_garage.tres', 'tools/truck_garage_preview.tscn', 'tools/Truck garage.cmd', 'tests/truck_garage.gd'),
@@ -92,7 +92,7 @@ $cases = @(
     @('lift', 'tools/vehicle_lift_preview.tscn', 'tests/lift.gd'),
     @('car', 'data/materials/vehicle_paint.gdshader', 'tests/car.gd'),
     @('lids', 'tests/lids.gd'),
-    @('contract selling depot seat demo_job', 'data/contracts.tres', 'scripts/ui/contract_screen.gd', 'scripts/factory/contract_button.gd', 'tests/contract.gd'),
+    @('contract selling depot seat demo_job', 'data/contracts.tres', 'scripts/ui/contract_screen.gd', 'tests/contract.gd'),
     @('demo_job', 'scripts/factory/first_day.gd', 'scripts/salvage/place_things.gd', 'scripts/ui/skip_start.gd', 'tests/demo_job.gd'),
     @('seat depot round_trip demo_job', 'scripts/factory/contract_list.gd'),
     @('selling', 'tests/selling.gd'),
@@ -102,7 +102,8 @@ $cases = @(
     @('kept_parts selling', 'scripts/factory/kept_stock.gd', 'scripts/factory/sol_prices.gd', 'scripts/ui/sell_page.gd',
         'data/prices.tres'),
     @('kept_parts selling demo_job', 'scripts/systems/sol_save.gd'),
-    @('selling', 'scripts/factory/sol_bill.gd', 'scripts/ui/bill_page.gd', 'data/sol_bill.tres'),
+    @('selling demo_job', 'scripts/factory/sol_bill.gd', 'scripts/ui/bill_page.gd', 'scripts/ui/kiosk_screen.gd', 'scripts/ui/job_page.gd', 'data/sol_bill.tres'),
+    @('selling depot demo_job testing:sol_kiosk', 'scripts/factory/sol_kiosk.gd'),
     @('empty_plot depot street testing:truck_garage', 'data/maps/street.tres', 'scripts/sites/plot_yard.gd'),
     @('shredder_feed contract', 'scripts/factory/push_button.gd'),
     @('ladder', 'scripts/ladder/ladder.gd', 'tests/ladder.gd'),

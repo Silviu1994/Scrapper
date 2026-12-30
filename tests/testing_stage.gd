@@ -105,6 +105,11 @@ func add(found: Dictionary) -> String:
 		"badge":
 			entry.origin = Vector3(ROW.x, BADGE_HEIGHT, ROW.y)
 			pieces.append(entry)
+		"kiosk": # Its own room in the row, so no other piece stands in it.
+			_wrap_row(SolKiosk.WIDTH)
+			entry.origin = Vector3(_cursor + SolKiosk.WIDTH * 0.5, 0, _depth)
+			_cursor += SolKiosk.WIDTH + GAP
+			pieces.append(entry)
 		"road":
 			for x in ROAD_LENGTH:
 				if not layout.place({"key": "road", "cell": ROAD_CELL + Vector2i(x, 0), "turn": 0,
@@ -296,6 +301,11 @@ func finish(game: Node, clean := false) -> void:
 			_utility_wall(game, entry)
 		if entry.kind == "badge": # A thing of the workshop, not salvage: it only hangs there.
 			entry.badge = IdBadge.hang(game, entry.origin, 180.0)
+		elif entry.kind == "kiosk": # Sol's, not salvage: it only stands there, its front to the workshop.
+			entry.kiosk = SolKiosk.new()
+			game.add_child(entry.kiosk)
+			entry.kiosk.position = entry.origin
+			entry.kiosk.setup(game.save)
 		elif entry.kind in ["hung", "loose"]:
 			var mounted := {}
 			entry.recipe.mount(mounted, entry.id, entry.origin, PI)

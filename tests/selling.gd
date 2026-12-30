@@ -1,9 +1,9 @@
 extends "res://tests/play_fixture.gd"
 
-# Selling on the truck's screen in the depot: FINISH keeps every ingot, Sol pays each ingot and component
-# once less the share of the debt, one, a row or everything, the bill takes extra payments, the next job
-# waits while the truck is too full, and the Sol save holds it all through a restart. Only the test's own
-# files are used.
+# The Sol kiosk: driving back keeps every ingot, handing in counts the job, the kiosk pays each ingot and
+# component once less Sol's share of the debt, one, a row or everything, the bill takes extra payments, the
+# next job waits while the truck is too full, and the Sol save holds it all through a restart. Only the
+# test's own files are used.
 const DEPOT := preload("res://data/maps/depot.tres")
 const STREET := preload("res://data/maps/street.tres")
 
@@ -45,23 +45,8 @@ func _reopen() -> void:
 	paused = false
 	await restore(true)
 	current_scene = game
-
-# Sit at the wheel with a page of the truck's screen open.
-func _shop(tab := "sell") -> void:
-	_at_wheel()
-	game.truck_screen.turn_to(tab)
-
-func _close() -> void:
+	# In the depot the player is found at the wheel, and gets up to walk to the kiosk.
 	game._stand_up()
-
-func _open_now() -> bool:
-	return game.sitting.seat != null and game.truck_screen.visible
-
-func _tab(id: String) -> Button:
-	return game.truck_screen.pages[id].tab
-
-func _stand_button() -> Button:
-	return game.truck_screen.find_child("StandUp", true, false)
 
 # Melt as the player does, racking each ingot before the next.
 func _melt_to_rack(count: int) -> void:
@@ -76,39 +61,57 @@ func _cast(seconds := 60.0) -> void:
 		check(false, "Cast an ingot: " + line.furnace_blocker())
 	line.advance(seconds)
 
-# Press FINISH and confirm, twice, then wait for the next scene. False: the game stayed.
-# The sales here are of iron alone, so these contracts ask for 20 ingots and nothing else.
-var _report := "" # What FINISH said, before the drive.
+# Drives back from a job of 20 ingots and no components, confirming twice, and hands it in. False: the
+# game stayed at the job.
+var _report := "" # What the kiosk said at the hand-in.
 
 func _finish() -> bool:
 	iron_job(20)
-	var button := game.get_node("Crawler/ContractButton") as ContractButton
-	game.use_station(button)
-	check(game.contract_screen.visible, "FINISH asks first")
+	_at_wheel()
+	game.truck_screen.travel.buttons["Depot"].pressed.emit()
+	check(game.contract_screen.visible, "Picking the Depot asks first")
 	var old := game.get_instance_id()
 	game.contract_screen.confirm.pressed.emit()
 	game.contract_screen.confirm.pressed.emit()
-	_report = game.hud.message
-	if line.contract or not await drive("Depot"):
+	if not await _arrived(old):
 		return false
-	return await _arrived(old)
+	_report = "\n".join(_hand_in())
+	return true
 
 func _arrived(old: int) -> bool:
-	for i in 6:
+	for i in 120:
 		await physics_frame
-	if current_scene.get_instance_id() == old:
-		return false
-	game = current_scene
-	player = game.player
-	tool = player.tool
-	state = game.state
-	line = state.line
-	parts = game.town.parts
-	player.set_physics_process(false)
-	tool.set_physics_process(false)
-	await physics_frame
-	await physics_frame
-	return true
+		if current_scene != null and current_scene.get_instance_id() != old:
+			await adopt()
+			game._stand_up()
+			return true
+	return false
+
+# Hands in at the kiosk and gives what it said.
+func _hand_in() -> PackedStringArray:
+	game.use_station(game.kiosk)
+	game.kiosk_screen.job_page.hand_in.pressed.emit()
+	var said: PackedStringArray = game.kiosk_screen.job_page.said_lines()
+	game.kiosk_screen.close.pressed.emit()
+	return said
+
+# Everything the kiosk's job page says.
+func _jobs_say() -> PackedStringArray:
+	game.use_station(game.kiosk)
+	var said: PackedStringArray = game.kiosk_screen.job_page.said_lines()
+	game.kiosk_screen.close.pressed.emit()
+	return said
+
+# Whether the next job can be taken at the kiosk.
+func _job_open() -> bool:
+	game.use_station(game.kiosk)
+	var open: bool = not game.kiosk_screen.job_page.take["One house"].disabled
+	game.kiosk_screen.close.pressed.emit()
+	return open
+
+func _open_sell() -> void:
+	game.use_station(game.kiosk)
+	game.kiosk_screen.ways[game.kiosk_screen.sell_page].pressed.emit()
 
 func _stored() -> Dictionary:
 	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(sol))
@@ -125,19 +128,27 @@ func _first_contract() -> void:
 	line.scrap = 90
 	check(line.racked_iron == 18 and line.held_iron == 1 and line.ready_iron == 1 and line.iron_to_sell() == 20,
 		"Iron on the rack, in the tray and in the hands counts once each")
-	check(await _finish(), "FINISH leads on")
+	# The wheel takes nobody with full hands.
+	line.put_iron(true)
+	check(await _finish(), "The Depot leads back")
 	check(game.map == DEPOT and game.save.iron == 20 and game.save.last.melted == 20 and game.save.credits == 0,
 		"Twenty ingots are kept, none paid yet")
 	check(_stored().get("iron") == 20.0 and _stored().get("money", {}).get("credits") == 0.0
-		and not FileAccess.file_exists(sol + ".tmp"), "FINISH saved them, in one piece")
-	check("20 iron melted" in _report and game.save.iron == 20 and game.hud.way.is_empty(),
-		"FINISH says how it went, and arriving sells nothing: " + _report)
+		and not FileAccess.file_exists(sol + ".tmp"), "Driving back saved them, in one piece")
+	check("One house handed in: 20 iron melted, 0 above the minimum" in _report and game.save.jobs == {"One house": 1}
+		and game.save.iron == 20, "Handing in says how it went, selling nothing: %s" % _report)
 	await _reopen()
 	check(game.map == DEPOT and line.contract == null and game.save.iron == 20 and line.racked_iron == 20,
 		"Closed before selling, the game opens in the depot with the iron on the rack")
 
+func _aim_at(station: Node3D, front: float) -> void:
+	player.global_position = station.to_global(Vector3(0, 0.02, front))
+	await physics_frame
+	await physics_frame
+	look(station.global_position + Vector3.UP * 1.4)
+
 func _page() -> SellPage:
-	return game.seat_pages.sell
+	return game.kiosk_screen.sell_page
 
 func _row(kind := SolSave.IRON) -> Dictionary:
 	return _page().rows[kind]
@@ -147,39 +158,57 @@ func _everything() -> void:
 	_page().confirm.pressed.emit()
 
 func _sale() -> void:
-	var said := travel_says()
-	check(not travel_open("One house") and "Room for 34 more ingots, this job needs 47. Sell first." in said,
+	var said := _jobs_say()
+	check(not _job_open() and "Room for 34 more ingots, this job needs 47. Sell first." in said,
 		"The job is dark and says why: %s" % [said])
 	check("Pays at least 470 credits   /   Sol keeps 118 for your debt" in said,
-		"The travel page shows the full payment and Sol's share")
-	_shop()
+		"The kiosk's card shows the full payment and Sol's share")
+	await _aim_at(game.kiosk, 2.6)
+	check(tool.target == game.kiosk and game.kiosk.prompt() == "[ E ]   Open", "The kiosk is aimed at")
+	var screen: KioskScreen = game.kiosk_screen
+	press_e()
+	check(screen.visible and screen.job_page.is_visible_in_tree(), "It opens on the jobs")
+	var before_size := root.size
+	root.size = Vector2i(1600, 900)
+	screen.open(game.save, game._jobs())
+	for i in 3:
+		await process_frame
+	check(root.get_visible_rect().encloses(screen.ways[screen.job_page].get_global_rect())
+		and root.get_visible_rect().encloses(screen.job_page.take["One house"].get_global_rect()),
+		"The job and the ways under it are on the screen as it opens: %s" % screen.job_page.take["One house"].get_global_rect())
+	root.size = before_size
+	screen.ways[screen.sell_page].pressed.emit()
 	var list := _page()
-	check(_open_now() and not paused and list.is_visible_in_tree() and list.rows.keys() == [SolSave.IRON]
-		and _row().count.text == "x 20" and not _row().one.disabled and _row().all.text == "Sell all 20"
+	check(screen.visible and paused and list.rows.keys() == [SolSave.IRON] and _row().count.text == "x 20"
+		and not _row().one.disabled and _row().all.text == "Sell all 20"
 		and list.last_job.text == "Last job: 20 iron melted, 0 above the minimum", "The screen lists the ingots")
 	check(list.total.text == "Everything: 200 credits   /   Sol keeps 50   /   You get 150"
 		and list.account.text == "Still owed: 750 credits   /   Your credits: 0",
 		"with Sol's share, what is kept and what is owed: " + list.total.text)
-	_tab("bill").pressed.emit()
-	var page: BillPage = game.seat_pages.bill
-	check(page.is_visible_in_tree() and not list.is_visible_in_tree() and page.made_out.text.ends_with("Contractor")
+	screen.ways[screen.bill_page].pressed.emit()
+	var page := screen.bill_page
+	check(page.is_visible_in_tree() and not screen.sell_page.visible and page.made_out.text.ends_with("Contractor")
 		and page.rows["Mobile workshop"].text == "600" and page.rows["Ladder"].text == "50"
 		and page.rows["Radio"].text == "40" and page.rows["Screwdriver"].text == "30" and page.rows["Wrench"].text == "30"
 		and page.rows["Total"].text == "750" and page.rows["Paid so far"].text == "0"
 		and page.rows["Still owed"].text == "750 credits", "The bill lists the five things, 750 in all")
 	check(page.plus.disabled and page.minus.disabled and page.pay.disabled, "With no credits nothing can be paid")
 	press_escape()
-	check(not _open_now() and not paused, "Esc gets up from the bill")
-	_shop("bill")
-	_tab("sell").pressed.emit()
-	check(list.is_visible_in_tree() and not page.is_visible_in_tree(), "The bill leads back to selling")
+	check(not screen.visible and not paused, "Esc closes the bill too")
+	press_e()
+	check(screen.job_page.visible and not page.visible, "The kiosk opens on the jobs again")
+	screen.ways[screen.bill_page].pressed.emit()
+	screen.ways[screen.sell_page].pressed.emit()
+	check(screen.sell_page.visible and not page.visible, "and the bill leads back to it")
+	screen.close.pressed.emit()
+	press_e()
 	_key(KEY_E)
-	check(not _open_now() and not paused and game.hud.visible and game.save.iron == 20, "E gets up from selling")
-	_shop()
+	check(not screen.visible and not paused and game.hud.visible and game.save.iron == 20, "E closes it")
+	press_e()
 	press_escape()
-	check(not _open_now() and not paused, "Esc does too")
+	check(not screen.visible and not paused, "Esc closes it")
 
-	_shop()
+	_open_sell()
 	list.everything.pressed.emit()
 	check(list.question.visible and list.question.text.begins_with("Sell 20 ingots and 0 components?")
 		and "200 credits, Sol keeps 50, you get 150." in list.question.text and game.save.iron == 20,
@@ -200,16 +229,16 @@ func _sale() -> void:
 		"The row is spent and the rack is empty")
 	check(_stored().get("money") == {"credits": 150.0, "paid": 50.0, "iron_sold": 20.0, "earned": 200.0}
 		and _stored().get("iron") == 0.0, "One write holds the credits, the debt and the sold iron")
-	_close()
-	check(travel_open("One house"), "The job lights")
+	screen.close.pressed.emit()
+	check(_job_open(), "The job lights")
 
 	await _reopen()
 	check(game.map == DEPOT and game.save.credits == 150 and game.save.owed() == 700 and game.save.iron == 0
-		and travel_open("One house"), "Closed after selling, the credits and the debt are still there")
-	_shop()
-	check(_page().rows.is_empty() and _page().total.text == "Nothing to sell" and _page().everything.disabled,
-		"Nothing left to sell")
-	_close()
+		and _job_open(), "Closed after selling, the credits and the debt are still there")
+	_open_sell()
+	check(_page().rows.is_empty() and _page().total.text == "Nothing to sell" and _page().everything.disabled
+		and game.kiosk.prompt() == "[ E ]   Open", "Nothing left to sell")
+	game.kiosk_screen.close.pressed.emit()
 
 func _key(code: Key) -> void:
 	var key := InputEventKey.new()
@@ -218,9 +247,13 @@ func _key(code: Key) -> void:
 	key.pressed = true
 	root.push_input(key)
 
+# Takes the job at the kiosk and drives there from the wheel.
 func _job_start() -> bool:
-	var old := game.get_instance_id()
-	return await drive("One house") and await _arrived(old)
+	hand_in_and_take()
+	if not await drive("One house"):
+		return false
+	await adopt()
+	return true
 
 # Rack, hands and a melt still going.
 func _second_contract() -> void:
@@ -230,7 +263,7 @@ func _second_contract() -> void:
 	var before := FileAccess.get_file_as_bytes(sol)
 	_melt_to_rack(5)
 	await _reopen()
-	check(game.map == DEPOT and game.save.credits == 150 and game.save.iron == 0
+	check(game.map == DEPOT and game.save.taken_job() == "One house" and game.save.credits == 150 and game.save.iron == 0
 		and FileAccess.get_file_as_bytes(sol) == before, "Quitting during a contract loses only its own iron")
 	check(await _job_start(), "Start it again")
 	_melt_to_rack(20)
@@ -238,13 +271,16 @@ func _second_contract() -> void:
 	_cast(0.1)
 	check(line.melting and line.held_iron == 1 and line.racked_iron == 19 and line.iron_to_sell() == 21,
 		"Rack, hands and the melt in progress count once each")
+	game.use_station(wheel())
+	check(not game.sitting.seat and game.hud.message == "Put it down first", "The wheel waits for the ingot to be put down")
+	line.put_iron(true)
 	check(await _finish() and game.save.iron == 21 and game.save.last.melted == 21, "All 21 leave the contract")
-	_shop()
+	_open_sell()
 	check(_page().last_job.text == "Last job: 21 iron melted, 1 above the minimum", "One above the minimum")
 	_everything()
 	check(game.save.credits == 307 and game.save.paid == 103, "They fetch 210: Sol's quarter is rounded up on 410 in all")
 	_adds_up(410)
-	_close()
+	game.kiosk_screen.close.pressed.emit()
 
 # A folder where the temporary file goes makes every write fail.
 func _failed_saves() -> void:
@@ -254,12 +290,25 @@ func _failed_saves() -> void:
 	DirAccess.make_dir_absolute(sol + ".tmp")
 	check(not await _finish() and line.contract != null and not paused and line.racked_iron == 20
 		and "still open" in game.hud.message and FileAccess.get_file_as_bytes(sol) == before,
-		"A failed save at FINISH keeps the contract open and says so: " + game.hud.message)
+		"A failed save on leaving keeps the contract open and says so: " + game.hud.message)
 	DirAccess.remove_absolute(sol + ".tmp")
-	check(await _finish() and game.save.iron == 20, "FINISH works once it can save")
+	iron_job(20)
+	check(await drive_back() and game.save.iron == 20, "Leaving works once it can save")
 	before = FileAccess.get_file_as_bytes(sol)
 	DirAccess.make_dir_absolute(sol + ".tmp")
-	_shop()
+	var failed := _hand_in()
+	check("Could not save. Check local storage." in failed and game.save.waiting_job() == "One house"
+		and FileAccess.get_file_as_bytes(sol) == before, "A failed hand-in leaves the job waiting and says so")
+	DirAccess.remove_absolute(sol + ".tmp")
+	_hand_in()
+	DirAccess.make_dir_absolute(sol + ".tmp")
+	before = FileAccess.get_file_as_bytes(sol)
+	game.use_station(game.kiosk)
+	game.kiosk_screen.sell_page.everything.pressed.emit()
+	game.kiosk_screen.job_page.take["One house"].pressed.emit()
+	game.kiosk_screen.close.pressed.emit()
+	check(game.save.job().is_empty() and FileAccess.get_file_as_bytes(sol) == before, "A failed take takes nothing")
+	_open_sell()
 	_row().one.pressed.emit()
 	_row().all.pressed.emit()
 	_everything()
@@ -272,8 +321,8 @@ func _failed_saves() -> void:
 	check(game.save.credits == 457 and game.save.paid == 153 and game.save.iron == 0,
 		"and sells once it can, once")
 	_adds_up(610)
-	_close()
-	check(travel_open("One house"), "with the job open again")
+	game.kiosk_screen.close.pressed.emit()
+	check(_job_open(), "with the job open again")
 
 # The credits kept and the debt paid off are together what all the iron was worth.
 func _adds_up(worth: int) -> void:
@@ -282,16 +331,17 @@ func _adds_up(worth: int) -> void:
 		and stored.get("credits") == float(game.save.credits) and stored.get("paid") == float(game.save.paid),
 		"Credits and paid debt make %d: %d + %d" % [worth, game.save.credits, game.save.paid])
 
-# The line of the travel page that says what the job pays.
+# The line of the kiosk's card that says what the job pays.
 func _pays() -> String:
-	for text: String in travel_says():
+	for text: String in _jobs_say():
 		if text.begins_with("Pays at least"):
 			return text
 	return ""
 
 func _bill() -> BillPage:
-	_shop("bill")
-	return game.seat_pages.bill
+	game.use_station(game.kiosk)
+	game.kiosk_screen.ways[game.kiosk_screen.bill_page].pressed.emit()
+	return game.kiosk_screen.bill_page
 
 # One press: down and up.
 func _tap(button: Button) -> void:
@@ -336,7 +386,7 @@ func _paying_extra() -> void:
 		and page.rows["Paid so far"].text == "203" and page.rows["Still owed"].text == "547 credits",
 		"Fifty is paid off, once")
 	_adds_up(610)
-	_close()
+	game.kiosk_screen.close.pressed.emit()
 	await _reopen()
 	check(game.save.credits == 407 and game.save.owed() == 547 and game.save.iron_sold == 61,
 		"After closing the game the payment holds")
@@ -359,10 +409,10 @@ func _last_of_the_debt() -> void:
 	page.pay.pressed.emit()
 	check(game.save.credits == 0 and game.save.owed() == 643 and page.plus.disabled and page.pay.disabled,
 		"They go to the last one, and then nothing is left to pay with")
-	_close()
+	game.kiosk_screen.close.pressed.emit()
 	# Fewer than ten owed, many credits.
 	await _set_up(1000, 743)
-	check("Sol keeps 7 for your debt" in _pays(), "The travel page says the real share: " + _pays())
+	check("Sol keeps 7 for your debt" in _pays(), "The kiosk's card says the real share: " + _pays())
 	page = _bill()
 	for i in 3:
 		_tap(page.plus)
@@ -372,26 +422,26 @@ func _last_of_the_debt() -> void:
 		and page.rows["Still owed"].text == "PAID" and not page.controls.visible and "nothing more" in page.terms.text,
 		"and the bill says paid")
 	check(game.save.pay(10).is_empty() and game.save.paid == 750 and game.save.credits == 993, "Nothing more is taken")
-	_close()
-	check(not "Sol keeps" in _pays() and travel_open("One house"), "The travel page drops the share")
+	game.kiosk_screen.close.pressed.emit()
+	check(not "Sol keeps" in _pays() and _job_open(), "The kiosk's card drops the share")
 	# A sale with less owed than the share.
 	await _set_up(5, 720, 20)
 	check("Sol keeps 30 for your debt" in _pays(), "With 30 owed Sol keeps 30")
-	_shop()
+	_open_sell()
 	check("Sol keeps 30 /" in _page().total.text.replace("   /", " /"), "and the sale says so: " + _page().total.text)
 	_everything()
 	check(game.save.credits == 175 and game.save.paid == 750 and game.save.owed() == 0
 		and _page().account.text.begins_with("Debt paid"), "That sale takes 30 and ends the debt")
-	_close()
-	check(not "Sol keeps" in _pays(), "and the travel page says no share")
+	game.kiosk_screen.close.pressed.emit()
+	check(not "Sol keeps" in _pays(), "and the card says no share")
 	await _reopen()
 	check(game.save.credits == 175 and game.save.owed() == 0, "and it stays ended")
 	await _set_up(5, 750, 20)
-	_shop()
+	_open_sell()
 	_everything()
 	check(game.save.credits == 205 and game.save.paid == 750 and "Sol kept 0." in _page().status.text,
 		"With the debt paid Sol takes nothing")
-	_close()
+	game.kiosk_screen.close.pressed.emit()
 
 # Every body on the parts rack, by kind.
 func _on_rack() -> Dictionary:
@@ -420,7 +470,7 @@ func _kept(kinds: Dictionary, iron: int) -> void:
 # One, a row and everything, each part paid once.
 func _components() -> void:
 	await _kept({"motherboard": 6, "motor": 2, "battery_pack": 1}, 3)
-	_shop()
+	_open_sell()
 	var list := _page()
 	check(list.rows.keys() == ["iron", "motherboard", "motor", "battery_pack"] and _listed_as_racked()
 		and list.total.text == "Everything: 134 credits   /   Sol keeps 34   /   You get 100",
@@ -441,11 +491,11 @@ func _components() -> void:
 	list.confirm.pressed.emit()
 	check(game.save.stock().is_empty() and game.save.credits == 100 and game.save.paid == 34 and _listed_as_racked()
 		and game.town.parts.is_empty(), "Everything goes once: 134 in all, 34 of it to Sol")
-	_close()
+	game.kiosk_screen.close.pressed.emit()
 	await _reopen()
 	check(_listed_as_racked() and line.racked_parts.is_empty() and game.save.credits == 100, "and it stays sold")
 	await _kept({"motherboard": 3, "motor": 2}, 2)
-	_shop()
+	_open_sell()
 	_row("motor").one.pressed.emit()
 	await _reopen()
 	check(_listed_as_racked() and game.save.count_of("motor") == 1 and line.racked_parts.size() == 4,
@@ -456,14 +506,14 @@ func _one_by_one() -> void:
 	var ends := []
 	for one_at_a_time: bool in [true, false]:
 		await _kept({"heating_element": 10}, 0)
-		_shop()
+		_open_sell()
 		if one_at_a_time:
 			for i in 10:
 				_row("heating_element").one.pressed.emit()
 		else:
 			_row("heating_element").all.pressed.emit()
 		ends.append([game.save.credits, game.save.paid, game.save.owed()])
-		_close()
+		game.kiosk_screen.close.pressed.emit()
 	check(ends[0] == ends[1] and ends[0] == [37, 13, 737], "Ten one by one and ten in a row leave the same: %s" % [ends])
 
 # A real click, through the window, on whatever is at that place.
@@ -510,7 +560,7 @@ func _second_clicks() -> void:
 	root.size = Vector2i(1600, 900)
 	var goods := {"motherboard": 3, "motor": 3, "pump": 3}
 	await _kept(goods, 3)
-	_shop()
+	_open_sell()
 	var list := _page()
 	var wrong := []
 	await _again(goods)
@@ -550,7 +600,7 @@ func _second_clicks() -> void:
 	await _click(one)
 	await _click(one)
 	check(game.save.count_of("motherboard") == 1, "Two quick separate clicks sell two motherboards")
-	_close()
+	game.kiosk_screen.close.pressed.emit()
 
 # Every kind there is, ingots and a few more to come: the ways out stay on the screen, the rest scrolls.
 func _long_list() -> void:
@@ -564,11 +614,12 @@ func _long_list() -> void:
 	await _kept({}, 3)
 	for window: Vector2i in [Vector2i(1600, 900), Vector2i(1280, 720)]:
 		root.size = window
-		_shop()
+		_open_sell()
 		await _again(goods)
+		var screen: KioskScreen = game.kiosk_screen
 		var list := _page()
 		var view := Rect2(Vector2.ZERO, root.get_visible_rect().size)
-		var out := [_stand_button(), _tab("travel"), _tab("sell"), _tab("buy"), _tab("bill"), list.everything].filter(
+		var out := ([screen.close, list.everything] + screen.ways.values()).filter(
 				func(button: Button) -> bool: return not view.encloses(button.get_global_rect()))
 		check(list.rows.size() == prices.size() + 1 and out.is_empty()
 			and list.list.size.y > list.scroll.size.y, "With %d rows at %d x %d all the buttons are on the screen" % [
@@ -578,55 +629,56 @@ func _long_list() -> void:
 			await process_frame
 		var last: Button = list.rows.values().back().one
 		check(list.scroll.get_global_rect().encloses(last.get_global_rect()), "and the last row can be scrolled to")
-		_close()
+		screen.close.pressed.emit()
 	for kind: String in prices.keys():
 		if not real.has(kind):
 			prices.erase(kind)
 	root.size = Vector2i(1600, 900)
 
-# A screen with much to lose: credits, a debt, ingots, parts and an amount already chosen on the bill.
-func _rich(page: String) -> void:
-	_shop()
+# A kiosk with much to lose: credits, a debt, ingots, parts and an amount already chosen on the bill.
+func _rich(page: Button) -> void:
 	game.save.credits = 2000
 	game.save.paid = 0
 	game.save.upgrades.clear()
 	game.save.last_sale = {}
 	await _again({"motherboard": 2, "motor": 2, "pump": 2, "drum": 2})
-	game.seat_pages.buy.refresh(game.save)
-	var bill: BillPage = game.seat_pages.bill
-	bill.refresh(game.save)
-	_shop("bill")
+	game.kiosk_screen.open(game.save, game._jobs())
+	game.kiosk_screen.bill_page.amount = 0
+	game.kiosk_screen.ways[game.kiosk_screen.bill_page].pressed.emit()
 	for i in 3:
 		await process_frame
-	bill.plus.button_down.emit()
-	bill.plus.button_up.emit()
-	_shop(page)
+	game.kiosk_screen.bill_page.plus.button_down.emit()
+	game.kiosk_screen.bill_page.plus.button_up.emit()
+	(page if page else game.kiosk_screen.ways[game.kiosk_screen.sell_page]).pressed.emit()
 	for i in 3:
 		await process_frame
 
-# A double click on a tab or on the way out buys, pays and sells nothing on the page it opens.
+# A double click on a way to another page, or out, buys, pays and sells nothing on the page it opens.
 func _ways_out() -> void:
 	root.size = Vector2i(1600, 900)
 	await _kept({}, 3)
+	_open_sell()
+	var screen: KioskScreen = game.kiosk_screen
 	var wrong := []
-	for from: String in ["sell", "bill", "buy"]:
+	for from: Button in [null, screen.ways[screen.bill_page], screen.ways[screen.tools_page], screen.ways[screen.job_page]]:
 		await _rich(from)
-		var glass: float = game.truck_screen._scroll.size.y
-		var page_height: float = game.seat_pages[from].get_combined_minimum_size().y
-		check(page_height <= glass, "The %s page is no taller than the glass: %d of %d" % [from, page_height, glass])
-		var ways := ["travel", "sell", "buy", "bill", ""]
-		for way: String in ways:
+		var ways := screen.ways.values().filter(
+			func(button: Button) -> bool: return not button.disabled)
+		var page_height := 0.0
+		for page: Control in [screen.job_page, screen.sell_page, screen.bill_page, screen.tools_page]:
+			page_height = maxf(page_height, page.get_combined_minimum_size().y)
+		check(page_height <= KioskScreen.PAGE_HEIGHT, "No page is taller than the room for it: %d" % page_height)
+		for way: Button in ways:
 			await _rich(from)
-			var button := _tab(way) if way else _stand_button()
-			for at: Vector2 in _all_over(button):
+			for at: Vector2 in _all_over(way):
 				await _rich(from)
 				var before := [game.save.credits, game.save.paid, game.save.upgrades.duplicate(), game.save.stock()]
 				await _click(at)
 				await _click(at)
 				if before != [game.save.credits, game.save.paid, game.save.upgrades.duplicate(), game.save.stock()]:
-					wrong.append([way, at])
-	check(wrong.is_empty(), "No second click on a tab or on Stand up buys, pays or sells: %s" % [wrong.slice(0, 4)])
-	_close()
+					wrong.append([way.text, at])
+	check(wrong.is_empty(), "No second click on a button under the pages buys, pays or sells: %s" % [wrong.slice(0, 4)])
+	screen.close.pressed.emit()
 
 func _write(text: String) -> void:
 	var file := FileAccess.open(sol, FileAccess.WRITE)
@@ -634,11 +686,12 @@ func _write(text: String) -> void:
 	file.close()
 
 func _bad_saves() -> void:
-	for text: String in ["not a save", '{"version":99}', '{"version":4,"iron":-5}']:
+	for text: String in ["not a save", '{"version":99}', '{"version":4,"iron":-5}', '{"version":4,"job":{"waiting":1}}']:
 		_write(text)
 		await _reopen()
 		check(game.map == STREET and "protected" in game.hud.message, "An unreadable save is reported: " + text)
 		_melt_to_rack(20)
+		iron_job(20)
 		check(not await _finish() and line.contract != null and FileAccess.get_file_as_string(sol) == text,
 			"and never overwritten")
 	var old := '{"version":1,"credits":200,"contract":{"iron":20,"melted":20,"minimum":20,"price":10,"sold":true}}'

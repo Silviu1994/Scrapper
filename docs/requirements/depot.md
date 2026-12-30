@@ -1,6 +1,6 @@
 # The depot, and the seat at the wheel
 
-**Status:** agreed on 29 December ("Yes, build both"). Choices that are not marked as picked are still open. All of B1 to B6 is built and kept (30 December).
+**Status:** agreed on 29 December ("Yes, build both"). Choices that are not marked as picked are still open. B1 to B5 are built and kept (30 December). B6 is built with [the kiosk](#the-kiosk-30-december), not yet played.
 
 **Goal:** the player lives in the truck: they sit down at the wheel to choose where to go, and to sell and buy while the truck stands in Sol's loading bay.
 
@@ -35,6 +35,17 @@ This file is **track B**. **Track A**, the mining truck and its hall, is in [the
 **The save:** a new version, once. The old one is set aside, so credits, debt and tools start over. It leaves room for the garage, the start and [the drone](drone.md).
 
 **Orders from Sol** stay out.
+
+## The kiosk (30 December)
+
+The developer's words: "we need to fix the travel menu / while at the wheel we only select where to go / in the depo we sell and buy and finish and take another task". Agreed, and built with B6. **It replaces
+what this file says about selling on the seat's screen, the FINISH button and the booth.**
+
+- The wheel only drives. It lists the depot and the job taken, two places at most.
+- At the job there is no FINISH button. The depot on the wheel stays dark until the minimum is met and says what is missing. A job left is never driven back to.
+- In the depot one **Sol kiosk** stands behind the ramp. E there hands in the job, sells, buys, pays the bill and takes the next job.
+
+Leaving a job early and newly made jobs wait for the developer's work on the economy and quests.
 
 ## Choices
 
