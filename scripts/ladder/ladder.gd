@@ -101,6 +101,9 @@ func fits(feet: Vector3) -> bool:
 	return player.get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty()
 
 func big_load() -> bool:
+	return loaded(town)
+
+static func loaded(town: ScrapTown) -> bool:
 	var line := town.line
 	if line.held_device or line.held_iron or line.held_gear:
 		return true

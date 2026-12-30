@@ -54,7 +54,7 @@ function Get-Suites([string] $File) {
         '^tests/testing_(mode|stage|pieces)\.gd$' { 'testing:toy_box', 'testing:mirror', 'testing:kettle', 'testing:washer', 'testing:dryer', 'testing:dishwasher', 'testing:oven', 'testing:countertop_oven', 'testing:microwave', 'testing:fridge', 'testing:chest_freezer', 'testing:air_conditioner', 'testing:television', 'testing:indoor_ac', 'testing:water_heater', 'testing:boiler', 'testing:vehicle_lift', 'testing:id_badge'; $homeBattery; $industrial; 'testing:house_doors'; if ($path -ne 'tests/testing_mode.gd') { 'empty_plot' }; break }
         '^tests/play_fixture\.gd$' { $shared; break }
         '^tests/smoke_base\.gd$' { 'plot_smoke', 'appliance_smoke'; break }
-        '^tests/(audio|empty_plot|furniture|stacking|lids|bench|family_house|pipes|street|plot_smoke|appliance_smoke|crafting_smoke|panel_library|countertop_clearance|shredder_feed|car|ladder|contract|mechanic_view|sol_yard|sol_booth|tool_shop|key_bar|smelter|truck|ramp|radio|cart|throwing|mining_truck|tall_hall|kept_parts|seat|depot|game_start|round_trip)\.gd$' { $Matches[1]; break }
+        '^tests/(audio|empty_plot|furniture|stacking|lids|bench|family_house|pipes|street|plot_smoke|appliance_smoke|crafting_smoke|panel_library|countertop_clearance|shredder_feed|car|ladder|contract|mechanic_view|sol_yard|sol_booth|tool_shop|key_bar|smelter|truck|ramp|radio|cart|throwing|mining_truck|tall_hall|kept_parts|seat|depot|game_start|round_trip|climbing)\.gd$' { $Matches[1]; break }
         '^project\.godot$' { 'empty_plot'; break }
 
         # Recipes and the component library.
@@ -138,6 +138,10 @@ function Get-Suites([string] $File) {
         '^scripts/cart/cart_stand\.gd$' { 'cart', 'depot'; break }
         '^scripts/cart/' { 'cart'; break }
 
+        # Pulling up over a ledge, and "I'm stuck".
+        '^scripts/player/pull_up\.gd$' { 'climbing'; break }
+        '^scripts/player/first_person_controller\.gd$' { 'climbing', 'plot_smoke'; break }
+
         # The ladder, and how far the player reaches from it.
         '^scripts/ladder/' { 'ladder'; break }
         # What the ladder and the worktable share, then the worktable's own.
@@ -168,7 +172,7 @@ function Get-Suites([string] $File) {
         # The plot, its editor and the workshop.
         '^scripts/salvage/plot_layout\.gd$|^scripts/ui/plot_editor\.gd$' { 'plot_smoke', 'empty_plot'; break }
         '^scripts/systems/safe_file\.gd$' { 'plot_smoke', 'empty_plot', 'sol_booth'; break }
-        '^scripts/main\.gd$' { 'empty_plot', 'contract', 'sol_yard', 'sol_booth', 'tool_shop', 'seat', 'depot', 'game_start', 'round_trip', 'testing:mechanic_manual'; break }
+        '^scripts/main\.gd$' { 'empty_plot', 'contract', 'sol_yard', 'sol_booth', 'tool_shop', 'seat', 'depot', 'game_start', 'round_trip', 'testing:mechanic_manual', 'climbing'; break }
         '^scenes/plot\.tscn$|^scripts/factory/waste_station\.gd$' { 'empty_plot'; break }
 
         # The start of a game: the sheet, the name signed on it and the ID badge.
@@ -206,7 +210,7 @@ function Get-Suites([string] $File) {
         '^scripts/factory/(radio_art|radio_settings|radio_spot|radio_stand|radio_station|workshop_radio)\.gd$|^data/radio\.tres$|^audio/radio/' { 'radio', 'plot_smoke'; break }
         '^scripts/factory/workshop_(rack|rack_art|slots)\.gd$' { 'appliance_smoke', 'plot_smoke'; break }
         '^scripts/salvage/rack_art\.gd$' { 'plot_smoke', 'furniture'; break }
-        '^scripts/salvage/storage_layout\.gd$|^scripts/player/(storage_tool|frame_tool|device_tool|ground_grid|first_person_controller)\.gd$|^scenes/player/player\.tscn$' { 'plot_smoke'; break }
+        '^scripts/salvage/storage_layout\.gd$|^scripts/player/(storage_tool|frame_tool|device_tool|ground_grid)\.gd$|^scenes/player/player\.tscn$' { 'plot_smoke'; break }
         '^scripts/player/(shelf_drop|support_surface)\.gd$' { 'stacking'; break }
         '^scripts/systems/game_audio\.gd$' { 'audio'; break }
 
@@ -214,7 +218,7 @@ function Get-Suites([string] $File) {
         # The HUD and the key bar at its foot.
         '^scripts/ui/key_bar\.gd$' { 'key_bar', 'shredder_feed'; break }
         '^scripts/ui/(mechanic_manual|manual_book|manual_catalog|manual_illustration)\.gd$|^tests/manual_check\.gd$' { 'testing:mechanic_manual'; break }
-        '^scripts/ui/hud\.gd$' { 'key_bar', 'empty_plot', 'shredder_feed', 'testing:mechanic_manual'; $shared; break }
+        '^scripts/ui/hud\.gd$' { 'key_bar', 'empty_plot', 'shredder_feed', 'testing:mechanic_manual', 'climbing'; $shared; break }
         '^scripts/player/wrench\.gd$' { 'testing:radiator'; break }
         '^scripts/player/salvage_tool\.gd$' { 'tool_shop', 'testing:toy_box', 'empty_plot', 'shredder_feed'; break }
         '^scripts/salvage/connections\.gd$' { 'tool_shop', 'testing:toy_box', 'empty_plot'; break }

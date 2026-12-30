@@ -5,6 +5,7 @@ const Travel := preload("res://scripts/factory/travel.gd")
 signal resume_requested
 signal quit_requested
 signal sound_requested
+signal stuck_requested
 
 const PANEL := Color("0d1b23e8")
 const WHITE := Color("f5f5ec")
@@ -37,6 +38,7 @@ var message := ""
 var timer := 0.0
 var buttons := VBoxContainer.new()
 var sound_button: Button
+var stuck_button: Button
 var fit_mode := ""
 var fit_hint := ""
 var device_title := ""
@@ -58,9 +60,10 @@ func initialize(cutter: SalvageTool, pilot: FirstPersonController) -> void:
 	buttons.set_anchors_preset(Control.PRESET_CENTER)
 	buttons.offset_left = -124
 	buttons.offset_right = 124
-	buttons.offset_top = -27
+	buttons.offset_top = -57
 	buttons.add_theme_constant_override("separation", 10)
 	_menu_button(buttons, "Resume", resume_requested.emit, true)
+	stuck_button = _menu_button(buttons, "I'm stuck", stuck_requested.emit)
 	sound_button = _menu_button(buttons, "Sound", sound_requested.emit)
 	_menu_button(buttons, "Quit", quit_requested.emit)
 	update_sound()
@@ -125,26 +128,26 @@ func _draw() -> void:
 	var mid := size / 2
 	if get_tree().paused:
 		draw_rect(Rect2(Vector2.ZERO, size), Color("09151ddc"))
-		draw_rect(Rect2(mid - Vector2(206, 164), Vector2(412, 333)), Color("10232e"))
-		draw_rect(Rect2(mid - Vector2(206, 164), Vector2(412, 4)), ACCENT)
-		_text(mid - Vector2(300, 118), "COLONY SALVAGE   /   " + Travel.name_of(place).to_upper(), 18, ACCENT, true, 600)
-		_text(mid - Vector2(300, 64), "Paused", 44, WHITE, true, 600)
+		draw_rect(Rect2(mid - Vector2(206, 194), Vector2(412, 393)), Color("10232e"))
+		draw_rect(Rect2(mid - Vector2(206, 194), Vector2(412, 4)), ACCENT)
+		_text(mid - Vector2(300, 148), "COLONY SALVAGE   /   " + Travel.name_of(place).to_upper(), 18, ACCENT, true, 600)
+		_text(mid - Vector2(300, 94), "Paused", 44, WHITE, true, 600)
 		var kept := ("Your credits are kept. Quitting now brings the truck back as this job began." if state.line.contract
 				else "Your credits, iron and components are kept.")
 		if test_yard:
 			kept = "The yard resets each time you open it."
-		_text(mid + Vector2(-325, 201), kept, 19, MUTED, true, 650)
-		var walking := "WASD   Move     Shift   Sprint     Space   Jump     E   Interact"
+		_text(mid + Vector2(-325, 231), kept, 19, MUTED, true, 650)
+		var walking := "WASD   Move     Shift   Sprint     Space   Jump / Climb     E   Interact"
 		if state.line.contract:
 			walking += " / Carry / Set down     G   Drop     "
 			walking += "Click LMB   Salvage" if test_yard else "Hold LMB   Salvage"
-		_text(mid + Vector2(-550, 242), walking, 20, MUTED, false, 1100)
+		_text(mid + Vector2(-550, 272), walking, 20, MUTED, false, 1100)
 		if state.line.contract:
 			var keys := "0  Auto    1  Screwdriver    2  Wrench    3  Cutter    5  Plasma    "
 			keys += "B  Edit plot    F  Fit parts    " if place.keeps_layout else ""
-			_text(mid + Vector2(-550, 282), keys + "V  Mechanic view    M  Scrapper Manual", 20, MUTED, false, 1100)
+			_text(mid + Vector2(-550, 312), keys + "V  Mechanic view    M  Scrapper Manual", 20, MUTED, false, 1100)
 		else:
-			_text(mid + Vector2(-550, 282), "M  Scrapper Manual", 20, MUTED, false, 1100)
+			_text(mid + Vector2(-550, 312), "M  Scrapper Manual", 20, MUTED, false, 1100)
 		return
 	if not state.line.contract:
 		_text(Vector2(36, 36), "M   Scrapper Manual", 18, MUTED)

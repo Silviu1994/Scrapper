@@ -6,6 +6,7 @@ in [ROUNDS](ROUNDS.md).
 
 ## Said: the game
 
+- **Never trapped.** After getting stuck in the roof space: climb out over edges, and also a stuck button, "in the menu, it will teleport you inside the truck". Climbing picked without big loads in hand. Where climbing doesn't reach (about 2.1 m, middle roof sheets still on): "leave it to the button", no special climb. (30 Dec)
 - **Dismantle order follows how it is built.** "The door should not be limited" by the light over it, "we have the door frame there". The iron roof "should be removed from the top to bottom", because rain runs down and each sheet lies over the one below. (30 Dec)
 - **Ridge cap.** One item, "the first one to go down"; in 3 m lengths rather than one long piece. (30 Dec)
 - **Porch roof.** "Metal sheets also on the porch", like the main roof, full length, side by side. It is "a frame and metal sheets", "the same as the roof". (30 Dec)

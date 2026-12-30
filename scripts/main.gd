@@ -235,6 +235,7 @@ func _ready() -> void:
 	hud.resume_requested.connect(_resume)
 	hud.quit_requested.connect(_quit)
 	hud.sound_requested.connect(_toggle_sound)
+	hud.stuck_requested.connect(_unstick)
 	hud.place = map
 	hud.test_yard = _test_yard
 	hud.initialize(player.tool, player)
@@ -495,6 +496,13 @@ func _resume() -> void:
 	hud.hide()
 	sheet.show()
 	sheet.write()
+
+# "I'm stuck", from the menu: onto the truck's floor, from wherever they are.
+func _unstick() -> void:
+	_stand_up()
+	if not player.into_truck($Crawler):
+		hud.notify("No room in the truck")
+	set_paused(false)
 
 # A screen of its own pauses the game and frees the mouse.
 func _hold_for_screen() -> void:
@@ -804,6 +812,8 @@ func set_paused(value: bool) -> void:
 	if value:
 		sounds.cutter.stop()
 	get_tree().paused = value
+	# Nobody is anywhere yet while the sheet waits for a name.
+	hud.stuck_button.visible = not (sheet and sheet.waiting)
 	hud.show_pause(value)
 	if interactive:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if value else Input.MOUSE_MODE_CAPTURED

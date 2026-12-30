@@ -173,6 +173,8 @@ is kept, move it to Done as one line.
 - **Roofs and doors come apart as built.** Front door leaves wait for nothing. The ridge cap comes off first, in 3 m
   lengths, then the iron from the top down. The porch roof is two iron sheets on two timber frames. Around inner doors only
   the leaf and its casing are white. The house gives about 300 more scrap.
+- **Never trapped.** Space pulls you up over a ledge up to about chest height, except with a big load. "I'm stuck" in the
+  Esc menu puts you inside the truck. With the middle roof sheets still on, the button is the only way out of the roof space.
 
 ## Next
 

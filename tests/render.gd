@@ -874,6 +874,10 @@ func run() -> void:
 		await _mechanic_view()
 		quit()
 		return
+	if "--climb-only" in options:
+		await _climb()
+		quit()
+		return
 	if "--ladder-only" in options:
 		await _ladder()
 		quit()
@@ -1194,6 +1198,59 @@ func _roof_apart(game: Node, camera: Camera3D, at: Transform3D) -> void:
 
 # The platform and the porch of the street's house: from the road, close by, with the door open and coming apart.
 # The folding ladder as the player sees it: at the workshop, set down, climbed and refused.
+# The Family house's roof space with the sheets above the lower ones gone: before, half way over, out,
+# and the pause menu.
+func _climb() -> void:
+	var layout := Fixture.PlotLayout.new()
+	layout.place({"key": "family_house", "cell": Vector2i(8, 7), "turn": 2, "size": layout.recipes.family_house.size})
+	var game := _open(layout)
+	await physics_frame
+	await physics_frame
+	var at: Transform3D = game.plot.pose(0)
+	var player: FirstPersonController = game.player
+	var line: ScrapLine = game.state.line
+	player.set_physics_process(false)
+	var gone := func(id: String) -> void:
+		for i in game.town.parts[id].bolts.size():
+			game.town.turn(game.town.parts[id], i, 10)
+		game.town.pick_up(game.town.parts[id])
+		game.town.drop_at(Vector3(-30 + line.dropped.size() % 8 * 1.6, 0.3, -60 - line.dropped.size() / 8 * 1.6))
+	for kind: String in ["_ridge_", "_2", "_1"]:
+		for id: String in line.catalog:
+			if "_gable_" in id and (kind in id if kind == "_ridge_" else "_sheet_" in id and id.ends_with(kind)):
+				gone.call(id)
+	var go := func(frames: int, direction: Vector3) -> void:
+		for i in frames:
+			await physics_frame
+			player.step(direction, player.walk_speed, 1.0 / 60.0)
+	var sheet: ScrapComponent = game.town.parts["plot_000_gable_sheet_rear_2_0"]
+	var uphill := sheet.shape.global_basis.y.normalized()
+	var out := -(uphill.slide(Vector3.UP).normalized())
+	var feet: Vector3 = sheet.shape.global_position + uphill * 1.45 - out * 1.2
+	feet.y = at.origin.y + 3.1
+	player.global_position = feet
+	player.rotation.y = atan2(-out.x, -out.z)
+	await go.call(20, Vector3.ZERO)
+	await go.call(60, Vector3.FORWARD)
+	player.eyes.rotation.x = -0.45
+	await capture("climb_in_roof_space")
+	var key := InputEventKey.new()
+	key.physical_keycode = KEY_SPACE
+	key.pressed = true
+	player.handle_control(key)
+	await go.call(20, Vector3.ZERO)
+	await capture("climb_half_way")
+	await go.call(70, Vector3.ZERO)
+	await capture("climb_out")
+	player.rotation.y += PI
+	player.eyes.rotation.x = -0.5
+	await capture("climb_looking_back")
+	game.set_paused(true)
+	await capture("climb_paused")
+	paused = false
+	game.queue_free()
+	await process_frame
+
 func _ladder() -> void:
 	var layout := Fixture.PlotLayout.new()
 	layout.place({"key": "family_house", "cell": Vector2i(8, 7), "turn": 2, "size": layout.recipes.family_house.size})
