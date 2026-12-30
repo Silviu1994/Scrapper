@@ -1,7 +1,7 @@
 # What is left
 
-**Status:** written on 30 December at the developer's request ("write requirements with what was left to go"). A6, B6 and J1 are agreed. S2 to S4 are agreed in their course,
-their [choices](#questions-for-the-developer) are open. L2 is accepted. L1 and L3 remain proposals.
+**Status:** written on 30 December at the developer's request ("write requirements with what was left to go"). A6 and J1 are agreed, B6 and L1 are done. The start was rewritten later that day: S2 to S6 are
+a draft with open [choices](#questions-for-the-developer). L2 is accepted. L3 and L4 are proposals.
 
 **Goal:** from the first screw of the fridge to the mining garage, everything planned for the start, the depot and the garage can be played as one game.
 
@@ -12,66 +12,40 @@ This page is the order of work and what was learned while the nine pieces were j
 
 | # | Round | What the player gets | Needs first | Yes? |
 | --- | --- | --- | --- | --- |
-| 1 | [L1](#l1-a-shorter-drive) | A shorter dark screen on the drive | A measurement on the new PC | No |
-| 2 | [B6](#b6-the-old-yard-goes) | Nothing new: the old Sol yard is gone | Nothing, the bay is kept | Yes |
-| 3 | [A6](#a6-the-garage-as-a-place) | The garage as a whole place, in a preview | B6 closed | Yes |
+| 3 | [A6](#a6-the-garage-as-a-place) | The garage as a whole place, in a preview | S2 closed | Yes |
 | 4 | [J1](#j1-the-garage-on-the-travel-menu) | The garage as the second job | A6 | Yes |
-| 5 | [S2](#s2-the-fridge-job) | The tutorial: a fridge in the bay | B6, choices 2 to 5 | Choices open |
-| 6 | [S3](#s3-your-truck-arrives) | The truck backs in | S2, choice 6 | Choices open |
-| 7 | [S4](#s4-the-first-sale) | First sale, then the family house | S3, choices 7 and 8 | Choices open |
-| 8 | [L2](#l2-small-repairs) | Small repairs and removal of windblown dust | Nothing | Accepted |
+| 5 | [S2](#s2-to-s6-the-start-of-the-game) | The demo job in the bay: bench and fridge, first ingot, first sale | Nothing | Being built |
+| 6 | [S3](#s2-to-s6-the-start-of-the-game) | Moving in: their things into the cab | S2 | Yes, main choices picked |
+| 7 | [S4](#s2-to-s6-the-start-of-the-game) | Tools and manual from the tool wall | S3 | Yes, main choices picked |
+| 8 | [S5](#s2-to-s6-the-start-of-the-game) | The landing | S2 | Yes, main choices picked |
+| 9 | [S6](#s2-to-s6-the-start-of-the-game) | Task lines | S4 played, choice 8 | Choices open |
+| 10 | [L4](#l4-a-dark-screen-that-moves) | Something moves on the dark screen of the drive | S2 closed | No |
+| | [L2](#l2-small-repairs) | Small repairs and removal of windblown dust | Nothing | Accepted |
 
-- The order is a suggestion. J1 and S2 can swap: the garage gives a second job to play, the fridge gives a new player a start.
-- B6 and A6 are never open at the same time. Both change `scripts/main.gd` and how a scene is put together.
-- After row 7 comes the stop of the [development plan](../ROUNDS.md#next): play it all, then tune prices, times and the debt.
+- The order is a suggestion. J1 and S2 can swap: the garage gives a second job to play, the demo job gives a new player a start.
+- **Done and kept on 30 December: B6** (the old yard) **and L1** (the drive, 14.8 to 8.0 s; the first one 27.8 to 17.0 s).
+- S2 to S6, A6, J1 and L4 all change `scripts/main.gd`. Only one of them is open at a time.
+- After row 9 comes the stop of the [development plan](../ROUNDS.md#next): play it all, then tune prices, times and the debt.
 
 ## The rounds
 
-### L1. A shorter drive
+### L4. A dark screen that moves
 
-**Now:** 14.8 seconds from "Drive there" to standing on the street, measured on the laptop. Nearly all of it is one frozen dark picture of about 13.9 seconds. Before the joining it was 14.5, so it is an old problem.
+What L1 left open. On the drive to the street one dark picture stands still for about 7 seconds, and about 16 the first time, because the place is built in one go. It looks as if the game has hung.
 
-| What takes the time | Seconds |
-| --- | --- |
-| Making about 709 parts, one after another (`ScrapTown.setup`) | 9 |
-| Grass | 3.4 |
-| Everything else | under 1 |
-
-**First:** measure the same drive on the new PC. Under about 5 seconds there, this round can wait or be dropped.
-
-**The player gets:** a drive that is clearly shorter, and a screen that never looks as if the game has hung.
+**The player gets:** something small moves while they wait, and the radio doesn't stutter.
 
 **Rules**
 
-- Find out first which step of making a part is slow. Repair that before spreading the work over several pictures.
-- The place is complete when the screen clears. Nothing pops in, and nobody can walk or act before that.
-- If a wait remains, something small moves on the dark screen, and the radio and other sounds don't stutter.
-- The street has the same parts, places and look as before.
+- The building is spread over several pictures. That makes the wait no shorter, and at most a little longer.
+- The place is complete when the screen clears. Nobody can walk or act before that.
+- What moves is small and quiet, on the dark of today. What it is, is a question for the developer.
 
-**Stays out:** a driving scene, fewer things on the street, keeping several places in memory at once.
+**Known:** most of the first drive's extra time is spent on things that are made for the first time, probably shaders (not confirmed). The wool in the walls takes about 1.5 s of it.
 
-**Done when**
+**Done when:** no picture stands still for more than a quarter of a second, the same parts stand on the street as before, and the drive takes at most a tenth longer.
 
-1. Before and after are measured on the same PC, three drives each: to the street, the depot and back.
-2. The drive to the street takes at most half as long as before. If that can't be reached, the report says what stands in the way.
-3. A check finds the same parts, owners and places as before, also with the player's edited street.
-4. Pictures of the street before and after show the same.
-
-**Playtest:** did the drive feel like a drive, or like waiting?
-
-### B6. The old yard goes
-
-Rules, list and done points: [depot, B6](depot.md#b6-the-old-yard-goes).
-
-**Learned while joining**
-
-- The contract board is already deleted, the seat does its work. The booth, its map and "Sol yard" on the travel page are still there.
-- The yard or the booth is still named in 14 scripts, `data/contracts.tres`, about 20 test files, `tools/garage_yard.gd` and `tools/sol_base_preview.tscn`. Search again before starting.
-- Two helpers serve the seat too and stay: the save and the bill, sell and tool pages. `booth_screen.gd` goes only once nothing at the seat needs it.
-- The booth's sign ("WE BUY IRON") and the yard's guide line ("Sell first at the Sol booth") go with it. The travel page's "Sell first at the Depot" stays.
-- `tests/round_trip.gd`, `seat.gd` and `depot.gd` already check the new way. Move the yard's checks for walls, two visits, payment and refusal there before deleting them.
-
-**Also done when:** the travel page shows only the family house and the Depot, and a save made before this round opens in the depot with everything in it.
+**Playtest:** did it feel like driving somewhere?
 
 ### A6. The garage as a place
 
@@ -99,27 +73,17 @@ Rules and done points: [truck garage, J1](truck-garage.md#j1-the-garage-on-the-t
 - What the player keeps is weighed by the same rule as at the family house (`KeptStock.refusal`), and the page ends with "Sell first at the Depot". No second rule.
 - After the family house a player has about 45 ingots. The garage needs room for 23, so nearly everyone sells first. That is meant.
 
-### S2. The fridge job
+### S2 to S6. The start of the game
 
-Rules and done points: [start of the game, S2](game-start.md#s2-the-fridge-job).
+Rules and done points: [start of the game](game-start.md#rounds). The IDs S2 to S4 now mean other rounds than before.
 
 **Learned while joining**
 
 - S1 is there: a new game opens on the sheet, then goes to the street. The name lives in the save, and a save with a finished job skips the sheet.
-- The sheet needs its extra line in this round: "Your workshop is delivered when your first job is done."
-- In the depot the tools are away and nothing can be carried. The fridge job is the one exception.
+- The sheet needs no line about a later delivery: the truck is there from the start.
+- In the depot the tools are away and nothing can be carried. The first visit is the one exception.
 - The guide line at the bottom is empty in the depot on purpose. The task lines may use that spot.
-
-### S3. Your truck arrives
-
-Rules and done points: [start of the game, S3](game-start.md#s3-your-truck-arrives). Nothing new was learned. The bay's floor shading fits only the small truck, which is the one that arrives.
-
-### S4. The first sale
-
-Rules and done points: [start of the game, S4](game-start.md#s4-the-first-sale-and-off-to-work).
-
-**To check first:** whether the family house's 37 components fit beside a kept motherboard and compressor. If not, the travel page sends a new player back to the selling page before their very first
-job. That has to be clear, or the task line has to ask for the sale.
+- **To check in S2:** whether the family house's components fit beside a kept motherboard and compressor. If not, the player sells first: [what is known](game-start.md#the-family-house-after-the-demo).
 
 ### L2. Small repairs
 
@@ -155,15 +119,9 @@ Asked when the round comes up, not all at once.
 
 | Before | Question | Suggested |
 | --- | --- | --- |
-| Now | Is the [order](#order) right? The garage or the fridge first? | The garage first |
-| L1 | How long may a drive take? | About 5 seconds |
-| S2 | The [task lines](game-start.md#the-task-lines) as written? | Yes |
-| S2 | Skipping: "Skip the start" in the Esc menu, asked once? | Yes |
-| S2 | Do Sol's machines stay in the bay afterwards, switched off? | Yes |
-| S2 | A low striped barrier in front of the arriving truck? A picture is shown | Yes |
-| S3 | Nobody is seen driving the truck in? | Yes |
-| S4 | Does Sol take its quarter of the very first sale? | Yes |
-| S4 | May the player drive off without selling? | Yes |
+| Now | Is the [order](#order) right? The garage or the start first? | The garage first |
+| L4 | What moves on the dark screen | The truck's small lamp with the name of the place |
+| S6 | [Task lines](game-start.md#choices) on screen, or none | After playing S4 |
 
 ## For the developer to judge while playing
 

@@ -9,8 +9,12 @@
   hall with the raised truck 40 to 44.
 - **Decided on 30 December:** a job asks only for as many components as fit the rack (biggest left out first); Direct3D 12; the mining truck's cab frame is its own load;
   the tall hall's frame is dark and rusty; prices 15, 8 and 6 for compressor head, breaker bank and pump body.
-- **Known, not fixed:** FINISH in a preview ends its empty job and puts the tools away until it is restarted. The booth's sign in the old yard still says it buys only iron.
+- **Known, not fixed:** FINISH in a preview ends its empty job and puts the tools away until it is restarted.
   Small parts racked first can leave 2 to 4 components without a place. The mining truck and the lift are not in the Test Yard.
+
+**Now, 30 December in the evening.** B6 (the old yard is gone) and L1 (the drive to the street, 14.8 to 8.0 s, the first one 27.8 to 17.0 s) are kept ("Keep both") and on master.
+S2, the demo job, is being built in `.claude\worktrees\s2`, branch `s2-fridge`. The new opening is in [game-start](requirements/game-start.md).
+Left of L1: the dark screen stands still while it waits, now round L4 in [what is left](requirements/what-is-left.md).
 
 For whoever continues as manager, in another Claude account or on the new PC. Start with `/manager`, then read this,
 [ROUNDS](ROUNDS.md) and [TASTE](TASTE.md). 

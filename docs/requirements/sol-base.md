@@ -336,7 +336,7 @@ electric wrench and the cutter.
 
 ### 6. The fridge job (tutorial)
 
-**Replaced** on 29 December by [the start of the game](game-start.md#s2-the-fridge-job): do not build this round.
+**Replaced** on 29 December by [the start of the game](game-start.md#s2-the-demo-job): do not build this round.
 
 **The player gets:** a new game starts in the Sol yard in front of a fridge. One task at a time teaches them to take it
 apart, melt it and hand the ingot to the booth. Then the workshop is theirs, on a bill.
@@ -400,7 +400,7 @@ and no Burner. It needs no ladder, since appliances are always in reach.
 
 ### 7. The workshop drives in
 
-**Replaced** on 29 December by [the start of the game](game-start.md#s3-your-truck-arrives): do not build this round.
+**Dropped** on 30 December, the truck is there from [the start of the game](game-start.md#the-course): do not build this round.
 
 **The player gets:** the gate opens, the workshop backs into it and lowers its ramp. Only its rear comes into the yard, as
 in round 1. The ladder is on it, and is not set up in the yard. It is the [truck](truck-workshop.md) in its small size.

@@ -6,6 +6,7 @@ in [ROUNDS](ROUNDS.md).
 
 ## Said: the game
 
+- **Opening and demo job.** "the player lands in the colony, gets the contract, set his belongings in the truck, gets the tools and scrapper manual". Then a demo job that also has things to throw away: "i dont want to rework anything", the porch bench ("The bench") and the fridge, both as they are. The truck's own machines do the work. The picture, bear, toy car and plant go from a bag to fixed spots. Tools and manual are taken from the tool wall. The landing is a dark screen with a ship's sound, then the ship leaves. It can be skipped in the Esc menu. (30 Dec)
 - **Never trapped.** After getting stuck in the roof space: climb out over edges, and also a stuck button, "in the menu, it will teleport you inside the truck". Climbing picked without big loads in hand. Where climbing doesn't reach (about 2.1 m, middle roof sheets still on): "leave it to the button", no special climb. (30 Dec)
 - **Dismantle order follows how it is built.** "The door should not be limited" by the light over it, "we have the door frame there". The iron roof "should be removed from the top to bottom", because rain runs down and each sheet lies over the one below. (30 Dec)
 - **Ridge cap.** One item, "the first one to go down"; in 3 m lengths rather than one long piece. (30 Dec)

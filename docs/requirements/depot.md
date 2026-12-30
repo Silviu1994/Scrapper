@@ -1,6 +1,6 @@
 # The depot, and the seat at the wheel
 
-**Status:** agreed on 29 December ("Yes, build both"). Choices that are not marked as picked are still open. B1 to B5 are built and kept (30 December). B6 is next.
+**Status:** agreed on 29 December ("Yes, build both"). Choices that are not marked as picked are still open. All of B1 to B6 is built and kept (30 December).
 
 **Goal:** the player lives in the truck: they sit down at the wheel to choose where to go, and to sell and buy while the truck stands in Sol's loading bay.
 
@@ -8,7 +8,7 @@ The developer's words, 29 December: "a depo but we dont explore it at all, every
 another", "that will open the meniu to go to other jobs, go to the house or the depo", "also lets make te depo".
 
 This file is **track B**. **Track A**, the mining truck and its hall, is in [the truck garage](truck-garage.md), with the [files both touch](truck-garage.md#files-both-tracks-touch) and the
-[joining round](truck-garage.md#j1-the-garage-on-the-travel-menu). The contract sheet, the fridge and the truck backing in are in [the start of the game](game-start.md).
+[joining round](truck-garage.md#j1-the-garage-on-the-travel-menu). The contract sheet, moving in and the demo job are in [the start of the game](game-start.md).
 
 ## Settled (29 December)
 
@@ -18,7 +18,7 @@ This file is **track B**. **Track A**, the mining truck and its hall, is in [the
 - The player can walk in **the bay, on every visit**: down the ramp and out of both cab doors. Closed gates keep them in it. What lies beyond is only seen.
 - **Selling, buying, the bill and travel happen only on the screen at the driver's seat.** There is no booth and no counter in the bay.
 - It replaces today's Sol yard and booth. The bill, the tool shop and the upgrades move to the screen.
-- **The game starts in this bay**, with the fridge "in the depo", before the truck is there.
+- **The game starts in this bay**, with the fridge "in the depo". (30 December: the truck is there from the start, see [the start of the game](game-start.md#the-course).)
 
 **The seat**
 
@@ -81,12 +81,8 @@ The start of the game and every later visit use the same place, so it is built o
 
 **What the bay must hold for the start:**
 
-- The floor behind the ramp stays **free on every visit**. The fridge stands there at the start, with room to walk around it.
-- **A place for Sol's own Recycler and smelter** at the back or side of that floor, outside the way of the truck and its ramp. Suggested: once the start is built they stay there for good, switched off, so the bay
-  doesn't change behind the player's back.
-- **The gate in front of the nose can open.** The truck backs in through it. In track B it is always closed.
-- **The place works without a truck.** Today the truck carries the racks, machines and tools, and the code expects it to be there. The start's own round changes that. Track B only must not
-  build anything into the truck that belongs to the bay.
+- The floor behind the ramp is **free on every later visit**. On the first one the porch bench and the fridge stand there: [by the numbers](game-start.md#the-bay-by-the-numbers).
+- No Sol machines and no opening gate are planned any more. The truck stands there from the start.
 
 ### What of today's Sol yard is used again
 
@@ -146,10 +142,10 @@ Version 4. **Every section has a default when it is missing**, and a section the
 | Components on the rack: the kind and the place of each | B2 |
 | Jobs finished, how often each. The garage opens by it | B2 |
 | The last job's result | B2 |
-| Room kept, empty for now: [the start of the game](game-start.md#what-the-save-needs) (signed or not; the fridge open, done or skipped; task lines ended or not), the name, the drone (frame, its parts, its tool), the land | Later |
+| Room kept: [the start of the game](game-start.md#what-the-save-needs) (the demo job open, done or skipped; belongings placed; task lines ended or not), the name, the drone (frame, its parts, its tool), the land | Later |
 
-- Written in one piece at FINISH and at each sale, payment and purchase. Never in the middle of a job, with one exception:
-  the [fridge job](game-start.md#quitting-and-skipping) writes once, when its ingot is ready.
+- Written in one piece at FINISH and at each sale, payment and purchase. No job's parts are written in the middle of it.
+  [The start](game-start.md#quitting-and-skipping) also writes each belonging as it is put in place, and a skip.
 - Quitting in a job brings back the truck as it was when the job began. Nothing is doubled and nothing older is lost.
 - Sol's quarter is worked out on everything earned so far, not on each click. So ten parts sold one by one cost the same as the row.
 
@@ -173,7 +169,7 @@ The start comes after this track, so a new game must be playable without it at e
 4. **The first tool is bought there, after the first house.** 45 iron melt for at least 45 minutes, and today's first visit comes after 20. That is a long wait for a new player, until the start brings them to the depot first.
 
 **When the start is built** it takes the place of step 1. Its [first round](game-start.md#s1-sign-here) puts the contract sheet before the street. From its
-[second](game-start.md#s2-the-fridge-job) on, a new game opens in the bay, and the street becomes the first job on the travel page. A save that already has a finished job counts as started,
+[second](game-start.md#s2-the-demo-job) on, a new game opens in the bay, and the street becomes the first job on the travel page. A save that already has a finished job counts as started,
 so nobody is sent back to the fridge.
 
 ### What the player loses with the yard
@@ -304,7 +300,7 @@ cab door or walk down the ramp, and look at their truck from outside.
 - The bay as in [The bay](#the-bay): the whole truck inside, fence all round, gate closed, the floor behind the ramp free.
 - Selling, buying and the bill only on the screen at the seat. Nothing in the bay can be used.
 - The racks are seen and match the list. The machines stand still, the tools are put away, and nothing can be carried, as in the yard today.
-- Later, [the start of the game](game-start.md) is the one exception to both: the fridge job is worked in this bay, and its things are carried aboard.
+- Later, [the start of the game](game-start.md) is the one exception to both: on the first visit the demo job is worked in this bay with the truck's own machines.
 - The game opens here once there is a save with a finished job. When the start is built, that becomes "once the start is over", because signing already makes a save. FINISH no longer leads anywhere by itself.
 - With an empty stock the sell page says so. Nothing forces a sale.
 - What lies beyond the fence is scenery: no shadows, nothing to walk into, no people. Something moves slowly, such as the crane or a lamp, so that it isn't a picture.
@@ -356,13 +352,13 @@ A cleanup. The player sees no change.
 - "You cannot take another contract until you finish the current one" once meant selling first (27 December). The newer "contract one after another" wins, with the room on the rack as the limit.
 - [Round 6 of the Sol base](sol-base.md#6-the-fridge-job-tutorial) ends with the ingot carried to the booth and a job picked at the board. Both are gone after B6.
   Solved: in [the start of the game](game-start.md) the ingot is sold on the screen at the wheel, and the job is picked on the travel page.
-- Solved with the start of the game too: when the game opens in the bay, its one write during the fridge job, using and carrying things in the bay, and the debt, which begins with the signature.
+- Solved with the start of the game too: when the game opens in the bay, using and carrying things in the bay on the first visit, and the debt, which begins with the signature.
 - [A house of your own](own-house.md) and [the drone](drone.md) each plan a new save version. With this save neither needs one, unless it changes what an old section means.
 - [The truck](truck-workshop.md) keeps the 54 ingots in every size, which makes [several jobs in a row](#a-job-that-cant-be-finished) rare.
 
 ## Not in these rounds
 
-- The start of the game: contract sheet, name, fridge, task lines, Sol's Recycler, the truck backing in. That is [its own file](game-start.md)
+- The start of the game: contract sheet, name, moving in, the demo job, the landing, task lines. That is [its own file](game-start.md)
 - Orders from Sol, contracts as orders, ranks
 - The own house on the travel page, before the land exists
 - Medium and big trucks. They go on the buy page when their [round](truck-workshop.md#3-medium-and-big-at-the-booth) comes

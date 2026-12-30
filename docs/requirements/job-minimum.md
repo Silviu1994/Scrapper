@@ -12,7 +12,7 @@ components and half of the iron or something like this", "each job will tell you
 - A job is done when **every component** of the place is on the parts rack and **half of its iron** is melted.
 - Both numbers are worked out from what stands in the place when the job starts, so an edited plot and a generated job get theirs
   too. They stay the same until the job ends. The share, one half, is one number in the contract's data. Halves round down.
-  Only the [fridge job](game-start.md#the-job-minimum-here) at the start asks for the whole, because half of one ingot is zero.
+  Only the [demo job](game-start.md#the-job-minimum-here) at the start asks for the whole, because half of one ingot is zero.
 - The iron asked for is never more than the ingot rack holds (54 today), so a very big plot can still be finished.
 - While a job runs, nothing that holds components can be removed with the plot tools.
 - **Component:** any part that comes off whole, as the parts rack takes it.
