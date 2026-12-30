@@ -130,7 +130,8 @@ static func _door(root: Node3D, spec: Dictionary) -> void:
 	Geo.box(root, Vector3(0.095, size.y - gap, size.z + 0.084), body + Vector3(jamb, 0, 0), Geo.STEEL)
 	for hinge: Vector2 in spec.points:
 		Geo.box(root, Vector3(0.46, 0.24, 0.025), Vector3(hinge.x - hand * 0.05, hinge.y, face + 0.03), Geo.rust(DARK, true))
-		Geo.drum(root, 0.045, 0.32, Vector3(jamb, hinge.y, face + 0.05), DARK)
+		# The knuckle sits on the edge of the leaf, against the door post.
+		Geo.drum(root, 0.045, 0.32, Vector3(-hand * half, hinge.y, face + 0.05), DARK)
 	for side: int in [-1, 1]:
 		var handle := Vector3(hand * (half - 0.2), -0.25, side * (face + 0.075))
 		Geo.box(root, Vector3(0.05, 0.42, 0.04), handle, Geo.STEEL)
@@ -151,19 +152,53 @@ static func _roof(root: Node3D, spec: Dictionary) -> void:
 		Geo.box(root, Vector3(0.035, size.y, 0.03), Vector3(side * (size.x - 0.035) * 0.5, 0, face), Geo.rust(DARK, true))
 		# Stiffeners under it, seen from inside the hall.
 		Geo.box(root, Vector3(size.x - 0.1, 0.07, 0.03), Vector3(0, side * 0.5, -face - 0.015), Geo.rust(DARK, true))
-	# Dust drifted against the ribs.
-	for patch in 2:
-		var at := Vector2(-0.4 + 0.8 * patch, 0.8 - 1.3 * ((lane + patch) % 3) * 0.6)
-		Geo.box(root, Vector3(0.28, 0.55 + 0.2 * lane, 0.004), Vector3(at.x, at.y, face + 0.002), Geo.rust(DUST))
+	_roof_wear(root, spec, lane)
 	var ends: Vector2 = spec.get("ends", Vector2.ZERO)
 	var eave := 0.24
+	# The orange edge stands this much higher than the roof's underside, clear of the bolts below it.
+	var lip := -face + 0.045
 	if not is_zero_approx(ends.x):
 		var x := ends.x * (size.x + eave) * 0.5
 		Geo.box(root, Vector3(eave, size.y, 0.03), Vector3(x, 0, -face + 0.015), Geo.rust(DARK, true))
-		Geo.box(root, Vector3(0.03, size.y, 0.15), Vector3(ends.x * (size.x * 0.5 + eave), 0, -face), Geo.rust(ORANGE))
+		# At a corner it runs on to meet the edge along the other wall.
+		var past := eave + 0.015
+		var low := -size.y * 0.5 - (past if ends.y < 0 else 0.0)
+		var high := size.y * 0.5 + (past if ends.y > 0 else 0.0)
+		Geo.box(root, Vector3(0.03, high - low, 0.15), Vector3(ends.x * (size.x * 0.5 + eave), (low + high) * 0.5, lip), Geo.rust(ORANGE))
 	if not is_zero_approx(ends.y):
 		var from := -size.x * 0.5 - (eave if ends.x < 0 else 0.0)
 		var to := size.x * 0.5 + (eave if ends.x > 0 else 0.0)
 		var middle := (from + to) * 0.5
 		Geo.box(root, Vector3(to - from, eave, 0.03), Vector3(middle, ends.y * (size.y + eave) * 0.5, -face + 0.015), Geo.rust(DARK, true))
-		Geo.box(root, Vector3(to - from, 0.03, 0.15), Vector3(middle, ends.y * (size.y * 0.5 + eave), -face), Geo.rust(ORANGE))
+		Geo.box(root, Vector3(to - from, 0.03, 0.15), Vector3(middle, ends.y * (size.y * 0.5 + eave), lip), Geo.rust(ORANGE))
+
+# Dust, patches and laps on top, so that no two sheets down a column look alike.
+static func _roof_wear(root: Node3D, spec: Dictionary, lane: int) -> void:
+	var size: Vector3 = spec.size
+	var top := size.z * 0.5 + 0.034 # Over the ribs.
+	var row := String(spec.key).get_slice("_", 2).to_int()
+	var hand := -1.0 if int(spec.index) % 2 else 1.0
+	var rivets: Array[Vector2] = []
+	match (int(spec.index) + row * 3) % 4:
+		0:
+			# Dust drifted against the ribs.
+			for patch in 2:
+				var at := Vector2(-0.4 + 0.8 * patch, 0.8 - 1.3 * ((lane + patch) % 3) * 0.6)
+				Geo.box(root, Vector3(0.28, 0.55 + 0.2 * lane, 0.004), Vector3(at.x, at.y, top - 0.032), Geo.rust(DUST))
+		1:
+			var at := Vector2(0.35 * hand, -0.5 + 0.3 * lane)
+			Geo.box(root, Vector3(0.82, 0.6, 0.012), Vector3(at.x, at.y, top), Geo.rust(OLD))
+			for x: float in [-0.36, 0.36]:
+				for y: float in [-0.25, 0.25]:
+					rivets.append(at + Vector2(x, y))
+		2:
+			# Two half sheets, lapped and riveted across.
+			var y := 0.45 * hand
+			Geo.box(root, Vector3(size.x - 0.1, 0.1, 0.012), Vector3(0, y, top), Geo.rust(OLD, true))
+			for i in 7:
+				rivets.append(Vector2((i - 3) * 0.27, y))
+		3:
+			Geo.box(root, Vector3(1.5, 0.34, 0.004), Vector3(0.1 * hand, -0.9 * hand, top), Geo.rust(DUST))
+			Geo.box(root, Vector3(0.4, 0.3, 0.012), Vector3(-0.5 * hand, 0.7 * hand, top), Geo.rust(OLD))
+	for rivet: Vector2 in rivets:
+		Geo.drum(root, 0.02, 0.012, Vector3(rivet.x, rivet.y, top + 0.01), DARK, Vector3(90, 0, 0), 8)

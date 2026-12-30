@@ -32,6 +32,7 @@ const SCREW_HEIGHTS: Array[float] = [2.6, 0.3]
 @export var wide_sheet: Dictionary
 @export var wall_strip: Dictionary
 @export var wide_plate: Dictionary
+@export var door_post: Dictionary # Holds the hinges of a wide door where no post of the frame stands.
 
 # Frame slots run in world metres along the unrotated footprint, even on
 # the rear and right sides where the panel's own X axis runs backwards.

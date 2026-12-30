@@ -24,6 +24,8 @@ func run() -> void:
 			sheets.append(id)
 	_counts()
 	_frame_stays()
+	_door_posts()
+	_sizes()
 	await _lift_room()
 	_door()
 	_climb_to_roof("With the hall whole")
@@ -53,11 +55,72 @@ func _counts() -> void:
 		scrap += ScrapLine.scrap_for(line.catalog[id])
 		bolts += line.catalog[id].bolts
 	check(scrap == 3520 and bolts == 292, "They bring %d scrap on %d bolts" % [scrap, bolts])
-	var posts := frame.filter(func(id: String) -> bool: return line.catalog[id].kind == "beam")
+	var posts := frame.filter(func(id: String) -> bool: return String(line.catalog[id].key).begins_with("post_"))
 	var top := 0.0
 	for id: String in posts:
 		top = maxf(top, parts[id].global_position.y + line.catalog[id].size.y * 0.5)
 	check(posts.size() == 9 and is_equal_approx(top, 4.2), "Nine posts, one in the middle, stand 4.2 m high")
+	var under := 9.0
+	for id: String in frame:
+		var rail: Dictionary = line.catalog[id]
+		if rail.kind == "rail" and parts[id].global_position.y > 3.5:
+			under = minf(under, parts[id].global_position.y - rail.size.z * 0.5)
+	check(under > 4.099, "4.1 m stay free under the beams of the roof: %.3f" % under)
+
+# Each leaf of the wide door hangs on a post that stays, clear of the 4 m doorway.
+func _door_posts() -> void:
+	var posts := frame.filter(func(id: String) -> bool: return String(line.catalog[id].key).begins_with("doorpost_"))
+	var held := posts.size() == 2
+	for id: String in _of("door", "door_"):
+		var leaf: Dictionary = line.catalog[id]
+		var half: float = leaf.size.x * 0.5
+		var edge: Vector3 = parts[id].to_global(Vector3(signf(leaf.points[0].x) * half, 0, 0))
+		var near := posts.filter(func(post: String) -> bool:
+			var local: Vector3 = parts[post].to_local(edge)
+			return absf(local.x) < line.catalog[post].size.x * 0.5 + 0.01)
+		held = held and near.size() == 1
+	check(held, "A door post stands at the hinges of each leaf")
+
+# A strip's bolts follow its height, and a hall that the sheets don't fit is refused.
+func _sizes() -> void:
+	var tall: HallPlan = HALL.duplicate()
+	tall.height = 5.0
+	var strips: Array = tall.expand().parts.filter(func(part: Dictionary) -> bool: return String(part.key).begins_with("strip_"))
+	var fit := not strips.is_empty()
+	for part: Dictionary in strips:
+		for point: Vector2 in part.points:
+			fit = fit and is_equal_approx(absf(point.y), part.size.y * 0.5 - 0.09)
+	check(fit and tall.validation_error().is_empty(), "In a 5 m hall the strips' bolts sit at their head and foot")
+	tall.girt = 3.5
+	var raised := tall.validation_error()
+	tall.girt = 3.0
+	tall.height = 3.3
+	check(not raised.is_empty() and not tall.validation_error().is_empty(), "A raised girt or a hall too low is refused")
+
+# From ladders set all along every wall, the corners included.
+func _climb_everywhere(label: String) -> void:
+	var stuck: Array[String] = []
+	for edge: Array in [["front", Vector3(0, 0, 6), Vector3(0, 0, 1)], ["rear", Vector3(0, 0, -6), Vector3(0, 0, -1)],
+			["left", Vector3(-6, 0, 0), Vector3(-1, 0, 0)], ["right", Vector3(6, 0, 0), Vector3(1, 0, 0)]]:
+		var side := Vector3(edge[2].z, 0, edge[2].x).abs()
+		for along: float in [-5.5, -4.5, -3.0, -1.5, 1.5, 3.0, 4.5, 5.5]:
+			var base: Vector3 = edge[1] + side * along
+			put_ladder_back()
+			# Let the physics see the player at the new spot, not where they last stood.
+			player.global_position = pose * (base + edge[2] * 2.0)
+			await physics_frame
+			var up: bool = place_ladder(pose * (base + edge[2] * 2.0), pose * (base + edge[2] * 0.2 + Vector3.UP)) and mount_ladder()
+			if up:
+				var ladder: Ladder = game.town.ladder
+				for i in 100:
+					ladder.climb_move(Vector3.FORWARD, STEP * 4)
+					if not ladder.in_use():
+						break
+				up = not ladder.in_use() and player.global_position.y > 4.1
+			if not up:
+				stuck.append("%s %.1f" % [edge[0], along])
+	put_ladder_back()
+	check(stuck.is_empty(), "%s: a ladder anywhere along a wall leads onto the roof %s" % [label, stuck])
 
 func _frame_stays() -> void:
 	var loose: Array = frame.filter(func(id: String) -> bool:
@@ -220,12 +283,19 @@ func _put_away(id: String, recycle: bool) -> bool:
 	line.advance(60)
 	return line.scrap - before == ScrapLine.scrap_for(line.catalog[id])
 
-# The lower sheets and the strips first and the roof last: the worst order for getting up.
+# The walls first and the roof last: the worst order for getting up.
 func _strip() -> void:
 	var walls: Array = _of("wall", "sheet_") + _of("wall", "window_") + _of("door", "door_")
-	var order: Array = walls + _of("wall", "strip_")
+	# The strips first: the ladder then has only the frame to lean on, high up.
+	var order: Array = _of("wall", "strip_") + walls
 	var kinds := {}
+	var strips := _of("wall", "strip_").size()
 	for id: String in order:
+		if strips == 0:
+			await physics_frame
+			await physics_frame
+			await _climb_everywhere("With the upper sheets off")
+		strips -= 1
 		var kind: String = String(line.catalog[id].key).get_slice("_", 0)
 		if not _remove(id):
 			return
@@ -238,6 +308,7 @@ func _strip() -> void:
 	await physics_frame
 	await physics_frame
 	_climb_to_roof("With every wall gone")
+	await _climb_everywhere("With every wall gone")
 	# Far sheets first, so that the player is never cut off from the rest.
 	var roof := _of("roof", "roof_")
 	roof.sort_custom(func(a: String, b: String) -> bool:

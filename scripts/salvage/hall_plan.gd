@@ -13,6 +13,9 @@ const ANGLES := {"front": 0, "rear": 180, "left": -90, "right": 90}
 const STRIP := 2 # Width of an upper strip and of a roof sheet.
 const WINDOW_SCRAP := 40
 const DOOR_SCRAP := 40
+const HEAD_BEAM := 0.1 # Shallower than a house's beams: 4.1 m stay free under the roof.
+const MIN_STRIP := 0.6 # Room for a strip's two rows of bolts.
+const STRIP_BOLT_INSET := 0.09 # From the head and the foot of a strip to its bolts.
 
 @export var height := 4.2
 ## Where the lower sheets end and the upper strips begin. A beam of the frame runs there.
@@ -29,6 +32,10 @@ func dimensions() -> Vector3:
 func validation_error() -> String:
 	if width < 1 or depth < 1 or not modules or walls.size() != ANGLES.size():
 		return "A hall needs its size, its modules and four walls"
+	if not is_equal_approx(girt, modules.wide_sheet.size.y):
+		return "The girt has to lie at the head of the %d m lower sheets" % modules.wide_sheet.size.y
+	if height - girt < MIN_STRIP:
+		return "The hall is too low for its upper strips"
 	for edge: String in ANGLES:
 		var length := 0
 		for kind: String in walls.get(edge, []):
@@ -78,7 +85,7 @@ func _frame_parts(recipe: ModularBuilding) -> void:
 	var spans := _frame(joints)
 	for edge: Vector4i in spans:
 		for rail: Dictionary in spans[edge]:
-			recipe.parts.append(_fixed(rail))
+			recipe.parts.append(_fixed(rail if rail.ground else _head(rail)))
 		var along_z := edge.x == edge.z
 		var outer := edge.x in [0, width] if along_z else edge.y in [0, depth]
 		if outer:
@@ -95,12 +102,18 @@ func _frame_parts(recipe: ModularBuilding) -> void:
 			var beam := modules.span(Vector2i(x, z), false, 1, _junction(x + 0.5, z + 0.5), SPACING, height)
 			beam.key = "rail_mid_%d_%d" % [x, z]
 			beam.title = "Roof crossbeam %d-%d" % [x + 1, z + 1]
-			recipe.parts.append(_fixed(beam))
+			recipe.parts.append(_fixed(_head(beam)))
 	var columns := ModularBuilding.new()
 	_add_columns(columns, joints)
 	for post: Dictionary in columns.parts:
 		post.requires = []
 		recipe.parts.append(_fixed(post))
+
+# A beam under the roof, its top where the roof sheets rest.
+func _head(part: Dictionary) -> Dictionary:
+	part.size.z = HEAD_BEAM
+	part.center.y = height - HEAD_BEAM * 0.5
+	return part
 
 func _fixed(part: Dictionary) -> Dictionary:
 	part.points = PackedVector2Array()
@@ -163,14 +176,33 @@ func _lower(recipe: ModularBuilding, edge: String) -> void:
 				for leaf in 2:
 					var door := modules.frame_wall(edge, from + leaf * 2,
 							_wall_point(edge, from + leaf * 2, 2), true, 2, (leaf == 1) != (edge in ["rear", "right"]))
+					door.title = "%s door, %s leaf" % [edge.capitalize(),
+							"left" if (leaf == 0) == (edge in ["front", "left"]) else "right"]
 					door.scrap_yield = DOOR_SCRAP
 					door.frame_slot = "door:%s:%d" % [edge, from + leaf * 2]
 					recipe.parts.append(door)
+				_door_post(recipe, edge, from, -1)
+				_door_post(recipe, edge, from + wide, 1)
 				from += wide
 				continue
 		part.frame_slot = "%s:%s:%d" % [kind, edge, from]
 		recipe.parts.append(part)
 		from += wide
+
+# Beside a doorway, where no post of the frame stands: it holds the hinges and stays.
+# `side` is -1 before the doorway and 1 after it.
+func _door_post(recipe: ModularBuilding, edge: String, at: int, side: int) -> void:
+	if at % SPACING == 0:
+		return
+	var part := modules.door_post.duplicate(true)
+	var wide: float = part.size.x
+	part.key = "doorpost_%s_%d" % [edge, at]
+	part.title = "Door post"
+	# Up to the underside of the wall beam.
+	part.size.y = girt - BuildingModules.POST * 0.5
+	part.center = _wall_point(edge, at + (side - 1) * wide * 0.5, wide) + Vector3.UP * part.size.y * 0.5
+	part.rotation = Vector3(0, ANGLES[edge], 0)
+	recipe.parts.append(_fixed(part))
 
 func _upper(recipe: ModularBuilding, edge: String) -> void:
 	for i in _length(edge) / STRIP:
@@ -178,6 +210,10 @@ func _upper(recipe: ModularBuilding, edge: String) -> void:
 		# The strip fills the frame up to the roof, however tall the hall is.
 		part.size.y = height - girt
 		part.center.y = (height + girt) * 0.5
+		var points: PackedVector2Array = part.points.duplicate()
+		for p in points.size():
+			points[p].y = signf(points[p].y) * (part.size.y * 0.5 - STRIP_BOLT_INSET)
+		part.points = points
 		part.key = "strip_%s_%d" % [edge, i]
 		part.title = "%s upper sheet %d" % [edge.capitalize(), i + 1]
 		part.sheet = i % BuildingModules.SHEETS
