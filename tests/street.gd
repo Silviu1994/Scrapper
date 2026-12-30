@@ -1,6 +1,5 @@
 extends "res://tests/play_fixture.gd"
 
-const Street := preload("res://scripts/salvage/street.gd")
 const WallPipes := preload("res://scripts/salvage/wall_pipes.gd")
 const Fence := preload("res://scripts/sites/fence.gd")
 const RoomFloor := preload("res://scripts/sites/room_floor.gd")
@@ -10,6 +9,9 @@ const Grass := preload("res://scripts/sites/grass.gd")
 const FrontYard := preload("res://scripts/sites/front_yard.gd")
 # The street has about 3,100 meshes of its own. A graphics card holds only so many.
 const MOST_MESHES := 4000
+const ROAD_ROW := 7
+const DRIVE := Vector2i(10, 4)
+const YARD_DEVICES := ["porch_bench", "washing_line", "garden_table", "garden_chair", "garden_chair", "grill", "car"]
 
 # Pieces built after the street are not placed in its rooms yet.
 const FURNISHED := ["microwave", "washer", "fridge", "dryer", "dishwasher", "oven", "countertop_oven", "dining_table",
@@ -47,13 +49,13 @@ func _street() -> void:
 	check(houses.size() == 1 and roads.size() == 24 and drives.size() == 1 and plot.items.size() == 26,
 		"A first visit finds one house, the road, the workshop's drive and a driveway")
 	var area := plot.bounds(houses[0])
-	check(area.position == Vector2i(0, 1) and (Street.ROAD_ROW - area.end.y) * PlotLayout.CELL == 6.0,
+	check(area.position == Vector2i(0, 1) and (ROAD_ROW - area.end.y) * PlotLayout.CELL == 6.0,
 		"The house stands back with 6 m of front yard")
 	var drive := plot.bounds(drives[0])
-	check(drive == Rect2i(7, 4, 1, 3) and drive.end.y == Street.ROAD_ROW
+	check(drive == Rect2i(7, 4, 1, 3) and drive.end.y == ROAD_ROW
 		and roads.any(func(item: Dictionary) -> bool: return item.cell == Vector2i(drive.position.x, drive.end.y))
 		and drive.position.x == area.end.x + 1, "The driveway runs 9 m from the road, one cell clear of the house")
-	var road: float = plot.corner().y + (Street.ROAD_ROW + 0.5) * PlotLayout.CELL
+	var road: float = plot.corner().y + (ROAD_ROW + 0.5) * PlotLayout.CELL
 	var facing := true
 	for index in houses.size():
 		var at := plot.pose(index)
@@ -113,7 +115,7 @@ func _foot(object_id: String) -> float:
 func _standing(plot: PlotLayout) -> void:
 	var sunk := []
 	var devices := plot.floor_devices.keys()
-	for id: String in devices.slice(0, devices.size() - Street.YARD.size()):
+	for id: String in devices.slice(0, devices.size() - YARD_DEVICES.size()):
 		if not is_equal_approx(plot.floor_pose(plot.floor_devices[id]).origin.y, Platform.HEIGHT) \
 				or absf(_foot(id) - Platform.HEIGHT) > 0.02:
 			sunk.append([id, plot.floor_devices[id].key, _foot(id)])
@@ -123,7 +125,7 @@ func _standing(plot: PlotLayout) -> void:
 		var support: Dictionary = line.catalog[line.catalog[id].rests_on]
 		var top := (Transform3D(support.basis, support.center) * AABB(-support.size * 0.5, support.size)).end.y
 		return absf(_foot(line.catalog[id].object_id) - top) > 0.01)
-	for id: String in devices.slice(devices.size() - Street.YARD.size()):
+	for id: String in devices.slice(devices.size() - YARD_DEVICES.size()):
 		var at := plot.floor_pose(plot.floor_devices[id]).origin
 		if not is_equal_approx(at.y, Platform.height_at(plot, at)) or absf(_foot(id) - at.y) > 0.02:
 			loose.append([id, plot.floor_devices[id].key, _foot(id)])
@@ -161,9 +163,9 @@ func _fences() -> void:
 		return not space.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3.LEFT, at + Vector3.RIGHT)).is_empty()
 	check(cells.all(func(cell: Vector2i) -> bool: return solid.call(cell, 0.5) and not solid.call(cell, 1.3)),
 		"A fence stops the player and is low enough to see over")
-	var drive := Rect2i(Street.DRIVE, Vector2i(1, Street.ROAD_ROW - Street.DRIVE.y))
+	var drive := Rect2i(DRIVE, Vector2i(1, ROAD_ROW - DRIVE.y))
 	check(cells.all(func(cell: Vector2i) -> bool:
-		return not (plot.reserved.has_point(cell) or drive.has_point(cell) or cell.y == Street.ROAD_ROW)),
+		return not (plot.reserved.has_point(cell) or drive.has_point(cell) or cell.y == ROAD_ROW)),
 		"The drive, the road and the workshop stay open")
 	var built := PlotLayout.new()
 	built.place({"key": "frame", "cell": Vector2i(16, 0), "turn": 0, "size": Vector2i.ONE})
@@ -204,7 +206,7 @@ func _front_yard() -> void:
 		"A car fits on the driveway with a metre to open its doors")
 	await physics_frame
 	var space := player.get_world_3d().direct_space_state
-	var line_z: float = plot.corner().y + Street.ROAD_ROW * PlotLayout.CELL - FrontYard.FENCE_IN
+	var line_z: float = plot.corner().y + ROAD_ROW * PlotLayout.CELL - FrontYard.FENCE_IN
 	var blocked := func(x: float) -> bool:
 		return not space.intersect_ray(PhysicsRayQueryParameters3D.create(
 				Vector3(x, 0.5, line_z - 0.6), Vector3(x, 0.5, line_z + 0.6))).is_empty()
@@ -292,7 +294,7 @@ func _around_a_moved_house() -> void:
 # Everything stands inside the lining, clear of everything else, with water where it is needed.
 func _furnished(plot: PlotLayout) -> void:
 	var devices := plot.floor_devices.values()
-	var indoors := devices.slice(0, devices.size() - Street.YARD.size())
+	var indoors := devices.slice(0, devices.size() - YARD_DEVICES.size())
 	var keys := devices.map(func(device: Dictionary) -> String: return device.key)
 	check(indoors.size() == game.plot.recipes.family_house.source.furnishings().size() and FURNISHED.all(func(key: String) -> bool: return key in keys),
 		"The house holds what the street was furnished with")
@@ -534,12 +536,12 @@ func _reach(part: ScrapComponent) -> AABB:
 # The outdoor pieces stand outside, off the road.
 func _yard(plot: PlotLayout) -> void:
 	var devices := plot.floor_devices.values()
-	var outdoors := devices.slice(devices.size() - Street.YARD.size())
+	var outdoors := devices.slice(devices.size() - YARD_DEVICES.size())
 	var taken: Array[Rect2] = [Rect2(plot.bounds(plot.items[0])).grow(0.2 / PlotLayout.CELL)]
 	for item: Dictionary in plot.items:
 		if item.key in ["road", "driveway"]:
 			taken.append(Rect2(plot.bounds(item)))
-	check(outdoors.map(func(device: Dictionary) -> String: return device.key) == Street.YARD.map(func(row: Array) -> String: return row[0])
+	check(outdoors.map(func(device: Dictionary) -> String: return device.key) == YARD_DEVICES
 		and outdoors.all(func(device: Dictionary) -> bool:
 			# The car stands on the driveway, which _car() checks.
 			return device.key == "car" or taken.all(func(area: Rect2) -> bool: return not area.intersects(plot.floor_area(device)))),
@@ -708,7 +710,7 @@ func _move_a_house() -> void:
 	check(game.plot.items.any(func(item: Dictionary) -> bool: return item.key == "driveway" and item.cell == Vector2i(7, 4))
 		and game.has_node("Driveway/Slab"), "The driveway is kept when the street is saved and loaded")
 	check(game.plot.items.size() == 26 and game.plot.items[-1].cell == Vector2i(1, 10)
-		and game.plot.floor_devices.size() == game.plot.recipes.family_house.source.furnishings().size() + Street.YARD.size(), "The changed street loads again as saved")
+		and game.plot.floor_devices.size() == game.plot.recipes.family_house.source.furnishings().size() + YARD_DEVICES.size(), "The changed street loads again as saved")
 
 func _backups() -> void:
 	var path := folder + "/previous.json"
@@ -751,7 +753,7 @@ func _car() -> void:
 	check(drive.encloses(car) and not others.any(func(area: Rect2) -> bool: return area.intersects(car)),
 		"The car stands inside the driveway, touching no fence, house, bed or path: %s in %s" % [car, drive])
 	var pose := plot.floor_pose(plot.floor_devices[id])
-	var road_z: float = plot.corner().y + (Street.ROAD_ROW + 0.5) * PlotLayout.CELL
+	var road_z: float = plot.corner().y + (ROAD_ROW + 0.5) * PlotLayout.CELL
 	check(pose.basis.z.z > 0.9 and road_z > pose.origin.z, "The car's front is towards the road")
 	var clear := true
 	for batch: MultiMeshInstance3D in game.get_node("Grass").get_children():

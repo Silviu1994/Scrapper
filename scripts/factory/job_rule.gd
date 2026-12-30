@@ -13,8 +13,8 @@ static func tally(catalog: Dictionary, share: float) -> Dictionary:
 	var holders := {}
 	var scrap := 0
 	for spec: Dictionary in catalog.values():
-		# Kept from an earlier job: no part of this place.
-		if spec.get("kept", false):
+		# Kept stock and permanent frames contribute nothing to this place's yield.
+		if spec.get("kept", false) or spec.get("stays", false):
 			continue
 		if Slots.accepts(spec):
 			titles.append(spec.title)

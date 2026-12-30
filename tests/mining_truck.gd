@@ -27,14 +27,13 @@ const TOP_FIRST := ["roof", "windscreen", "door_l", "door_r", "back", "side_l", 
 	"rim_rl", "tyre_rr", "rim_rr", "belly_front", "belly_rear", "battery_1", "battery_2", "battery_3", "battery_4",
 	"tray", "cover_front", "motor_front", "axle_front", "cover_rear", "motor_rear", "axle_rear", "pump",
 	"cylinder_l", "cylinder_r", "cross_front", "cross_mid", "cross_rear", "cab_frame", "rail_fl", "rail_fr", "rail_rl", "rail_rr"]
-# Wheels off, everything under the belly while the cab is still on, then the top.
-const BELLY_FIRST := ["tyre_rr", "rim_rr", "tyre_rl", "rim_rl", "tyre_fr", "rim_fr", "tyre_fl", "rim_fl",
-	"belly_rear", "belly_front", "pump", "cylinder_r", "cylinder_l", "battery_4", "battery_3", "battery_2",
-	"battery_1", "tray", "cover_rear", "motor_rear", "axle_rear", "cover_front", "motor_front", "axle_front",
-	"guard_rr", "guard_rl", "guard_fr", "guard_fl", "tailgate", "bed_side_r", "bed_side_l", "headboard", "floor_rear",
-	"floor_mid", "floor_front", "nose", "fan", "charger", "door_r", "door_l", "seat", "dash", "computer", "roof",
-	"back", "side_r", "side_l", "windscreen", "cross_rear", "cross_mid", "cross_front", "cab_frame", "rail_rr", "rail_rl",
-	"rail_fr", "rail_fl"]
+# Exposed covers, one belly plate at a time, then the rear chassis with the cab still standing.
+const BELLY_FIRST := ["cover_rear", "motor_rear", "cover_front", "motor_front", "tyre_rr", "rim_rr", "tyre_rl", "rim_rl",
+	"axle_rear", "belly_rear", "cylinder_r", "cylinder_l", "pump", "battery_4", "battery_3", "belly_front",
+	"battery_2", "battery_1", "tray", "guard_rr", "guard_rl", "tailgate", "bed_side_r", "bed_side_l", "floor_rear",
+	"cross_rear", "floor_mid", "cross_mid", "headboard", "floor_front", "rail_rl", "windscreen", "back", "side_r", "side_l",
+	"door_l", "seat", "dash", "computer", "door_r", "roof", "nose", "fan", "charger", "tyre_fr", "rim_fr", "tyre_fl",
+	"rim_fl", "axle_front", "guard_fr", "guard_fl", "cross_front", "cab_frame", "rail_fr", "rail_rr", "rail_fl"]
 
 const FRONT_RAILS := ["rail_fl", "rail_fr"]
 
@@ -47,17 +46,14 @@ func run() -> void:
 	_shape()
 	_tread()
 	_fixings()
+	_local_blockers()
 	_arms()
 	await _from_the_ground()
 	await _high_work()
 	await _stage()
 	await _take_apart("top first", TOP_FIRST)
 	await _stage()
-	# The last rail needs no tool, so it closes this order too.
-	var order := BELLY_FIRST.duplicate()
-	order.erase("rail_rr")
-	order.append("rail_rr")
-	await _take_apart("belly first", order)
+	await _take_apart("belly first", BELLY_FIRST)
 	finish()
 
 func _stage() -> void:
@@ -96,6 +92,24 @@ func _fixings() -> void:
 		"A cross member waits for the bed floor plate over it")
 	var unheld := Fixings.unheld(line, TRUCK)
 	check(unheld.is_empty(), "Every part rests on something that cannot leave first: %s" % [unheld])
+
+func _local_blockers() -> void:
+	var expected := {
+		"battery_1": ["belly_front"], "battery_2": ["belly_front"], "battery_3": ["belly_rear"],
+		"battery_4": ["belly_rear"], "cover_front": [], "cover_rear": [], "motor_front": ["cover_front"],
+		"motor_rear": ["cover_rear"], "windscreen": [], "back": [], "side_l": [], "side_r": [], "seat": [],
+		"dash": [], "computer": ["dash"], "cross_front": ["floor_front"], "cross_mid": ["floor_mid"],
+		"cross_rear": ["floor_rear"], "floor_mid": ["bed_side_l", "bed_side_r"],
+		"floor_rear": ["bed_side_l", "bed_side_r"], "floor_front": ["bed_side_l", "bed_side_r", "headboard"]}
+	var wrong: Array[String] = []
+	for key: String in expected:
+		var local: Array = _spec(key).requires.map(func(id: String) -> String: return id.get_slice("/", 1))
+		if local != expected[key]:
+			wrong.append(key)
+	check(wrong.is_empty(), "Only the cover or fastening at this part can lock it: %s" % [wrong])
+	check("device_1/cab_frame" in _spec("rail_fl").requires and "device_1/cab_frame" in _spec("rail_fr").requires
+		and "device_1/cab_frame" not in _spec("rail_rl").requires and "device_1/cab_frame" not in _spec("rail_rr").requires,
+		"The cab is bolted to the front rails, clear of the standalone rear rail")
 
 # The lift's arms reach under the belly and hold the rails, without a part of the truck in their way.
 func _arms() -> void:
@@ -219,7 +233,8 @@ func _from_the_ground() -> void:
 		if line.blocker(id).is_empty():
 			open.append(id.get_slice("/", 1))
 	open.sort()
-	var expected: Array = ["roof", "door_l", "door_r", "nose", "tailgate", "belly_front", "belly_rear"]
+	var expected: Array = ["roof", "windscreen", "door_l", "door_r", "back", "side_l", "side_r", "dash", "seat", "nose",
+		"tailgate", "belly_front", "belly_rear", "cover_front", "cover_rear"]
 	for wheel: String in WHEELS:
 		expected.append_array(["guard_" + wheel, "tyre_" + wheel])
 	expected.sort()
@@ -330,7 +345,6 @@ func _take_apart(label: String, order: Array) -> void:
 	var missed: Array[String] = []
 	var burnt := 0
 	var paid := 0
-	var early := false
 	var iron := state.refined.metal
 	var emptied := 0
 	var adrift := {}
@@ -367,7 +381,6 @@ func _take_apart(label: String, order: Array) -> void:
 		if not game.town.pick_up(part):
 			missed.append("take " + key)
 			break
-		early = early or (not key.begins_with("rail") and line.blocker(TRUCK + "/rail_rr").is_empty())
 		if line.is_valuable(id):
 			var rack: WorkshopRack = game.town.component_rack
 			for row: float in [1.9, 1.3, 0.3]:
@@ -409,7 +422,6 @@ func _take_apart(label: String, order: Array) -> void:
 		await physics_frame
 	check(missed.is_empty(), "Take the truck apart, %s: %s" % [label, missed])
 	check(adrift.is_empty(), "No remaining part touches nothing, %s (part: after taking) %s" % [label, adrift])
-	check(not early, "The last rail stays locked until the end, %s" % label)
 	var racked := KEPT.filter(func(key: String) -> bool: return (TRUCK + "/" + key) in line.racked_parts).size()
 	check(racked == 10 and burnt == BURNT.size() and paid == 1080 and state.refined.metal == iron,
 		"%d components racked, %d burned for nothing, %d scrap paid once, %s" % [racked, burnt, paid, label])
