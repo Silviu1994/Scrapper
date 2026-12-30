@@ -11,7 +11,6 @@ const SWING := 95.0 # Degrees, open.
 const RUN := 1.45 # How far the open flight reaches out, shallow enough to walk up.
 const OUT_BY := 0.6 # The steps are out by here.
 
-var locked := "" # Why it never opens here, or nothing.
 var _side := 1
 var _width := 0.0
 var _height := 0.0
@@ -96,8 +95,6 @@ func _probes(amount: float) -> Array[Array]:
 	return [[Vector3(Art.THICK - 0.02, _height - 0.08, _width - 0.04), Transform3D(swung, swung * _middle())]]
 
 func _blocker(to: float) -> String:
-	if locked:
-		return locked
 	# Whoever or whatever is on the steps would drop with them.
 	if to == 0.0 and progress == 1.0:
 		var long := Vector2(RUN, _drop).length()

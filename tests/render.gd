@@ -17,7 +17,7 @@ func capture(label: String) -> void:
 	root.get_texture().get_image().save_png(file)
 
 # Load My Plot from a temporary layout. The player's own plan is never touched.
-func _open(layout: RefCounted, tools := GameState.booth_tools(), size: WorkshopSize = null) -> Node:
+func _open(layout: RefCounted, tools := GameState.sold_tools(), size: WorkshopSize = null) -> Node:
 	var path := "user://render-%d.json" % Time.get_ticks_usec()
 	var error: String = layout.save(path)
 	if error:
@@ -328,7 +328,7 @@ func _factory() -> void:
 		game.hud.hide()
 		camera.make_current()
 		camera.look_at_from_position(crawler.to_global(from), crawler.to_global(to))
-		await _yard_shot(game, label)
+		await _counted_shot(game, label)
 	var aim := func(label: String, stand: Vector3, at: Vector3) -> void:
 		pilot.global_position = crawler.to_global(stand)
 		await physics_frame
@@ -336,7 +336,7 @@ func _factory() -> void:
 		_aim(pilot, at)
 		game.hud.show()
 		pilot.eyes.make_current()
-		await _yard_shot(game, label)
+		await _counted_shot(game, label)
 	var front := Vector3(-9.0, 0.6, 6.0)
 	var three := Vector3(-7.6, 1.1, 9.6)
 	var side := Vector3(-4.4, 0.5, 10.6)
@@ -405,23 +405,24 @@ func _factory() -> void:
 	game.free()
 	await process_frame
 	var path := "user://render-%d.json" % Time.get_ticks_usec()
-	game = preload("res://tools/sol_base_preview.tscn").instantiate()
+	game = preload("res://tools/sol_depot_preview.tscn").instantiate()
 	game.interactive = false
 	game.plot_path = path
 	game.save_path = path + ".sol"
 	root.add_child(game)
 	game.player.set_physics_process(false)
+	game._stand_up()
 	game.hud.hide()
 	camera = Camera3D.new()
 	game.add_child(camera)
 	camera.fov = 60.0
 	camera.make_current()
 	crawler = game.town.crawler
-	for row: Array in [["yard_outside_panel", Vector3(-9.5, 1.4, 9.0), Vector3(-3, 0.4, 5.6)],
-			["yard_smelter", Vector3(0.7, 1.6, 4.0), Vector3(-2.4, 1.0, 6.0)],
-			["yard_aisle", Vector3(0.0, 1.6, -1.6), Vector3(-0.4, 1.2, 8)]]:
+	for row: Array in [["depot_outside_panel", Vector3(-9.5, 1.4, 9.0), Vector3(-3, 0.4, 5.6)],
+			["depot_smelter", Vector3(0.7, 1.6, 4.0), Vector3(-2.4, 1.0, 6.0)],
+			["depot_aisle", Vector3(0.0, 1.6, -1.6), Vector3(-0.4, 1.2, 8)]]:
 		camera.look_at_from_position(crawler.to_global(row[1]), crawler.to_global(row[2]))
-		await _yard_shot(game, row[0])
+		await _counted_shot(game, row[0])
 	DirAccess.remove_absolute(path + ".sol")
 	game.free()
 	await process_frame
@@ -440,7 +441,7 @@ func _smelter() -> void:
 			continue
 		var layout := Fixture.PlotLayout.new()
 		layout.floor_devices["device_90"] = {"key": "microwave", "x": 20, "z": -800, "turn": 0}
-		var game := _open(layout, GameState.booth_tools(), size)
+		var game := _open(layout, GameState.sold_tools(), size)
 		await physics_frame
 		await physics_frame
 		var town: ScrapTown = game.town
@@ -457,7 +458,7 @@ func _smelter() -> void:
 			game.hud.hide()
 			camera.make_current()
 			camera.look_at_from_position(crawler.to_global(from), crawler.to_global(to))
-			await _yard_shot(game, "slots_%d_%s" % [size.get("slots"), label])
+			await _counted_shot(game, "slots_%d_%s" % [size.get("slots"), label])
 		# The player's own eyes, at their height, with the card.
 		var aim := func(label: String, stand: Vector3, at: Vector3) -> void:
 			pilot.global_position = smelter.to_global(stand)
@@ -467,7 +468,7 @@ func _smelter() -> void:
 			game.hud.show()
 			game.hud.timer = 0
 			pilot.eyes.make_current()
-			await _yard_shot(game, "slots_%d_%s" % [size.get("slots"), label])
+			await _counted_shot(game, "slots_%d_%s" % [size.get("slots"), label])
 		var front := Vector3(1.0, 1.6, 5.4)
 		var middle := Vector3(-2.5, 1.25, 5.4)
 		line.scrap = 240
@@ -522,7 +523,7 @@ func _smelter() -> void:
 			game.hud.show()
 			pilot.eyes.make_current()
 			town.use_machine("Recycler")
-			await _yard_shot(game, "slots_refusal")
+			await _counted_shot(game, "slots_refusal")
 		game.free()
 		await process_frame
 
@@ -677,7 +678,7 @@ func _appliances() -> void:
 	game.free()
 	await process_frame
 
-# The key bar: the tools, each kind of load, what stacks above it, and the Sol yard. Run it at each size.
+# The key bar: the tools, each kind of load, what stacks above it, and the depot. Run it at each size.
 func _key_bar() -> void:
 	var none: Array[String] = []
 	var game := _open(Fixture.appliances(), none)
@@ -715,7 +716,7 @@ func _key_bar() -> void:
 			push_error("Could not set the load down")
 	var door: Vector3 = town.parts[WASHER + "/door"].global_position
 	await shot.call("hand_tools", door + Vector3(0, -door.y + 0.02, 2.6), door)
-	game.state.purchased.assign(GameState.booth_tools())
+	game.state.purchased.assign(GameState.sold_tools())
 	tool.apply_upgrades(game.state)
 	tool.mechanic.toggle()
 	await shot.call("bought_tools", door + Vector3(0, -door.y + 0.02, 2.6), door)
@@ -768,25 +769,16 @@ func _key_bar() -> void:
 	game.free()
 	await process_frame
 	var path := "user://render-%d.json" % Time.get_ticks_usec()
-	game = preload("res://tools/sol_base_preview.tscn").instantiate()
+	game = preload("res://tools/sol_depot_preview.tscn").instantiate()
 	game.interactive = false
 	game.plot_path = path
 	game.save_path = path + ".sol"
 	root.add_child(game)
 	game.player.set_physics_process(false)
+	game._stand_up()
 	for i in 8:
 		await process_frame
-	await capture("bar_sol_yard_%d" % DisplayServer.window_get_size().y)
-	game.hud.notify("Contract complete   /   27 iron melted, 7 above", 60.0)
-	var booth: Node3D = game.booth
-	game.player.global_position = booth.to_global(Vector3(0, 0.02, 2.6))
-	await physics_frame
-	await physics_frame
-	_aim(game.player, booth.global_position + Vector3.UP * 1.5)
-	game.hud.focus(game.player.tool.target)
-	for i in 4:
-		await process_frame
-	await capture("bar_sol_booth_%d" % DisplayServer.window_get_size().y)
+	await capture("bar_depot_%d" % DisplayServer.window_get_size().y)
 	DirAccess.remove_absolute(path + ".sol")
 	game.free()
 	await process_frame
@@ -811,10 +803,6 @@ func run() -> void:
 		return
 	if "--tools-only" in options:
 		await _tools()
-		quit()
-		return
-	if "--sol-yard-only" in options:
-		await _sol_yard()
 		quit()
 		return
 	if "--contract-only" in options:
@@ -1520,8 +1508,7 @@ func _street() -> void:
 	game.free()
 	await process_frame
 
-# The Sol yard from the player's eyes and its corners, with its draw calls beside the street's.
-# Each hand and electric tool in the hand, at rest and at work, then the booth's tools page.
+# Each hand and electric tool in the hand, at rest and at work, then the tools page at the seat.
 func _tools() -> void:
 	# Without any, so the hand tools are in the hand first.
 	var none: Array[String] = []
@@ -1534,7 +1521,7 @@ func _tools() -> void:
 	tool.set_physics_process(false)
 	var town: ScrapTown = game.town
 	for bought: bool in [false, true]:
-		game.state.purchased.assign(GameState.booth_tools() if bought else none)
+		game.state.purchased.assign(GameState.sold_tools() if bought else none)
 		tool.apply_upgrades(game.state)
 		for shot: Array in [["screwdriver", WASHER + "/rear"], ["wrench", ""]]:
 			var mode: String = shot[0]
@@ -1566,100 +1553,27 @@ func _tools() -> void:
 	tool.hide()
 	game.free()
 	await process_frame
-	game = preload("res://tools/sol_base_preview.tscn").instantiate()
+	game = preload("res://tools/sol_depot_preview.tscn").instantiate()
 	game.interactive = false
 	game.plot_path = "user://render-%d.json" % Time.get_ticks_usec()
 	game.save_path = game.plot_path + ".sol"
 	root.add_child(game)
 	await physics_frame
-	var screen: BoothScreen = game.booth_screen
 	game.save.credits = 100
-	game.use_station(game.booth)
-	await _yard_shot(game, "booth_sale_with_tools")
-	screen.see_tools.pressed.emit()
-	await _yard_shot(game, "tools_page_short")
+	game._show_screen()
+	game.truck_screen.turn_to("sell")
+	await _counted_shot(game, "sale_with_tools")
+	game.truck_screen.turn_to("buy")
+	var shop: ToolsPage = game.seat_pages.buy
+	await _counted_shot(game, "tools_page_short")
 	game.save.credits = 650
-	screen.refresh(game.save)
-	await _yard_shot(game, "tools_page_afford")
-	screen.tools_page.buttons.electric_screwdriver.pressed.emit()
-	await _yard_shot(game, "tools_page_bought")
+	shop.refresh(game.save)
+	await _counted_shot(game, "tools_page_afford")
+	shop.buttons.electric_screwdriver.pressed.emit()
+	await _counted_shot(game, "tools_page_bought")
 	DirAccess.remove_absolute(game.save_path)
 
-func _sol_yard() -> void:
-	var path := "user://render-%d.json" % Time.get_ticks_usec()
-	var street := Fixture.PlotLayout.new()
-	street.build_street()
-	var game := _open(street)
-	await _yard_shot(game, "yard_street_start")
-	game.free()
-	await process_frame
-	game = preload("res://tools/sol_base_preview.tscn").instantiate()
-	game.interactive = false
-	game.plot_path = path
-	game.save_path = path + ".sol"
-	root.add_child(game)
-	var pilot: FirstPersonController = game.player
-	pilot.set_physics_process(false)
-	game.hud.notify("Contract complete   /   27 iron melted, 7 above", 60.0)
-	await _yard_shot(game, "yard_arrival")
-	game.hud.notify("")
-	var booth: Node3D = game.booth
-	pilot.global_position = booth.to_global(Vector3(0, 0.02, 2.6))
-	await physics_frame
-	await physics_frame
-	_aim(pilot, booth.global_position + Vector3.UP * 1.5)
-	await _yard_shot(game, "yard_booth_close")
-	game.use_station(booth)
-	await _yard_shot(game, "booth_screen_before")
-	game.booth_screen.sell_page.everything.pressed.emit()
-	game.booth_screen.sell_page.confirm.pressed.emit()
-	await _yard_shot(game, "booth_screen_after")
-	game.booth_screen.see_bill.pressed.emit()
-	await _yard_shot(game, "bill")
-	var page: BillPage = game.booth_screen.bill_page
-	for i in 6:
-		page.plus.pressed.emit()
-		page.plus.button_up.emit()
-	await _yard_shot(game, "bill_paying")
-	game.booth_screen.close.pressed.emit()
-	var camera := Camera3D.new()
-	game.add_child(camera)
-	camera.fov = 75.0
-	camera.make_current()
-	game.hud.hide()
-	for shot: Array in [["yard_far_corner", Vector3(-6, 1.7, -95.5), Vector3(7, 2.0, -86)],
-			["yard_other_corner", Vector3(5.5, 1.7, -81), Vector3(-3, 1.5, -93)],
-			["yard_up_the_ramp", Vector3(-3, 1.65, -90), Vector3(12, 1.9, -90)],
-			["yard_gate_south", Vector3(3.5, 1.65, -82.5), Vector3(7.2, 1.0, -86.5)],
-			["yard_gate_north", Vector3(5.6, 1.65, -95.5), Vector3(7.2, 1.0, -93)],
-			["yard_booth_side", Vector3(-3, 1.7, -93), Vector3(3, 1.4, -95.5)],
-			["yard_gate_outside", Vector3(17, 3.0, -80.5), Vector3(8, 1.2, -90)],
-			["yard_fence", Vector3(-4, 1.65, -82.6), Vector3(-2, 1.6, -76)],
-			["yard_south", Vector3(0, 1.7, -87), Vector3(0, 3.5, -70)],
-			["yard_north", Vector3(-4, 1.7, -83), Vector3(1, 4, -100)],
-			["yard_overhead", Vector3(-8, 21, -69), Vector3(7, 0, -90)]]:
-		camera.look_at_from_position(shot[1], shot[2])
-		await _yard_shot(game, shot[0])
-	# The last payment, then the bill with nothing owed.
-	game.hud.show()
-	pilot.eyes.make_current()
-	game.save.credits = 1000
-	game.use_station(booth)
-	game.booth_screen.see_bill.pressed.emit()
-	while not page.plus.disabled:
-		page.plus.pressed.emit()
-		page.plus.button_up.emit()
-	page.pay.pressed.emit()
-	await _yard_shot(game, "bill_paid")
-	game.booth_screen.close.pressed.emit()
-	game.set_paused(true)
-	await capture("yard_paused")
-	paused = false
-	DirAccess.remove_absolute(path + ".sol")
-	game.free()
-	await process_frame
-
-func _yard_shot(game: Node, label: String) -> void:
+func _counted_shot(game: Node, label: String) -> void:
 	for i in 8:
 		await process_frame
 	print("%s: %d draw calls" % [label, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)])
@@ -1819,7 +1733,7 @@ func _mechanic_closeup(game: Node, pilot: FirstPersonController, label: String) 
 	camera.queue_free()
 	return true
 
-# The worktable: hung beside the ladder, in the hands, set down, loaded, and from the Sol yard.
+# The worktable: hung beside the ladder, in the hands, set down, and loaded.
 func _worktable() -> void:
 	var layout := Fixture.PlotLayout.new()
 	layout.build_street()
@@ -1843,7 +1757,7 @@ func _worktable() -> void:
 		game.hud.hide()
 		camera.make_current()
 		camera.look_at_from_position(from, to)
-		await _yard_shot(game, label)
+		await _counted_shot(game, label)
 	# What the player sees, standing at `from` and aiming at `to`.
 	var mine := func(label: String, from: Vector3, to: Vector3) -> void:
 		pilot.global_position = from
@@ -1855,7 +1769,7 @@ func _worktable() -> void:
 		pilot.eyes.make_current()
 		game.hud.show()
 		game.hud.timer = 0
-		await _yard_shot(game, label)
+		await _counted_shot(game, label)
 	await view.call("table_hung", hung + Vector3(-0.4, 0.2, 3.6), hung + Vector3(-0.5, 0.5, 0))
 	await view.call("table_hung_close", hung + Vector3(0.8, 0.7, 1.7), hung + Vector3(0, 0.5, 0))
 	await view.call("table_hung_side", hung + Vector3(2.4, 0.6, 0.7), hung + Vector3(0, 0.5, 0.05))
@@ -1900,26 +1814,6 @@ func _worktable() -> void:
 	town.ladder.go_home()
 	game.free()
 	await process_frame
-	var path := "user://render-%d.json" % Time.get_ticks_usec()
-	game = preload("res://tools/sol_base_preview.tscn").instantiate()
-	game.interactive = false
-	game.plot_path = path
-	game.save_path = path + ".sol"
-	root.add_child(game)
-	game.player.set_physics_process(false)
-	game.hud.hide()
-	camera = Camera3D.new()
-	game.add_child(camera)
-	camera.fov = 60.0
-	camera.make_current()
-	for shot: Array in [["side_yard_inside", Vector3(3.2, 1.65, -84.0), Vector3(9.5, 1.2, -87)],
-			["side_yard_outside", Vector3(13.5, 2.4, -81.0), Vector3(8.5, 0.9, -86.5)]]:
-		camera.look_at_from_position(shot[1], shot[2])
-		await _yard_shot(game, shot[0])
-	DirAccess.remove_absolute(path + ".sol")
-	game.free()
-	await process_frame
-
 # A table used as a bench, and the preview over a washer.
 func _stacking() -> void:
 	var layout := Fixture.PlotLayout.new()

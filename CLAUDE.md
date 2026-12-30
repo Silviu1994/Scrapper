@@ -84,7 +84,7 @@ Several Godot runs may go side by side, in different folders. Agents run imports
   the ID badge (`id_badge.gd`) beside the wheel. Then the street: a furnished Family house and a road.
 - The driver's seat (`wheel_seat.gd`, `sitting.gd`) holds the truck's screen (`truck_screen.gd`): the travel page and the
   places in `data/contracts.tres`. In the depot's loading bay (`data/maps/depot.tres`, `market`) the same screen sells, buys
-  and takes payments with the booth's own pages, and once a job is finished the game opens there. The old Sol yard still works.
+  and takes payments on pages of their own, and once a job is finished the game opens there.
 - The Sol save (`sol_save.gd`) holds credits, debt, tools, the name and what is kept in the truck (`kept_stock.gd`): ingots
   and components stay on the racks until sold, and a job asks only for as many components as still fit. The layout is saved
   apart. What stands in a place resets each session.

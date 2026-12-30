@@ -1,6 +1,6 @@
 extends CordlessTool
 
-# The booth's screwdriver: a slim motor housing and a thin cross bit.
+# The bought screwdriver: a slim motor housing and a thin cross bit.
 
 func _init() -> void:
 	name = "ElectricScrewdriver"

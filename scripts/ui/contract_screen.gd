@@ -41,7 +41,7 @@ func ask(job: Dictionary, lacking: Dictionary, melted: int, spare := 0, no_room 
 		body.text += "\nScrap for %d more ingot%s stays in the tank." % [spare, "" if spare == 1 else "s"]
 	show()
 
-# A full screen over the paused game with a centred column, as this and the booth's screen are built.
+# A full screen over the paused game with a centred column, as this one is built.
 static func column_on(screen: Control, gap: int) -> VBoxContainer:
 	screen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var shade := ColorRect.new()

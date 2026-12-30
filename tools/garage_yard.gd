@@ -18,7 +18,7 @@ func _ready() -> void:
 	# While it loads, so that the game keeps the path given here instead of the player's.
 	game.interactive = false
 	game.plot_path = yard_path
-	game.spare_tools = GameState.booth_tools()
+	game.spare_tools = GameState.sold_tools()
 	add_child(game)
 	# In front of the two, looking at them.
 	game.player.position = Vector3(-18.1, 0.02, -82.7)

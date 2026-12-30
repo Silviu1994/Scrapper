@@ -8,7 +8,7 @@ const LABEL := {
 	"auto": "Auto", "wrench": "Manual wrench", "powered": "Powered cutter", "screwdriver": "Screwdriver",
 	"plasma": "Plasma cutter"
 }
-# The booth tool that is, or powers, each mode.
+# The sold tool that is, or powers, each mode.
 const UPGRADE := {
 	"wrench": "electric_wrench", "screwdriver": "electric_screwdriver", "powered": "powered", "plasma": "powered"
 }

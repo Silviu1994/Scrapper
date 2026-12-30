@@ -1,8 +1,8 @@
 extends "res://tests/play_fixture.gd"
 
 # The ramp as the back door: closed and opened from both buttons, what it waits for, that the
-# closed truck lets nothing through, and that it stays down with no buttons in the Sol yard.
-const SOL_YARD := preload("res://data/maps/sol_yard.tres")
+# closed truck lets nothing through, and that it stays down with no buttons in the depot.
+const DEPOT := preload("res://data/maps/depot.tres")
 const ART := preload("res://scripts/factory/ramp_art.gd")
 
 var crawler: Node3D
@@ -23,7 +23,7 @@ func run() -> void:
 	await _waits()
 	await _player_inside()
 	await _the_rest()
-	await _yard()
+	await _depot()
 	finish()
 
 func _find() -> void:
@@ -232,21 +232,21 @@ func _the_rest() -> void:
 	game.contract_screen.confirmed.emit()
 	await process_frame
 	check(current_scene == game and game.state.line.contract == null, "And closes the job where the truck stands")
-	check(await drive("Sol yard") and current_scene.map.title == SOL_YARD.title, "The seat leaves")
+	check(await drive("Depot") and current_scene.map.title == DEPOT.title, "The seat leaves")
 	if current_scene:
 		current_scene.queue_free()
 		current_scene = null
 	game = null
 	await process_frame
 
-func _yard() -> void:
-	game = preload("res://tools/sol_base_preview.tscn").instantiate()
+func _depot() -> void:
+	game = preload("res://tools/sol_depot_preview.tscn").instantiate()
 	game.interactive = false
 	game.plot_path = slot
 	game.save_path = slot + ".sol"
 	root.add_child(game)
 	await _frames(3)
-	var yard_ramp: RampDoor = game.get_node("Crawler").ramp
-	check(yard_ramp.progress == 0.0 and yard_ramp.buttons.is_empty()
-		and yard_ramp.find_children("*", "FoldButton", false, false).is_empty(),
-		"In the Sol yard it is down and has no buttons")
+	var bay_ramp: RampDoor = game.get_node("Crawler").ramp
+	check(bay_ramp.progress == 0.0 and bay_ramp.buttons.is_empty()
+		and bay_ramp.find_children("*", "FoldButton", false, false).is_empty(),
+		"In the depot it is down and has no buttons")

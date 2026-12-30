@@ -19,8 +19,8 @@ var stored_tools: Array[String] = [] # Rack contents for this session, by tool s
 var refined: Dictionary[String, int] = {"metal": 0}
 var line := ScrapLine.new()
 
-# What the Sol booth sells, in the order it shows them.
-static func booth_tools() -> Array[String]:
+# What Sol sells, in the order it shows them.
+static func sold_tools() -> Array[String]:
 	return UPGRADES.keys()
 
 func _ready() -> void:

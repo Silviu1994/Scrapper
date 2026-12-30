@@ -1,7 +1,10 @@
 extends "res://tests/play_fixture.gd"
 
 # The loading bay: the whole truck stands between a fence and a shut gate, the player walks round it and
-# in by all three ways, nothing leads out and nothing in it can be used.
+# in by all three ways, nothing leads out and nothing in it can be used. Then two visits from the street and
+# back, which leave both places and the radio as they were.
+const CONTRACTS := preload("res://data/contracts.tres")
+const STREET := preload("res://data/maps/street.tres")
 const DEPOT := preload("res://data/maps/depot.tres")
 const PREVIEW := preload("res://tools/sol_depot_preview.tscn")
 const Layout := preload("res://scripts/factory/truck_layout.gd")
@@ -13,13 +16,23 @@ var bounds := DEPOT.boards()
 var ramp_top := DEPOT.workshop_pose().origin.x
 var cab := Layout.cab_start(Layout.SMALL.size())
 var door_z := cab + (Layout.SIDE_DOOR_FROM + Layout.SIDE_DOOR_TO) * 0.5
+var sol := folder + "/sol.json"
+
+func _initialize() -> void:
+	# Each move builds its own scene. Give it the same isolated files.
+	node_added.connect(func(node: Node):
+		if node.scene_file_path == PLOT.resource_path:
+			node.interactive = false
+			node.plot_path = slot
+			node.save_path = sol)
+	super()
 
 func run() -> void:
 	_data()
 	game = PREVIEW.instantiate()
 	game.interactive = false
 	game.plot_path = slot
-	game.save_path = folder + "/sol.json"
+	game.save_path = sol
 	root.add_child(game)
 	player = game.player
 	tool = player.tool
@@ -32,6 +45,8 @@ func run() -> void:
 	await physics_frame
 	_seated()
 	_arrival()
+	_no_kit()
+	await _idle()
 	_gate()
 	_free_floor()
 	await _hung()
@@ -39,18 +54,24 @@ func run() -> void:
 	_fenced()
 	await _walk_out()
 	await _scenery()
-	check(not FileAccess.file_exists(folder + "/sol.json") and not FileAccess.file_exists(slot), "Nothing is saved")
+	check(not FileAccess.file_exists(sol) and not FileAccess.file_exists(slot), "Nothing is saved")
+	await _there_and_back()
 	finish()
 
 func _data() -> void:
-	var across := 0.0
-	var down := 0.0
-	for width in DEPOT.boards_x:
-		across += width
-	for width in DEPOT.boards_z:
-		down += width
-	check(Vector2(across, down).is_equal_approx(bounds.size), "The fence's spans close the bay")
-	check(bounds.size.is_equal_approx(Vector2(32.5, 14)) and not DEPOT.backed_in() and not DEPOT.kit,
+	for map: MapPlan in [STREET, DEPOT]:
+		var across := 0.0
+		var down := 0.0
+		for width in map.boards_x:
+			across += width
+		for width in map.boards_z:
+			down += width
+		check(Vector2(across, down).is_equal_approx(map.boards().size), "The fence's spans close %s" % map.title)
+	check(STREET.boards() == Rect2(-30, -100, 68, 50) and STREET.workshop_pose().origin.is_equal_approx(Vector3(7, 1.08, -90))
+		and STREET.kit and STREET.gate < 0, "The street is where it was, with all its kit")
+	check(CONTRACTS.opening.map == STREET and CONTRACTS.places.map(func(place: TravelPlace) -> String: return place.title())
+		== ["One house", "Depot"], "The game opens on the street, and the truck goes to the house and the depot")
+	check(bounds.size.is_equal_approx(Vector2(32.5, 14)) and not DEPOT.kit,
 		"About 32 by 14, the truck inside and its machines off: %s" % [bounds])
 	var pose := DEPOT.workshop_pose()
 	check(pose.basis.z.is_equal_approx(Vector3.RIGHT) and is_equal_approx(pose.origin.z, DEPOT.center.y)
@@ -76,12 +97,53 @@ func _arrival() -> void:
 	check(game.map == DEPOT and line.contract == null and not paused and game.hud.place.title == "Depot",
 		"The depot has no contract running")
 	check(player.global_position.distance_to(DEPOT.arrival) < 0.1, "The player stands on the work floor")
-	check(tool.stowed() and line.catalog.is_empty() and game.editor == null and game.town.scrapper == null
-		and game.town.ladder == null and game.town.worktable == null and game.town.cart == null, "Nothing can be worked or carried")
+	check(tool.stowed() and not tool.wrench.visible and not tool.screwdriver.visible and not tool.cutter.visible
+		and not line.hands_full() and line.catalog.is_empty() and game.editor == null and game.fitter == null
+		and game.town.cart == null, "Nothing can be worked or carried")
 	check(crawler.ramp.progress == 0.0 and crawler.ramp.buttons.is_empty(), "The ramp is down and stays down")
-	check(crawler.side_doors.all(func(door: SideDoor) -> bool:
-		return door.locked.is_empty() and door.progress == 0.0), "Both cab doors are shut and not locked")
-	check(not game.has_node("ContractBoard") and game.booth == null, "No board and no booth")
+	check(crawler.side_doors.all(func(door: SideDoor) -> bool: return door.progress == 0.0), "Both cab doors are shut")
+
+func _kit_nodes() -> Array:
+	var found := []
+	for title: String in ["Recycler", "Smelter", "Burner", "LadderStand", "WorktableStand"]:
+		if not game.find_children(title, "", true, false).is_empty():
+			found.append(title)
+	return found
+
+# Both pairs of hooks and the folded Recycler are seen on the workshop's side, with nothing to aim at
+# and no ladder or worktable to take. The smelter indoors stands cold.
+func _no_kit() -> void:
+	check(_kit_nodes() == ["Recycler", "Smelter", "LadderStand", "WorktableStand"] and game.town.scrapper == null
+		and game.town.ladder == null and game.town.worktable == null and player.climbable == null
+		and game.sounds.grinders == null and game.sounds.furnace == null,
+		"No Burner, ladder or worktable, and no machine sounds: %s" % [_kit_nodes()])
+	var scrapper := crawler.get_node("Recycler") as Scrapper
+	var smelter := crawler.get_node("Smelter") as Smelter
+	check(scrapper.collision_layer == 0 and scrapper.button == null and scrapper.progress == 0.0
+		and smelter.collision_layer == 0 and smelter.slots.all(func(one) -> bool:
+			return one.button == null and one.tray == null and not one.tray_ingot.visible),
+		"The Recycler stays folded with no button, and the smelter has nothing to press or aim at")
+	check(crawler.get_node("LadderStand").has_node("HungLadder")
+		and crawler.get_node("WorktableStand").has_node("HungWorktable"), "The worktable and ladder hang where they belong")
+
+# Every key and station that works a contract, with none running.
+func _idle() -> void:
+	game.hud.notify("")
+	game.use_station(game.town.iron_rack)
+	game.use_station(game.town.component_rack)
+	check(not game.contract_screen.visible and not paused and not line.hands_full() and game.hud.message.is_empty()
+		and not crawler.has_node("ContractButton"), "The racks answer nothing, and there is no FINISH")
+	for code: Key in [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_V, KEY_G, KEY_R, KEY_T]:
+		select_key(code)
+	for code: Key in [KEY_B, KEY_F, KEY_6]:
+		var key := InputEventKey.new()
+		key.keycode = code
+		key.physical_keycode = code
+		key.pressed = true
+		root.push_input(key)
+	await physics_frame
+	check(not paused and tool.mode == "auto" and not tool.mechanic.on and game.hud.message.is_empty()
+		and game.hud.fit_mode.is_empty(), "The tool, edit, fit and view keys do nothing")
 
 func _gate() -> void:
 	check(game.find_children("GateBlock", "StaticBody3D", true, false).size() == 1, "The shut gate is one wall")
@@ -129,7 +191,8 @@ func _hung() -> void:
 			player.step(Vector3.FORWARD, player.walk_speed, STEP)
 		var short := (player.global_position - stand.global_position).dot(out)
 		look(aim)
-		check(stand.collision_layer == 0 and short > 0.5 and tool.target == null,
+		press_e()
+		check(stand.collision_layer == 0 and short > 0.5 and tool.target == null and not line.hands_full(),
 			"%s is solid and only seen: stopped %.2f m out" % [title, short])
 
 # Walk through these points, given in the truck's own coordinates.
@@ -257,3 +320,154 @@ func _scenery() -> void:
 	for i in 120:
 		await process_frame
 	check(absf(jib.rotation.y - before) > 0.005, "The crane's jib swings")
+
+# Nodes of the scene, nodes outside the tree and what hangs on the root.
+func _census() -> Array:
+	return [game.find_children("*", "", true, false).size(), root.get_child_count(),
+		int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)), paused]
+
+# Street, depot, street, twice over: both places come out the same, and the radio plays on. Then a part
+# taken out of the player's street.
+func _there_and_back() -> void:
+	var layout := PlotLayout.new()
+	layout.build_street()
+	check(layout.save(slot).is_empty(), "Save an isolated street")
+	var saved := FileAccess.get_file_as_bytes(slot)
+	game.queue_free()
+	await process_frame
+	game = null
+	var buses := AudioServer.bus_count
+	await restore()
+	current_scene = game
+	crawler = game.town.crawler
+	var depots := []
+	var streets := []
+	for round_number in 2:
+		if not await _finish_and_drive():
+			break
+		depots.append(_census())
+		if round_number == 0:
+			_only_the_kept()
+			_travel_text()
+			_radio_on()
+		_radio_kept("in the depot")
+		_sell()
+		if not await _start_contract():
+			break
+		_radio_kept("on the street")
+		streets.append(_census())
+		check(_kit_nodes().size() == 5 and game.town.ladder != null and game.town.worktable.at_home()
+			and player.climbable == game.town.ladder and game.sounds.grinders != null,
+			"The street has the Recycler, smelter, Burner, worktable and ladder: %s" % [_kit_nodes()])
+		check(FileAccess.get_file_as_bytes(slot) == saved and game.plot.floor_devices.has("device_1")
+			and line.catalog.size() > 0 and line.melted == 0, "A fresh street from the untouched layout")
+		check(AudioServer.bus_count == buses + 1, "Only the present radio has a sound bus")
+	check(depots.size() == 2 and depots[0] == depots[1], "Two visits leave the same depot behind: %s" % [depots])
+	check(streets.size() == 2 and streets[0] == streets[1], "Two visits leave the same street behind: %s" % [streets])
+	await _without_the_car()
+
+func _adopt(old: int) -> bool:
+	for i in 6:
+		await physics_frame
+	game = current_scene
+	if game == null or game.get_instance_id() == old:
+		check(false, "A new map loads")
+		return false
+	player = game.player
+	tool = player.tool
+	state = game.state
+	line = state.line
+	parts = game.town.parts
+	crawler = game.town.crawler
+	player.set_physics_process(false)
+	tool.set_physics_process(false)
+	await physics_frame
+	await physics_frame
+	return true
+
+func _finish_and_drive() -> bool:
+	check(rack_components(), "Every component of the street fits on the parts rack")
+	for i in line.job.minimum_iron:
+		if line.ready_iron:
+			line.take_iron(false)
+			line.put_iron(true)
+		line.scrap = ScrapLine.SCRAP_PER_INGOT
+		line.press_furnace()
+		line.advance(60.0)
+	var button := game.get_node("Crawler/ContractButton") as ContractButton
+	player.global_position = crawler.to_global(Vector3(-2.5, -1.06, -1.5))
+	await physics_frame
+	await physics_frame
+	look(button.global_position)
+	press_e()
+	check(game.contract_screen.visible, "FINISH asks first")
+	game.contract_screen.confirm.pressed.emit()
+	await physics_frame
+	check(current_scene == game and line.contract == null and tool.stowed(), "FINISH closes the job on the street")
+	check("45 iron melted" in game.hud.message and "0 above" in game.hud.message, "The result is said: " + game.hud.message)
+	var old := game.get_instance_id()
+	return await drive("Depot") and await _adopt(old)
+
+func _only_the_kept() -> void:
+	check(line.catalog.size() == 37 and line.racked_parts.size() == 37 and parts.size() == 37
+		and line.catalog.values().all(func(spec: Dictionary) -> bool: return spec.kept),
+		"Only the kept components are there, on the rack")
+	check(state.refined.metal == 45 and line.racked_iron == 45 and line.melted == 0, "The ingots come along")
+
+func _travel_text() -> void:
+	var said := travel_says()
+	var expected := ["ONE HOUSE", "Room for 9 more ingots, this job needs 45. Sell first.", "Bring all components and 45 iron",
+		"Pays at least 450 credits   /   Sol keeps 113 for your debt", "Found there: 37 components, 91 iron",
+		"12 motherboards", "6 heating elements", "4 electric motors", "3 pumps", "3 battery packs", "2 compressors",
+		"1 transformer", "1 magnetron", "1 gas burner", "1 charger", "1 drive unit", "1 cooling fan",
+		"1 driving computer", "DEPOT", "You are here"]
+	check(said == expected, "The travel page lists what stands on the street and what is needed: %s" % [said])
+
+# The truck is too full for the next job until Sol has had what is in it.
+func _sell() -> void:
+	check(not travel_open("One house"), "With the truck too full the job is dark")
+	_at_wheel()
+	game.truck_screen.turn_to("sell")
+	game.seat_pages.sell.everything.pressed.emit()
+	game.seat_pages.sell.confirm.pressed.emit()
+	game._stand_up()
+	check(travel_open("One house") and not paused and line.racked_parts.is_empty() and line.racked_iron == 0,
+		"Selling everything empties the racks and lights the job")
+
+func _start_contract() -> bool:
+	var old := game.get_instance_id()
+	if not await drive("One house") or not await _adopt(old):
+		return false
+	check(game.map == STREET and line.contract == CONTRACTS.opening and not tool.stowed() and not paused,
+		"The seat starts the contract on the street")
+	return true
+
+# Switched on, tuned on and turned up.
+func _radio_on() -> void:
+	check(not game.radio.powered and game.radio.level == 3 and game.radio.station_index == 0, "The radio starts off")
+	game.use_station(game.radio)
+	for code: Key in [KEY_R, KEY_EQUAL]:
+		var key := InputEventKey.new()
+		key.physical_keycode = code
+		key.pressed = true
+		game.radio.handle(key)
+
+# The same set on every map, and it plays wherever sound does.
+func _radio_kept(where: String) -> void:
+	var radio: WorkshopRadio = game.radio
+	game.sounds.playback_enabled = true
+	radio.sync_sound()
+	check(radio.powered and radio.station_index == 1 and radio.level == 4 and radio.speaker.playing
+		and radio.is_physics_processing(), "The radio is still on, tuned and turned up " + where)
+
+# A part the player took out of their street is not promised.
+func _without_the_car() -> void:
+	for id: String in game.plot.floor_devices.keys():
+		if game.plot.floor_devices[id].key == "car":
+			game.plot.floor_devices.erase(id)
+	check(game.plot.save(slot).is_empty() and line.job.components == 37, "The car leaves the plot, the job keeps its numbers")
+	if not await _finish_and_drive():
+		return
+	var said := travel_says()
+	check("12 motherboards" in said and "4 electric motors" in said and "3 battery packs" not in said
+		and "1 drive unit" not in said, "Without the car the travel page lists none of its parts: %s" % [said])
