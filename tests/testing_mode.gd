@@ -2156,12 +2156,12 @@ func _tool_shot(entry: Dictionary, id: String, bolt: int, label := "") -> void:
 	tool.scan(0)
 	_reach(id, bolt)
 
-# ---- A vehicle on its stand ----
+# ---- A vehicle that stands on the lift ----
 
 # Raised for the parts that are reached from underneath, down for the rest.
 func _lift_for(entry: Dictionary, where: String) -> void:
-	if entry.has("stand"):
-		entry.stand.set_height(entry.stand.lift_height if where == "up" else 0.0)
+	if entry.kind == "lifted":
+		entry.lift.snap(where == "up")
 		await physics_frame
 
 func _lifted_views(entry: Dictionary) -> void:

@@ -20,6 +20,7 @@ var town: ScrapTown
 var word := ""
 var rise := 0.0
 var _points: PackedVector3Array
+var _arm_y := 0.0 # The middle of the arms with the lift down.
 var _bounds: AABB
 var _ids: Array[String] = []
 var _down := {} # Where each part of the vehicle belongs with the lift down.
@@ -28,6 +29,16 @@ var _arm_shapes: Array[CollisionShape3D] = []
 var _carriage: Node3D
 var _hum := AudioStreamPlayer3D.new()
 
+# Mounts a vehicle of the catalog at this place and stands a lift under it.
+static func stand(world: ScrapTown, key: String, object_id: String, origin: Vector3, yaw: float) -> VehicleLift:
+	var mounted := {}
+	Devices.recipe(key).mount(mounted, object_id, origin, yaw)
+	world.sync_frame(object_id, mounted)
+	var lift := VehicleLift.new()
+	world.add_child(lift)
+	lift.setup(world, key, object_id)
+	return lift
+
 # `key` is the vehicle in the catalog, `object_id` the one of them that stands here.
 func setup(world: ScrapTown, key: String, object_id: String) -> void:
 	town = world
@@ -35,6 +46,7 @@ func setup(world: ScrapTown, key: String, object_id: String) -> void:
 	word = recipe.word
 	rise = CLEARANCE - recipe.belly
 	_points = recipe.lift_points
+	_arm_y = recipe.belly - Art.UNDER
 	_bounds = Devices.bounds(key)
 	title = "Vehicle lift"
 	name = "VehicleLift"
@@ -58,7 +70,7 @@ func _build() -> void:
 	Art.posts(posts)
 	Geo.batch_static(posts)
 	_carriage = Geo.group(self, Vector3.ZERO, "Carriage")
-	Art.carriage(_carriage, _points)
+	Art.carriage(_carriage, _points, _arm_y)
 	Geo.batch_static(_carriage)
 	_solid.name = "Solid"
 	add_child(_solid)
@@ -66,7 +78,7 @@ func _build() -> void:
 		_shape(Art.POST, Transform3D(Basis.IDENTITY, Vector3(side * Art.POST_X, Art.POST.y * 0.5, 0)))
 	_shape(Art.COLUMN, Transform3D(Basis.IDENTITY, Vector3(Art.COLUMN_X, Art.COLUMN.y * 0.5, 0)))
 	# The arms are only solid at rest up, over the player's head. Down, they are walked over.
-	for arm in Art.arms(_points):
+	for arm in Art.arms(_points, _arm_y):
 		_arm_shapes.append(_shape(arm.size, arm.pose.translated(Vector3.UP * rise)))
 	var button := FoldButton.new()
 	add_child(button)
@@ -131,8 +143,8 @@ func _path_blocker(to: float) -> String:
 		var size := Vector3(_bounds.size.x + MARGIN * 2.0, top - LOW, _bounds.size.z + MARGIN * 2.0)
 		var middle := _bounds.get_center()
 		found.append_array(_in_room(size, Transform3D(Basis.IDENTITY, Vector3(middle.x, (top + LOW) * 0.5, middle.z))))
-	for arm in Art.arms(_points):
-		var top: float = Art.ARM_Y + high + Art.ARM.y
+	for arm in Art.arms(_points, _arm_y):
+		var top: float = _arm_y + high + Art.ARM.y
 		var pose: Transform3D = arm.pose
 		pose.origin.y = (top + LOW) * 0.5
 		found.append_array(_in_room(Vector3(arm.size.x + MARGIN, top - LOW, arm.size.z), pose))

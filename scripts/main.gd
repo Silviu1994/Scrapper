@@ -444,6 +444,10 @@ func use_station(station: Station) -> void:
 	if station is SideDoor:
 		_press_fold(station)
 		return
+	# A vehicle lift is no machine of the line: it answers with or without a contract.
+	if station is FoldButton and station.fold is VehicleLift:
+		_press_fold(station.fold)
+		return
 	# With no contract running the machines stand idle. The radio always plays.
 	if not state.line.contract and station != radio:
 		return

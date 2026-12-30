@@ -45,7 +45,8 @@ function Get-Suites([string] $File) {
         # Godot writes these itself, also on a plain import. Whatever they belong to counts.
         '\.(uid|import)$' { , @(); break }
         # The vehicle lift, its yard and what a vehicle tells it.
-        '^(scripts/vehicles/(vehicle_lift|lift_art)\.gd|tools/vehicle_lift_preview\.(gd|tscn)|tests/lift\.gd)$' { 'lift'; break }
+        '^(tools/vehicle_lift_preview\.(gd|tscn)|tests/lift\.gd)$' { 'lift'; break }
+        '^scripts/vehicles/(vehicle_lift|lift_art)\.gd$' { 'lift', 'mining_truck'; break }
         '^(scripts/vehicles/vehicle\.gd|data/vehicles/sol_hatchback\.tres)$' { 'car', 'empty_plot', 'lift', 'mining_truck'; break }
         '^(docs|\.claude|\.codex|\.agents|output|tools)/|\.md$|^\.git|^Play\.cmd$|^export_presets\.cfg$' { , @(); break }
         '^tests/(verify|affected|affected_check)\.ps1$|^tests/(render|render_car|render_cart|render_truck|profile|grid_render)\.gd$' { , @(); break }
@@ -118,8 +119,8 @@ function Get-Suites([string] $File) {
         '^scripts/salvage/hung_cupboards\.gd$' { 'street'; break }
         '^scripts/salvage/wall_pipes\.gd$' { 'pipes'; break }
 
-        # The mining truck, and the test stand that carries it.
-        '^data/vehicles/(mining_truck|parts/mine_[^/]+)\.tres$|^scripts/vehicles/mining_truck_art\.gd$|^tests/mining_stand\.gd$' { 'mining_truck'; break }
+        # The mining truck.
+        '^data/vehicles/(mining_truck|parts/mine_[^/]+)\.tres$|^scripts/vehicles/mining_truck_art\.gd$' { 'mining_truck'; break }
         # The testing mode asks it about a vehicle too.
         '^tests/fixings\.gd$' { 'mining_truck', 'empty_plot'; break }
         # The car's own library. The editor lists it too.

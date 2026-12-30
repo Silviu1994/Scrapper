@@ -1,11 +1,11 @@
 extends "res://tests/play_fixture.gd"
 
 # The mining truck: its own parts, both heights of the lift, two ways through it and nothing left over.
-const Stand := preload("res://tests/mining_stand.gd")
+const Lift := preload("res://scripts/vehicles/vehicle_lift.gd")
 const CarArt := preload("res://scripts/vehicles/car_art.gd")
 const MiningArt := preload("res://scripts/vehicles/mining_truck_art.gd")
+const LiftArt := preload("res://scripts/vehicles/lift_art.gd")
 const VehicleParts := preload("res://data/vehicles/vehicle_parts.tres")
-const Slots := preload("res://scripts/factory/workshop_slots.gd")
 const Fixings := preload("res://tests/fixings.gd")
 const TRUCK := "device_1"
 const HOME := Vector3(0, 0, -72)
@@ -38,7 +38,7 @@ const BELLY_FIRST := ["tyre_rr", "rim_rr", "tyre_rl", "rim_rl", "tyre_fr", "rim_
 
 const FRONT_RAILS := ["rail_fl", "rail_fr"]
 
-var stand: Node3D
+var lift: VehicleLift
 var lifts := {} # Part key to "up", "down" or "either".
 
 func run() -> void:
@@ -46,6 +46,7 @@ func run() -> void:
 	await _stage()
 	_shape()
 	_fixings()
+	_arms()
 	await _from_the_ground()
 	await _high_work()
 	await _stage()
@@ -60,7 +61,7 @@ func run() -> void:
 
 func _stage() -> void:
 	await restore()
-	stand = Stand.place(game, TRUCK, HOME, 0.0)
+	lift = Lift.stand(game.town, "mining_truck", TRUCK, HOME, 0.0)
 	await physics_frame
 	await physics_frame
 
@@ -79,7 +80,7 @@ func _library() -> void:
 	var outside: Array = recipe.assembly.filter(func(entry: Dictionary) -> bool:
 		return not VehicleParts.components.has(entry.module))
 	check(recipe.assembly.size() == 56 and outside.is_empty(), "56 loads, all from the vehicle library")
-	check(recipe.lift_arms.size() == 4 and is_equal_approx(recipe.lift_height, 1.45), "The data says how a lift carries it")
+	check(recipe.lift_points.size() == 4 and is_equal_approx(recipe.belly, 0.6), "The data says how a lift carries it")
 	check(not Devices.KEYS.has("mining_truck"), "No list offers it for the bare ground")
 	var tall: Array = MiningArt.sections("mine_rail_front", Vector3(0.59, 0, 0)).filter(
 		func(box: AABB) -> bool: return box.end.y > 1.13 or box.size.y > 0.3)
@@ -91,6 +92,27 @@ func _fixings() -> void:
 	check(loose.is_empty(), "Every bolt goes into something that cannot leave first: %s" % [loose])
 	var unheld := Fixings.unheld(line, TRUCK)
 	check(unheld.is_empty(), "Every part rests on something that cannot leave first: %s" % [unheld])
+
+# The lift's arms reach under the belly and hold the rails, without a part of the truck in their way.
+func _arms() -> void:
+	var at: float = Devices.recipe("mining_truck").belly - LiftArt.UNDER
+	check(at + LiftArt.ARM.y * 0.5 < 0.6 and at + LiftArt.ARM.y * 0.5 > 0.5,
+		"The arms lie just under the belly: their top at %.2f m" % (at + LiftArt.ARM.y * 0.5))
+	var space := player.get_world_3d().direct_space_state
+	var crossed: Array[String] = []
+	for arm: Dictionary in LiftArt.arms(Devices.recipe("mining_truck").lift_points, at):
+		var box := BoxShape3D.new()
+		box.size = arm.size
+		var query := PhysicsShapeQueryParameters3D.new()
+		query.shape = box
+		query.transform = lift.global_transform * arm.pose
+		query.collision_mask = 7
+		for contact: Dictionary in space.intersect_shape(query, 8):
+			if contact.collider is ScrapComponent:
+				crossed.append((contact.collider as ScrapComponent).data.title)
+	check(crossed.is_empty(), "No arm runs through a part of the truck: %s" % [crossed])
+	check(LiftArt.POST_X - LiftArt.SLEEVE.x * 0.5 - Devices.bounds("mining_truck").size.x * 0.5 >= 0.7,
+		"A player fits between the truck and a carriage")
 
 # World boxes of one part, as the player and the tools meet it.
 func _boxes(key: String) -> Array[AABB]:
@@ -214,7 +236,7 @@ func _seen_crouching() -> Array[String]:
 
 # With the truck up, the cab is over head height; a ladder or the button solves it.
 func _high_work() -> void:
-	stand.set_height(stand.lift_height)
+	lift.snap(true)
 	await physics_frame
 	await physics_frame
 	var id := TRUCK + "/roof"
@@ -229,11 +251,11 @@ func _high_work() -> void:
 	check(climbed and tool.too_far.is_empty(), "From the ladder it is in reach: %s '%s' from %s at %s" % [
 		climbed, tool.too_far, player.global_position - HOME, point - HOME])
 	put_ladder_back()
-	stand.set_height(0.0)
+	lift.snap(false)
 	await physics_frame
 	await physics_frame
 	check(sight(id, 0) and tool.too_far.is_empty(), "Lowered, from the ground")
-	stand.set_height(stand.lift_height)
+	lift.snap(true)
 	await physics_frame
 	var walked := true
 	for x: float in [0.0, 0.9, -0.9]:
@@ -241,7 +263,7 @@ func _high_work() -> void:
 		await physics_frame
 		walked = walked and await walk_to(Vector2(HOME.x + x, HOME.z - 4.6))
 	check(walked, "Raised, a standing player walks the length of it underneath")
-	stand.set_height(0.0)
+	lift.snap(false)
 
 # Stand somewhere around the fastener and get it under the crosshair.
 func _reach(id: String, bolt := -1) -> bool:
@@ -288,9 +310,19 @@ func _take_apart(label: String, order: Array) -> void:
 			missed.append("%s blocked: %s" % [key, line.blocker(id)])
 			break
 		# Where the table says the lift is.
-		stand.set_height(stand.lift_height if lifts[key] == "up" else 0.0)
+		lift.snap(lifts[key] == "up")
 		await physics_frame
 		var part: ScrapComponent = parts[id]
+		# What the table calls "either" is in reach with the truck up as well.
+		if lifts[key] == "either":
+			lift.snap(true)
+			await physics_frame
+			for i in part.bolts.size():
+				if not _reach(id, i):
+					missed.append("%s fastener %d, truck up" % [key, i + 1])
+			put_ladder_back()
+			lift.snap(false)
+			await physics_frame
 		var held := key == "cab_frame" and FRONT_RAILS.all(func(rail: String) -> bool:
 			return not line.blocker(TRUCK + "/" + rail).is_empty())
 		for i in part.bolts.size():
@@ -343,7 +375,7 @@ func _take_apart(label: String, order: Array) -> void:
 				return not line.detached(TRUCK + "/" + rail) and line.blocker(TRUCK + "/" + rail).is_empty()),
 				"The cab frame comes off alone and frees the bare rails, %s" % label)
 		# The truck comes down again between parts, so the next one is judged from the ground.
-		stand.set_height(0.0)
+		lift.snap(false)
 		await physics_frame
 	check(missed.is_empty(), "Take the truck apart, %s: %s" % [label, missed])
 	check(adrift.is_empty(), "No remaining part touches nothing, %s (part: after taking) %s" % [label, adrift])

@@ -30,5 +30,6 @@ edit_plot={
 
 [rendering]
 renderer/rendering_method="forward_plus"
+rendering_device/driver.windows="d3d12"
 anti_aliasing/quality/msaa_3d=2
 lights_and_shadows/directional_shadow/size=4096

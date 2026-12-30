@@ -24,6 +24,7 @@ func run() -> void:
 	await _hanging_and_apart()
 	await _stage()
 	await _thrown()
+	await _without_a_contract()
 	finish()
 
 func _stage() -> void:
@@ -127,6 +128,19 @@ func _button() -> void:
 	lift.snap(false)
 	player.global_position = car + Vector3(6, 0.01, 6)
 	await _frames(3)
+
+# No machine of the line: the button answers, and shows its card, with no contract running.
+func _without_a_contract() -> void:
+	line.contract = null
+	lift.snap(false)
+	player.global_position = car + Vector3(3.3, 0.01, 0)
+	await _frames(3)
+	look(lift.buttons[0].global_position + Vector3(0.05, 0, 0))
+	check(tool.target == lift.buttons[0], "With no contract the button is still aimed at")
+	press_e()
+	await _frames(30)
+	check(lift.moving() and lift.goal == 1.0, "And it still raises the lift")
+	lift.snap(false)
 
 # Thrown under the car in the last moment of a descent: it has no body until it lands.
 func _thrown() -> void:

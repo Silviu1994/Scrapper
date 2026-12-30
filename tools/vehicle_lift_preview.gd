@@ -6,7 +6,6 @@ const PLOT := preload("res://scenes/plot.tscn")
 const Main := preload("res://scripts/main.gd")
 const PlotLayout := preload("res://scripts/salvage/plot_layout.gd")
 const Lift := preload("res://scripts/vehicles/vehicle_lift.gd")
-const Devices := preload("res://scripts/salvage/device_catalog.gd")
 const CAR := "lift_car"
 const CAR_AT := Vector3(4, 0, -76)
 
@@ -27,10 +26,4 @@ func _ready() -> void:
 	game.scene_file_path = ""
 	game.interactive = interactive
 	add_child(game)
-	var mounted := {}
-	Devices.recipe("car").mount(mounted, CAR, CAR_AT, 0.0)
-	var town: ScrapTown = game.town
-	town.sync_frame(CAR, mounted)
-	lift = Lift.new()
-	town.add_child(lift)
-	lift.setup(town, "car", CAR)
+	lift = Lift.stand(game.town, "car", CAR, CAR_AT, 0.0)

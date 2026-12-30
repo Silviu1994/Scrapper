@@ -528,6 +528,8 @@ static func _front_frame(s: float) -> Array:
 	for z: float in [1.66, 3.14]:
 		out.append([STEEL, _box(s * 0.66, s * 0.98, 0.86, 0.98, z - 0.05, z + 0.05)])
 	_hangers(out, s, [0.12, 1.92], [0.95], [0.975])
+	# The spring hanger behind the axle. It also hides the axle's bolts from someone beside the truck.
+	out.append([STEEL, _box(s * 0.47, s * 0.71, 0.5, 0.72, 2.03, 2.07)])
 	# The splice the rear half is bolted to.
 	out.append([STEEL, _box(s * 0.48, s * 0.5, 0.74, 0.96, -0.36, 0.0)])
 	return out
@@ -541,6 +543,8 @@ static func _rear_frame(s: float) -> Array:
 		[SLATE, _box(s * 0.68, s * 1.15, 0.9, 1.0, -3.32, -3.22)], [SLATE, _box(s * 0.75, s * 1.2, 0.96, 1.22, -3.34, -3.24)]]
 	# The spring hanger behind the axle. It also hides the axle's bolts from someone crouching behind.
 	out.append([STEEL, _box(s * 0.47, s * 0.71, 0.5, 0.72, -2.2, -2.16)])
+	# Its twin before the axle does the same for someone beside the truck.
+	out.append([STEEL, _box(s * 0.47, s * 0.71, 0.5, 0.72, -1.9, -1.86)])
 	# The outriggers the rear wheel guard is bolted to.
 	for z: float in [-2.775, -1.325]:
 		out.append([STEEL, _box(s * 0.66, s * 1.0, 0.98, 1.14, z - 0.05, z + 0.05)])

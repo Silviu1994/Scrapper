@@ -228,6 +228,8 @@ func _draw_idle(mid: Vector2) -> void:
 		_booth_card(mid, target)
 	elif target is SideDoor:
 		_door_card(mid, target)
+	elif target is FoldButton and target.fold is VehicleLift:
+		_fold_card(mid, target.fold)
 	_draw_messages(mid, hint)
 
 # From the bottom up: the key bar, the hint, the message, then any card that sits low.

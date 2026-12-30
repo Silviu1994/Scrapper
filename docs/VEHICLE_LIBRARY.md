@@ -17,14 +17,16 @@ middle and size; body panels and the frame are drawn for this car, so a new shap
 
 ## Vehicle lift
 
-`scripts/vehicles/vehicle_lift.gd`: two posts 2.6 m high and 3.6 m apart, four arms, one button on a column beside the
+`scripts/vehicles/vehicle_lift.gd`: two posts 2.6 m high and 4.9 m apart, four arms, one button on a column beside the
 left post, which also carries the motor. The carriage rides all round its post, so nothing else is fixed to a post below it.
 Any vehicle stands on it: its recipe gives `word` (what the messages call it), `belly` (the height of its underside)
-and `lift_points` (where the arms carry it). It raises the vehicle until there are 2.05 m under the belly, in 6 s.
-It moves only while the room under and around the vehicle is free, a thrown part on its way there included.
+and `lift_points` (where the arms carry it, at its underside). The arms lie just under the belly, with a short stem up
+to each point. It raises the vehicle until there are 2.05 m under the belly, in 6 s. Its button works with or
+without a running contract. It moves only while the room under and around the vehicle is free, a thrown part on its way there included.
 Try it with `tools/Vehicle lift.cmd`.
 
-Where it may stand: level ground, 4.1 m of free height, 1.4 m free on both sides of the vehicle and 2 m at both ends,
+Where it may stand: level ground, 4.1 m of free height, 2.9 m free on both sides of the vehicle's middle line (posts,
+column and motor) and 2 m at both ends,
 and a straight way to a door at least 4 m wide.
 
 ## Sol hatchback
@@ -88,8 +90,8 @@ In `data/vehicles/mining_truck.tres`:
 | Field | What it says |
 | --- | --- |
 | `high_work` | A fastener more than 2.2 m above the player's feet is too high, as on a house |
-| `lift_height` | How high a lift raises it: 1.45 m |
-| `lift_arms` | The four points under the chassis rails where the arms carry it, in the truck's own axes |
+| `word`, `belly` | "truck", and 0.6 m: a lift raises it 1.45 m |
+| `lift_points` | The four points under the chassis rails where the arms carry it, in the truck's own axes |
 | `lift` in each row | Whether that load is reached with the truck up, down or either. Only the checks read it |
 | `carried` | The four rail halves, which the arms hold |
 
@@ -101,4 +103,4 @@ Every bolt goes into another part that cannot leave first, and every part rests 
 (`tests/fixings.gd`). The frame's brackets, posts and tabs are listed once in the art, drawn and solid alike.
 A right hand part whose bolts sit towards one end is marked `mirrored` in the assembly.
 
-Until the lift is in, `tests/mining_stand.gd` holds it up: `tools/Mining truck.cmd`, **L** raises and lowers.
+Try it on the lift with `tools/Mining truck.cmd`: the lift's button raises and lowers it.

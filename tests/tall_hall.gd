@@ -3,6 +3,7 @@ extends "res://tests/play_fixture.gd"
 # The tall hall of the truck garage: stripped to its frame with the ladder and the two hand tools,
 # every sheet and every bolt by the game's own reach.
 const HALL := preload("res://data/halls/tall_hall.tres")
+const Lift := preload("res://scripts/vehicles/vehicle_lift.gd")
 const CELL := Vector2i(1, 2)
 const TURN := 3
 const RUSTED_PART_NODES := 4 # Its steel, its bands and its rust, each one batch.
@@ -36,6 +37,7 @@ func run() -> void:
 	_climb_to_roof("With every upper bolt half undone")
 	put_ladder_back()
 	await _strip()
+	await _real_lift()
 	finish()
 
 func _of(kind: String, prefix: String) -> Array:
@@ -149,6 +151,26 @@ func _frame_stays() -> void:
 		return (part.bolts.size() > 0 or line.blocker(id) != "The frame stays" or game.town.pick_up(part)
 				or game.town.pick_up_device(part) or game.town.turn(part, 0, 10, "plasma")))
 	check(loose.is_empty() and line.held.is_empty(), "The frame has nothing to undo, cut or carry: %s" % [loose])
+
+# The lift itself, posts and column and all, with the truck in the half behind the door. It stands a
+# little along the hall, clear of the middle post, with its column towards the middle.
+func _real_lift() -> void:
+	await restore()
+	HALL.stand(game, CELL, TURN)
+	var stood: Transform3D = game.plot.pose(game.plot.items.size() - 1)
+	await physics_frame
+	var lift := Lift.stand(game.town, "mining_truck", "hall_truck", stood * Vector3(3.0, 0, 1.2),
+			stood.basis.get_euler().y + PI)
+	player.global_position = stood * Vector3(-3.0, 0.05, 0)
+	await physics_frame
+	await physics_frame
+	var refused := lift.press()
+	for i in 500:
+		await physics_frame
+		if not lift.moving() or lift.waiting:
+			break
+	check(refused.is_empty() and lift.progress == 1.0,
+			"The lift raises the mining truck inside the hall: '%s' '%s' at %.2f" % [refused, lift.waiting, lift.progress])
 
 func _lift_room() -> void:
 	var box := BoxShape3D.new()

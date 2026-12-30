@@ -32,7 +32,8 @@ Both managers share the [manager procedure](.claude/skills/manager/SKILL.md), pr
   `powershell -NoProfile -ExecutionPolicy Bypass -File C:\OLD_D\Alone\.claude\scripts\godot_queue.ps1 -Project . -GodotArgs "--path . --script res://tests/testing_mode.gd -- --pieces <thing>"`
   (`-- --changed` picks the things from the changed files). Only those pieces stand in the yard; each is taken apart with reach, order and payout checked. With a window it also saves
   pictures (see the `look` skill); `--headless` only checks. Names: catalog keys, decor, `radiator`, `cupboard`, kitchen
-  things, `road`, `room:<name>` or `walls:<name>` from `data/rooms`, `house:<name>`
+  things, `road`, `room:<name>` or `walls:<name>` from `data/rooms`, `house:<name>`, `hall:<name>` from `data/halls`,
+  `vehicle_lift` (the car on it) and `mining_truck` (the truck on the lift)
 - Checks for what you changed: `.\tests\verify.ps1 -Changed`. `tests/affected.ps1` maps every file to its own
   library's suites and stops on a file it doesn't know
 - All checks, only when the developer asks: `.\tests\verify.ps1`
@@ -67,13 +68,15 @@ Several Godot runs may go side by side, in different folders. Agents run imports
   is carried and set down anywhere flat. The cart (`scripts/cart/`) is pushed, `ScrapLine` owns what is on it. `throwing.gd` throws a loose part:
   it is set down in the line at once and only its art flies. The ramp and the rollers fold through `Folding` (`folding.gd`). The Recycler (`scrapper.gd`) folds down out of the same wall, the `Smelter` is behind it. Any flat object top can hold a load too (`support_surface.gd`). Nothing comes off an object while something rests on it.
   Furniture can be turned over while carried (`undone_from_below`).
-- `BuildingBlueprint` builds steel frames with fittings.
+- `BuildingBlueprint` builds steel frames with fittings. A `HallPlan` (`data/halls/`, `tall_hall.tres`) is one of them:
+  a tall steel frame that stays, with wall sheets, a door, windows and a flat roof that come down.
 - Vehicles have their own library: `data/vehicles/` (parts, catalog and the car's list), art in `scripts/vehicles/`,
-  `docs/VEHICLE_LIBRARY.md`. A vehicle stays where it is placed and only its parts are carried.
+  `docs/VEHICLE_LIBRARY.md`. The mining truck (`mining_truck.tres`, 56 loads) stands only on the vehicle lift
+  (`vehicle_lift.gd`), which takes any vehicle of the library. A vehicle stays where it is placed and only its parts are carried.
 - Rooms are a library in `data/rooms/*.tres` (floor size and finish, door, windows, wall cupboards, furniture). A `HousePlan`
   such as `data/houses/family_house.tres` only lists rooms and where they go; its walls and roof follow from that.
   `data/houses/kitchen.tres` and `bathroom.tres` are single ready-made rooms for the plot editor.
-- `material` on a part is `metal`, `wood`, `fabric`, `ceramic` or `glass`. All but metal go to the Burner; metal to the Recycler, which shreds it for the Smelter. The furniture is a dining table, a chair, a bed, a double bed, a low table, a sofa, an armchair, a toilet, a sink, a shower, a wardrobe, a dressing, a chest of drawers, two kitchen counters, a bookshelf, a shoe rack, a toy box, a TV cabinet, a desk, a bedside table and four fitted kitchen units (base, drawers, sink, tall cupboard); wall cupboards are part of the house frame (`hung_cupboards.gd`). The toilet, basins
+- `material` on a part is `metal`, `wood`, `fabric`, `ceramic`, `glass` or `rubber` (tyres). All but metal go to the Burner; metal to the Recycler, which shreds it for the Smelter. The furniture is a dining table, a chair, a bed, a double bed, a low table, a sofa, an armchair, a toilet, a sink, a shower, a wardrobe, a dressing, a chest of drawers, two kitchen counters, a bookshelf, a shoe rack, a toy box, a TV cabinet, a desk, a bedside table, a workbench, a tool cabinet and four fitted kitchen units (base, drawers, sink, tall cupboard); wall cupboards are part of the house frame (`hung_cupboards.gd`). The toilet, basins
   and shower tray are ceramic.
 - A first visit finds the street: a furnished Family house and a road. Only the layout is saved. Salvage resets each session.
 
