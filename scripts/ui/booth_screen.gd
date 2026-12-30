@@ -10,6 +10,9 @@ signal buy_requested(id: String)
 signal closed
 
 const ACCENT := Color("ff9c46")
+# As tall as the tallest page, so the buttons under the pages stay in one place and no page's own button is
+# ever where they are.
+const PAGE_HEIGHT := 710.0
 
 var sell_page := SellPage.new()
 var bill_page := BillPage.new()
@@ -35,14 +38,17 @@ func setup(normal: Font, bold: Font) -> void:
 	column.get_parent().add_child(panel)
 	column.reparent(panel)
 	ContractScreen.add_line(column, _head, bold, 17, ACCENT)
-	column.add_child(sell_page)
+	var pages := VBoxContainer.new()
+	pages.custom_minimum_size.y = PAGE_HEIGHT
+	column.add_child(pages)
+	pages.add_child(sell_page)
 	sell_page.setup(normal, bold)
 	sell_page.sell_requested.connect(sell_requested.emit)
 	sell_page.sell_all_requested.connect(sell_all_requested.emit)
-	column.add_child(bill_page)
+	pages.add_child(bill_page)
 	bill_page.setup(normal, bold)
 	bill_page.pay_requested.connect(pay_requested.emit)
-	column.add_child(tools_page)
+	pages.add_child(tools_page)
 	tools_page.setup(normal, bold)
 	tools_page.buy_requested.connect(buy_requested.emit)
 	# Under each page: the ways to the other two, and out.

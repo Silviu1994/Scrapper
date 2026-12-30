@@ -4,6 +4,7 @@ extends "res://tests/play_fixture.gd"
 # the component libraries, never counted for the next job and only as much as the racks hold. Also the
 # save that keeps it. Only the test's own files are used.
 const Kept := preload("res://scripts/factory/kept_stock.gd")
+const JobRule := preload("res://scripts/factory/job_rule.gd")
 const CONTRACTS := preload("res://data/contracts.tres")
 const YARD := preload("res://data/maps/sol_yard.tres")
 const STREET := preload("res://data/maps/street.tres")
@@ -32,6 +33,8 @@ func run() -> void:
 	await _room_for_iron()
 	await _room_for_components()
 	await _no_place()
+	await _own_size()
+	_too_big()
 	_nothing_to_sell()
 	for extra: String in ["", ".old"]:
 		if FileAccess.file_exists(sol + extra):
@@ -339,6 +342,71 @@ func _no_place() -> void:
 		"Everything sold leaves what Sol has no price for")
 	game._close_screen()
 
+# A motor an appliance builds to its own size stays that size, through the save, a job and a restart. A part
+# without a place takes no other part's saved spot.
+func _own_size() -> void:
+	var size := Vector3(0.8, 0.5, 0.75)
+	_stocked(0, {"motor": 1})
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(sol))
+	var spot: Array = Kept._free_place({}, {}, WorkshopRack.Slots.size_of(Kept.spec_for("motor", "kept_0/motor", "water_pump")))
+	data.components.append({"kind": "motor", "from": "water_pump", "place": spot})
+	_write(JSON.stringify(data))
+	await _reopen()
+	var large: String = "kept_1/motor"
+	check(line.racked_parts.size() == 2 and line.racked_parts[large].slice(0, 3) == spot.slice(0, 3)
+		and line.catalog[large].size.is_equal_approx(size) and line.catalog["kept_0/motor"].size.x < 0.4,
+		"The water pump's motor is kept at its own size, in its own spot")
+	await _job()
+	iron_job(0)
+	check(await _finish(), "A job with it aboard is finished")
+	await _reopen()
+	var big := line.racked_parts.keys().filter(func(id: String) -> bool: return line.catalog[id].size.is_equal_approx(size))
+	check(big.size() == 1 and line.catalog[big[0]].art == load("res://data/objects/water_pump.tres").art
+		and SolSave.price_of(Kept.kind_of(line.catalog[big[0]])) == SolSave.price_of("motor"),
+		"and is still large after FINISH and a restart, at a motor's price")
+	var changed := []
+	for spec: Dictionary in appliances().catalog().values():
+		if spec.has("made_for"):
+			var loose := Kept.spec_for(spec.module, "kept_0/" + spec.module, spec.made_for)
+			if not loose.size.is_equal_approx(spec.size) or loose.art != spec.art or loose.made_for != spec.made_for:
+				changed.append(spec.made_for)
+	check(changed.is_empty(), "Every appliance's own size is kept as it was mounted: %s" % [changed])
+
+# A job too big for an empty rack is refused, and nobody is told to sell for it.
+func _too_big() -> void:
+	var street := PlotLayout.new()
+	street.build_street()
+	var one := SolSave.new("")
+	one.components.append({"kind": "motherboard", "place": []})
+	var pumps := 0
+	var seen := []
+	for z in range(-800, 1, 50):
+		for x in range(-250, 251, 50):
+			var device := {"key": "water_pump", "x": x, "z": z, "turn": 2}
+			if pumps < 3 and street.floor_problem(device).is_empty():
+				var catalog := street.catalog()
+				seen.append(_refusals(catalog, one))
+				street.floor_devices["device_%d" % (500 + pumps)] = device
+				pumps += 1
+	check(seen.size() == 3 and seen[0] == ["", ""], "The normal street stays open: %s" % [seen])
+	var right := true
+	for pair: Array in seen:
+		right = right and (pair == ["", ""] or pair[0] == pair[1] and pair[0].begins_with("The rack is too small")
+			or pair[0].is_empty() and pair[1].ends_with("Sell first."))
+	check(right, "With water pumps it is open, or refused for the rack's size: %s" % [seen])
+	var huge := street.catalog()
+	for i in 6:
+		for id: String in street.catalog():
+			huge["%d/%s" % [i, id]] = huge[id]
+	var said := _refusals(huge, one)
+	check(said[0] == said[1] and said[0].begins_with("The rack is too small"),
+		"A job no empty rack could hold is refused: %s" % [said])
+
+# The board's words with nothing kept and with one motherboard kept.
+func _refusals(catalog: Dictionary, one: SolSave) -> Array:
+	var job := JobRule.tally(catalog, 0.5)
+	return [Kept.refusal(SolSave.new(""), job, catalog), Kept.refusal(one, job, catalog)]
+
 func _nothing_to_sell() -> void:
 	var save := SolSave.new("")
 	var street := PlotLayout.new()
@@ -350,7 +418,7 @@ func _nothing_to_sell() -> void:
 	for i in 4:
 		for id: String in street.catalog():
 			catalog["%d/%s" % [i, id]] = catalog[id]
-	check(Kept.refusal(save, {"components": 200, "minimum_iron": 0}, catalog).is_empty(),
+	check(not Kept.refusal(save, {"components": 200, "minimum_iron": 0}, catalog).ends_with("Sell first."),
 		"nor to sell what Sol has no price for")
 
 func _board() -> ContractBoard:

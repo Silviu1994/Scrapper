@@ -73,6 +73,9 @@ func mount(catalog: Dictionary, instance_id: String, origin: Vector3, yaw: float
 		frame.brackets = []
 	for entry: Dictionary in parts:
 		var spec: Dictionary = catalog[prefix + entry.key]
+		if entry.get("custom_mount", false):
+			# A kept one is made from this recipe again.
+			spec.made_for = resource_path.get_file().get_basename()
 		if spec.bolts > 0:
 			spec.hardware = _library().hardware[entry.connection]
 		# One part can be screwed from below on its own, marked "from_below".

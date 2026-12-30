@@ -28,7 +28,9 @@ var earned := 0 # What every sale was worth in all, before Sol's share.
 var upgrades: Array[String] = [] # IDs of the upgrades bought at the booth.
 var size := 0 # The truck bought, by its place in the workshop sizes.
 var iron := 0 # Ingots kept in the truck, not sold yet.
-var components: Array[Dictionary] = [] # {"kind": library key, "place": its place on the parts rack}.
+# {"kind": library key, "place": its place on the parts rack}, and "from": the appliance that built it to
+# its own size, where one did.
+var components: Array[Dictionary] = []
 var jobs := {} # Job title to how often it was finished.
 var last := {"melted": 0, "minimum": 0} # The last finished job.
 var last_sale := {} # {"goods": {kind: count}, "total", "share"} of the sale just made, or nothing.
@@ -228,7 +230,10 @@ func _decode(data: Variant) -> bool:
 	for entry: Variant in entries:
 		if not entry is Dictionary or not entry.get("kind") is String or not entry.get("place") is Array:
 			return false
-		kept.append({"kind": entry.kind, "place": entry.place})
+		var part := {"kind": entry.kind, "place": entry.place}
+		if entry.get("from") is String:
+			part.from = entry.from
+		kept.append(part)
 	upgrades = ids
 	components = kept
 	size = int(owned.get("size", 0))

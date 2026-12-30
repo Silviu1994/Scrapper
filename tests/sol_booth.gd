@@ -33,6 +33,7 @@ func run() -> void:
 	await _one_by_one()
 	await _second_clicks()
 	await _long_list()
+	await _ways_out()
 	await _bad_saves()
 	check(FileAccess.get_file_as_bytes(slot) == layout_bytes, "The map layout file is unchanged")
 	_clean()
@@ -570,6 +571,51 @@ func _long_list() -> void:
 		if not real.has(kind):
 			prices.erase(kind)
 	root.size = Vector2i(1600, 900)
+
+# A booth with much to lose: credits, a debt, ingots, parts and an amount already chosen on the bill.
+func _rich(page: Button) -> void:
+	game.save.credits = 2000
+	game.save.paid = 0
+	game.save.upgrades.clear()
+	game.save.last_sale = {}
+	await _again({"motherboard": 2, "motor": 2, "pump": 2, "drum": 2})
+	game.booth_screen.open(game.save)
+	game.booth_screen.bill_page.amount = 0
+	game.booth_screen.see_bill.pressed.emit()
+	for i in 3:
+		await process_frame
+	game.booth_screen.bill_page.plus.button_down.emit()
+	game.booth_screen.bill_page.plus.button_up.emit()
+	(page if page else game.booth_screen.back).pressed.emit()
+	for i in 3:
+		await process_frame
+
+# A double click on a way to another page, or out, buys, pays and sells nothing on the page it opens.
+func _ways_out() -> void:
+	root.size = Vector2i(1600, 900)
+	await _kept({}, 3)
+	game.use_station(game.booth)
+	var screen: BoothScreen = game.booth_screen
+	var wrong := []
+	for from: Button in [null, screen.see_bill, screen.see_tools]:
+		await _rich(from)
+		var ways := [screen.back, screen.see_bill, screen.see_tools].filter(
+			func(button: Button) -> bool: return button.is_visible_in_tree())
+		var page_height := 0.0
+		for page: Control in [screen.sell_page, screen.bill_page, screen.tools_page]:
+			page_height = maxf(page_height, page.get_combined_minimum_size().y)
+		check(page_height <= BoothScreen.PAGE_HEIGHT, "No page is taller than the room for it: %d" % page_height)
+		for way: Button in ways:
+			await _rich(from)
+			for at: Vector2 in _all_over(way):
+				await _rich(from)
+				var before := [game.save.credits, game.save.paid, game.save.upgrades.duplicate(), game.save.stock()]
+				await _click(at)
+				await _click(at)
+				if before != [game.save.credits, game.save.paid, game.save.upgrades.duplicate(), game.save.stock()]:
+					wrong.append([way.text, at])
+	check(wrong.is_empty(), "No second click on a button under the pages buys, pays or sells: %s" % [wrong.slice(0, 4)])
+	screen.close.pressed.emit()
 
 func _write(text: String) -> void:
 	var file := FileAccess.open(sol, FileAccess.WRITE)

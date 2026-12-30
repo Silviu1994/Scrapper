@@ -2,7 +2,8 @@ extends RefCounted
 
 # What stays in the truck from one job to the next: the ingots and the components on the two racks. A kept
 # component has no appliance or car around it any more. It is made straight from its library, by the
-# library's key, and is an ordinary loose part whose fasteners are all out.
+# library's key, and is an ordinary loose part whose fasteners are all out. One that an appliance builds to
+# its own size is made from that appliance's recipe instead, so it stays as it was.
 const Slots := preload("res://scripts/factory/workshop_slots.gd")
 const Appliances := preload("res://data/objects/standard_components.tres")
 const Vehicles := preload("res://data/vehicles/vehicle_parts.tres")
@@ -19,8 +20,13 @@ static func title_of(kind: String) -> String:
 			return library.components[kind].definition.title
 	return kind
 
-# The catalog entry of a loose component, or an empty one for a kind no library keeps whole.
-static func spec_for(kind: String, id: String) -> Dictionary:
+# The catalog entry of a loose component, or an empty one for a kind no library keeps whole. "made_for" is
+# the appliance that built this one to its own size.
+static func spec_for(kind: String, id: String, made_for := "") -> Dictionary:
+	if made_for:
+		var made := _made(kind, id, made_for)
+		if not made.is_empty():
+			return made
 	var vehicle: bool = Vehicles.components.has(kind)
 	var library: Resource = Vehicles if vehicle else Appliances
 	if not library.components.has(kind):
@@ -55,24 +61,70 @@ static func spec_for(kind: String, id: String) -> Dictionary:
 		spec.points = stretched
 	return spec
 
+static func _made(kind: String, id: String, made_for: String) -> Dictionary:
+	var path := "res://data/objects/%s.tres" % made_for
+	var recipe := load(path) as ModularObject if ResourceLoader.exists(path) else null
+	if recipe == null:
+		return {}
+	var mounted := {}
+	recipe.mount(mounted, "kept", Vector3.ZERO, 0.0)
+	for part: Dictionary in mounted.values():
+		if part.get("made_for", "") == made_for and part.module == kind and Slots.accepts(part):
+			return part.merged({"object_id": id.get_slice("/", 0), "object_title": "Kept", "map_symbol": "kept",
+				"kept": true, "origin": Vector3.ZERO, "object_basis": Basis.IDENTITY, "center": Vector3.ZERO,
+				"release": Vector3.ZERO, "requires": []}, true)
+	return {}
+
+# What the save holds of one component: its kind, its place on the rack and, for one built to an
+# appliance's own size, which appliance.
+static func _entry(spec: Dictionary, place: Array) -> Dictionary:
+	var entry := {"kind": kind_of(spec), "place": place}
+	if spec.has("made_for"):
+		entry.from = spec.made_for
+	return entry
+
+# Where the kept components go: index to [spec, place]. Those whose saved place is still good are put there
+# first, so that one without a place never takes another's. The rest take what is free. A kind no library
+# has, or one there is no room for, is left out.
+static func _arrange(entries: Array[Dictionary]) -> Dictionary:
+	var taken := {}
+	var catalog := {}
+	var found := {}
+	var waiting := []
+	for i in entries.size():
+		var spec := spec_for(entries[i].kind, "kept_%d/%s" % [i, entries[i].kind], entries[i].get("from", ""))
+		if spec.is_empty():
+			continue
+		var place: Variant = _checked(entries[i].place, Slots.size_of(spec), taken, catalog)
+		if place == null:
+			waiting.append([i, spec])
+			continue
+		taken[str(i)] = place
+		catalog[str(i)] = spec
+		found[i] = [spec, place]
+	for pair: Array in waiting:
+		var place := _free_place(taken, catalog, Slots.size_of(pair[1]))
+		if place.is_empty():
+			continue
+		taken[str(pair[0])] = place
+		catalog[str(pair[0])] = pair[1]
+		found[pair[0]] = [pair[1], place]
+	return found
+
 # Brings what was kept aboard, before the place is built. A part that can't be put on the rack, for want
 # of room or because no library has its kind, stays in the save with no place.
 static func restore(line: ScrapLine, save: SolSave) -> void:
 	line.set_iron(save.iron)
+	var found := _arrange(save.components)
 	for i in save.components.size():
 		var entry := save.components[i]
-		var id := "kept_%d/%s" % [i, entry.kind]
-		var spec := spec_for(entry.kind, id)
-		var place: Array = []
-		if not spec.is_empty():
-			var size := Slots.size_of(spec)
-			var saved: Variant = _checked(entry.place, size, line.racked_parts, line.catalog)
-			place = saved if saved != null else _free_place(line.racked_parts, line.catalog, size)
-		entry.place = place
-		if place.is_empty():
+		entry.place = []
+		if not found.has(i):
 			continue
-		line.catalog[id] = spec
-		line.own_loose(id, place)
+		var id := "kept_%d/%s" % [i, entry.kind]
+		entry.place = found[i][1]
+		line.catalog[id] = found[i][0]
+		line.own_loose(id, entry.place)
 
 # What leaves a finished job: the parts rack, a component in the hands, and what was kept without a place.
 static func components(line: ScrapLine, save: SolSave) -> Array[Dictionary]:
@@ -81,11 +133,11 @@ static func components(line: ScrapLine, save: SolSave) -> Array[Dictionary]:
 		if entry.place.is_empty():
 			kept.append(entry.duplicate())
 	for id: String in line.racked_parts:
-		kept.append({"kind": kind_of(line.catalog[id]), "place": line.racked_parts[id]})
+		kept.append(_entry(line.catalog[id], line.racked_parts[id]))
 	if line.held and line.is_valuable(line.held):
 		var place := _free_place(line.racked_parts, line.catalog, Slots.size_of(line.catalog[line.held]))
 		if not place.is_empty():
-			kept.append({"kind": kind_of(line.catalog[line.held]), "place": place})
+			kept.append(_entry(line.catalog[line.held], place))
 	return kept
 
 # The title of a component in the hands that the rack has no room left for, or nothing.
@@ -97,7 +149,10 @@ static func left_in_hand(line: ScrapLine) -> String:
 
 # Why a job can't be taken with what is kept, or nothing. "catalog" is the place's parts as it stands.
 static func refusal(save: SolSave, job: Dictionary, catalog: Dictionary) -> String:
-	# "Sell first" is said only where there is something to sell.
+	# A job too big for an empty rack can't be taken at all, so no selling is asked for. "Sell first" is said
+	# only where there is something to sell.
+	if job.components > 0 and not _all_fit([], catalog):
+		return "The rack is too small for this job's %d components." % job.components
 	var capacity := ScrapLine.SETTINGS.iron_capacity
 	if job.minimum_iron > 0 and save.iron > 0 and save.iron + job.minimum_iron > capacity:
 		var room := maxi(0, capacity - save.iron)
@@ -125,25 +180,20 @@ static func sold(line: ScrapLine, town: ScrapTown, save: SolSave) -> void:
 static func _mark(kind: String, place: Array) -> String:
 	return "%s %d %d %d" % [kind, place[0], place[1], place[2]]
 
-# The kept parts where they lie, then the place's own, the largest first, as a player packs them.
+# The kept parts where they lie, then the place's own, packed as a player would: those that go on the
+# fewest shelves first, and of those the largest.
 static func _all_fit(kept: Array[Dictionary], place_catalog: Dictionary) -> bool:
 	var catalog := {}
 	var taken := {}
-	for i in kept.size():
-		var spec := spec_for(kept[i].kind, "kept_%d/%s" % [i, kept[i].kind])
-		if spec.is_empty():
-			continue
-		var id := "kept_%d" % i
-		var size := Slots.size_of(spec)
-		var place: Variant = _checked(kept[i].place, size, taken, catalog)
-		if place == null:
-			place = _free_place(taken, catalog, size)
-		if place:
-			catalog[id] = spec
-			taken[id] = place
+	for pair: Array in _arrange(kept).values():
+		var id := "kept_%d" % taken.size()
+		catalog[id] = pair[0]
+		taken[id] = pair[1]
 	var waiting := place_catalog.keys().filter(func(id: String) -> bool: return Slots.accepts(place_catalog[id]))
 	waiting.sort_custom(func(a: String, b: String) -> bool:
-		return _bulk(place_catalog[a]) > _bulk(place_catalog[b]))
+		var first := _rows(place_catalog[a])
+		var second := _rows(place_catalog[b])
+		return first < second or first == second and _bulk(place_catalog[a]) > _bulk(place_catalog[b]))
 	for id: String in waiting:
 		var place := _free_place(taken, catalog, Slots.size_of(place_catalog[id]))
 		if place.is_empty():
@@ -151,6 +201,10 @@ static func _all_fit(kept: Array[Dictionary], place_catalog: Dictionary) -> bool
 		catalog[id] = place_catalog[id]
 		taken[id] = place
 	return true
+
+static func _rows(spec: Dictionary) -> int:
+	var size := Slots.size_of(spec)
+	return range(Slots.HEIGHTS.size()).filter(func(row: int) -> bool: return Slots.fits(size, row)).size()
 
 static func _bulk(spec: Dictionary) -> float:
 	var size := Slots.size_of(spec)
