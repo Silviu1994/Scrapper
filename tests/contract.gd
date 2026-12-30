@@ -307,7 +307,7 @@ func _arrive(old: int) -> bool:
 func _end_and_restart() -> void:
 	var saved := FileAccess.get_file_as_bytes(slot)
 	check(_loosen(), "Leave a half-loosened part behind")
-	game._toggle_sound()
+	game._choose_sound(false)
 	await _stand()
 	_press()
 	var screen: ContractScreen = game.contract_screen
@@ -338,7 +338,7 @@ func _end_and_restart() -> void:
 		and line.racked_parts.is_empty() and line.dropped.is_empty() and line.held.is_empty() and not button.lit
 		and not game.contract_screen.visible and state.purchased.is_empty(),
 		"Nothing is left from the old contract")
-	check(not state.sound_enabled and "Off" in game.hud.sound_button.text, "The new map keeps the sound off")
+	check(not state.sound_enabled and game.hud.settings.choices.sound[false].disabled, "The new map keeps the sound off")
 	check(FileAccess.get_file_as_bytes(slot) == saved and game.plot.floor_devices.has("device_1"),
 		"The saved layout is untouched")
-	game._toggle_sound()
+	game._choose_sound(true)

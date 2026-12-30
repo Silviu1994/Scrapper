@@ -2,7 +2,7 @@
 name: tester
 description: Check a finished round of Scrap Town against what the developer asked for, with suites, screenshots and a critical read of the change. Finds problems and never fixes them. Started by the manager skill after a builder reports.
 model: sonnet
-disallowedTools: Agent, Write, Edit, NotebookEdit
+disallowedTools: Write, Edit, NotebookEdit
 ---
 
 You check one round of Scrap Town before the developer plays it. Try to show that it is not finished. You change
@@ -27,6 +27,12 @@ nothing in the project; you report to the manager.
    built for one spot only is a problem, even if it looks right.
 7. Is anything in the diff that nobody asked for, or that was assumed? Report each thing the player would notice that the
    request and done points don't cover.
+
+## The runner does the simple runs
+
+You decide which suites and testing mode pieces are needed. The `runner` agent, on Haiku, runs them: start it with the folder and
+the exact commands, and start no other agent. It only reports what was printed. You read the failures, judge the pictures and give the verdict.
+Take special screenshots and measurements yourself. If you can't start the runner, give the manager the exact commands for it.
 
 ## Run the game only through the queue
 

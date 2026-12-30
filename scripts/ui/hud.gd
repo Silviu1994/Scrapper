@@ -4,7 +4,7 @@ extends Control
 const Travel := preload("res://scripts/factory/travel.gd")
 signal resume_requested
 signal quit_requested
-signal sound_requested
+signal sound_requested(on: bool)
 signal stuck_requested
 signal skip_requested
 
@@ -20,6 +20,7 @@ const FONTS: Array[String] = ["Bahnschrift", "Arial"]
 const Devices := preload("res://scripts/salvage/device_catalog.gd")
 const KeyBar := preload("res://scripts/ui/key_bar.gd")
 const ToolWall := preload("res://scripts/factory/tool_wall.gd")
+const SettingsPage := preload("res://scripts/ui/settings_page.gd")
 const FIT_OPTIONS := {
 	"panel": "Panel", "single_door": "Door", "plate": "Roof plate",
 	"shelf": "Storage", "double_door": "Double door", "device": "Devices", "stairs": "Stairs",
@@ -38,9 +39,9 @@ var target: Node3D
 var message := ""
 var timer := 0.0
 var buttons := VBoxContainer.new()
-var sound_button: Button
 var stuck_button: Button
 var skip_button: Button # Only while the start can be skipped.
+var settings := SettingsPage.new()
 var fit_mode := ""
 var fit_hint := ""
 var device_title := ""
@@ -68,10 +69,13 @@ func initialize(cutter: SalvageTool, pilot: FirstPersonController) -> void:
 	stuck_button = _menu_button(buttons, "I'm stuck", stuck_requested.emit)
 	skip_button = _menu_button(buttons, "Skip the start", skip_requested.emit)
 	skip_button.hide()
-	sound_button = _menu_button(buttons, "Sound", sound_requested.emit)
+	_menu_button(buttons, "Settings", open_settings)
 	_menu_button(buttons, "Quit", quit_requested.emit)
-	update_sound()
 	buttons.hide()
+	add_child(settings)
+	settings.setup(font, heavy)
+	settings.closed.connect(close_settings)
+	settings.sound_requested.connect(sound_requested.emit)
 
 func _menu_button(parent: Container, caption: String, action: Callable, primary := false) -> Button:
 	var button := Button.new()
@@ -99,13 +103,22 @@ func offer_skip(value: bool) -> void:
 	buttons.offset_top = -87 if value else -57
 	queue_redraw()
 
-func update_sound() -> void:
-	sound_button.text = "Sound   /   On" if state.sound_enabled else "Sound   /   Off"
+# Over the menu, and back to it.
+func open_settings() -> void:
+	buttons.hide()
+	settings.open()
+	queue_redraw()
+
+func close_settings() -> void:
+	settings.hide()
+	buttons.show()
+	queue_redraw()
 
 func _inventory_changed() -> void:
 	queue_redraw()
 
 func show_pause(value: bool) -> void:
+	settings.hide()
 	buttons.visible = value
 	queue_redraw()
 
@@ -138,6 +151,8 @@ func _draw() -> void:
 	var mid := size / 2
 	if get_tree().paused:
 		draw_rect(Rect2(Vector2.ZERO, size), Color("09151ddc"))
+		if settings.visible:
+			return
 		var more := 30.0 if skip_button.visible else 0.0
 		draw_rect(Rect2(mid - Vector2(206, 194 + more), Vector2(412, 393 + more * 2)), Color("10232e"))
 		draw_rect(Rect2(mid - Vector2(206, 194 + more), Vector2(412, 4)), ACCENT)

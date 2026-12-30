@@ -88,6 +88,10 @@ on. Don't answer for them.
 
 ## 4. Test
 
+Never run a suite, the testing mode, screenshots or a measurement yourself: give it to the `tester` agent on Sonnet, also for a small
+change with no builder. It decides what to run and what the result means. The `runner` agent on Haiku does the simple runs for it. If the
+tester can't start the runner, start it with the tester's commands and send its report back to the tester.
+
 A new or changed thing is shown in the testing mode, only that thing, once (the command is under Commands in `CLAUDE.md`).
 Once it has been seen working, stop: no repeat runs and no extra pieces. A new thing also gets its mapping in
 `tests/affected.ps1` in the same round.
@@ -113,7 +117,7 @@ In plain words, short:
 
 Then ask: keep, change or drop?
 
-- **Keep:** move the round to Done in `docs/ROUNDS.md`, bring a worktree's changes into the main folder, run the suites of the
+- **Keep:** move the round to Done in `docs/ROUNDS.md`, bring a worktree's changes into the main folder, have the `tester` run the suites of the
   library that changed through the queue (`-Changed`, before committing), and commit. No code or game data changed: no tests. Never push unless asked.
 - **Change:** back to step 1 with what they said.
 - **Drop:** list the files that would be undone and confirm first.
@@ -134,4 +138,4 @@ This is how you get better at knowing what they want. When they correct, choose,
   going. If it changes what is being built, tell the builder at once.
 - Write only when something is ready, needs a decision or went wrong. An agent's report is a claim: check before you repeat it.
 - Godot runs may go side by side in different folders. Every import, suite and screenshot goes through
-  `.claude/scripts/godot_queue.ps1`, yours too.
+  `.claude/scripts/godot_queue.ps1`.

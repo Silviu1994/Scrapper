@@ -12,6 +12,7 @@ is kept, move it to Done as one line.
 - **[The compactor](requirements/compactor.md).** It replaces the Burner: a ram presses everything that isn't metal into blocks, dropped into a bin with no limit.
 - **[Scrapper Manual pagination](requirements/mechanic-manual.md).** Numbered spreads run from overview through steps and parts. The index lists each item's opening page.
 - **[L2 small repairs](requirements/what-is-left.md#l2-small-repairs).** Fixed six issues and removed windblown dust while retaining surface dirt and rust.
+- **A loading screen.** After Play and on the way to another place, the workshop truck drives under the Colony Salvage plate and arrives when the place is ready.
 - **[Scrapper Manual](requirements/mechanic-manual.md).** Press M for clean illustrations, removal steps and recoverable parts under Appliances and Furniture.
 
 - **Salvage rust and a manual test yard.** The colony's salvage uses a shared weathered finish. Open `Test Yard.cmd` to try

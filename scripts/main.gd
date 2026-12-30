@@ -20,6 +20,9 @@ const KeptStock := preload("res://scripts/factory/kept_stock.gd")
 const Travel := preload("res://scripts/factory/travel.gd")
 const MobileFactory := preload("res://scripts/factory/mobile_factory.gd")
 const MechanicManual := preload("res://scripts/ui/mechanic_manual.gd")
+const Settings := preload("res://scripts/systems/settings.gd")
+const FrameCounter := preload("res://scripts/ui/frame_counter.gd")
+const LoadingScreen := preload("res://scripts/ui/loading_screen.gd")
 const TESTING_STAGE_PATH := "res://tests/testing_stage.gd"
 const SCREEN_DELAY := 0.6 # From arriving at the wheel to the screen coming on.
 const TEST_YARD_FINISHES := ["clean", "weathered"]
@@ -55,6 +58,10 @@ var _test_yard := false
 var _preview_job := false
 var _job_announced := false
 
+## Set while this place is built under the loading screen. Without one it is built in one go.
+var loading: LoadingScreen
+var _missed_focus := false
+var frame_counter := FrameCounter.new()
 @onready var player: FirstPersonController = $Player
 @onready var sites: SiteManager = $SiteManager
 @onready var hud: SalvageHUD = $HUD
@@ -70,6 +77,16 @@ var radio: WorkshopRadio
 var interactive := true
 
 func _ready() -> void:
+	loading = LoadingScreen.current
+	if loading:
+		# Nothing moves and nobody acts until the place is whole.
+		get_tree().paused = true
+		await _built(0.12)
+	# Before anything reads the sound choice, which is kept with the settings. The tests leave the window alone.
+	if interactive and DisplayServer.get_name() != "headless":
+		Settings.start(Settings.PATH)
+		state.sound_enabled = GameState.sound_choice
+	Settings.dress($World.environment, $Sun)
 	add_child(sounds)
 	sounds.playback_enabled = interactive and DisplayServer.get_name() != "headless"
 	add_child(town)
@@ -172,18 +189,25 @@ func _ready() -> void:
 			if Connections.owned(slot, state):
 				state.stored_tools.append(slot)
 	sites.prepare(map)
+	await _built(0.15)
 	if map.keeps_layout or map.road_strip.has_area():
 		Asphalt.build(self, plot)
+		await _built(0.16)
 	if map.keeps_layout:
 		Driveway.build(self, plot)
+		await _built(0.17)
 		FrontYard.build(self, plot)
+		await _built(0.18)
 		Grass.build(self, plot)
+		await _built(0.21)
 		Fence.build(self, plot)
+		await _built(0.23)
 		RoomFloor.build(self, plot, not clean)
 	else:
 		var own := job != null and job.arrival != Vector3.ZERO
 		player.position = job.arrival if own else map.arrival
 		player.rotation.y = deg_to_rad(job.arrival_yaw if own else map.arrival_yaw)
+	await _built(0.25)
 	# The Recycler folds out of the side that faces the house, the smelter it feeds stands
 	# inside against the same wall. Without the kit both are only seen.
 	var scrapper := Scrapper.new()
@@ -220,10 +244,15 @@ func _ready() -> void:
 		finish.position = Vector3(-2.5, 0.2, -0.085)
 		finish.setup(state.line)
 		state.inventory_changed.connect(_announce_contract)
+	await _built(0.26)
 	player.tool.town = town
 	player.tool.quick_removal = _test_yard
 	player.tool.throwing.yard = map.boards()
-	town.setup(state.line, $Crawler, player.tool, scrapper if kit else null, kit)
+	var meanwhile := Callable()
+	if loading:
+		# Most of the building is the parts of the place.
+		meanwhile = func(share: float) -> void: await _built(lerpf(0.27, 0.9, share), false)
+	await town.setup(state.line, $Crawler, player.tool, scrapper if kit else null, kit, meanwhile)
 	for entry in map.lifts:
 		var lift := VehicleLift.new()
 		town.add_child(lift)
@@ -246,16 +275,22 @@ func _ready() -> void:
 	player.tool.notice.connect(hud.notify)
 	hud.resume_requested.connect(_resume)
 	hud.quit_requested.connect(_quit)
-	hud.sound_requested.connect(_toggle_sound)
+	hud.sound_requested.connect(_choose_sound)
 	hud.stuck_requested.connect(_unstick)
 	hud.skip_requested.connect(_ask_skip)
 	hud.place = map
 	hud.test_yard = _test_yard
 	hud.initialize(player.tool, player)
+	hud.settings.changed.connect(Settings.dress.bind($World.environment, $Sun))
+	# Beside the HUD, which is hidden at the wheel.
+	frame_counter.setup(hud.heavy)
+	hud.get_parent().add_child(frame_counter)
+	await _built(0.92)
 	manual = MechanicManual.new()
 	add_child(manual)
 	manual.setup(hud.font, hud.heavy)
 	manual.closed.connect(_close_screen)
+	await _built(0.94)
 	if map.keeps_layout:
 		editor = PlotEditor.new()
 		editor.hide()
@@ -300,6 +335,10 @@ func _ready() -> void:
 	town.notice.connect(hud.notify)
 	town.cue.connect(sounds.cue)
 	add_child(shade)
+	if loading:
+		await loading.finish()
+		loading = null
+	# Out of the dark of the drive, once the screen is gone.
 	if _by_road:
 		_by_road = false
 		shade.lift()
@@ -326,6 +365,14 @@ func _ready() -> void:
 	# Last, over everything: a game that nobody has signed for yet.
 	if played and not PlayerName.signed():
 		_ask_name()
+	# The window was left while loading: the menu, as when it is left in play.
+	if _missed_focus and not _screen_open() and not sitting.seat:
+		set_paused(true)
+
+# Under the loading screen, lets a frame through so the truck drives on.
+func _built(share: float, mark := true) -> void:
+	if loading:
+		await loading.step(share, mark)
 
 static func requested_test_yard(arguments: PackedStringArray) -> String:
 	for finish_name: String in TEST_YARD_FINISHES:
@@ -463,9 +510,13 @@ func _apply_layout() -> void:
 		return
 	# All temporary salvage state belongs to this run, including carried parts.
 	# Rebuild from the saved plan so no joints or claims survive a layout edit.
+	# The screen goes up over the editor before the building holds the game still.
+	if _cover():
+		await LoadingScreen.current.show_now()
 	get_tree().paused = false
 	_next = [map, state.line.contract]
 	if get_tree().reload_current_scene() != OK:
+		LoadingScreen.take_down()
 		_next = []
 		get_tree().paused = true
 		editor.show_error("Layout saved. Reopen the game to play it.")
@@ -673,14 +724,24 @@ func _leave(to: MapPlan, contract: ContractTerms) -> void:
 	_leaving = true
 	_next = [to, contract, state.stored_tools.duplicate()]
 	sounds.silence()
+	_cover()
 	# After the key or click that asked for it is done with this scene.
 	_reload.call_deferred()
 
+# Puts the loading screen up for a rebuild of a place. The tests and the previews without a window have none.
+func _cover() -> bool:
+	if interactive and LoadingScreen.shows:
+		LoadingScreen.put_up(get_tree())
+	return LoadingScreen.current != null
+
 func _reload() -> void:
+	if LoadingScreen.current:
+		await LoadingScreen.current.show_now()
 	if get_tree().reload_current_scene() != OK:
 		_load_failed()
 
 func _load_failed() -> void:
+	LoadingScreen.take_down()
 	_leaving = false
 	_next = []
 	_report = ""
@@ -756,11 +817,16 @@ func use_station(station: Station) -> void:
 		town.use_machine(station.title, (station as SmelterTray).slot if station is SmelterTray else -1)
 
 func _input(event: InputEvent) -> void:
-	if _leaving or shade.falling:
+	if _leaving or shade.falling or LoadingScreen.current:
 		return
 	if editor and editor.visible:
 		if event.is_action_pressed("ui_cancel"):
 			_cancel_edit()
+			get_viewport().set_input_as_handled()
+		return
+	if hud.settings.visible:
+		if event.is_action_pressed("ui_cancel"):
+			hud.close_settings()
 			get_viewport().set_input_as_handled()
 		return
 	# While the sheet waits, keys only type. Esc opens the menu and closes it, and never signs.
@@ -825,20 +891,25 @@ func _pressed_m(event: InputEvent) -> bool:
 func _notification(what: int) -> void:
 	if not is_node_ready():
 		return
+	# Still being built: nothing to pause yet.
+	if loading:
+		_missed_focus = _missed_focus or interactive and what == NOTIFICATION_APPLICATION_FOCUS_OUT
+		return
 	if (interactive and what == NOTIFICATION_APPLICATION_FOCUS_OUT and not (editor and editor.visible)
-			and not _screen_open() and not sitting.seat):
+			and not _screen_open() and not hud.settings.visible and not sitting.seat):
 		set_paused(true)
 
 func _quit() -> void:
 	sounds.silence()
 	get_tree().quit()
 
-func _toggle_sound() -> void:
-	state.sound_enabled = not state.sound_enabled
+func _choose_sound(on: bool) -> void:
+	state.sound_enabled = on
+	Settings.save()
 	sounds.silence()
 	if radio:
 		radio.sync_sound()
-	hud.update_sound()
+	hud.settings.refresh()
 
 func set_paused(value: bool) -> void:
 	player.tool.stop()

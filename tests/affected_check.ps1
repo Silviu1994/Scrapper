@@ -84,6 +84,8 @@ $cases = @(
     @('family_house street ladder bench', 'scripts/salvage/gable_roof_art.gd'),
     @('throwing', 'scripts/player/roof_slide.gd'),
     @('street', 'scripts/sites/platform.gd', 'scripts/sites/front_yard.gd', 'data/materials/dirt.gdshader', 'data/materials/driveway.gdshader'),
+    @('menu', 'scripts/systems/settings.gd', 'scripts/ui/settings_page.gd', 'scripts/ui/frame_counter.gd', 'scripts/ui/title_screen.gd', 'scenes/title.tscn', 'data/materials/colony_salvage.png', 'tests/menu.gd'),
+    @('menu empty_plot', 'project.godot'),
     @('audio', 'scripts/systems/game_audio.gd'),
     @('car empty_plot lift mining_truck', 'data/vehicles/sol_hatchback.tres', 'scripts/vehicles/car_art.gd'),
     @('lift mining_truck', 'scripts/vehicles/vehicle_lift.gd', 'scripts/vehicles/lift_art.gd'),
