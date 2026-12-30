@@ -142,7 +142,7 @@ Written into the library with the piece, so that the generated jobs can use it.
 - **Vehicles have no height rule.** `reach.gd` only limits houses, so today everything on a raised truck could be undone from the floor. Choice 4 changes that for big vehicles.
 - **A fixed object can already move in one step:** `relocate` in `device_carry.gd` shifts an object with all its parts and keeps their owners and progress.
 - **`Folding` already does what the lift needs:** a button, a check of the whole way, stopping when something gets in, and saying why.
-- **A place exists only for the street.** The size, the house and the car are built in code (`plot_layout.gd`, `street.gd`), and a map without a saved layout is empty.
+- **A place is data** (since A6): its map lists what stands there (`buildings`, `ground`, `lifts` in `data/maps`), and `plot_layout.gd` lays that out.
 - The Recycler takes loads of any size. Pieces only have to look right in the hands.
 
 ## The lift: rules for every round

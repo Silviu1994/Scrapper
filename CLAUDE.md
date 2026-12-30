@@ -83,7 +83,8 @@ Several Godot runs may go side by side, in different folders. Agents run imports
 - A new game opens on Sol's contract sheet (`agreement_sheet.gd`). The signed name (`PlayerName`) is in the save and on
   the ID badge (`id_badge.gd`) beside the wheel. Then the demo job in the depot's bay: a porch bench and a fridge,
   taken apart with the truck's own machines, then FINISH, the wheel, a sale and the drive to the street: a furnished
-  Family house and a road. It is data (`start` in `data/contracts.tres`, with the things that stand there, mounted by
+  Family house and a road. What stands on a place from the start is listed in its map (`buildings`, `ground`, `lifts` in
+  `data/maps`). It is data (`start` in `data/contracts.tres`, with the things that stand there, mounted by
   `place_things.gd`), opens only until it is finished or skipped from the Esc menu (`first_day.gd`) and doesn't count
   as a finished job.
 - The driver's seat (`wheel_seat.gd`, `sitting.gd`) holds the truck's screen (`truck_screen.gd`): the travel page and the
