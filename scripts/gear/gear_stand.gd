@@ -15,6 +15,21 @@ func decorate() -> void:
 	var art := Geo.group(self, hang, "Hung" + _word())
 	_draw_hung(art)
 	Geo.batch_static(art)
+	_block(_bulk())
+
+# What hangs there is not walked through, and is still nothing to aim at.
+func _block(bulk: AABB) -> void:
+	if not bulk.has_volume():
+		return
+	var body := StaticBody3D.new()
+	body.name = "Block"
+	add_child(body)
+	body.position = bulk.get_center()
+	Geo.hitbox(body, bulk.size)
+
+# The room the hung tool and its hooks take, from the stand.
+func _bulk() -> AABB:
+	return AABB()
 
 func _word() -> String:
 	return ""
