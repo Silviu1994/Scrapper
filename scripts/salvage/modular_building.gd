@@ -29,6 +29,9 @@ func mount(catalog: Dictionary, instance_id: String, origin: Vector3, yaw: float
 		if entry.has("behind"):
 			spec.behind = _prefix(instance_id) + entry.behind
 			spec.spans = entry.spans
+		for field: String in ["inner_cover", "outer_sheets"]:
+			if entry.has(field):
+				spec[field] = entry[field].map(func(key: String) -> String: return _prefix(instance_id) + key)
 		if entry.has("seat_depth"):
 			spec.seat_depth = entry.seat_depth
 		if entry.has("hardware"):

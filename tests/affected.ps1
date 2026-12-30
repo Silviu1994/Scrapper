@@ -149,9 +149,10 @@ function Get-Suites([string] $File) {
 
         # Frames, rooms, houses and the ground.
         '^scripts/salvage/house_door_art\.gd$' { 'testing:house_doors'; $house; 'empty_plot'; break }
-        '^scripts/salvage/(building_blueprint|building_modules|frame_stair_art|frame_stairs|modular_building|steel_art|garage_art)\.gd$' { $frame; break }
+        '^scripts/salvage/(building_blueprint|modular_building|insulation)\.gd$' { $frame; $house; 'pipes'; break }
+        '^scripts/salvage/(building_modules|frame_stair_art|frame_stairs|steel_art|garage_art)\.gd$' { $frame; break }
         '^scripts/salvage/gable_roof(_art)?\.gd$' { $house; 'ladder'; 'bench'; break }
-        '^data/rooms/[^/]+\.tres$|^data/houses/family_house\.tres$|^scripts/salvage/(partitions|house_plan|room|siding|siding_art|insulation|insulation_art|porch|porch_art)\.gd$' { $house; break }
+        '^data/rooms/[^/]+\.tres$|^data/houses/family_house\.tres$|^scripts/salvage/(partitions|house_plan|room|siding|siding_art|insulation_art|porch|porch_art)\.gd$' { $house; break }
         # The halls: the data of each, the frame and sheets put together and their look.
         '^data/halls/[^/]+\.tres$|^scripts/salvage/hall_(plan|art)\.gd$' { 'tall_hall'; break }
         # furniture.gd builds the two ready-made rooms of the plot editor.

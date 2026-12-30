@@ -50,8 +50,8 @@ been looked at.
 - Wood panels 1 or 2 m wide inside every outer wall, and one with a window hole. They burn in the Burner.
 - Lining reaches the underside of the top beams (about 2.86 m), so no steel strip shows above it.
 - Lining stands clear of the posts, so each outer wall takes about 20 cm off the room.
-- The lining comes off before the steel behind it. Aiming at a covered part names what to remove first. The sheet
-  bolts are outside, so this is a rule in the game, not something in the way.
+- From the yard, remove the siding to reach the steel bolts. Lift a sheet to expose the wool behind it.
+- From the room, remove the lining and wool to reach the nuts on the same bolts. The sheet can be lifted once its siding is off.
 - The layout has to remember that a house is lined: new version, old layout set aside, no migration.
 
 **Playtest:** does it feel like a home rather than a warehouse? Fun or too long with the extra layer?

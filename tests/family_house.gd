@@ -60,10 +60,10 @@ func _saved() -> void:
 	var fasteners := 0
 	for spec: Dictionary in line.catalog.values():
 		fasteners += spec.bolts
-	check(parts.size() == 440 and fasteners == 985, "440 loads and 985 fasteners: got %d and %d" % [parts.size(), fasteners])
+	check(parts.size() == 440 and fasteners == 989, "440 loads and 989 fasteners: got %d and %d" % [parts.size(), fasteners])
 	_lining()
-	await _siding()
 	_insulation()
+	await _siding()
 	_redrawn()
 	_back_door()
 	_rooms()
@@ -77,6 +77,13 @@ func _rooms() -> void:
 			and line.waste_destination(id) == "Compactor")),
 		"Four inner doors, and wooden walls that wait for their decor and jambs")
 	check(parts["plot_000_rail_z_2_0_0"].data.requires.size() > 0, "A beam under a wall waits for the wall")
+	var missed := []
+	for id: String in doors:
+		check(parts[id].bolts.size() == 3 and line.catalog[id].points[2].y == 0.0, "Three hinge bolts on " + id)
+		for i in parts[id].bolts.size():
+			if not sight(id, i):
+				missed.append([id, i])
+	check(missed.is_empty(), "Every inner door hinge bolt is reachable when closed: %s" % [missed])
 
 # Indoors the frame is covered, and what covers it has to come off before it can be cut.
 func _hidden_frame() -> void:
@@ -115,8 +122,9 @@ func _lining() -> void:
 	var boards := parts.keys().filter(func(id: String) -> bool: return id.begins_with("plot_000_lining"))
 	var sheets := parts.keys().filter(func(id: String) -> bool: return line.catalog[id].kind == "wall")
 	check(boards.size() == 39 and sheets.all(func(id: String) -> bool:
-		return line.catalog[id].requires.size() == 3 and line.catalog[id].requires[0] in boards),
-		"Every wall sheet waits behind one of 39 lining panels")
+		var sheet: Dictionary = line.catalog[id]
+		return sheet.inner_cover[0] in boards and sheet.inner_cover[0] not in sheet.requires),
+		"One of 39 lining panels covers the inner side of each wall sheet")
 	check(boards.all(func(id: String) -> bool:
 		var spec: Dictionary = line.catalog[id]
 		return (line.waste_destination(id) == "Compactor" and _top_and_bottom(spec))),
@@ -131,9 +139,6 @@ func _lining() -> void:
 				if not sight(id, screw):
 					hidden.append([id, screw])
 	check(hidden.is_empty(), "All four are in reach from inside the room: missed %s" % [hidden])
-	var sheet: String = sheets[0]
-	var cover: String = line.catalog[sheet].requires[0]
-	check(line.blocker(sheet, 0) == "Remove %s first" % line.catalog[cover].title, "A covered sheet names its lining")
 	var bare := BuildingBlueprint.new()
 	check(bare.expand().parts.all(func(part: Dictionary) -> bool: return part.kind != "lining"), "A plain frame has no lining")
 	var screws := boards.filter(func(id: String) -> bool: return parts.has(id) and line.catalog[id].kind == "lining")
@@ -234,7 +239,7 @@ func _reachable(panels: Array, sheets: Array) -> void:
 	var first := "plot_000_siding_front_0"
 	var under := sheets.filter(func(id: String) -> bool: return first in line.catalog[id].requires)
 	check(under.size() >= 2 and under.all(func(id: String) -> bool:
-		return first in line.catalog[id].requires and not game.town.turn(parts[id], 0, 10)), "The steel stays shut under the siding")
+		return not _from_yard(id, 0)), "The siding keeps the exterior bolts out of reach")
 	check(strip(first) and game.town.drop_at(Vector3(-30, 0.3, -56)), "Unscrew a panel and carry it off")
 	await physics_frame
 	await physics_frame
@@ -246,6 +251,35 @@ func _reachable(panels: Array, sheets: Array) -> void:
 			if not _from_yard(id, bolt):
 				high.append([id, bolt])
 	check(high.is_empty(), "Every steel bolt behind it can be aimed at from the yard: missed %s" % [high])
+	var plain := under.filter(func(id: String) -> bool: return not line.catalog[id].has("opening"))
+	check(not plain.is_empty(), "The opened siding covers a plain wall sheet")
+	if not plain.is_empty():
+		await _open_cavity_from_yard(plain[0])
+
+func _open_cavity_from_yard(id: String) -> void:
+	var sheet: ScrapComponent = parts[id]
+	var board: String = sheet.data.inner_cover[0]
+	var batt: String = sheet.data.inner_cover[1]
+	check(line.installed(board) and not parts[batt].shell.visible and not game.town.pick_up(parts[batt]),
+		"An installed lining and sheet cover the wool")
+	for i in sheet.bolts.size():
+		if _from_yard(id, i):
+			turn_bolt(10.0)
+	check(id in line.ready and not parts[batt].shell.visible, "The unbolted sheet still covers the wool until taken")
+	put_ladder_back()
+	check(game.town.pick_up(sheet) and game.town.drop_at(Vector3(-32, 0.3, -56)),
+		"Lift and set down the sheet from the yard with the lining still fixed")
+	await physics_frame
+	await physics_frame
+	var point: Vector3 = sheet.data.center
+	player.global_position = point + sheet.data.approach * 1.4
+	player.global_position.y = Platform.height_at(game.plot, player.global_position) + 0.01
+	look(point)
+	check(parts[batt].shell.visible and tool.target == parts[batt] and line.installed(board),
+		"The exposed wool is visible and reachable from the yard with the lining still fixed")
+	press_e()
+	check(line.held == batt and game.town.drop_at(Vector3(-34, 0.3, -56)) and line.installed(board),
+		"Take the wool from the yard without disturbing the lining")
 
 func _bolts_out(id: String, out: bool) -> bool:
 	for i in parts[id].bolts.size():
@@ -306,7 +340,7 @@ func _redrawn() -> void:
 	check(boxes.get_child_count() == 1 and boxes.get_child(0) is MultiMeshInstance3D, "Merged boxes leave only their batch")
 	boxes.free()
 
-# Wool behind every outer lining panel: lining, then batt, then the steel sheet.
+# Wool behind every outer lining panel, with access on either side.
 func _insulation() -> void:
 	var batts := parts.keys().filter(func(id: String) -> bool: return line.catalog[id].kind == "insulation")
 	var boards := line.catalog.keys().filter(func(id: String) -> bool: return id.begins_with("plot_000_lining"))
@@ -316,13 +350,13 @@ func _insulation() -> void:
 	check(batts.all(func(id: String) -> bool:
 		var spec: Dictionary = line.catalog[id]
 		return (spec.material == "fabric" and spec.bolts == 0 and line.waste_destination(id) == "Compactor"
-			and ScrapLine.scrap_for(spec) == 0 and spec.requires.size() == 1 and spec.requires[0] == spec.behind)),
-		"It has no fasteners, burns, pays nothing and waits for its lining")
+			and ScrapLine.scrap_for(spec) == 0 and spec.requires.is_empty() and not line.insulation_exposed(spec))),
+		"It has no fasteners, burns, pays nothing and is covered while the wall is intact")
 	check(line.catalog.keys().all(func(id: String) -> bool:
 		var spec: Dictionary = line.catalog[id]
-		return spec.kind != "wall" or spec.requires.filter(func(required: String) -> bool: return required in batts).size() == 1),
-		"Each steel sheet waits for one batt")
-	check(batts.all(func(id: String) -> bool: return not parts[id].shell.visible), "Nothing is drawn while the lining is up")
+		return spec.kind != "wall" or (spec.inner_cover[1] in batts and id in line.catalog[spec.inner_cover[1]].outer_sheets)),
+		"Each sheet covers one batt from the yard and its rear bolts are behind that batt")
+	check(batts.all(func(id: String) -> bool: return not parts[id].shell.visible), "Nothing is drawn in the closed cavity")
 	var bare := BuildingBlueprint.new()
 	bare.fittings = {"front:0:0": "panel", "front:1:0": "window_panel"}
 	check(bare.expand().parts.all(func(part: Dictionary) -> bool: return part.kind != "insulation"), "A plain frame has none")

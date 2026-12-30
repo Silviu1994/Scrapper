@@ -7,6 +7,8 @@ is kept, move it to Done as one line.
 
 ## Done
 
+- **House wall and door fasteners.** Open lined walls from either side. Steel sheets lifted from the yard expose the insulation with the lining still fixed. Interior door leaves have one bolt per hinge.
+
 - **[The compactor](requirements/compactor.md).** It replaces the Burner: a ram presses everything that isn't metal into blocks, dropped into a bin with no limit.
 - **[Scrapper Manual pagination](requirements/mechanic-manual.md).** Numbered spreads run from overview through steps and parts. The index lists each item's opening page.
 - **[L2 small repairs](requirements/what-is-left.md#l2-small-repairs).** Fixed six issues and removed windblown dust while retaining surface dirt and rust.

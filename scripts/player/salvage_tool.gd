@@ -152,7 +152,7 @@ func _equip() -> void:
 	var plasma := active_tool == "plasma"
 	var fits: bool = (hands_free and on_connection and target is ScrapComponent and bolt_index >= 0
 		and not town.line.detached(target.id) and active_tool in Connections.ACCEPTS.get(connection, []))
-	_light(target.bolts[bolt_index] if fits else null, connection)
+	_light(target.fastener_head(bolt_index, eyes.global_position) if fits else null, connection)
 	if plasma_coil.visible != plasma:
 		plasma_coil.visible = plasma
 		beam.material_override = Geo.material("b68aff" if plasma else "90ffff", true, true)
@@ -224,10 +224,11 @@ func scan(delta: float) -> void:
 			release_contact = Vector3.INF
 	var index := -1
 	if next is ScrapComponent and not town.line.detached(next.id):
-		# A gap next to the sheet can expose the side of a socket to a
-		# glancing ray. Operate the wrench only from the exterior face.
-		var exterior_only: bool = next.data.has("sheet") or next.roof_plate
-		if not exterior_only or next.to_local(origin).z > next.data.size.z * 0.5:
+		# For sheets, require a face of the part even when a gap exposes the side of a socket.
+		var local_z: float = next.to_local(origin).z
+		if not next.rear_bolts.is_empty() and local_z < -next.data.size.z * 0.5:
+			index = next.bolt_at(hit.position, true)
+		elif not (next.data.has("sheet") or next.roof_plate) or local_z > next.data.size.z * 0.5:
 			index = next.bolt_at(hit.position)
 	on_connection = index >= 0
 	if next != target or index != bolt_index:

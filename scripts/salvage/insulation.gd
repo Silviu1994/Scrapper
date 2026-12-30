@@ -12,6 +12,9 @@ const POST_CLEAR := BuildingModules.POST * 0.5 + 0.005
 # Wider than the hole in the lining, so that no wool shows round a window.
 const MARGIN := 0.07
 
+static func key_for(lining: String) -> String:
+	return "insulation_" + lining.trim_prefix("lining_")
+
 # `covers` names the lining panel over each wall slot. Call before the steel sheets are added.
 static func attach(recipe: ModularBuilding, covers: Dictionary) -> void:
 	var done := {}
@@ -26,15 +29,16 @@ static func attach(recipe: ModularBuilding, covers: Dictionary) -> void:
 				done[key].slots.append(other)
 		recipe.parts.append(done[key])
 
-# Each steel sheet waits for the batt in front of it.
-static func hold(recipe: ModularBuilding) -> void:
+# The lining and wool cover the rear nuts. Any sheet removed opens the cavity from outside.
+static func link_sheets(recipe: ModularBuilding) -> void:
 	var batts := recipe.parts.filter(func(part: Dictionary) -> bool: return part.kind == "insulation")
 	for part: Dictionary in recipe.parts:
 		if part.kind != "wall" or not part.has("frame_slot"):
 			continue
 		for batt: Dictionary in batts:
 			if part.frame_slot in batt.slots:
-				part.requires = part.get("requires", []) + [batt.key]
+				part.inner_cover = [batt.behind, batt.key]
+				batt.outer_sheets.append(part.key)
 
 static func _batt(lining: Dictionary, footprint: Vector2) -> Dictionary:
 	var turn := Basis(Vector3.UP, deg_to_rad(lining.rotation.y))
@@ -53,9 +57,10 @@ static func _batt(lining: Dictionary, footprint: Vector2) -> Dictionary:
 	at.y = (BOTTOM + TOP) * 0.5
 	var size := Vector3(to - from, TOP - BOTTOM, THICK)
 	var part := {
-		"key": "insulation_" + lining.key.trim_prefix("lining_"), "title": "Insulation", "kind": "insulation",
+		"key": key_for(lining.key), "title": "Insulation", "kind": "insulation",
 		"material": "fabric", "freestanding": true, "art": Art, "size": size, "center": at,
-		"rotation": lining.rotation, "behind": lining.key, "requires": [lining.key], "slots": [], "spans": _spans(from, to, way, centre),
+		"rotation": lining.rotation, "behind": lining.key, "outer_sheets": [], "slots": [],
+		"spans": _spans(from, to, way, centre),
 	}
 	if lining.has("opening"):
 		var hole: float = middle + way * lining.opening_x

@@ -105,9 +105,8 @@ func house_doorway(door: Dictionary, exterior: bool, height: float) -> Array[Dic
 			leaf.scrap = int(door.scrap) / 2
 		leaf.house_hinge = Vector3(side * (leaf_width + DOOR_REVEAL) * 0.5, 0, leaf.size.z * 0.5 + 0.013)
 		var bolt_x := side * (leaf_width * 0.5 - 0.028)
-		leaf.points = PackedVector2Array([Vector2(bolt_x, HouseDoorArt.HINGE_Y), Vector2(bolt_x, -HouseDoorArt.HINGE_Y)])
-		if exterior:
-			leaf.points.append(Vector2(bolt_x, 0.0))
+		leaf.points = PackedVector2Array([Vector2(bolt_x, HouseDoorArt.HINGE_Y),
+				Vector2(bolt_x, -HouseDoorArt.HINGE_Y), Vector2(bolt_x, 0.0)])
 		leaf.hardware = DOOR_HARDWARE
 		leaf.seat_depth = -0.006
 		result.append(leaf)

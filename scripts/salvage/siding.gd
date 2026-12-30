@@ -15,7 +15,7 @@ const LONGEST := 3
 const SCREW_INSET := 0.22
 const WALLS := ["panel", "window_panel", "vent_panel"]
 
-# Adds the panels, and returns the one over each wall slot. The steel behind waits for it.
+# Adds the panels, and returns the one over each wall slot. The steel stays in place until the wood is taken.
 static func attach(recipe: ModularBuilding, fittings: Dictionary, bays: Vector2i) -> Dictionary:
 	var over := {}
 	for edge: String in EDGES:

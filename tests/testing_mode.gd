@@ -2504,9 +2504,9 @@ func _house_doors(prefix: String) -> void:
 		and [front, other].all(func(leaf: ScrapComponent) -> bool:
 			return leaf.data.requires.is_empty() and line.blocker(leaf.id, 0).is_empty()),
 		"Neither front leaf waits for the porch light or roof")
-	check(inner.bolts.size() == 2 and line.catalog[inner.id + "_jamb"].requires == [inner.id]
+	check(inner.bolts.size() == 3 and line.catalog[inner.id + "_jamb"].requires == [inner.id]
 		and line.catalog.values().any(func(spec: Dictionary) -> bool: return spec.title == "Inner wall" and inner.id + "_jamb" in spec.requires),
-		"The interior jamb supports the single leaf and comes off before the partition panels")
+		"Three bolts hold the inner leaf to its jamb, which comes off before the partition panels")
 	var front_pose := Transform3D(jamb.global_basis, Vector3(jamb.global_position.x, front.global_position.y, jamb.global_position.z))
 	var inner_pose := inner.global_transform
 	if pictures:

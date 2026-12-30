@@ -21,7 +21,7 @@ Sizes are starting points, width × height × depth in metres. Steel yields are 
 - 2 or 1 × 2.86 × 0.07, plus a 1 m one with a 0.7 × 0.9 window hole matching the window panel.
 - Built from the `wood_board` library component. One load, burns in the Burner.
 - Two screws at chest height, from the room side (choice A in the house plan).
-- The steel sheet behind cannot come off while the lining is on.
+- From the room, the lining and wool cover the sheet's nuts. From the yard, the siding covers its bolt heads.
 - **Done when:** both kinds cover a sheet with no steel showing below the top beam, and come off and burn.
 
 ## R2: inner wall
@@ -36,7 +36,7 @@ Sizes are starting points, width × height × depth in metres. Steel yields are 
 
 - 1 × 2.86 × 0.24 doorway with a leaf about 0.9 × 2.1.
 - Loads, in order: wood door, wood surround, steel frame.
-- Opens and closes with E. The door comes off only when closed, with two bolts or screws on its hinges.
+- Opens and closes with E. Close the door and undo one bolt on each of its three hinges to lift it off.
 - **Done when:** the player walks through it, and a blocked swing says so.
 
 ## R4: toilet
