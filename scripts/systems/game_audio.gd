@@ -11,6 +11,7 @@ var next_voice := 0
 var cutter: AudioStreamPlayer
 var grinders: AudioStreamPlayer3D
 var furnace: AudioStreamPlayer3D
+var press: AudioStreamPlayer3D
 var tool: SalvageTool
 var state: GameState
 var playback_enabled := true
@@ -19,7 +20,7 @@ func setup(inventory: GameState, hand_tool: SalvageTool) -> void:
 	state = inventory
 	tool = hand_tool
 	if clips.is_empty():
-		for name in ["cut", "detach", "pickup", "deposit", "upgrade", "open", "wrench", "screw", "drill", "impact", "shred", "melt"]:
+		for name in ["cut", "detach", "pickup", "deposit", "upgrade", "open", "wrench", "screw", "drill", "impact", "shred", "melt", "crush"]:
 			clips[name] = _synthesize(name)
 	for i in 5:
 		var voice := AudioStreamPlayer.new()
@@ -34,6 +35,14 @@ func setup(inventory: GameState, hand_tool: SalvageTool) -> void:
 func attach_line(scrapper: Node3D, smelter: Node3D) -> void:
 	grinders = _spatial(scrapper, "shred", -15)
 	furnace = _spatial(smelter, "melt", -16)
+
+func attach_compactor(compactor: Compactor) -> void:
+	press = _spatial(compactor, "crush", -9)
+	compactor.crushed.connect(_crush)
+
+func _crush() -> void:
+	if playback_enabled and state.sound_enabled:
+		press.play()
 
 func _spatial(parent: Node3D, id: String, level: float) -> AudioStreamPlayer3D:
 	var source := AudioStreamPlayer3D.new()
@@ -60,6 +69,8 @@ func silence() -> void:
 	for voice in voices:
 		voice.stop()
 	cutter.stop()
+	if press:
+		press.stop()
 	if grinders:
 		grinders.stop()
 		furnace.stop()
@@ -96,7 +107,7 @@ func _physics_process(_delta: float) -> void:
 
 func _synthesize(id: String) -> AudioStreamWAV:
 	var loop := id in ["cut", "wrench", "screw", "drill", "impact", "shred", "melt"]
-	var seconds: float = {"upgrade": 0.46, "deposit": 0.31, "open": 0.09,
+	var seconds: float = {"crush": 1.2, "upgrade": 0.46, "deposit": 0.31, "open": 0.09,
 		"pickup": 0.17, "detach": 0.29}.get(id, 1.0)
 	var count := roundi(seconds * RATE)
 	var raw := PackedByteArray()
@@ -131,6 +142,12 @@ func _synthesize(id: String) -> AudioStreamWAV:
 				sample = 0.18 * sin(p * 208 + sin(p * 36)) + (0.55 * noise + 0.4 * sin(p * 690)) * exp(-190 * blow)
 			"shred":
 				sample = 0.24 * sin(p * 79) + (0.5 * noise + 0.38 * sin(p * 231)) * pow(cos(p * 7), 8)
+			"crush":
+				# The ram groaning in, things cracking under it, and the block landing.
+				sample = 0.2 * sin(p * 62 + sin(p * 9)) * clampf(1.2 - t, 0, 1)
+				sample += (0.55 * noise + 0.3 * sin(p * 160)) * pow(maxf(sin(p * 11 + 2.0 * sin(p * 3.1)), 0), 6) * float(t < 0.75)
+				if t > 0.95:
+					sample += (0.7 * filtered + 0.5 * sin(p * 74)) * exp(-18 * (t - 0.95))
 			"melt":
 				sample = (0.78 * filtered + 0.18 * sin(p * 58)) * (0.73 + 0.22 * sin(p * 3))
 			"cut":

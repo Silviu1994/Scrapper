@@ -101,7 +101,7 @@ func _kitchenware() -> void:
 	await restore(true)
 	var ware := parts.keys().filter(func(id: String) -> bool: return line.catalog[id].has("rests_on"))
 	var steel := ware.filter(func(id: String) -> bool: return line.waste_destination(id).is_empty())
-	var ceramic := ware.filter(func(id: String) -> bool: return line.waste_destination(id) == "Burner")
+	var ceramic := ware.filter(func(id: String) -> bool: return line.waste_destination(id) == "Compactor")
 	check(steel.size() == 3 and ceramic.size() == 2
 		and steel.all(func(id: String) -> bool: return ScrapLine.scrap_for(line.catalog[id]) == 5)
 		and ceramic.all(func(id: String) -> bool: return ScrapLine.scrap_for(line.catalog[id]) == 0),
@@ -130,7 +130,7 @@ func _kitchenware() -> void:
 			check(await process_load(id, 5), "Steel is shredded once")
 		else:
 			var held := line.held
-			game.use_station(game.get_node("Crawler/Burner"))
+			game.use_station(game.get_node("Crawler/Compactor"))
 			check(held == id and not line.hands_full() and not game.town.pick_up(parts[id]), "Plates are discarded once")
 	check(ware.all(func(id: String) -> bool: return line.loaded_part(line.catalog[line.catalog[id].rests_on].object_id).is_empty()),
 		"With the things gone the kitchen can be taken apart")

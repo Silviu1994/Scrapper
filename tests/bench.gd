@@ -99,7 +99,7 @@ func _controls() -> void:
 	check(table.carried and line.held_gear == "worktable" and line.hands_full(), "E takes it from the hooks")
 	check(game.hud.contract_prompt().contains("iron") or game.hud.contract_prompt() == "Put the worktable down first",
 		"The contract card names it")
-	check(not game.town.use_machine("Recycler") and not game.town.use_machine("Burner"), "No machine takes it")
+	check(not game.town.use_machine("Recycler") and not game.town.use_machine("Compactor"), "No machine takes it")
 	var target: String = parts.keys().filter(func(id: String) -> bool: return not line.catalog[id].requires)[0]
 	check(line.blocker(target) == "Set the worktable down first", "Nothing is taken apart with it in hand")
 	check(not game.town.ladder.take() and not game.town.pick_up_device(parts[device_id("microwave") + "/shell"]),

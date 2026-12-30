@@ -8,9 +8,8 @@ const TURN := 3 # The front faces east, towards the workshop.
 const START := Vector3(-5.0, 0.02, -88.5)
 
 func _ready() -> void:
-	var yard := PlotLayout.STREET.duplicate() as MapPlan
+	var yard := PlotLayout.STREET.bare_yard()
 	yard.title = "Mine hall"
-	yard.keeps_layout = false
 	yard.arrival = START
 	yard.arrival_yaw = 90.0
 	# A contract is running, so that the machines of the workshop take the sheets.

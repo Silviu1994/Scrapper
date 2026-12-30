@@ -92,7 +92,7 @@ func _take_apart() -> void:
 	check(game.town.pick_up(top) and line.held == TOP, "Take the wood top")
 	check(not game.town.use_machine("Recycler") and line.held == TOP, "Only the Burner takes it")
 	var collected := line.scrap
-	game.use_station(game.get_node("Crawler/Burner"))
+	game.use_station(game.get_node("Crawler/Compactor"))
 	check(line.held.is_empty() and line.scrap == collected and not game.town.pick_up(top), "Burning wood pays nothing")
 
 # Walk around the table until the screw is in view.
@@ -146,7 +146,7 @@ func _burn_fabric(id: String) -> void:
 	check(line.held == id and not game.town.use_machine("Recycler")
 		and line.held == id, "Fabric stays in hand at the wrong station")
 	var collected := line.scrap
-	game.use_station(game.get_node("Crawler/Burner"))
+	game.use_station(game.get_node("Crawler/Compactor"))
 	check(line.held.is_empty() and line.scrap == collected and not game.town.pick_up(part), "Fabric burns once and pays nothing")
 
 # Screws go in from behind, through the posts, and every one can be reached standing.
@@ -158,7 +158,7 @@ func _unscrew_back(id: String, count: int, frame: String) -> void:
 		check(sight(id, i), "Reach %s screw %d while standing" % [part.data.title.to_lower(), i + 1])
 		turn_bolt(10)
 	check(id in line.ready and game.town.pick_up(part) and line.held == id, "Take the " + part.data.title.to_lower())
-	game.use_station(game.get_node("Crawler/Burner"))
+	game.use_station(game.get_node("Crawler/Compactor"))
 	check(line.held.is_empty(), "The wood burns")
 
 func _take_frame(id: String, scrap: int) -> void:
@@ -180,7 +180,7 @@ func _unscrew_seat(id: String) -> void:
 		turn_bolt(10)
 	check(id in line.ready and game.town.pick_up(seat) and line.held == id, "Lift the seat out")
 	var collected := line.scrap
-	game.use_station(game.get_node("Crawler/Burner"))
+	game.use_station(game.get_node("Crawler/Compactor"))
 	check(line.held.is_empty() and line.scrap == collected, "The seat burns and pays nothing")
 
 func _chair() -> void:
@@ -307,7 +307,7 @@ func _low_table() -> void:
 	_take_frame(LEGS, 10)
 	line.advance(30)
 	check(game.town.pick_up(parts[TOP]), "Take the low top")
-	game.use_station(game.get_node("Crawler/Burner"))
+	game.use_station(game.get_node("Crawler/Compactor"))
 	check(line.held.is_empty(), "The low top burns")
 	await _set_on_low_table()
 
@@ -418,7 +418,7 @@ func _discard(id: String) -> void:
 	check(line.held == id and not game.town.use_machine("Recycler") and line.held == id,
 		"The Recycler refuses the " + part.data.title.to_lower())
 	var collected := line.scrap
-	game.use_station(game.get_node("Crawler/Burner"))
+	game.use_station(game.get_node("Crawler/Compactor"))
 	check(line.held.is_empty() and line.scrap == collected and not game.town.pick_up(part),
 		"The %s is discarded once and pays nothing" % part.data.title.to_lower())
 
@@ -583,7 +583,7 @@ func _burn_wood(id: String) -> void:
 	check(parts[id].data.material == "wood" and game.town.pick_up(parts[id]) and line.held == id,
 		"Lift off the " + parts[id].data.title.to_lower())
 	var collected := line.scrap
-	game.use_station(game.get_node("Crawler/Burner"))
+	game.use_station(game.get_node("Crawler/Compactor"))
 	check(line.held.is_empty() and line.scrap == collected, "The wood burns and pays nothing")
 
 func _wardrobe() -> void:
@@ -754,7 +754,7 @@ func _bookshelf_book_row(books: String) -> void:
 	press_e()
 	check(line.held == books, "E picks up the row of books")
 	var collected := line.scrap
-	game.use_station(game.get_node("Crawler/Burner"))
+	game.use_station(game.get_node("Crawler/Compactor"))
 	check(line.held.is_empty() and line.scrap == collected and not game.town.pick_up(parts[books]),
 		"The books burn once and pay nothing")
 
@@ -1296,7 +1296,7 @@ func _garage_piece(key: String, rows: Array, fasteners: int, locked: String) -> 
 
 func _burn_wood_held(id: String) -> void:
 	var collected := line.scrap
-	game.use_station(game.get_node("Crawler/Burner"))
+	game.use_station(game.get_node("Crawler/Compactor"))
 	check(line.held.is_empty() and line.scrap == collected and line.detached(id), "The wood burns and pays nothing")
 
 # What is screwed on touches another part, and what only rests has one right under it.

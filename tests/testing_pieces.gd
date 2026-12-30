@@ -118,6 +118,8 @@ static func names_for(files: Array) -> Array:
 	return rooms.keys() if rooms else tools.keys()
 
 static func _pieces_of(path: String, base: String) -> Array:
+	if path == "data/maps/truck_garage.tres" or base == "map_plan":
+		return ["truck_garage"]
 	if base in ["battery_pack", "car_parts_art"]:
 		return Devices.VEHICLES + Devices.HOME_BATTERIES
 	if base in ["vehicle_lift", "lift_art"]:

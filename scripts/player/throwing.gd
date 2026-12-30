@@ -48,7 +48,7 @@ const TRUCK_SIDE := 3.4
 const RAMP_END := -4.6
 const CAB_LONG := 4.5
 const DOORWAY := AABB(Vector3(-2.1, -0.2, -0.35), Vector3(4.2, 0.6, 0.85)) # Where the ramp closes.
-# Looking at the lowered rollers or the Burner's opening, this near to them and no farther off than
+# Looking at the lowered rollers or the Compactor's trough, this near to them and no farther off than
 # the part flies plus EXTRA, the arc is bent into them.
 const AIM_MARGIN := 0.4
 const AIM_HIGHER := 0.45 # Above them: a level look over the rollers from the ground counts.
@@ -57,8 +57,8 @@ const RISE := 0.35 # The bent arc peaks this far over its higher end, and higher
 const RISE_PER_METRE := 0.08
 const BED := AABB(Vector3(0.1, -0.2, -1.04), Vector3(2.45, 0.2, 2.08)) # In the Recycler's frame.
 const BED_TARGET := Rect2(0.7, -0.4, 1.1, 0.8) # X and Z where a bent arc may end.
-const MOUTH := AABB(Vector3(-0.9, 0.0, -0.6), Vector3(1.8, 0.54, 1.2)) # In the Burner's frame.
-const MOUTH_TARGET := Rect2(-0.5, -0.25, 1.0, 0.5)
+const MOUTH := AABB(Vector3(-1.0, 0.0, -0.58), Vector3(2.0, 0.54, 1.16)) # In the Compactor's frame.
+const MOUTH_TARGET := Rect2(-0.6, -0.25, 1.2, 0.5)
 const UNDER_ROLLERS := AABB(Vector3(-0.1, -1.4, -1.1), Vector3(2.6, 1.3, 2.2)) # In the Recycler's frame.
 
 var tool: SalvageTool
@@ -112,8 +112,8 @@ func _plan(part: ScrapComponent, path: Dictionary) -> Dictionary:
 	var normal: Vector3 = path.hit.get("normal", Vector3.UP)
 	var struck: Object = path.hit.get("collider")
 	var at_rollers := struck != null and _rollers(struck, impact)
-	var at_burner := struck != null and _burner(struck)
-	var taken: bool = (at_burner and line.waste_destination(part.id) == "Burner"
+	var at_press := struck != null and _press(struck, impact)
+	var taken: bool = (at_press and line.waste_destination(part.id) == "Compactor"
 			or at_rollers and not line.shredding and not line.is_valuable(part.id)
 			and line.waste_destination(part.id).is_empty() and line.storage_blocker(part.id).is_empty())
 	var prefer: Vector3 = path.ahead
@@ -123,7 +123,7 @@ func _plan(part: ScrapComponent, path: Dictionary) -> Dictionary:
 		prefer = -prefer
 	var from := impact + normal * 0.1 + Vector3.UP * 0.3
 	var slide := {}
-	if not at_rollers and not at_burner and path.hit:
+	if not at_rollers and not at_press and path.hit:
 		slide = RoofSlide.way_off(line.catalog, points, normal, path.ahead,
 				func(a: Vector3, b: Vector3) -> bool: return _ray(a, b, part).is_empty())
 	if slide:
@@ -156,7 +156,7 @@ func _plan(part: ScrapComponent, path: Dictionary) -> Dictionary:
 			if fall.is_empty():
 				tail = [spot.from, over, end]
 	return {"points": points, "tail": tail, "fall": fall, "spot": spot, "prefer": prefer, "taken": taken,
-			"at_rollers": at_rollers, "at_burner": at_burner}
+			"at_rollers": at_rollers, "at_press": at_press}
 
 # The fall from the eave. Where a lower roof is in the way, it slides on over that and falls from its
 # edge: those places are added to "tail".
@@ -250,9 +250,9 @@ func _aimed(part: ScrapComponent) -> Vector3:
 	var found := Vector3.INF
 	if town.scrapper and town.scrapper.is_down():
 		found = _aimed_at(part, town.scrapper, BED, BED_TARGET, within)
-	var burner := town.crawler.get_node_or_null("Burner") as Node3D
-	if not found.is_finite() and burner and town.line.waste_destination(part.id) == "Burner":
-		found = _aimed_at(part, burner, MOUTH, MOUTH_TARGET, within)
+	var press := town.compactor
+	if not found.is_finite() and press and town.line.waste_destination(part.id) == "Compactor":
+		found = _aimed_at(part, press, MOUTH, MOUTH_TARGET, within)
 	return found
 
 # The look is at it when what is under the crosshair is near it, or when the look comes down past
@@ -355,8 +355,10 @@ func _rollers(collider: Object, point: Vector3) -> bool:
 	var local := scrapper.to_local(point)
 	return local.x > -0.1 and local.y > -0.1
 
-func _burner(collider: Object) -> bool:
-	return collider is Station and (collider as Station).title == "Burner"
+# Only what comes down in the trough goes in, not on the ram's housing or the bin.
+func _press(collider: Object, point: Vector3) -> bool:
+	var press := tool.town.compactor
+	return press != null and collider == press and absf(press.to_local(point).x) < Compactor.END + 0.08
 
 # The best free, level place from where it struck: {"point", "basis", "shelf", "bounds", "from"},
 # or {}. Places further on the way it is going, and close to that line, come first.
@@ -601,9 +603,10 @@ func _arrive(flight: Dictionary) -> void:
 	part.bundle.transform = Transform3D.IDENTITY
 	flight.mover.queue_free()
 	var material: String = part.data.get("material", "metal")
-	if flight.taken and flight.at_burner and line.burn_dropped(id):
+	if flight.taken and flight.at_press and line.compact_dropped(id):
+		town.compactor.take(part)
 		town.cue.emit("deposit")
-		town.notice.emit("%s %s" % [material.capitalize(), "discarded" if material in ["ceramic", "glass"] else "burned"])
+		town.notice.emit("%s %s" % [material.capitalize(), "crushed" if material in ["ceramic", "glass"] else "pressed"])
 		return
 	if flight.at_rollers:
 		if flight.taken and line.feed_dropped(id):

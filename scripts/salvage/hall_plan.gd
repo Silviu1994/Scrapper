@@ -64,11 +64,13 @@ func expand() -> ModularBuilding:
 	_roof_sheets(recipe)
 	return recipe
 
+func placement(cell: Vector2i, turn: int) -> Dictionary:
+	return {"key": "frame", "cell": cell, "turn": turn, "size": Vector2i(width, depth), "fittings": {}, "plan": self}
+
 # Puts the hall up in a running game, on the plot's grid. It is not saved.
 func stand(game: Node, cell: Vector2i, turn: int) -> String:
 	var index: int = game.plot.items.size()
-	game.plot.items.append({"key": "frame", "cell": cell, "turn": turn, "size": Vector2i(width, depth),
-			"fittings": {}, "plan": self})
+	game.plot.items.append(placement(cell, turn))
 	var mounted := {}
 	game.plot.mount(mounted, index)
 	var id := "plot_%03d" % index

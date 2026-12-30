@@ -3,7 +3,6 @@ extends RefCounted
 const Storage := preload("res://scripts/salvage/storage_layout.gd")
 const Devices := preload("res://scripts/salvage/device_catalog.gd")
 const Stairs := preload("res://scripts/salvage/frame_stairs.gd")
-const Street := preload("res://scripts/salvage/street.gd")
 const Kitchenware := preload("res://scripts/salvage/kitchenware.gd")
 const Platform := preload("res://scripts/sites/platform.gd")
 const Porch := preload("res://scripts/salvage/porch.gd")
@@ -16,8 +15,9 @@ const STREET: MapPlan = preload("res://data/maps/street.tres")
 # Raise this when the format changes or an item is removed. Older plans are set aside.
 const VERSION := 18
 # A centered grid leaves 2.5 m of walking space along each fence.
-var grid := STREET.grid
-var reserved := STREET.workshop # Factory, ramp and player start.
+var map: MapPlan
+var grid: Vector2i
+var reserved: Rect2i # Factory, ramp and player start.
 var recipes := {}
 var items: Array[Dictionary] = []
 var floor_devices := {}
@@ -28,7 +28,10 @@ var _original_devices := {}
 var read_error := ""
 var _read_failed := false
 
-func _init() -> void:
+func _init(site: MapPlan = STREET) -> void:
+	map = site
+	grid = map.grid
+	reserved = map.workshop
 	var frame := BuildingBlueprint.new()
 	frame.title = "Steel frame"
 	_add("frame", "Buildings", frame)
@@ -184,8 +187,42 @@ func _furnish(plan: BuildingBlueprint, index: int) -> void:
 				"z": roundi(at.z / SNAP), "turn": posmod(entry.turn - items[index].turn, 4)}
 
 func build_street() -> void:
-	Street.lay(self)
+	build_default()
+
+func build_default() -> void:
+	var first := items.size()
+	for building in map.buildings:
+		var turn: int = building.get("turn", 0)
+		if building.has("plan"):
+			items.append(building.plan.placement(building.cell, turn))
+		else:
+			_place_default(building.key, building.cell, turn)
+	for strip in map.ground:
+		var cells: Rect2i = strip.cells
+		for x in range(cells.position.x, cells.end.x):
+			for z in range(cells.position.y, cells.end.y):
+				_place_default(strip.key, Vector2i(x, z), strip.get("turn", 0))
+	for index in map.buildings.size():
+		var building := map.buildings[index]
+		var turn: int = building.get("turn", 0)
+		var devices: Array = building.get("devices", [])
+		if building.get("furnish", false):
+			devices = recipes[building.key].source.furnishings() + devices
+		var base := pose(first + index)
+		for row: Array in devices:
+			var point := base * Vector3(row[1].x, 0, row[1].y)
+			var device := {"key": row[0], "x": roundi(point.x / SNAP), "z": roundi(point.z / SNAP),
+					"turn": posmod(row[2] - turn, 4)}
+			if row.size() > 3:
+				device.ware = row[3]
+			var issue := floor_problem(device)
+			assert(issue.is_empty(), "%s: %s" % [row[0], issue])
+			floor_devices["device_%d" % (floor_devices.size() + 1)] = device
 	_history.clear()
+
+func _place_default(key: String, cell: Vector2i, turn: int) -> void:
+	var placed := place({"key": key, "cell": cell, "turn": turn, "size": recipes[key].size})
+	assert(placed, "The default layout has to fit %s at %s" % [key, cell])
 
 func erase(cell: Vector2i) -> bool:
 	for index in items.size():
@@ -208,7 +245,7 @@ func undo() -> void:
 		floor_devices = previous[1]
 
 func corner() -> Vector2:
-	return SiteManager.YARD.BOUNDS.get_center() - Vector2(grid) * CELL * 0.5
+	return map.center - Vector2(grid) * CELL * 0.5
 
 func pose(index: int) -> Transform3D:
 	return pose_of(items[index])
@@ -338,6 +375,10 @@ func catalog() -> Dictionary:
 		mount(parts, index)
 	for id: String in floor_devices:
 		mount_floor(parts, id, floor_devices[id])
+	for lift in map.lifts:
+		var base := pose(lift.building)
+		var yaw: float = base.basis.get_euler().y + lift.turn * PI / 2.0
+		Devices.recipe(lift.key).mount(parts, lift.id, base * lift.at, yaw)
 	parts.merge(Storage.mount(standing_storage()))
 	return parts
 
@@ -345,12 +386,12 @@ func read(path: String) -> bool:
 	if path.is_empty():
 		return true
 	if not FileAccess.file_exists(path):
-		build_street()
+		build_default()
 		return true
 	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
 	if data is Dictionary and data.get("version") is float and data.version < VERSION:
 		if SafeFile.set_aside(path):
-			build_street()
+			build_default()
 			read_error = "Old layout set aside. Starting on the street."
 			return false
 	# Validate into a fresh list. Never replace a file from an unknown version.

@@ -209,7 +209,7 @@ func _take_apart(label: String, order: Array) -> void:
 				missed.append("rack " + key)
 				break
 		elif not line.waste_destination(id).is_empty():
-			game.use_station(game.get_node("Crawler/Burner"))
+			game.use_station(game.get_node("Crawler/Compactor"))
 			if line.held.is_empty() and line.scrap == scrap + total:
 				burnt += 1
 		else:

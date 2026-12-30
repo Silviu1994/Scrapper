@@ -58,7 +58,7 @@ func _take_and_place() -> void:
 	check(tool.target == ladder, "Aim at the ladder: %s" % [tool.target])
 	press_e()
 	check(ladder.carried and line.held_gear == "ladder" and line.hands_full(), "E takes it")
-	check(not game.town.use_machine("Recycler") and not game.town.use_machine("Burner"), "No machine takes it")
+	check(not game.town.use_machine("Recycler") and not game.town.use_machine("Compactor"), "No machine takes it")
 	# The back wall, open ground behind the house.
 	player.global_position = yard(-5.0, -9.0)
 	look(at * Vector3(-5.0, 0.6, -6.0))

@@ -44,6 +44,7 @@ function Get-Suites([string] $File) {
     $found = switch -Regex ($path) {
         # Godot writes these itself, also on a plain import. Whatever they belong to counts.
         '\.(uid|import)$' { , @(); break }
+        '^(data/maps/truck_garage\.tres|tools/(Truck garage\.cmd|truck_garage_preview\.tscn)|tests/truck_garage\.gd)$' { 'testing:truck_garage'; break }
         # The vehicle lift, its yard and what a vehicle tells it.
         '^(tools/vehicle_lift_preview\.(gd|tscn)|tests/lift\.gd)$' { 'lift'; break }
         '^scripts/vehicles/(vehicle_lift|lift_art)\.gd$' { 'lift', 'mining_truck'; break }
@@ -54,7 +55,7 @@ function Get-Suites([string] $File) {
         '^tests/testing_(mode|stage|pieces)\.gd$' { 'testing:toy_box', 'testing:mirror', 'testing:kettle', 'testing:washer', 'testing:dryer', 'testing:dishwasher', 'testing:oven', 'testing:countertop_oven', 'testing:microwave', 'testing:fridge', 'testing:chest_freezer', 'testing:air_conditioner', 'testing:television', 'testing:indoor_ac', 'testing:water_heater', 'testing:boiler', 'testing:vehicle_lift', 'testing:id_badge'; $homeBattery; $industrial; 'testing:house_doors'; if ($path -ne 'tests/testing_mode.gd') { 'empty_plot' }; break }
         '^tests/play_fixture\.gd$' { $shared; break }
         '^tests/smoke_base\.gd$' { 'plot_smoke', 'appliance_smoke'; break }
-        '^tests/(audio|empty_plot|furniture|stacking|lids|bench|family_house|pipes|street|plot_smoke|appliance_smoke|crafting_smoke|panel_library|countertop_clearance|shredder_feed|car|ladder|contract|mechanic_view|sol_yard|sol_booth|tool_shop|key_bar|smelter|truck|ramp|radio|cart|throwing|mining_truck|tall_hall|kept_parts|seat|depot|game_start|round_trip|climbing)\.gd$' { $Matches[1]; break }
+        '^tests/(audio|empty_plot|furniture|stacking|lids|bench|family_house|pipes|street|plot_smoke|appliance_smoke|crafting_smoke|panel_library|countertop_clearance|shredder_feed|car|ladder|contract|mechanic_view|sol_yard|sol_booth|tool_shop|key_bar|smelter|truck|ramp|radio|cart|throwing|mining_truck|tall_hall|kept_parts|seat|depot|game_start|round_trip|climbing|compactor)\.gd$' { $Matches[1]; break }
         '^project\.godot$' { 'empty_plot'; break }
 
         # Recipes and the component library.
@@ -138,10 +139,6 @@ function Get-Suites([string] $File) {
         '^scripts/cart/cart_stand\.gd$' { 'cart', 'depot'; break }
         '^scripts/cart/' { 'cart'; break }
 
-        # Pulling up over a ledge, and "I'm stuck".
-        '^scripts/player/pull_up\.gd$' { 'climbing'; break }
-        '^scripts/player/first_person_controller\.gd$' { 'climbing', 'plot_smoke'; break }
-
         # The ladder, and how far the player reaches from it.
         '^scripts/ladder/' { 'ladder'; break }
         # What the ladder and the worktable share, then the worktable's own.
@@ -161,7 +158,7 @@ function Get-Suites([string] $File) {
         # furniture.gd builds the two ready-made rooms of the plot editor.
         '^data/houses/(kitchen|bathroom)\.tres$' { $furniture; break }
         '^scripts/salvage/street\.gd$|^scripts/sites/(asphalt|driveway|fence|front_yard|grass|platform|room_floor)\.gd$|^data/materials/(asphalt|dirt|driveway|floor)\.gdshader$' { 'street'; break }
-        '^scripts/sites/plot_yard\.gd$' { 'empty_plot', 'sol_yard', 'depot'; break }
+        '^scripts/sites/plot_yard\.gd$' { 'empty_plot', 'sol_yard', 'depot', 'testing:truck_garage'; break }
         # The depot's loading bay: its map, floor and crane.
         '^data/maps/depot\.tres$|^scripts/sites/(concrete_floor|crane)\.gd$|^data/materials/concrete\.gdshader$' { 'depot'; break }
         # Clear air and the terrain around the workshop.
@@ -169,11 +166,17 @@ function Get-Suites([string] $File) {
         '^scripts/sites/industrial_horizon\.gd$|^scripts/systems/site_manager\.gd$' { 'testing:road', 'sol_yard', 'depot'; break }
         '^data/materials/(dust_sky|rock|quarry)\.gdshader$|^data/materials/quarry\.png$' { 'testing:road'; break }
 
+        # Pulling up over a ledge, and "I'm stuck".
+        '^scripts/player/pull_up\.gd$' { 'climbing'; break }
+        '^scripts/player/first_person_controller\.gd$' { 'climbing', 'plot_smoke'; break }
+
         # The plot, its editor and the workshop.
-        '^scripts/salvage/plot_layout\.gd$|^scripts/ui/plot_editor\.gd$' { 'plot_smoke', 'empty_plot'; break }
+        '^scripts/salvage/plot_layout\.gd$' { 'plot_smoke', 'empty_plot', 'street', 'testing:truck_garage'; break }
+        '^scripts/ui/plot_editor\.gd$' { 'plot_smoke', 'empty_plot'; break }
         '^scripts/systems/safe_file\.gd$' { 'plot_smoke', 'empty_plot', 'sol_booth'; break }
-        '^scripts/main\.gd$' { 'empty_plot', 'contract', 'sol_yard', 'sol_booth', 'tool_shop', 'seat', 'depot', 'game_start', 'round_trip', 'testing:mechanic_manual', 'testing:l2_repairs', 'climbing'; break }
-        '^scenes/plot\.tscn$|^scripts/factory/waste_station\.gd$' { 'empty_plot'; break }
+        '^scripts/main\.gd$' { 'empty_plot', 'contract', 'sol_yard', 'sol_booth', 'tool_shop', 'seat', 'depot', 'game_start', 'round_trip', 'testing:mechanic_manual', 'testing:l2_repairs', 'climbing', 'testing:truck_garage'; break }
+        '^scenes/plot\.tscn$' { 'empty_plot'; break }
+        '^scripts/factory/compactor\.gd$' { 'compactor', 'empty_plot', 'throwing'; break }
 
         # The start of a game: the sheet, the name signed on it and the ID badge.
         '^scripts/(systems/player_name|ui/agreement_sheet)\.gd$' { 'game_start'; break }
@@ -191,8 +194,9 @@ function Get-Suites([string] $File) {
         '^scripts/factory/(wheel_seat|travel|travel_place|contract_list)\.gd$|^scripts/player/sitting\.gd$|^scripts/ui/(truck_screen|travel_page|road_shade)\.gd$' { 'seat', 'sol_yard', 'round_trip'; break }
 
         # The Sol yard: maps as data, the gate and the way there and back.
-        '^data/maps/street\.tres$' { 'empty_plot', 'sol_yard'; break }
-        '^scripts/salvage/map_plan\.gd$|^scripts/sites/(yard_gate|steel_fence)\.gd$' { 'sol_yard', 'sol_booth', 'depot'; break }
+        '^data/maps/street\.tres$' { 'empty_plot', 'sol_yard', 'street'; break }
+        '^scripts/salvage/map_plan\.gd$|^scripts/sites/steel_fence\.gd$' { 'sol_yard', 'sol_booth', 'depot', 'testing:truck_garage'; break }
+        '^scripts/sites/yard_gate\.gd$' { 'sol_yard', 'sol_booth', 'depot'; break }
         '^data/maps/[^/]+\.tres$' { 'sol_yard', 'sol_booth'; break }
         '^scripts/factory/(mobile_factory|tool_wall)\.gd$' { 'truck', 'empty_plot', 'shredder_feed', 'ramp', 'tool_shop'; break }
         '^scripts/factory/(cabin|cab_shell|truck_layout|truck_chassis|trailer_front)\.gd$|^scenes/factory/mobile_factory\.tscn$' { 'truck', 'empty_plot', 'shredder_feed', 'ramp'; break }
@@ -204,7 +208,7 @@ function Get-Suites([string] $File) {
         # The smelter, its slots and trays, the scrap tank and the workshop sizes.
         '^scripts/factory/(smelter|smelter_slot|smelter_tray|furnace_button|scrap_tank|workshop_size)\.gd$' { 'smelter', 'shredder_feed'; if ($path -match 'workshop_size') { 'cart' }; break }
         '^scripts/factory/push_button\.gd$' { 'shredder_feed', 'contract'; break }
-        '^scripts/factory/(contract_button|contract_terms|job_rule)\.gd$|^scripts/ui/contract_screen\.gd$|^data/contracts?\.tres$' { 'contract', 'sol_yard', 'sol_booth', 'seat'; if ($path -match 'job_rule') { 'kept_parts' }; break }
+        '^scripts/factory/(contract_button|contract_terms|job_rule)\.gd$|^scripts/ui/contract_screen\.gd$|^data/contracts?\.tres$' { 'contract', 'sol_yard', 'sol_booth', 'seat'; if ($path -match 'job_rule') { 'kept_parts', 'testing:truck_garage' }; break }
         '^scripts/factory/line_settings\.gd$|^data/line\.tres$' { $processing; 'smelter'; 'cart'; break }
         '^scripts/factory/upgrade_definition\.gd$|^scripts/systems/game_state\.gd$' { 'tool_shop', 'crafting_smoke'; break }
         '^scripts/factory/(radio_art|radio_settings|radio_spot|radio_stand|radio_station|workshop_radio)\.gd$|^data/radio\.tres$|^audio/radio/' { 'radio', 'plot_smoke'; break }

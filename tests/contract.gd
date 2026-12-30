@@ -75,7 +75,7 @@ func _placed() -> void:
 	var town: ScrapTown = game.town
 	var near := INF
 	for other: Node3D in [town.scrapper, town.scrapper.button, town.crawler.get_node("Smelter"),
-			town.crawler.get_node("Smelter").slots[0].button, town.crawler.get_node("Burner"), town.component_rack,
+			town.crawler.get_node("Smelter").slots[0].button, town.crawler.get_node("Compactor"), town.component_rack,
 			town.iron_rack, town.crawler.get_node("LadderStand"),
 			town.crawler.get_node("WorktableStand")]:
 		near = minf(near, button.global_position.distance_to(other.global_position))

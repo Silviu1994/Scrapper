@@ -73,7 +73,7 @@ func _rooms() -> void:
 	var doors := parts.keys().filter(func(id: String) -> bool: return line.catalog[id].get("inner_door", false))
 	check(doors.size() == 4 and walls.all(func(id: String) -> bool:
 		return (line.catalog[id].requires.all(func(required: String) -> bool: return "_decor_" in required or required.ends_with("_jamb"))
-			and line.waste_destination(id) == "Burner")),
+			and line.waste_destination(id) == "Compactor")),
 		"Four inner doors, and wooden walls that wait for their decor and jambs")
 	check(parts["plot_000_rail_z_2_0_0"].data.requires.size() > 0, "A beam under a wall waits for the wall")
 
@@ -118,7 +118,7 @@ func _lining() -> void:
 		"Every wall sheet waits behind one of 39 lining panels")
 	check(boards.all(func(id: String) -> bool:
 		var spec: Dictionary = line.catalog[id]
-		return (line.waste_destination(id) == "Burner" and _top_and_bottom(spec))),
+		return (line.waste_destination(id) == "Compactor" and _top_and_bottom(spec))),
 		"Two screws near the top and two near the bottom, then the Burner")
 	var inner := parts.keys().filter(func(id: String) -> bool: return line.catalog[id].kind == "lining" and id not in boards)
 	check(inner.size() > 0 and inner.all(func(id: String) -> bool: return _top_and_bottom(line.catalog[id])),
@@ -173,7 +173,7 @@ func _siding() -> void:
 	check(panels.size() == 20 and panels.all(func(id: String) -> bool:
 		var spec: Dictionary = line.catalog[id]
 		return (spec.size.x > 1.9 and spec.size.x < 3.6 and _top_and_bottom(spec)
-			and spec.requires.all(func(other: String) -> bool: return "_porch_" in other) and line.waste_destination(id) == "Burner" and ScrapLine.scrap_for(spec) == 0)),
+			and spec.requires.all(func(other: String) -> bool: return "_porch_" in other) and line.waste_destination(id) == "Compactor" and ScrapLine.scrap_for(spec) == 0)),
 		"%d siding panels, 2 to 3 m wide, on screws at the top and bottom, that burn and pay nothing" % panels.size())
 	check(sheets.all(func(id: String) -> bool:
 		var over: Array = line.catalog[id].requires.filter(func(required: String) -> bool: return required in panels)
@@ -299,7 +299,7 @@ func _insulation() -> void:
 		"One batt behind each of the %d outer lining panels" % boards.size())
 	check(batts.all(func(id: String) -> bool:
 		var spec: Dictionary = line.catalog[id]
-		return (spec.material == "fabric" and spec.bolts == 0 and line.waste_destination(id) == "Burner"
+		return (spec.material == "fabric" and spec.bolts == 0 and line.waste_destination(id) == "Compactor"
 			and ScrapLine.scrap_for(spec) == 0 and spec.requires.size() == 1 and spec.requires[0] == spec.behind)),
 		"It has no fasteners, burns, pays nothing and waits for its lining")
 	check(line.catalog.keys().all(func(id: String) -> bool:
@@ -377,7 +377,7 @@ func _decor() -> void:
 		"Every room but the bathroom is furnished: %s" % titles)
 	check(decor.all(func(id: String) -> bool:
 		var spec: Dictionary = line.catalog[id]
-		return spec.bolts == 0 and line.waste_destination(id) == "Burner" and ScrapLine.scrap_for(spec) == 0),
+		return spec.bolts == 0 and line.waste_destination(id) == "Compactor" and ScrapLine.scrap_for(spec) == 0),
 		"They lift off by hand, burn and pay nothing")
 	var hung := decor.filter(func(id: String) -> bool: return line.catalog[id].title in ["Curtains", "Picture", "Wall clock", "Calendar"])
 	check(hung.all(func(id: String) -> bool:
@@ -386,8 +386,8 @@ func _decor() -> void:
 		"Everything on a wall holds that wall up")
 	_kitchen_wall(decor)
 	var plant: String = decor.filter(func(id: String) -> bool: return line.catalog[id].title == "Dead plant")[0]
-	check(strip(plant) and line.waste_destination(plant) == "Burner", "The dead plant goes in one hand")
-	game.use_station(game.get_node("Crawler/Burner"))
+	check(strip(plant) and line.waste_destination(plant) == "Compactor", "The dead plant goes in one hand")
+	game.use_station(game.get_node("Crawler/Compactor"))
 	check(line.held.is_empty() and not game.town.pick_up(parts[plant]), "It burns once")
 	burned.append(plant)
 	var stand: String = decor.filter(func(id: String) -> bool: return line.catalog[id].title == "Lamp stand")[0]
@@ -415,7 +415,7 @@ func _kitchen_wall(decor: Array) -> void:
 			"The %s hangs in the kitchen and keeps its wall up" % title)
 		walls[held[0]] = id
 		burned.append(id)
-		check(strip(id) and line.dispose_waste("Burner") and not line.dispose_waste("Burner"),
+		check(strip(id) and line.dispose_waste("Compactor") and not line.dispose_waste("Compactor"),
 			"The %s is unhooked and burns once" % title)
 	check(walls.keys().all(func(wall: String) -> bool: return line.detached(walls[wall])), "Both are down")
 	var paper := preload("res://scripts/salvage/wall_paper_art.gd")
@@ -476,7 +476,7 @@ func _bathroom_wall() -> void:
 	for pair: Array in [["Mirror glass", "Mirror backing"], ["Towel", "Towel rail"]]:
 		var soft := _titled(pair[0])
 		var steel := _titled(pair[1])
-		check(line.catalog[soft].bolts == 0 and line.waste_destination(soft) == "Burner"
+		check(line.catalog[soft].bolts == 0 and line.waste_destination(soft) == "Compactor"
 			and line.blocker(steel, 0) == "Remove %s first" % pair[0], "%s lifts off before %s" % [pair[0], pair[1]])
 		check(line.catalog[steel].connections == ["screw", "screw"] and line.waste_destination(steel).is_empty()
 			and ScrapLine.scrap_for(line.catalog[steel]) == 5 and ScrapLine.scrap_for(line.catalog[soft]) == 0,
@@ -496,7 +496,7 @@ func _coat_rack() -> void:
 	check(rails.size() == 1 and coats.size() == 3, "A coat rack with three coats hangs in the house")
 	var rail: String = rails[0]
 	check((coats + rails).all(func(id: String) -> bool:
-		return line.waste_destination(id) == "Burner" and ScrapLine.scrap_for(line.catalog[id]) == 0),
+		return line.waste_destination(id) == "Compactor" and ScrapLine.scrap_for(line.catalog[id]) == 0),
 		"Coats and rail burn and pay nothing")
 	check(coats.all(func(id: String) -> bool: return line.catalog[id].bolts == 0 and id in line.catalog[rail].requires)
 		and line.catalog[rail].connections == ["screw", "screw"] and line.blocker(rail, 0) == "Remove Coat first",
@@ -620,7 +620,7 @@ func _porch_order() -> void:
 	check(porch.size() == 16 and porch.all(func(id: String) -> bool:
 		if id in iron:
 			return line.waste_destination(id).is_empty() and ScrapLine.scrap_for(line.catalog[id]) > 0
-		return line.waste_destination(id) == "Burner" and ScrapLine.scrap_for(line.catalog[id]) == 0),
+		return line.waste_destination(id) == "Compactor" and ScrapLine.scrap_for(line.catalog[id]) == 0),
 		"A porch of 16 loads, wood that pays nothing under two iron sheets that pay")
 	var needs := func(id: String) -> Array: return line.catalog[PORCH + id].requires
 	check(needs.call("roof_0").is_empty() and needs.call("roof_1").is_empty()
@@ -676,7 +676,7 @@ func _gable() -> void:
 	check(kinds.slope.size() == 36 and kinds.ridge.size() == 6 and kinds.truss.size() == 5 and kinds.gable_end.size() == 2,
 		"Thirty-six loads of roofing, six ridge caps, five trusses and two gable ends")
 	check((kinds.truss + kinds.gable_end).all(func(id: String) -> bool:
-		return (line.catalog[id].connections == ["screw", "screw"] and line.waste_destination(id) == "Burner"
+		return (line.catalog[id].connections == ["screw", "screw"] and line.waste_destination(id) == "Compactor"
 			and ScrapLine.scrap_for(line.catalog[id]) == 0)), "The timber is on two screws, burns and pays nothing")
 	_iron(kinds.slope + kinds.ridge)
 	_roof_screw_faces(kinds.slope + kinds.ridge)
@@ -988,7 +988,7 @@ func _take_apart() -> void:
 # The towel burns once and the rail is shredded once.
 func _paid_once() -> void:
 	var towel := _titled("Towel")
-	check(game.town.pick_up(parts[towel]) and line.dispose_waste("Burner") and not line.dispose_waste("Burner")
+	check(game.town.pick_up(parts[towel]) and line.dispose_waste("Compactor") and not line.dispose_waste("Compactor")
 		and line.held.is_empty(), "The towel goes to the Burner once")
 	var rail := _titled("Towel rail")
 	var scrap := ScrapLine.scrap_for(line.catalog[rail])

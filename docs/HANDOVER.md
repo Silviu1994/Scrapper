@@ -1,7 +1,7 @@
 # Handover, 30 December 2026
 
 **All nine pieces are joined and in the main game.** The developer played the joined copy and said "Keep it" on 30 December. Merged into master as `8bbaa5e`
-(fast-forward; branch and copy `joined` are the same commit). The move to the new PC is on 31 December.
+(fast-forward; branch and copy `joined` are the same commit). The move to the new PC is done (30 December), see below.
 
 - **Checks:** every suite of the changed libraries passed on the joined code. Not run on it: audio since the last fixes, pipes, throwing.
 - **A test limit:** testing mode can't set out `house:family_house` beside many other pieces in one yard ("no space for it"). Alone it passes. A big `-Changed` run may stop there.
@@ -14,6 +14,16 @@
 
 For whoever continues as manager, in another Claude account or on the new PC. Start with `/manager`, then read this,
 [ROUNDS](ROUNDS.md) and [TASTE](TASTE.md). 
+
+## Done on the new PC, 30 December
+
+- [x] **The project is at `D:\Git\Scrapper`.** Godot 4.6.3 is found in Downloads and the project imports without script errors.
+- [x] **The script paths are relative** (`b340598`), so agent runs work from any folder.
+- [x] **The nine joined pieces and this PC's tool rack and furniture finish are merged** (`067afd7`) and pushed. Contracts start from the seat, and tools left on the rack stay there on the drive.
+  Passed on it: tool_shop, empty_plot, contract, sol_yard, sol_booth, seat, depot, game_start, round_trip, truck, key_bar, kept_parts, furniture, mechanic_view.
+- [x] **The Scrapper Manual is on master with them** (`817b26d`, merged by Codex). Its 124 checks passed, and so did the suites of `main.gd`.
+- [ ] Not done: all other suites, pictures and a playtest on the merged game.
+- [ ] Still to copy from the laptop: the player's plot and save, Claude's notes, and the two paused folders under Next.
 
 ## On the new PC
 1. Clone the repository to any folder, or copy the old one there. The reports and briefs still name the old `C:\OLD_D\Alone`.

@@ -825,10 +825,6 @@ func run() -> void:
 		await _factory()
 		quit()
 		return
-	if "--burner-only" in options:
-		await _burner_rim()
-		quit()
-		return
 	if "--smelter-only" in options:
 		await _smelter()
 		quit()
@@ -2632,23 +2628,6 @@ func _furniture() -> void:
 	game.free()
 	await process_frame
 
-func _burner_rim() -> void:
-	var game := _open(Fixture.PlotLayout.new())
-	await physics_frame
-	await physics_frame
-	game.hud.hide()
-	var burner := game.get_node("Crawler/Burner") as Node3D
-	var camera := Camera3D.new()
-	game.add_child(camera)
-	camera.fov = 54.0
-	camera.make_current()
-	var target := burner.to_global(Vector3(0, 0.55, 0.13))
-	camera.look_at_from_position(burner.to_global(Vector3(-0.65, 1.15, 1.6)), target)
-	await capture("burner_rim_standing")
-	camera.look_at_from_position(burner.to_global(Vector3(-1.25, 1.7, 1.45)), target)
-	await capture("burner_rim_corner")
-	game.free()
-
 # What a new player sees, then the same plot with a fitted frame and every appliance.
 func _plot() -> void:
 	var game := _open(Fixture.PlotLayout.new())
@@ -2669,7 +2648,7 @@ func _plot() -> void:
 	camera.make_current()
 	camera.look_at_from_position(Vector3(4, 39, -123), Vector3(4, 0, -74))
 	await capture("empty_overview")
-	var center := (game.get_node("Crawler/Burner") as Node3D).global_position
+	var center := (game.get_node("Crawler/Compactor") as Node3D).global_position
 	camera.look_at_from_position(center + Vector3(4.0, 2.3, -3.0), center)
 	await capture("waste_stations")
 	game.free()
@@ -2868,7 +2847,7 @@ func _toy_box() -> void:
 	game.free()
 	await process_frame
 	var street := Fixture.PlotLayout.new()
-	load("res://scripts/salvage/street.gd").lay(street)
+	street.build_street()
 	game = _open(street)
 	await physics_frame
 	await physics_frame

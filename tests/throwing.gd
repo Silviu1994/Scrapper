@@ -1,7 +1,7 @@
 extends "res://tests/play_fixture.gd"
 
 # The left click with a loose part: how far it goes, where it comes to lie from the roof and at a wall,
-# the Recycler and the Burner, the cart and the car, a reload mid-flight and a held mouse button.
+# the Recycler and the Compactor, the cart and the car, a reload mid-flight and a held mouse button.
 # With -- --pictures and a window it saves demo_throw_*.png instead of the longer checks.
 const Throwing := preload("res://scripts/player/throwing.gd")
 const KeyBar := preload("res://scripts/ui/key_bar.gd")
@@ -460,14 +460,14 @@ func _rollers() -> void:
 	await _throw_from(player.global_position, yaw, 0.2)
 	check(line.shredding.is_empty() and line.scrap == 0 and _lies(wood).is_empty(), "Wood bounces off: %s" % _lies(wood))
 	check(cues.has("thud_wood"), "With a knock")
-	await _burner(wood)
+	await _compactor(wood)
 
-func _burner(wood: ScrapComponent) -> void:
+func _compactor(wood: ScrapComponent) -> void:
 	check(game.town.pick_up(wood), "Take the post again")
-	var burner: Station = game.town.crawler.get_node("Burner")
+	var press: Station = game.town.crawler.get_node("Compactor")
 	for back: float in [2.6, 3.2, 2.0, 3.8]:
-		var out := burner.global_basis.z
-		var from := burner.global_position + out * back
+		var out := press.global_basis.z
+		var from := press.global_position + out * back
 		await _stand(Vector3(from.x, 0.02, from.z))
 		_aim(atan2(out.x, out.z), -0.1)
 		_click_throw()
@@ -476,7 +476,7 @@ func _burner(wood: ScrapComponent) -> void:
 			break
 		check(game.town.pick_up(wood), "Try again")
 	check(not line.dropped.has(wood.id) and line.held.is_empty() and not wood.visible and cues.has("deposit"),
-		"Wood thrown into the Burner burns: %s" % [said.slice(-1)])
+		"Wood thrown into the Compactor is taken: %s" % [said.slice(-1)])
 
 func _obstacles() -> void:
 	await _load()

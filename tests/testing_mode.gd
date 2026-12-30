@@ -11,6 +11,7 @@ const Stage := preload("res://tests/testing_stage.gd")
 const CarArt := preload("res://scripts/vehicles/car_art.gd")
 const SharedBattery := preload("res://data/vehicles/parts/battery_pack.tres")
 const ManualCheck := preload("res://tests/manual_check.gd")
+const TruckGarageCheck := preload("res://tests/truck_garage.gd")
 const PICTURES := "user://testing_mode"
 const FOV := 35.0
 const FRONT_TOLERANCE := 0.001
@@ -77,6 +78,12 @@ func run() -> void:
 	if "mechanic_manual" in names:
 		names.erase("mechanic_manual")
 		await ManualCheck.run(self)
+		if names.is_empty():
+			finish()
+			return
+	if "truck_garage" in names:
+		names.erase("truck_garage")
+		await TruckGarageCheck.new().run(self)
 		if names.is_empty():
 			finish()
 			return
@@ -949,9 +956,9 @@ func _dispose(entry: Dictionary, id: String) -> int:
 	var expected := ScrapLine.scrap_for(part.data)
 	if line.waste_destination(id):
 		var refused: bool = not game.town.use_machine("Recycler") and line.held == id
-		game.use_station(game.get_node("Crawler/Burner"))
+		game.use_station(game.get_node("Crawler/Compactor"))
 		check(refused and line.held.is_empty() and _scrap_total() == before and expected == 0,
-				title + " is burned and pays nothing")
+				title + " is pressed and pays nothing")
 	else:
 		game.town.scrapper.snap(true)
 		game.use_station(game.get_node("Crawler/Recycler"))
@@ -961,7 +968,7 @@ func _dispose(entry: Dictionary, id: String) -> int:
 		check(loaded and line.shredding.is_empty() and expected > 0 and _scrap_total() - before == expected,
 				"%s pays its %d scrap" % [title, expected])
 	var after := _scrap_total()
-	check(not game.town.pick_up(part) and not line.accept_component(id) and not line.dispose_waste("Burner")
+	check(not game.town.pick_up(part) and not line.accept_component(id) and not line.dispose_waste("Compactor")
 			and not line.hands_full() and not part.is_visible_in_tree() and _scrap_total() == after,
 			title + " cannot be paid again")
 	return expected
@@ -988,7 +995,7 @@ func _blockers(left: Array) -> Array:
 	return left.map(func(id: String) -> String: return "%s (%s)" % [parts[id].data.key, line.blocker(id)])
 
 # Carried whole and set down again the other way up, with E, T and the drop.
-func _turn_over(entry: Dictionary, left: Array) -> bool:
+func _turn_over(entry: Dictionary, left: Array, drop_at := Vector3.INF) -> bool:
 	var id := left[0] as String
 	var object: String = parts[id].data.object_id
 	var origin: Vector3 = parts[id].data.origin
@@ -999,6 +1006,8 @@ func _turn_over(entry: Dictionary, left: Array) -> bool:
 		return false
 	var flipped: bool = line.device_flips.has(object)
 	select_key(KEY_T)
+	if drop_at.is_finite():
+		origin = drop_at
 	var done := false
 	# Where it stood, or else just in front of the row.
 	for shift: float in [0.0, -1.0, -2.0]:

@@ -50,7 +50,7 @@ static func cab_start(panels: int) -> float:
 static func front(panels: int) -> float:
 	return cab_start(panels) + CAB_DEPTH
 
-# The trailer's axles: a pair towards the ramp, clear of the Burner, and one or two at the front.
+# The trailer's axles: a pair towards the ramp, clear of the Compactor, and one or two at the front.
 static func axles(panels: int) -> Array[float]:
 	var long := length(panels)
 	var places: Array[float] = [2.15, 3.45]

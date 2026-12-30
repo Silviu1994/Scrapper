@@ -135,7 +135,7 @@ func _appliance_shell() -> void:
 	right.data.material = "glass"
 	said.clear()
 	press_e()
-	check(line.waste_destination(right.id) == "Burner" and line.held_device == WASHER and line.shredding.is_empty()
+	check(line.waste_destination(right.id) == "Compactor" and line.held_device == WASHER and line.shredding.is_empty()
 		and "Remove Right panel first" in said, "The Recycler refuses a shell with an attached waste load")
 	right.data.erase("material")
 	left.data.occupied = true

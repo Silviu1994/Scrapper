@@ -7,6 +7,7 @@ is kept, move it to Done as one line.
 
 ## Done
 
+- **[The compactor](requirements/compactor.md).** It replaces the Burner: a ram presses everything that isn't metal into blocks, dropped into a bin with no limit.
 - **[Scrapper Manual pagination](requirements/mechanic-manual.md).** Numbered spreads run from overview through steps and parts. The index lists each item's opening page.
 - **[L2 small repairs](requirements/what-is-left.md#l2-small-repairs).** Fixed six issues and removed windblown dust while retaining surface dirt and rust.
 - **[Scrapper Manual](requirements/mechanic-manual.md).** Press M for clean illustrations, removal steps and recoverable parts under Appliances and Furniture.
@@ -248,6 +249,10 @@ In short: a shorter drive (suggested), B6 the old yard goes, A6 the garage as a 
 Build only what a requirements file asks for. If its status is still waiting or draft, get a yes on its choices first.
 
 ## Later, in no fixed order
+
+- [UI1 Game menu](requirements/what-is-left.md#ui1-game-menu) and
+  [UI2 Frame counter](requirements/what-is-left.md#ui2-frame-counter) are built and accepted on `wip/performance`, not merged yet.
+- [PF1 Skip what's behind walls](requirements/what-is-left.md#pf1-skip-whats-behind-walls) (asked for on 30 December): a faster game indoors.
 
 - **Pipes, round 2: take them** (agreed). [Requirements](requirements/pipes.md)
 - **Finish and furnish it.** [Home components](requirements/home-components.md)

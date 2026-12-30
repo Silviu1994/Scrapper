@@ -225,7 +225,7 @@ func _drawn(root_node: Node) -> Array:
 
 func _kit_nodes() -> Array:
 	var found := []
-	for title: String in ["Recycler", "Smelter", "Burner", "LadderStand", "WorktableStand"]:
+	for title: String in ["Recycler", "Smelter", "Compactor", "LadderStand", "WorktableStand"]:
 		if not game.find_children(title, "", true, false).is_empty():
 			found.append(title)
 	return found

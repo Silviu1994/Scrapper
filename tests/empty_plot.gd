@@ -21,7 +21,7 @@ func run() -> void:
 		and state.purchased.is_empty(), "The workshop and tools are in place, with no Workbench")
 	check(not game.town.crawler.has_node("Shredder") and not game.town.crawler.has_node("Rubble bin")
 		and game.town.crawler.has_node("Recycler") and game.town.crawler.has_node("Smelter")
-		and game.town.crawler.has_node("Burner"), "The Recycler with its smelter and one Burner do the four old jobs")
+		and game.town.crawler.has_node("Compactor"), "The Recycler with its smelter and one Compactor do the four old jobs")
 	check(ProjectSettings.get_setting("application/run/max_fps") == 60,
 		"The game draws at most 60 frames a second, so the laptop keeps its power")
 	_catalog()
@@ -336,6 +336,6 @@ func _waste() -> void:
 	line.catalog[id].material = "ceramic"
 	check(ScrapLine.scrap_for(line.catalog[id]) == 0 and not game.town.use_machine("Recycler")
 		and line.held == id, "The Recycler refuses ceramic")
-	game.use_station(game.get_node("Crawler/Burner"))
+	game.use_station(game.get_node("Crawler/Compactor"))
 	check(line.held.is_empty() and not line.scrap and not parts[id].visible and not game.town.pick_up(parts[id]),
 		"The burner clears ceramic without paying scrap")

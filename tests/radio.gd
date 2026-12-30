@@ -206,7 +206,7 @@ func _carried() -> void:
 			"It plays on from the hands: %.1f dB" % radio.speaker.volume_db)
 	await _follows(0, 1, "In the hands")
 	check(radio.carried and radio.speaker.volume_db > -30, "And is heard: %.1f dB" % radio.speaker.volume_db)
-	check(not game.town.use_machine("Recycler") and not game.town.use_machine("Burner"), "No machine takes it")
+	check(not game.town.use_machine("Recycler") and not game.town.use_machine("Compactor"), "No machine takes it")
 	await _from(_cab(0.0, 0.02, 0.3), _cab(-1.5, 0.3, 1.5))
 	check(_bar() == ["E G Set down", "R Turn"], "The bar while carrying: %s" % [_bar()])
 	# The empty shelf.
@@ -375,7 +375,7 @@ func _family() -> void:
 	await _from(_cab(0.0, 0.02, -0.4), _cab(0.0, 1.5, 2.0))
 	await _picture("family_hands")
 	tool.throw_held()
-	check(picture.carried and not game.town.use_machine("Recycler") and not game.town.use_machine("Burner")
+	check(picture.carried and not game.town.use_machine("Recycler") and not game.town.use_machine("Compactor")
 			and not game.town.use_machine("Smelter") and game.save.credits == credits,
 			"It is not thrown, no machine takes it and it pays nothing")
 	await _from(_cab(-0.3, 0.02, -0.4), _cab(-0.3, 0.0, 0.9))

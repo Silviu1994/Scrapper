@@ -5,7 +5,7 @@ signal shredded(id: String)
 
 const SETTINGS: LineSettings = preload("res://data/line.tres")
 const Slots := preload("res://scripts/factory/workshop_slots.gd")
-const WASTE_STATIONS := {"Burner": ["wood", "fabric", "ceramic", "glass", "rubber"]}
+const WASTE_STATIONS := {"Compactor": ["wood", "fabric", "ceramic", "glass", "rubber"]}
 static var SCRAP_PER_INGOT: int:
 	get: return SETTINGS.scrap_per_ingot
 
@@ -475,7 +475,7 @@ func _shreds(id: String) -> bool:
 func recyclable(id: String) -> bool:
 	return catalog.has(id) and not is_valuable(id) and catalog[id].get("material", "metal") == "metal"
 
-# A thrown part lies dropped until its art arrives. In the rollers or the Burner it is taken from there.
+# A thrown part lies dropped until its art arrives. In the rollers or the Compactor it is taken from there.
 func feed_dropped(id: String) -> bool:
 	if not dropped.has(id) or not _shreds(id):
 		return false
@@ -484,8 +484,8 @@ func feed_dropped(id: String) -> bool:
 	state.inventory_changed.emit()
 	return true
 
-func burn_dropped(id: String) -> bool:
-	if not dropped.has(id) or waste_destination(id) != "Burner":
+func compact_dropped(id: String) -> bool:
+	if not dropped.has(id) or waste_destination(id) != "Compactor":
 		return false
 	dropped.erase(id)
 	state.inventory_changed.emit()

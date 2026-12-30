@@ -216,12 +216,12 @@ func _the_rest() -> void:
 	await _stand(_spot(-2.5, -1.3, -1.06))
 	look(finish_button.global_position)
 	check(tool.target == finish_button, "FINISH is in reach and in sight")
-	var burner: Node3D = crawler.get_node("Burner")
+	var press: Node3D = crawler.get_node("Compactor")
 	await _stand(_spot(-3.28, -6.0, -1.06))
-	look(burner.global_position)
+	look(press.global_position)
 	await _stand(_spot(-3.28, -5.8, -1.06))
-	look(burner.global_position)
-	check(tool.target == burner, "The Burner too")
+	look(press.global_position)
+	check(tool.target == press, "The Compactor too")
 	current_scene = game
 	game.save = SolSave.new(slot + ".sol")
 	line.melted = line.job.minimum_iron

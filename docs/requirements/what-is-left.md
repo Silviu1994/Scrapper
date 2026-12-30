@@ -8,13 +8,51 @@ their [choices](#questions-for-the-developer) are open. L2 is accepted. L1 and L
 This page is the order of work and what was learned while the nine pieces were joined. The rules of each round stay in its own file:
 [truck garage](truck-garage.md), [depot](depot.md), [start of the game](game-start.md). Where this page differs from them, this page is newer.
 
+## New requests
+
+These are recorded for planning. None is included in L2.
+
+### UI1. Game menu
+
+**UI1 | Verified | Claude | `wip/performance`, e559b2d | Accepted by the developer | Next: merge into master after L2 is committed**
+
+Give the player a game menu. Chosen by the developer: a title screen (Play, Settings, Quit) and the Esc menu
+(Resume, Settings, Quit), sharing one settings page with resolution, window or full screen, Low / High graphics
+and sound. The first start picks Low on a graphics chip inside the processor, High on a graphics card.
+
+### UI2. Frame counter
+
+**UI2 | Verified | Claude | `wip/performance`, e559b2d | Accepted by the developer | Next: merge into master after L2 is committed**
+
+Show the current frame rate in frames per second (FPS) during play. It stands at the top middle, above every
+panel and also at the wheel, and is switched on the settings page (off at first). It updates once a second.
+
+### PF1. Skip what's behind walls
+
+**PF1 | Requested | Unclaimed | Best after UI1 and UI2 are merged**
+
+**Why:** "this game should work on a potato" (30 December). The game also draws the rooms the player can't see.
+On Low graphics at 1600 x 900 the living room takes 1,987 draws, the street 268.
+
+**Wanted:** what stands wholly behind closed walls and doors is not drawn. The game looks the same.
+
+**Done when:**
+
+- Opening a door shows the room behind it from the first moment the door moves. Nothing pops in.
+- The same holds for windows, and for every door, wall panel, ceiling or roof piece that is taken down.
+- Looking in from the street, from the roof and from a ladder shows what it shows now.
+- Parts out of sight can still be counted, saved and paid for as now.
+- The living room takes clearly fewer draws, measured in the same view before and after.
+
+**Open:** how the game finds out what is hidden, and what that costs a weak processor. Try it on one house first.
+
 ## Order
 
 | # | Round | What the player gets | Needs first | Yes? |
 | --- | --- | --- | --- | --- |
 | 1 | [L1](#l1-a-shorter-drive) | A shorter dark screen on the drive | A measurement on the new PC | No |
-| 2 | [B6](#b6-the-old-yard-goes) | Nothing new: the old Sol yard is gone | Nothing, the bay is kept | Yes |
-| 3 | [A6](#a6-the-garage-as-a-place) | The garage as a whole place, in a preview | B6 closed | Yes |
+| 2 | [A6](#a6-the-garage-as-a-place) | The garage as a whole place, in a preview | B5 kept, B6 idle | Yes |
+| 3 | [B6](#b6-the-old-yard-goes) | Nothing new: the old Sol yard is gone | A6 closed | Yes |
 | 4 | [J1](#j1-the-garage-on-the-travel-menu) | The garage as the second job | A6 | Yes |
 | 5 | [S2](#s2-the-fridge-job) | The tutorial: a fridge in the bay | B6, choices 2 to 5 | Choices open |
 | 6 | [S3](#s3-your-truck-arrives) | The truck backs in | S2, choice 6 | Choices open |
@@ -74,6 +112,8 @@ Rules, list and done points: [depot, B6](depot.md#b6-the-old-yard-goes).
 **Also done when:** the travel page shows only the family house and the Depot, and a save made before this round opens in the depot with everything in it.
 
 ### A6. The garage as a place
+
+The developer selected A6 first. Check [the garage status](truck-garage.md#a6-the-garage-as-a-place) before starting B6.
 
 Rules and done points: [truck garage, A6](truck-garage.md#a6-the-garage-as-a-place).
 

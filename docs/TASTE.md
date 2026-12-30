@@ -6,6 +6,7 @@ in [ROUNDS](ROUNDS.md).
 
 ## Said: the game
 
+- **The wheel only drives.** "we need to fix the travel menu / while at the wheel we only select where to go / in the depo we sell and buy and finish and take another task". Picked: one Sol kiosk behind the ramp for sell, buy, bill, hand-in and the next job; jobs are handed in at the depot, no FINISH at the job; the wheel lists only the depot and the taken job; the old Sol yard goes. This replaces selling and buying at the wheel (29 Dec). Leaving a job early "depending on the job", "a new one is made": part of the economy and quests they work on separately, don't build it yet. (30 Dec)
 - **Never trapped.** After getting stuck in the roof space: climb out over edges, and also a stuck button, "in the menu, it will teleport you inside the truck". Climbing picked without big loads in hand. Where climbing doesn't reach (about 2.1 m, middle roof sheets still on): "leave it to the button", no special climb. (30 Dec)
 - **Dismantle order follows how it is built.** "The door should not be limited" by the light over it, "we have the door frame there". The iron roof "should be removed from the top to bottom", because rain runs down and each sheet lies over the one below. (30 Dec)
 - **Ridge cap.** One item, "the first one to go down"; in 3 m lengths rather than one long piece. (30 Dec)
@@ -103,6 +104,9 @@ in [ROUNDS](ROUNDS.md).
   make sense to limit it". Picked: pushed by the
   handle, parked on the truck's other long side, there from the start and growing with the workshop (4, 8, 12 loads). A flat Sol
   trolley with "a small bin for the parts and the big flat part for the sheets". (28 Dec)
+- **Compactor, instead of the Burner.** A Burner drawer by the ramp: "chatgpt tried but it was bad", "is was soo small". "the design must
+  fit the workshop". A mock-up open firebox on wheels: "i dont like it, the open fire dosent make sense", "it dosent have to be a
+  burnner". Picked: "lets go with the compactor, blocks drop in a bin", "there is no limit to the bin". (30 Dec)
 - **Closing the workshop.** "add the option to close the back door of the workshop". How it closes: "up to you", so the ramp folds up as the door. (28 Dec)
 - **The roof is annoying.** "how about throwing sheets, one of things that got annoying is the roof, i need to carry all sheets
   individually". Picked: any loose part can be thrown, with left click, heavily (3 to 5 m);
@@ -195,6 +199,9 @@ in [ROUNDS](ROUNDS.md).
   Not settled: "my plan may change, still thinking about it". (29 Dec)
 - **The demo.** A free demo is planned. "i have the entire game in the demo, there is nothing to add except the drone": where should it stop?
   "Yes, end there": when the one room of your own is finished. The drone, the cul-de-sac and paying off the debt move to the full game. "the game changes in my mind as we develop :D". (29 Dec)
+
+- **The economy, from the start.** "the entire economy is broken, i had no plan for it". First rule: "we buy things 5 time more expensive that what we sell". It is about parts ("i was thinking about parts"), not the bill or tools. Parts are bought "only at the depo" (replaces 27 Dec, the booth sells no parts). (30 Dec)
+- **Jobs are up for rethinking.** "we will rethink the entire job loggic". "we will have multiple types of jobs, clear area, bring supplies and we can think in the future". Bring supplies ends "when the minimum required is collected". Clear area ends with "Nothing left standing" (offered as: except the frame and floor). A bought part never counts toward bring supplies: "No, salvaged only". Clear area pays "A fee plus sales": a fixed sum, and you still sell what you took. Bring supplies pays "double the price" of selling the same goods. Sol's quarter comes off job pay and fees too: "Yes, from everything". Today's numbers are not settled: "the prices are not yet correct or the yeald". "for the new workshop we can do a trade in", the old one taken at "Its full price". The difference is not put on the bill: "Save up first". (30 Dec)
 
 ## Said: working together
 

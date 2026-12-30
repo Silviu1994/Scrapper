@@ -24,8 +24,10 @@ const ROOF := 4.5 # World height up to which its roof closes the gate.
 @export var boards_z := PackedFloat32Array()
 ## What the fence is made of.
 @export_enum("boards", "steel") var fence := "boards"
-## The Burner stands here, and the Recycler, smelter, worktable and ladder on the workshop can be used.
+## The Compactor stands here, and the Recycler, smelter, worktable and ladder on the workshop can be used.
 @export var kit := true
+## Where the Compactor stands along the side of the ramp, measured from its top.
+@export var compactor_offset := -4.4
 ## The span of the east fence, counted from the north, that is a gate. -1: none.
 @export var gate := -1
 ## The gate's leaves are closed and the workshop stands inside, on its cells. Otherwise the gate is open
@@ -48,6 +50,26 @@ const ROOF := 4.5 # World height up to which its roof closes the gate.
 ## Buildings beyond the fence, never reached, as rows for the shapes of industrial_horizon.gd.
 ## Empty leaves the far ruins of the desert.
 @export var scenery: Array = []
+## The default layout, before any saved edits. Buildings can have furnishings in their local axes.
+@export var buildings: Array[Dictionary] = []
+@export var ground: Array[Dictionary] = []
+## A paved lane in world X/Z, independent of the editor's road tiles.
+@export var road_strip := Rect2()
+## Vehicles mounted on lifts within a building, in that building's local axes.
+@export var lifts: Array[Dictionary] = []
+## A job that runs when the place opens directly as a preview.
+@export var job_title := ""
+@export_range(0.0, 1.0) var job_iron_share := 0.5
+
+# The same yard and workshop, left bare for a preview that sets out its own pieces.
+func bare_yard() -> MapPlan:
+	var yard := duplicate() as MapPlan
+	yard.keeps_layout = false
+	yard.buildings = []
+	yard.ground = []
+	yard.lifts = []
+	yard.road_strip = Rect2()
+	return yard
 
 # World X and Z of the grid's first corner.
 func corner() -> Vector2:
