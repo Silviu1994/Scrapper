@@ -211,8 +211,8 @@ function Get-Suites([string] $File) {
         '^scripts/systems/game_audio\.gd$' { 'audio'; break }
 
         # Shared code with no suite of its own: the testing mode on one simple object.
-        # The title screen, the settings behind it and behind Esc.
-        '^scripts/(systems/settings|ui/settings_page|ui/frame_counter|ui/title_screen)\.gd$|^scenes/title\.tscn$|^data/materials/colony_salvage\.png$' { 'menu'; break }
+        # The title screen, the loading screen, the settings behind the title and behind Esc.
+        '^scripts/(systems/settings|ui/settings_page|ui/frame_counter|ui/title_screen|ui/loading_screen)\.gd$|^scenes/title\.tscn$|^data/materials/colony_salvage\.png$' { 'menu'; break }
         # The HUD and the key bar at its foot.
         '^scripts/ui/key_bar\.gd$' { 'key_bar', 'shredder_feed'; break }
         '^scripts/ui/(mechanic_manual|manual_book|manual_catalog|manual_illustration)\.gd$|^tests/manual_check\.gd$' { 'testing:mechanic_manual'; break }

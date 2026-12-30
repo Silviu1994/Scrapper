@@ -190,6 +190,8 @@ in [ROUNDS](ROUNDS.md).
 - **The demo.** A free demo is planned. "i have the entire game in the demo, there is nothing to add except the drone": where should it stop?
   "Yes, end there": when the one room of your own is finished. The drone, the cul-de-sac and paying off the debt move to the full game. "the game changes in my mind as we develop :D". (29 Dec)
 
+- **Loading screen.** "the game gets stuck for a couple seconds, we need a loading screen". Picked: full screen "with small truck/workshop driving on a road", the logo plate on plain dark, the truck is the progress bar (no separate bar), drawn flat from the side, shown every time a place builds. (30 Dec)
+
 ## Said: working together
 
 - Codex and Claude should "use the same project files and testing rules". (26 Dec)

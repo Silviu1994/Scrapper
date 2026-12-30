@@ -7,6 +7,7 @@ is kept, move it to Done as one line.
 
 ## Done
 
+- **A loading screen.** After Play and on the way to another place, the workshop truck drives under the Colony Salvage plate and arrives when the place is ready.
 - **[Scrapper Manual](requirements/mechanic-manual.md).** Press M for clean illustrations, removal steps and recoverable parts under Appliances and Furniture.
 
 - **Salvage rust and a manual test yard.** The colony's salvage uses a shared weathered finish. Open `Test Yard.cmd` to try

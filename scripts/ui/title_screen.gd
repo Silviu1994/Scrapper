@@ -5,13 +5,14 @@ const Settings := preload("res://scripts/systems/settings.gd")
 const SettingsPage := preload("res://scripts/ui/settings_page.gd")
 const FrameCounter := preload("res://scripts/ui/frame_counter.gd")
 const Desert := preload("res://scripts/sites/desert.gd")
+const LoadingScreen := preload("res://scripts/ui/loading_screen.gd")
 const GAME := "res://scenes/plot.tscn"
+const LOAD_SHARE := 0.12 # How far along the road the reading of the game's files takes the truck.
 const LOGO := preload("res://data/materials/colony_salvage.png")
 
 var play: Button
 var options: Button
 var quit: Button
-var loading: Label
 var settings: SettingsPage
 var menu: VBoxContainer
 
@@ -34,7 +35,6 @@ func _build_menu() -> void:
 	play = Button.new()
 	options = Button.new()
 	quit = Button.new()
-	loading = Label.new()
 	settings = SettingsPage.new()
 	menu = VBoxContainer.new()
 	var font := SystemFont.new()
@@ -60,9 +60,6 @@ func _build_menu() -> void:
 	ContractScreen.add_button(menu, play, "Play", heavy, "ff9c46", "132431", _play)
 	ContractScreen.add_button(menu, options, "Settings", heavy, "294552", "f5f5ec", _open_settings)
 	ContractScreen.add_button(menu, quit, "Quit", heavy, "294552", "f5f5ec", get_tree().quit)
-	loading.text = "Loading"
-	ContractScreen.add_line(menu, loading, heavy, 30, Color("132431"))
-	loading.hide()
 	screen.add_child(settings)
 	settings.setup(font, heavy)
 	settings.closed.connect(_close_settings)
@@ -73,14 +70,15 @@ func _build_menu() -> void:
 	screen.add_child(counter)
 	counter.setup(heavy)
 
-# The word is on the screen before the building starts.
+# The loading screen is up before anything holds the game still. The scene is read on the side, so the truck drives meanwhile.
 func _play() -> void:
-	for button: Button in [play, options, quit]:
-		button.hide()
-	loading.show()
-	await get_tree().process_frame
-	await get_tree().process_frame
-	get_tree().change_scene_to_file(GAME)
+	var screen := LoadingScreen.put_up(get_tree())
+	await screen.show_now()
+	ResourceLoader.load_threaded_request(GAME)
+	var done := []
+	while ResourceLoader.load_threaded_get_status(GAME, done) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+		await screen.step(LOAD_SHARE * done[0], true)
+	get_tree().change_scene_to_packed(ResourceLoader.load_threaded_get(GAME))
 
 func _open_settings() -> void:
 	menu.hide()

@@ -1,9 +1,12 @@
 extends "res://tests/play_fixture.gd"
 
-# The title screen, the menu behind Esc and the settings they share. Only the test's own files are used.
+# The title screen, the loading screen behind Play, the menu behind Esc and the settings they share. Only the
+# test's own files are used.
 const Settings := preload("res://scripts/systems/settings.gd")
 const TITLE := "res://scenes/title.tscn"
 const FrameCounter := preload("res://scripts/ui/frame_counter.gd")
+const LoadingScreen := preload("res://scripts/ui/loading_screen.gd")
+const DEPOT := preload("res://data/maps/depot.tres")
 
 var file := folder + "/settings.json"
 
@@ -12,6 +15,7 @@ func run() -> void:
 	_chips()
 	_kept()
 	await _title()
+	await _loading()
 	restore()
 	await process_frame
 	await _in_play()
@@ -97,6 +101,94 @@ func _title() -> void:
 	check(not title.settings.visible and title.menu.visible, "Esc returns to the title")
 	title.free()
 	await _title_counter()
+
+# Watches until the loading screen is gone. Returns how far along the road the truck was each time it was drawn.
+func _watch(screen: Node) -> Array:
+	# No screen: the place still gets its frames to change over, and the check that follows fails.
+	if not screen:
+		for i in 10:
+			await process_frame
+		return []
+	var seen: Array = []
+	screen.page.draw.connect(func() -> void: seen.append(screen.progress))
+	for i in 6000:
+		if not LoadingScreen.current:
+			break
+		# Esc while the place is being built does nothing.
+		if current_scene and current_scene.scene_file_path == PLOT.resource_path and i % 5 == 0:
+			press_escape()
+		await process_frame
+	return seen
+
+func _forward(seen: Array) -> bool:
+	return range(1, seen.size()).all(func(i: int) -> bool: return seen[i] >= seen[i - 1])
+
+func _places(of: Node) -> Dictionary:
+	var found := {}
+	for id: String in of.town.parts:
+		found[id] = of.town.parts[id].global_position.snapped(Vector3.ONE * 0.05)
+	return found
+
+func _loading() -> void:
+	# The place Play builds keeps to the test's files.
+	var isolate := func(node: Node) -> void:
+		if node.scene_file_path == PLOT.resource_path:
+			node.interactive = false
+			node.plot_path = folder + "/loading.json"
+			node.save_path = folder + "/loading_sol.json"
+	node_added.connect(isolate)
+	var title: Node = load(TITLE).instantiate()
+	root.add_child(title)
+	current_scene = title
+	await process_frame
+	title.play.pressed.emit()
+	var screen: Node = LoadingScreen.current
+	check(screen != null and root.disable_3d, "Play puts the loading screen up at once")
+	if not screen:
+		return
+	var seen := await _watch(screen)
+	var places := {}
+	for at: float in seen:
+		places[at] = true
+	check(not LoadingScreen.current and current_scene != null and current_scene.scene_file_path == PLOT.resource_path,
+			"It goes once the game is there")
+	check(places.size() >= 8 and _forward(seen), "The truck drives in steps, only forward: %d" % places.size())
+	check(seen and seen[-1] == 1.0, "and is drawn at the end of the road")
+	var built := current_scene
+	check(built.loading == null and not paused and not root.disable_3d and not built.hud.buttons.visible,
+			"The game is then as ever: running, drawn, with no menu opened by the Esc pressed meanwhile")
+	var stepped := _places(built)
+	built.free()
+	current_scene = null
+	var at_once: Node = PLOT.instantiate()
+	root.add_child(at_once)
+	check(at_once.loading == null and at_once.town.parts.size() > 0, "Without the screen a place is built in one go")
+	var whole := _places(at_once)
+	check(stepped == whole, "and it is the same place: %d parts" % whole.size())
+	current_scene = at_once
+	# So does applying an edit of the plot. The game puts the screen up itself, as it does with a window.
+	var shows: bool = LoadingScreen.shows
+	LoadingScreen.shows = true
+	var edited := at_once.get_instance_id()
+	at_once.interactive = true
+	at_once._apply_layout()
+	screen = LoadingScreen.current
+	seen = await _watch(screen)
+	check(not LoadingScreen.current and current_scene != null and current_scene.get_instance_id() != edited
+			and _forward(seen) and seen and seen[-1] == 1.0 and not paused, "A rebuild after an edit is covered too")
+	at_once = current_scene
+	# A drive builds the next place under the same screen.
+	at_once.interactive = true
+	at_once._leave(DEPOT, null)
+	screen = LoadingScreen.current
+	seen = await _watch(screen)
+	check(not LoadingScreen.current and current_scene != null and current_scene.map == DEPOT, "A drive is covered too")
+	check(_forward(seen) and seen and seen[-1] == 1.0 and current_scene.sitting.seat != null and not paused,
+			"and ends at the wheel, the truck at the end of the road")
+	current_scene.free()
+	current_scene = null
+	LoadingScreen.shows = shows
+	node_added.disconnect(isolate)
 
 func _title_counter() -> void:
 	Settings.frame_counter = true

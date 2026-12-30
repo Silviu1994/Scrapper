@@ -31,7 +31,8 @@ var feed_load: Node3D
 
 # "kit" is the Burner and the use of what hangs on the workshop. "station" is the Recycler
 # that folds out of its side, or null.
-func setup(model: ScrapLine, base: Node3D, tool: Node3D, station: Scrapper, kit: bool) -> void:
+# "meanwhile", if given, is waited for after each part with the share of them done: it lets a frame through.
+func setup(model: ScrapLine, base: Node3D, tool: Node3D, station: Scrapper, kit: bool, meanwhile := Callable()) -> void:
 	line = model
 	crawler = base
 	player = tool.get_parent().get_parent() as FirstPersonController
@@ -47,8 +48,12 @@ func setup(model: ScrapLine, base: Node3D, tool: Node3D, station: Scrapper, kit:
 	_add_fittings(kit)
 	# The truck and its fittings are clean before any salvaged cargo is restored.
 	Geo.clean_salvage_finish(crawler)
+	var spawned := 0
 	for id: String in line.catalog:
 		_spawn(id)
+		if meanwhile.is_valid():
+			spawned += 1
+			await meanwhile.call(float(spawned) / line.catalog.size())
 	# Loose things still where they were put lock what they stand on.
 	for id: String in line.catalog:
 		var under: String = line.catalog[id].get("rests_on", "")

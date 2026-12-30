@@ -18,6 +18,7 @@ const MobileFactory := preload("res://scripts/factory/mobile_factory.gd")
 const MechanicManual := preload("res://scripts/ui/mechanic_manual.gd")
 const Settings := preload("res://scripts/systems/settings.gd")
 const FrameCounter := preload("res://scripts/ui/frame_counter.gd")
+const LoadingScreen := preload("res://scripts/ui/loading_screen.gd")
 const TESTING_STAGE_PATH := "res://tests/testing_stage.gd"
 const SCREEN_DELAY := 0.6 # From arriving at the wheel to the screen coming on.
 const TEST_YARD_FINISHES := ["clean", "weathered"]
@@ -60,6 +61,9 @@ var test_yard_finish := ""
 var _test_yard := false
 var _job_announced := false
 
+## Set while this place is built under the loading screen. Without one it is built in one go.
+var loading: LoadingScreen
+var _missed_focus := false
 var frame_counter := FrameCounter.new()
 @onready var player: FirstPersonController = $Player
 @onready var sites: SiteManager = $SiteManager
@@ -72,6 +76,11 @@ var pipes := WallPipes.new()
 var interactive := true
 
 func _ready() -> void:
+	loading = LoadingScreen.current
+	if loading:
+		# Nothing moves and nobody acts until the place is whole.
+		get_tree().paused = true
+		await _built(0.12)
 	# Before anything reads the sound choice, which is kept with the settings. The tests leave the window alone.
 	if interactive and DisplayServer.get_name() != "headless":
 		Settings.start(Settings.PATH)
@@ -167,16 +176,23 @@ func _ready() -> void:
 			if Connections.owned(slot, state):
 				state.stored_tools.append(slot)
 	sites.prepare(map)
+	await _built(0.15)
 	if map.keeps_layout:
 		Asphalt.build(self, plot)
+		await _built(0.16)
 		Driveway.build(self, plot)
+		await _built(0.17)
 		FrontYard.build(self, plot)
+		await _built(0.18)
 		Grass.build(self, plot)
+		await _built(0.21)
 		Fence.build(self, plot)
+		await _built(0.23)
 		RoomFloor.build(self, plot)
 	else:
 		player.position = map.arrival
 		player.rotation.y = deg_to_rad(map.arrival_yaw)
+	await _built(0.25)
 	if map.booth != Vector3.ZERO:
 		booth = SolBooth.new()
 		add_child(booth)
@@ -220,10 +236,15 @@ func _ready() -> void:
 		finish.position = Vector3(-2.5, 0.2, -0.085)
 		finish.setup(state.line)
 		state.inventory_changed.connect(_announce_contract)
+	await _built(0.26)
 	player.tool.town = town
 	player.tool.quick_removal = _test_yard
 	player.tool.throwing.yard = map.boards()
-	town.setup(state.line, $Crawler, player.tool, scrapper if map.kit else null, map.kit)
+	var meanwhile := Callable()
+	if loading:
+		# Most of the building is the parts of the place.
+		meanwhile = func(share: float) -> void: await _built(lerpf(0.27, 0.9, share), false)
+	await town.setup(state.line, $Crawler, player.tool, scrapper if map.kit else null, map.kit, meanwhile)
 	if stage:
 		stage.finish(self, clean)
 	if town.ladder:
@@ -250,10 +271,12 @@ func _ready() -> void:
 	# Beside the HUD, which is hidden at the wheel.
 	frame_counter.setup(hud.heavy)
 	hud.get_parent().add_child(frame_counter)
+	await _built(0.92)
 	manual = MechanicManual.new()
 	add_child(manual)
 	manual.setup(hud.font, hud.heavy)
 	manual.closed.connect(_close_screen)
+	await _built(0.94)
 	if map.keeps_layout:
 		editor = PlotEditor.new()
 		editor.hide()
@@ -301,11 +324,15 @@ func _ready() -> void:
 	town.notice.connect(hud.notify)
 	town.cue.connect(sounds.cue)
 	add_child(shade)
+	if map.kit:
+		sounds.attach_line(scrapper, smelter)
+	if loading:
+		await loading.finish()
+		loading = null
+	# Out of the dark of the drive, once the screen is gone.
 	if _by_road:
 		_by_road = false
 		shade.lift()
-	if map.kit:
-		sounds.attach_line(scrapper, smelter)
 	set_paused(false)
 	if _test_yard:
 		if stage_errors.is_empty():
@@ -326,6 +353,14 @@ func _ready() -> void:
 	# Last, over everything: a game that nobody has signed for yet.
 	if (new_game or interactive and scene_file_path == GAME) and not PlayerName.signed():
 		_ask_name()
+	# The window was left while loading: the menu, as when it is left in play.
+	if _missed_focus and not _screen_open() and not sitting.seat:
+		set_paused(true)
+
+# Under the loading screen, lets a frame through so the truck drives on.
+func _built(share: float, mark := true) -> void:
+	if loading:
+		await loading.step(share, mark)
 
 static func requested_test_yard(arguments: PackedStringArray) -> String:
 	for finish_name: String in TEST_YARD_FINISHES:
@@ -459,9 +494,13 @@ func _apply_layout() -> void:
 		return
 	# All temporary salvage state belongs to this run, including carried parts.
 	# Rebuild from the saved plan so no joints or claims survive a layout edit.
+	# The screen goes up over the editor before the building holds the game still.
+	if _cover():
+		await LoadingScreen.current.show_now()
 	get_tree().paused = false
 	_next = [map, state.line.contract]
 	if get_tree().reload_current_scene() != OK:
+		LoadingScreen.take_down()
 		_next = []
 		get_tree().paused = true
 		editor.show_error("Layout saved. Reopen the game to play it.")
@@ -640,14 +679,24 @@ func _leave(to: MapPlan, contract: ContractTerms) -> void:
 	_leaving = true
 	_next = [to, contract, state.stored_tools.duplicate()]
 	sounds.silence()
+	_cover()
 	# After the key or click that asked for it is done with this scene.
 	_reload.call_deferred()
 
+# Puts the loading screen up for a rebuild of a place. The tests and the previews without a window have none.
+func _cover() -> bool:
+	if interactive and LoadingScreen.shows:
+		LoadingScreen.put_up(get_tree())
+	return LoadingScreen.current != null
+
 func _reload() -> void:
+	if LoadingScreen.current:
+		await LoadingScreen.current.show_now()
 	if get_tree().reload_current_scene() != OK:
 		_load_failed()
 
 func _load_failed() -> void:
+	LoadingScreen.take_down()
 	_leaving = false
 	_next = []
 	_report = ""
@@ -726,7 +775,7 @@ func use_station(station: Station) -> void:
 		town.use_machine(station.title, (station as SmelterTray).slot if station is SmelterTray else -1)
 
 func _input(event: InputEvent) -> void:
-	if _leaving or shade.falling:
+	if _leaving or shade.falling or LoadingScreen.current:
 		return
 	if editor and editor.visible:
 		if event.is_action_pressed("ui_cancel"):
@@ -800,6 +849,10 @@ func _pressed_m(event: InputEvent) -> bool:
 
 func _notification(what: int) -> void:
 	if not is_node_ready():
+		return
+	# Still being built: nothing to pause yet.
+	if loading:
+		_missed_focus = _missed_focus or interactive and what == NOTIFICATION_APPLICATION_FOCUS_OUT
 		return
 	if (interactive and what == NOTIFICATION_APPLICATION_FOCUS_OUT and not (editor and editor.visible)
 			and not _screen_open() and not hud.settings.visible and not sitting.seat):
