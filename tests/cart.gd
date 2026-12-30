@@ -8,6 +8,7 @@ const Art := preload("res://scripts/cart/cart_art.gd")
 const Surface := preload("res://scripts/player/support_surface.gd")
 const KeyBar := preload("res://scripts/ui/key_bar.gd")
 const OPEN := Vector3(12, 0.02, -55) # Open yard, clear of the staged appliances.
+const ROOM := Vector3(18, 0.02, -60) # And with room all round for the empty cart to turn.
 const SHEETS := [["washer", "left"], ["dryer", "left"], ["washer", "right"], ["dryer", "right"]]
 const SMALL := [["washer", "board"], ["dryer", "board"], ["washer", "motor"], ["washer", "pump"]]
 
@@ -84,7 +85,7 @@ func _take_and_push() -> void:
 	select_key(KEY_R)
 	select_key(KEY_T)
 	check(cart.pushed, "R and T do nothing to it")
-	await _to(OPEN, 0.0)
+	await _to(ROOM, 0.0)
 	var from := cart.global_position
 	var spun: float = cart._wheels[0].rotation.x
 	await _push(Vector3.FORWARD, 60)
@@ -464,7 +465,7 @@ func _long() -> void:
 	var floor_at: Transform3D = game.plot.pose_of(house)
 	var door: Vector3 = floor_at * Vector3(0, 0, 10.7)
 	var road := door.z + 2.6
-	for title: String in ["Front roof sheet 2 upper", "Front lining 5", "Front post 1", "Front door 9", "Porch floor 1", "Ground beam X1-1"]:
+	for title: String in ["Front roof sheet 2 upper", "Front lining 5", "Front post 1", "Main front door leaf", "Porch floor 1", "Ground beam X1-1"]:
 		await _to(Vector3(0.6, 0, -84), 0.0)
 		cart.let_go()
 		await physics_frame

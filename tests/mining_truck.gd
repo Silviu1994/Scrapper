@@ -90,6 +90,9 @@ func _library() -> void:
 func _fixings() -> void:
 	var loose := Fixings.loose_bolts(line, parts, TRUCK)
 	check(loose.is_empty(), "Every bolt goes into something that cannot leave first: %s" % [loose])
+	# The plate over a cross member hides its top bolts, so the card has to name it.
+	check(TRUCK + "/floor_front" in _spec("cross_front").requires and TRUCK + "/floor_mid" in _spec("cross_mid").requires,
+		"A cross member waits for the bed floor plate over it")
 	var unheld := Fixings.unheld(line, TRUCK)
 	check(unheld.is_empty(), "Every part rests on something that cannot leave first: %s" % [unheld])
 

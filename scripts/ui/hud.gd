@@ -161,7 +161,9 @@ func _draw() -> void:
 	if test_yard:
 		_text(Vector2(56, 98), "Esc   Controls", 21, WHITE, true)
 	else:
-		_contract_count()
+		# A preview's yard is bare when its job starts, so that job asks for nothing and nothing is counted.
+		if state.line.job.components or state.line.job.minimum_iron:
+			_contract_count()
 		var span := BuildingModules.FRAME_CELL
 		_text(Vector2(215, 64), "%d × %d × %s m cells" % [span, span, String.num(frame_height).trim_suffix(".0")], 17, TEAL, true)
 	if fit_mode in FIT_OPTIONS:
