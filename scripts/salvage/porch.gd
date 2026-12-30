@@ -59,14 +59,14 @@ const MAT := Vector3(1.0, 0.55, 0.012)
 const SKIN := (BuildingModules.POST + BuildingModules.SKIN * 0.5) * 0.5 # Middle of the wall sheets.
 
 # Adds the parts, outermost first. They mount before the walls, which wait for them in hold().
-static func attach(recipe: ModularBuilding, fittings: Dictionary, bays: Vector2i) -> void:
+static func attach(recipe: ModularBuilding, fittings: Dictionary, bays: Vector2i, finish := {}) -> void:
 	var porch := plan(fittings, bays)
 	if not porch:
 		return
 	var wall := bays.y * BuildingModules.FRAME_CELL * 0.5
 	var door: float = porch.door
 	var posts: Array = porch.posts
-	var roofs := _roof(recipe, posts, wall)
+	var roofs := _roof(recipe, posts, wall, finish)
 	_add(recipe, "porch_head", "Light over the front door", Vector3(DOOR_WIDE, BuildingModules.HEIGHT - DOOR_TALL - 0.01, 0.08),
 			Vector3(door, (BuildingModules.HEIGHT + DOOR_TALL + 0.01) * 0.5, wall + SKIN), Vector3.ZERO,
 			[Vector2(-0.93, -0.25), Vector2(0.93, -0.25)], [])
@@ -125,7 +125,7 @@ static func cleat_center(beam: Vector3) -> Vector3:
 
 # Two halves, as the main roof is built: a timber frame, hooked over the wall at the back and screwed
 # from below to the beam, and an iron sheet screwed on top of it. Returns the frames, which carry it all.
-static func _roof(recipe: ModularBuilding, posts: Array, wall: float) -> Array:
+static func _roof(recipe: ModularBuilding, posts: Array, wall: float, finish: Dictionary) -> Array:
 	var from: float = posts[0] - ROOF_LIP
 	var wide: float = (posts[-1] + ROOF_LIP - from) * 0.5
 	var lean := deg_to_rad(PITCH)
@@ -152,7 +152,7 @@ static func _roof(recipe: ModularBuilding, posts: Array, wall: float) -> Array:
 			return Vector2((floorf(screws[i * 2 + j] / pitch) + 0.5) * pitch - middle.x, -screw_y))
 		_add(recipe, iron, "Porch roof %d" % (i + 1), Vector3(wide, long, SHEET_DEEP),
 				middle + up * (ROOF_THICK + SHEET_DEEP) * 0.5, Vector3(PITCH - 90, 0, 0), points, [])
-		recipe.parts.back().merge({"material": "metal", "ribs": ribs, "seat_depth": rib_deep, "scrap": 1,
+		recipe.parts.back().merge({"material": "metal", "ribs": ribs, "seat_depth": rib_deep, "scrap": 1, "finish": finish,
 				"scrap_yield": roundi(ScrapLine.SETTINGS.wall_scrap * wide * long / sheet_area)}, true)
 		keys.append("porch_frame_%d" % i)
 		_add(recipe, keys[i], "Porch roof frame %d" % (i + 1), Vector3(wide, long, ROOF_THICK),

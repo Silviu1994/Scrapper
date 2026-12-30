@@ -13,6 +13,7 @@ const RoomFloor := preload("res://scripts/sites/room_floor.gd")
 const VehicleLiftScript := preload("res://scripts/vehicles/vehicle_lift.gd")
 const COMPONENT := preload("res://scenes/salvage/scrap_component.tscn")
 const MODULES := preload("res://data/objects/building_modules.tres")
+const GeneratedHouse := preload("res://scripts/salvage/generated_house.gd")
 const Pieces := preload("res://tests/testing_pieces.gd")
 const TRUCK_AT := Vector3(-14.0, 0.0, -82.0) # Room around a truck on its lift.
 const SUPPORT := "kitchen_base"
@@ -53,6 +54,20 @@ var _depth := ROW.y
 var _manual := false
 var _devices := 0
 var _room_cell := ROOM_CELL
+
+# Stand one house in front of the workshop, with its steps facing the player.
+func set_out_generated(size: String, house_seed: int) -> String:
+	var plan := GeneratedHouse.generate(size, house_seed)
+	if not plan:
+		return "Could not generate %s house %d" % [size, house_seed]
+	var cell := Vector2i((layout.grid.x - plan.width * 2) >> 1, 6)
+	return layout.place_generated_house(plan, cell, 2)
+
+func generated_arrival() -> Vector3:
+	const Porch := preload("res://scripts/salvage/porch.gd")
+	var item: Dictionary = layout.items[0]
+	var door := Porch.door_at(item.fittings, item.size)
+	return layout.pose(0) * Vector3(door, -layout.pose(0).origin.y + 0.02, item.size.y * BuildingBlueprint.SPACING * 0.5 + 4.0)
 
 func set_out_manual() -> PackedStringArray:
 	_manual = true

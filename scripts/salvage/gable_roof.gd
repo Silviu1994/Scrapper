@@ -47,7 +47,7 @@ static func ridge_top(half: float) -> float:
 	return EAVE_TOP + (half + EAVE) * SLOPE
 
 # Adds the roof and returns, by slot, what holds each steel plate.
-static func attach(recipe: ModularBuilding, bays: Vector2i) -> Dictionary:
+static func attach(recipe: ModularBuilding, bays: Vector2i, finish := {}) -> Dictionary:
 	var span := Vector2(bays) * BuildingModules.FRAME_CELL
 	var turned := span.y > span.x
 	var length := span.y if turned else span.x
@@ -56,6 +56,7 @@ static func attach(recipe: ModularBuilding, bays: Vector2i) -> Dictionary:
 	var count := roundi(length / BAY)
 	var sheets := {}
 	var rows := courses(half)
+	var first := recipe.parts.size()
 	for bay in count:
 		_cap(recipe, bay, count, half, yaw, rows)
 	for side: int in [1, -1]:
@@ -65,6 +66,8 @@ static func attach(recipe: ModularBuilding, bays: Vector2i) -> Dictionary:
 			for row in range(rows.size() - 2, -1, -1):
 				laid.push_front(_sheet(recipe, side, bay, count, half, yaw, rows, row))
 			sheets[Vector2i(side, bay)] = laid
+	for index in range(first, recipe.parts.size()):
+		recipe.parts[index].finish = finish
 	var stands: Array[String] = []
 	for joint in count + 1:
 		var carried := []

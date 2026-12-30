@@ -175,6 +175,37 @@ func place(item: Dictionary) -> bool:
 	items.append(placed)
 	return true
 
+# Place one generated plan and its library furnishings for an in-memory job site.
+func place_generated_house(plan: HousePlan, cell: Vector2i, turn: int) -> String:
+	var item := {"key": "frame", "cell": cell, "turn": turn, "size": Vector2i(plan.width, plan.depth),
+		"fittings": plan.fittings, "plan": plan}
+	var issue := problem(item)
+	if not issue.is_empty():
+		return issue
+	items.append(item)
+	var root := pose(items.size() - 1)
+	var added: Array[String] = []
+	var number := floor_devices.size() + 1
+	for row: Array in plan.furnishings():
+		var at := root * Vector3(row[1].x, 0, row[1].y)
+		var device := {"key": row[0], "x": roundi(at.x / SNAP), "z": roundi(at.z / SNAP),
+			"turn": posmod(row[2] - turn, 4)}
+		if row.size() > 3:
+			device.ware = row[3]
+		issue = floor_problem(device)
+		if not issue.is_empty():
+			for id: String in added:
+				floor_devices.erase(id)
+			items.pop_back()
+			return "%s: %s" % [row[0], issue]
+		while floor_devices.has("device_%d" % number):
+			number += 1
+		var id := "device_%d" % number
+		floor_devices[id] = device
+		added.append(id)
+		number += 1
+	return ""
+
 # Stand a ready-made room's things inside it, turned with the room.
 func _furnish(plan: BuildingBlueprint, index: int) -> void:
 	var room := pose(index)

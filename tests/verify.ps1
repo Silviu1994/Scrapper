@@ -1,7 +1,7 @@
 # Run from any directory. With no arguments, run every suite.
 # -Changed runs only the suites that the uncommitted files need (see affected.ps1), never all of them.
 param(
-    [ValidatePattern('^(audio|empty_plot|furniture|stacking|lids|bench|family_house|pipes|street|plot_smoke|appliance_smoke|crafting_smoke|panel_library|countertop_clearance|shredder_feed|car|ladder|contract|mechanic_view|selling|tool_shop|key_bar|smelter|truck|ramp|radio|cart|throwing|lift|mining_truck|tall_hall|truck_garage|kept_parts|seat|depot|game_start|round_trip|climbing|demo_job|compactor)$')]
+    [ValidatePattern('^(audio|empty_plot|furniture|stacking|lids|bench|family_house|pipes|street|plot_smoke|appliance_smoke|crafting_smoke|panel_library|countertop_clearance|shredder_feed|car|ladder|contract|mechanic_view|selling|tool_shop|key_bar|smelter|truck|ramp|radio|cart|throwing|lift|mining_truck|tall_hall|truck_garage|generated_houses|kept_parts|seat|depot|game_start|round_trip|climbing|demo_job|compactor)$')]
     [string[]] $Suite,
     [switch] $Changed
 )
@@ -26,10 +26,10 @@ if ($Changed) {
     } else { Write-Host 'No changed file needs a suite.' }
 } elseif (-not $Suite) {
     $Suite = 'audio', 'empty_plot', 'furniture', 'stacking', 'lids', 'bench', 'family_house', 'pipes', 'street', 'plot_smoke', 'appliance_smoke', 'crafting_smoke', 'panel_library', 'countertop_clearance', 'shredder_feed', 'car', 'ladder', 'contract', 'mechanic_view', 'selling', 'tool_shop', 'key_bar', 'smelter', 'truck', 'ramp', 'radio', 'cart', 'throwing', 'lift', 'mining_truck', 'tall_hall', 'kept_parts', 'seat', 'depot', 'game_start', 'round_trip', 'climbing', 'demo_job', 'compactor'
-    $pieces += 'truck_garage'
-} elseif ($Suite -contains 'truck_garage') {
-    $pieces += 'truck_garage'
-    $Suite = @($Suite -ne 'truck_garage')
+    $pieces += 'truck_garage', 'generated_houses'
+} else {
+    $pieces += @($Suite | Where-Object { $_ -in 'truck_garage', 'generated_houses' })
+    $Suite = @($Suite | Where-Object { $_ -notin 'truck_garage', 'generated_houses' })
 }
 $engine = $env:GODOT4
 if (-not $engine) {
@@ -73,7 +73,7 @@ $total = 0
 if ($pieces) {
     # The full map and the large house each need their own yard.
     $sets = @()
-    foreach ($whole in @('truck_garage', 'house_doors')) {
+    foreach ($whole in @('truck_garage', 'house_doors', 'generated_houses')) {
         if ($pieces -contains $whole) {
             $sets += $whole
             $pieces = @($pieces -ne $whole)

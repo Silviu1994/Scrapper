@@ -7,6 +7,7 @@ is kept, move it to Done as one line.
 
 ## Done
 
+- **[Generated houses](requirements/generated-houses.md).** Play a furnished house by seed in three sizes, with an exterior window in every room and a pitched or finished flat roof.
 - **[The compactor](requirements/compactor.md).** It replaces the Burner: a ram presses everything that isn't metal into blocks, dropped into a bin with no limit.
 - **[Scrapper Manual pagination](requirements/mechanic-manual.md).** Numbered spreads run from overview through steps and parts. The index lists each item's opening page.
 - **[L2 small repairs](requirements/what-is-left.md#l2-small-repairs).** Fixed six issues and removed windblown dust while retaining surface dirt and rust.

@@ -205,6 +205,8 @@ in [ROUNDS](ROUNDS.md).
 - **The economy, from the start.** "the entire economy is broken, i had no plan for it". First rule: "we buy things 5 time more expensive that what we sell". It is about parts ("i was thinking about parts"), not the bill or tools. Parts are bought "only at the depo" (replaces 27 Dec, the booth sells no parts). (30 Dec)
 - **Jobs are up for rethinking.** "we will rethink the entire job loggic". "we will have multiple types of jobs, clear area, bring supplies and we can think in the future". Bring supplies ends "when the minimum required is collected". Clear area ends with "Nothing left standing" (offered as: except the frame and floor). A bought part never counts toward bring supplies: "No, salvaged only". Clear area pays "A fee plus sales": a fixed sum, and you still sell what you took. Bring supplies pays "double the price" of selling the same goods. Sol's quarter comes off job pay and fees too: "Yes, from everything". Today's numbers are not settled: "the prices are not yet correct or the yeald". "for the new workshop we can do a trade in", the old one taken at "Its full price". The difference is not put on the bill: "Save up first". (30 Dec)
 
+- **Generated houses** (30 December). The player chooses among three sizes. Realistic single-storey homes come furnished, with a random objective and a full preview. Only completion or abandonment replaces that offer. Keep visible front windows and give every room at least one window, including halls and bathrooms. See [generated houses](requirements/generated-houses.md).
+
 ## Said: working together
 
 - Codex and Claude should "use the same project files and testing rules". (26 Dec)

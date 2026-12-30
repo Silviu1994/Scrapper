@@ -29,9 +29,10 @@ static func build(root: Node3D, spec: Dictionary) -> void:
 	var hole := Rect2()
 	if spec.has("opening"):
 		hole = Rect2(Vector2(spec.opening_x, spec.opening_y) - spec.opening * 0.5, spec.opening)
+	var finish: Dictionary = spec.get("finish", {})
 	var floor_y := -size.y * 0.5 - BOTTOM
 	for row in ROWS:
-		_row(root, size, hole, floor_y + SKIRTING + row * PITCH, row > 0, spec.ends)
+		_row(root, size, hole, floor_y + SKIRTING + row * PITCH, row > 0, spec.ends, finish.get("board", BOARD), finish.get("edge", SHADE))
 	_battens(root, size, floor_y)
 	var face := size.z * 0.5
 	var foot := floor_y + SKIRTING + size.y * 0.5
@@ -52,7 +53,8 @@ static func _band(root: Node3D, size: Vector3, middle: float, tall: float, ends:
 					Vector3(side * (size.x - FILLER) * 0.5, middle, size.z * 0.5 + 0.004), TRIM)
 
 # One course of boards, cut round the window.
-static func _row(root: Node3D, size: Vector3, hole: Rect2, bottom: float, shade: bool, ends: Dictionary) -> void:
+static func _row(root: Node3D, size: Vector3, hole: Rect2, bottom: float, shade: bool, ends: Dictionary,
+		paint: String, edge_paint: String) -> void:
 	var half := size.x * 0.5
 	var top := bottom + PITCH
 	if not hole.has_area() or absf(hole.position.y - top) > 0.002:
@@ -60,14 +62,14 @@ static func _row(root: Node3D, size: Vector3, hole: Rect2, bottom: float, shade:
 	for side: int in ends:
 		if ends[side] == "joint":
 			_board(root, size.z * 0.5 + 0.001, Vector2(half - FILLER, half) if side > 0 else Vector2(-half, FILLER - half),
-					bottom, Vector2(bottom, top))
+					bottom, Vector2(bottom, top), paint)
 	if not hole.has_area() or hole.position.y >= top - 0.002 or hole.end.y <= bottom + 0.002:
-		_board(root, size.z * 0.5, Vector2(-half, half), bottom, Vector2(bottom, top))
+		_board(root, size.z * 0.5, Vector2(-half, half), bottom, Vector2(bottom, top), paint)
 	else:
-		_board(root, size.z * 0.5, Vector2(-half, hole.position.x), bottom, Vector2(bottom, top))
-		_board(root, size.z * 0.5, Vector2(hole.end.x, half), bottom, Vector2(bottom, top))
-		_board(root, size.z * 0.5, Vector2(hole.position.x, hole.end.x), bottom, Vector2(bottom, hole.position.y))
-		_board(root, size.z * 0.5, Vector2(hole.position.x, hole.end.x), bottom, Vector2(hole.end.y, top))
+		_board(root, size.z * 0.5, Vector2(-half, hole.position.x), bottom, Vector2(bottom, top), paint)
+		_board(root, size.z * 0.5, Vector2(hole.end.x, half), bottom, Vector2(bottom, top), paint)
+		_board(root, size.z * 0.5, Vector2(hole.position.x, hole.end.x), bottom, Vector2(bottom, hole.position.y), paint)
+		_board(root, size.z * 0.5, Vector2(hole.position.x, hole.end.x), bottom, Vector2(hole.end.y, top), paint)
 	if not shade:
 		return
 	var runs := [Vector2(-half, half)]
@@ -76,16 +78,16 @@ static func _row(root: Node3D, size: Vector3, hole: Rect2, bottom: float, shade:
 	for run: Vector2 in runs:
 		if run.y - run.x > 0.005:
 			Geo.box(root, Vector3(run.y - run.x, 0.008, 0.004),
-					Vector3((run.x + run.y) * 0.5, bottom - 0.004, size.z * 0.5 - LEAN), SHADE)
+					Vector3((run.x + run.y) * 0.5, bottom - 0.004, size.z * 0.5 - LEAN), edge_paint)
 
 # `along` and `tall` bound the piece; the slope is that of the whole course starting at `bottom`.
-static func _board(root: Node3D, face: float, along: Vector2, bottom: float, tall: Vector2) -> void:
+static func _board(root: Node3D, face: float, along: Vector2, bottom: float, tall: Vector2, paint: String) -> void:
 	if along.y - along.x < 0.005 or tall.y - tall.x < 0.005:
 		return
 	var middle := (tall.x + tall.y) * 0.5
 	var front := face - LEAN * (middle - bottom) / PITCH
 	Geo.box(root, Vector3(along.y - along.x, tall.y - tall.x, THICK),
-			Vector3((along.x + along.y) * 0.5, middle, front - THICK * 0.5), BOARD,
+			Vector3((along.x + along.y) * 0.5, middle, front - THICK * 0.5), paint,
 			false, Vector3(-rad_to_deg(atan2(LEAN, PITCH)), 0, 0))
 
 # The boards are nailed to three battens, and the battens are screwed to the wall.

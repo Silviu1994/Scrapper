@@ -89,6 +89,8 @@ static func names_for(files: Array) -> Array:
 	var tools := {}
 	for path: String in files:
 		var base := path.get_file().get_basename()
+		if base in ["generated_house", "flat_roof"]:
+			pieces["generated_houses"] = true
 		var found := _pieces_of(path, base)
 		if found:
 			for name: String in found:

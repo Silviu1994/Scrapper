@@ -32,7 +32,9 @@ static func build(parent: Node3D, plot: PlotLayout) -> void:
 		var house := Geo.group(floors, Vector3.ZERO, "House")
 		house.transform = plot.pose(i)
 		var span := Vector2(item.size) * BuildingBlueprint.SPACING
-		var plan := _plan_of(plot, item.size, fittings)
+		var plan := item.get("plan") as HousePlan
+		if not plan:
+			plan = _plan_of(plot, item.size, fittings)
 		if not plan:
 			_lay(house, span, Vector2.ZERO, "boards")
 			continue

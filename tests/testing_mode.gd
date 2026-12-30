@@ -11,6 +11,7 @@ const Stage := preload("res://tests/testing_stage.gd")
 const CarArt := preload("res://scripts/vehicles/car_art.gd")
 const SharedBattery := preload("res://data/vehicles/parts/battery_pack.tres")
 const ManualCheck := preload("res://tests/manual_check.gd")
+const GeneratedHouseCheck := preload("res://tests/generated_houses.gd")
 const TruckGarageCheck := preload("res://tests/truck_garage.gd")
 const PICTURES := "user://testing_mode"
 const FOV := 35.0
@@ -78,6 +79,13 @@ func run() -> void:
 	if "mechanic_manual" in names:
 		names.erase("mechanic_manual")
 		await ManualCheck.run(self)
+		if names.is_empty():
+			finish()
+			return
+	if "generated_houses" in names:
+		names.erase("generated_houses")
+		await GeneratedHouseCheck.new().run(self)
+		picture_dir = PICTURES
 		if names.is_empty():
 			finish()
 			return

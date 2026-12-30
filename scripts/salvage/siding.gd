@@ -16,13 +16,14 @@ const SCREW_INSET := 0.22
 const WALLS := ["panel", "window_panel", "vent_panel"]
 
 # Adds the panels, and returns the one over each wall slot. The steel behind waits for it.
-static func attach(recipe: ModularBuilding, fittings: Dictionary, bays: Vector2i) -> Dictionary:
+static func attach(recipe: ModularBuilding, fittings: Dictionary, bays: Vector2i, finish := {}) -> Dictionary:
 	var over := {}
 	for edge: String in EDGES:
 		var length := (bays.x if edge in ["front", "rear"] else bays.y) * BuildingModules.FRAME_CELL
 		var number := 1
 		for piece: Vector2i in _pieces(edge, length, fittings):
 			var part := _panel(edge, piece, length, fittings, bays)
+			part.finish = finish
 			part.title = "%s siding %d" % [edge.capitalize(), number]
 			number += 1
 			recipe.parts.append(part)
@@ -60,7 +61,7 @@ static func _split(edge: String, from: int, to: int, fittings: Dictionary) -> Ar
 				best[end] = [cost, best[start][1] + ([Vector2i(start, end)] as Array[Vector2i])]
 	return best[to][1]
 
-static func _panel(edge: String, piece: Vector2i, length: int, fittings: Dictionary, bays: Vector2i) -> Dictionary:
+static func _panel(edge: String, piece: Vector2i, length: int, fittings: Dictionary, bays: Vector2i, finish := {}) -> Dictionary:
 	var across := edge in ["front", "rear"]
 	var reach := FACE if across else BACK - TUCK
 	# The rear and right panels have their own X against the wall's numbering.

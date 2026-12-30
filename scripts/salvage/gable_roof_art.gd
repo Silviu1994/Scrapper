@@ -25,7 +25,7 @@ static func build(root: Node3D, spec: Dictionary) -> void:
 		"slope":
 			_sheets(root, spec)
 		"ridge":
-			_ridge(root, spec.size)
+			_ridge(root, spec.size, spec.get("finish", {}).get("cap", RIDGE))
 		"truss":
 			_truss(root, spec.half, _floor(spec), 0.0)
 			_blocks(root, spec, 0.0)
@@ -87,10 +87,13 @@ static func _block(size: Vector3, center: Vector3) -> AABB:
 	return AABB(center - size * 0.5, size)
 
 # The library's ribbed iron: a flat sheet with its face at local z `face` and ribs running uphill.
-static func iron(root: Node3D, width: float, length: float, face: float, ribs: PackedFloat32Array) -> void:
-	Geo.box(root, Vector3(width, length, Roof.SHEET_THICK), Vector3(0, 0, face - Roof.SHEET_THICK * 0.5), IRON)
+static func iron(root: Node3D, width: float, length: float, face: float, ribs: PackedFloat32Array,
+		finish := {}) -> void:
+	Geo.box(root, Vector3(width, length, Roof.SHEET_THICK), Vector3(0, 0, face - Roof.SHEET_THICK * 0.5),
+		finish.get("iron", IRON))
 	for x: float in ribs:
-		Geo.box(root, Vector3(0.055, length - 0.03, RIB_DEEP), Vector3(x, 0.015, face + RIB_DEEP * 0.5), RIB)
+		Geo.box(root, Vector3(0.055, length - 0.03, RIB_DEEP), Vector3(x, 0.015, face + RIB_DEEP * 0.5),
+			finish.get("rib", RIB))
 
 # The library's timber frame under a porch's iron: rafters at `xs` running uphill, battens across at `ys`.
 static func frame(root: Node3D, size: Vector3, xs: Array, ys: Array) -> void:
@@ -104,19 +107,20 @@ static func _sheets(root: Node3D, spec: Dictionary) -> void:
 	var size: Vector3 = spec.size
 	var face: float = spec.seat - Roof.FACE_DROP
 	var lip := face + size.z * 0.5
-	iron(root, size.x, size.y, face, spec.ribs)
-	Geo.box(root, Vector3(size.x, 0.025, lip), Vector3(0, -size.y * 0.5 + 0.0125, face - lip * 0.5), IRON)
+	var finish: Dictionary = spec.get("finish", {})
+	iron(root, size.x, size.y, face, spec.ribs, finish)
+	Geo.box(root, Vector3(size.x, 0.025, lip), Vector3(0, -size.y * 0.5 + 0.0125, face - lip * 0.5), finish.get("iron", IRON))
 
 # One folded piece: the crown and a wing lying down each slope, meeting it without a gap.
-static func _ridge(root: Node3D, size: Vector3) -> void:
+static func _ridge(root: Node3D, size: Vector3, paint := RIDGE) -> void:
 	var angle := atan(Roof.SLOPE)
 	var peak := size.z * 0.5
-	Geo.box(root, Vector3(size.x, Roof.CROWN, Roof.FOLD), Vector3(0, 0, peak - Roof.FOLD * 0.5), RIDGE)
+	Geo.box(root, Vector3(size.x, Roof.CROWN, Roof.FOLD), Vector3(0, 0, peak - Roof.FOLD * 0.5), paint)
 	for side: int in [-1, 1]:
 		var along := Vector3(0, side * cos(angle), -sin(angle))
 		var normal := Vector3(0, side * sin(angle), cos(angle))
 		var middle := Vector3(0, side * Roof.CROWN * 0.5, peak - Roof.FOLD) + along * Roof.WING * 0.5 + normal * Roof.FOLD * 0.5
-		Geo.box(root, Vector3(size.x, Roof.WING, Roof.FOLD), middle, RIDGE, false, Vector3(-side * rad_to_deg(angle), 0, 0))
+		Geo.box(root, Vector3(size.x, Roof.WING, Roof.FOLD), middle, paint, false, Vector3(-side * rad_to_deg(angle), 0, 0))
 
 # Each block widens the rafter under the two screw seats where neighboring sheets meet.
 static func _blocks(root: Node3D, spec: Dictionary, z: float) -> void:
@@ -238,10 +242,10 @@ static func bundle(shell: Node3D, spec: Dictionary) -> Vector3:
 	for child in shell.get_children():
 		child.free()
 	if spec.kind == "slope":
-		return _stack(shell, spec.size)
+		return _stack(shell, spec.size, spec.get("finish", {}))
 	if spec.kind == "ridge":
 		# A folded length is carried as it is.
-		_ridge(shell, spec.size)
+		_ridge(shell, spec.size, spec.get("finish", {}).get("cap", RIDGE))
 		return spec.size
 	var tints: Array = [TIMBER, TIMBER_DARK]
 	if spec.kind == "gable_end":
@@ -256,14 +260,14 @@ static func bundle(shell: Node3D, spec: Dictionary) -> Vector3:
 	return size
 
 # Long side along X, as the Recycler takes it.
-static func _stack(shell: Node3D, size: Vector3) -> Vector3:
+static func _stack(shell: Node3D, size: Vector3, finish := {}) -> Vector3:
 	var sheets := ceili(size.x / SHEET - 0.01)
 	var long := size.y
 	for i in sheets:
 		var at := Vector3((i % 2) * 0.03 - 0.015, (i - (sheets - 1) * 0.5) * 0.045, 0)
-		Geo.box(shell, Vector3(long, 0.012, SHEET), at + Vector3.DOWN * 0.01, IRON)
+		Geo.box(shell, Vector3(long, 0.012, SHEET), at + Vector3.DOWN * 0.01, finish.get("iron", IRON))
 		for rib in 4:
-			Geo.box(shell, Vector3(long - 0.04, 0.026, 0.055), at + Vector3(0, 0.006, (rib - 1.5) * RIB_PITCH), RIB)
+			Geo.box(shell, Vector3(long - 0.04, 0.026, 0.055), at + Vector3(0, 0.006, (rib - 1.5) * RIB_PITCH), finish.get("rib", RIB))
 	var height := sheets * 0.045 + 0.02
 	for side: int in [-1, 1]:
 		Geo.box(shell, Vector3(0.05, height, SHEET + 0.012), Vector3(side * long * 0.32, 0, 0), INK)

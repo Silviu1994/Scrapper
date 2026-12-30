@@ -51,6 +51,7 @@ var spare_tools: Array[String] = []
 var plot_path := ""
 var save_path := ""
 var test_yard_finish := ""
+var test_house := ""
 var _test_yard := false
 var _preview_job := false
 var _job_announced := false
@@ -79,7 +80,8 @@ func _ready() -> void:
 	hud.process_mode = Node.PROCESS_MODE_ALWAYS
 	if interactive and scene_file_path == GAME:
 		test_yard_finish = requested_test_yard(OS.get_cmdline_user_args())
-	_test_yard = test_yard_finish in TEST_YARD_FINISHES
+		test_house = requested_test_house(OS.get_cmdline_user_args())
+	_test_yard = not test_house.is_empty() or test_yard_finish in TEST_YARD_FINISHES
 	_preview_job = opens_on != null and not opens_on.job_title.is_empty()
 	var stage: Variant
 	if _test_yard:
@@ -142,7 +144,25 @@ func _ready() -> void:
 	var stage_errors := PackedStringArray()
 	var clean := test_yard_finish == "clean"
 	if _test_yard:
-		stage_errors = stage.set_out_manual()
+		if test_house.is_empty():
+			stage_errors = stage.set_out_manual()
+		else:
+			var fields := test_house.split(":")
+			if fields.size() != 2 or not fields[1].is_valid_int():
+				push_error("Use --generated-house=small:42, medium:42 or large:42")
+				if interactive:
+					get_tree().quit(1)
+				return
+			var issue: String = stage.set_out_generated(fields[0], fields[1].to_int())
+			if not issue.is_empty():
+				push_error(issue)
+				if interactive:
+					get_tree().quit(1)
+				return
+			map.arrival = stage.generated_arrival()
+			map.title = stage.layout.items[0].plan.title
+			if interactive:
+				get_window().title = "Colony Salvage / " + map.title
 		plot = stage.layout
 	else:
 		plot = PlotLayout.new(map)
@@ -179,11 +199,12 @@ func _ready() -> void:
 		FrontYard.build(self, plot)
 		Grass.build(self, plot)
 		Fence.build(self, plot)
-		RoomFloor.build(self, plot)
 	else:
 		var own := job != null and job.arrival != Vector3.ZERO
 		player.position = job.arrival if own else map.arrival
 		player.rotation.y = deg_to_rad(job.arrival_yaw if own else map.arrival_yaw)
+	if map.keeps_layout or not test_house.is_empty():
+		RoomFloor.build(self, plot)
 	# The Recycler folds out of the side that faces the house, the smelter it feeds stands
 	# inside against the same wall. Without the kit both are only seen.
 	var scrapper := Scrapper.new()
@@ -309,7 +330,9 @@ func _ready() -> void:
 			sounds.attach_compactor(town.compactor)
 	set_paused(false)
 	if _test_yard:
-		if stage_errors.is_empty():
+		if not test_house.is_empty():
+			hud.notify("%d rooms   /   E  Open door   /   0  Auto tool" % plot.items[0].plan.rooms.size(), 10.0)
+		elif stage_errors.is_empty():
 			hud.notify("WASD  Move   /   E  Interact   /   Click LMB  Salvage   /   0  Auto tool", 10.0)
 		else:
 			hud.notify("Could not place " + ", ".join(stage_errors), 10.0)
@@ -331,6 +354,13 @@ static func requested_test_yard(arguments: PackedStringArray) -> String:
 	for finish_name: String in TEST_YARD_FINISHES:
 		if ("--test-yard=" + finish_name) in arguments:
 			return finish_name
+	return ""
+
+static func requested_test_house(arguments: PackedStringArray) -> String:
+	for argument: String in arguments:
+		if argument.begins_with("--generated-house="):
+			var selector := argument.trim_prefix("--generated-house=")
+			return selector if not selector.is_empty() else ":"
 	return ""
 
 func _test_yard_map(arrival: Vector3) -> MapPlan:

@@ -6,6 +6,7 @@ const Partitions := preload("res://scripts/salvage/partitions.gd")
 const Hung := preload("res://scripts/salvage/hung_cupboards.gd")
 const Decor := preload("res://scripts/salvage/decor.gd")
 const Gable := preload("res://scripts/salvage/gable_roof.gd")
+const Flat := preload("res://scripts/salvage/flat_roof.gd")
 const IndoorAC := preload("res://scripts/salvage/indoor_ac.gd")
 const Radiators := preload("res://scripts/salvage/radiators.gd")
 const Siding := preload("res://scripts/salvage/siding.gd")
@@ -25,6 +26,9 @@ const CORNER := BuildingModules.LINING_INSET - BuildingModules.BOARD * 0.5
 @export var paint := "c9ac89" # Sol appliance enamel; individual blueprints may override it.
 @export var modules: BuildingModules = preload("res://data/objects/building_modules.tres")
 @export var fittings: Dictionary = {}
+@export var pitched_roof := true
+@export var siding_finish: Dictionary = {}
+@export var roof_finish: Dictionary = {}
 ## The frame's "web", "flange" and "band" colours, plain or from Geo.rust, and "patches" for blotches
 ## of rust in any of them. Empty keeps steel_art's own.
 @export var frame_finish: Dictionary = {}
@@ -175,7 +179,7 @@ func expand() -> ModularBuilding:
 			middle[Vector2i(x, z)] = rail
 			for side: int in [x, x + 1]:
 				spans[Vector4i(side, z, side, z + 1)][1].requires.append(rail.key)
-	Porch.attach(recipe, fittings, Vector2i(width, depth))
+	Porch.attach(recipe, fittings, Vector2i(width, depth), roof_finish)
 	# Decor, cupboards and radiators hang on the walls, so they mount first and hold them.
 	for slot: String in fittings:
 		if Decor.is_slot(slot):
@@ -189,9 +193,12 @@ func expand() -> ModularBuilding:
 		elif IndoorAC.is_slot(slot) and IndoorAC.supported(slot, fittings):
 			IndoorAC.attach(recipe, slot, Vector2i(width, depth), held)
 	var covers := _line(recipe, held) if fittings.has(LINING) else {}
-	var over := Gable.attach(recipe, Vector2i(width, depth)) if Gable.wanted(fittings, Vector2i(width, depth)) else {}
+	var bays := Vector2i(width, depth)
+	var over := {}
+	if Gable.wanted(fittings, bays):
+		over = Gable.attach(recipe, bays, roof_finish) if pitched_roof else Flat.attach(recipe, bays, roof_finish)
 	Insulation.attach(recipe, covers)
-	var siding := Siding.attach(recipe, fittings, Vector2i(width, depth)) if fittings.has(LINING) else {}
+	var siding := Siding.attach(recipe, fittings, Vector2i(width, depth), siding_finish) if fittings.has(LINING) else {}
 	var slots := fittings.keys()
 	slots.erase(LINING)
 	slots.sort()
@@ -237,10 +244,13 @@ func _roof(recipe: ModularBuilding, slot: String, index: int, row: int, spans: D
 	part.frame_slot = slot
 	# In a home the plate brings the ceiling, which hides the top beams until it is lifted off.
 	part.ceiling = fittings.has(LINING)
-	# Under a gable roof it waits for the wood above, and has no eaves of its own.
-	part.gabled = over.has(slot)
-	if part.gabled:
+	# A finished outer roof supplies its own eaves and must be cleared before the deck.
+	part.gabled = pitched_roof and over.has(slot)
+	if over.has(slot):
 		part.requires = over[slot]
+		if not pitched_roof:
+			part.flat_support = Flat.supports(Vector2i(width, depth), row)
+			part.batten_at = Flat.BATTEN
 	recipe.parts.append(part)
 
 # Plain sheets share a 2 m panel. A window or vent has its own, with a hole.

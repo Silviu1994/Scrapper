@@ -29,9 +29,10 @@ static func build(root: Node3D, spec: Dictionary) -> void:
 static func _iron_roof(root: Node3D, spec: Dictionary) -> void:
 	var size: Vector3 = spec.size
 	var face := size.z * 0.5 - RoofArt.RIB_DEEP
-	RoofArt.iron(root, size.x, size.y, face, spec.ribs)
+	var finish: Dictionary = spec.get("finish", {})
+	RoofArt.iron(root, size.x, size.y, face, spec.ribs, finish)
 	var lip := face + size.z * 0.5
-	Geo.box(root, Vector3(size.x, 0.025, lip), Vector3(0, 0.0125 - size.y * 0.5, face - lip * 0.5), RoofArt.IRON)
+	Geo.box(root, Vector3(size.x, 0.025, lip), Vector3(0, 0.0125 - size.y * 0.5, face - lip * 0.5), finish.get("iron", RoofArt.IRON))
 
 # Local +Z is the underside, local +Y runs down to the front edge. Rafters and battens are spaced
 # evenly, the front batten on the screws. Their upper ends sit in steel hangers on a ledger at the wall.

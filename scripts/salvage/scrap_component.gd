@@ -78,7 +78,7 @@ func build(key: String, spec: Dictionary, line: ScrapLine) -> void:
 			_plate_bolt(point)
 		elif large_fasteners:
 			_bolt(point)
-		elif spec.kind in ["lining", "slope", "ridge", "siding", "porch"]:
+		elif spec.kind in ["lining", "slope", "ridge", "siding", "porch", "flat_skin", "flat_ridge", "flat_flashing"]:
 			_wood_screw(point)
 		else:
 			_appliance_joint(point, spec.connections[i])

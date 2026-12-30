@@ -44,6 +44,7 @@ function Get-Suites([string] $File) {
     $found = switch -Regex ($path) {
         # Godot writes these itself, also on a plain import. Whatever they belong to counts.
         '\.(uid|import)$' { , @(); break }
+        '^(scripts/salvage/generated_house\.gd|tests/generated_houses\.gd|Play Generated House\.cmd)$' { 'testing:generated_houses'; break }
         '^(data/maps/truck_garage\.tres|tools/(Truck garage\.cmd|truck_garage_preview\.tscn)|tests/truck_garage\.gd)$' { 'testing:truck_garage'; break }
         # The vehicle lift, its yard and what a vehicle tells it.
         '^(tools/vehicle_lift_preview\.(gd|tscn)|tests/lift\.gd)$' { 'lift'; break }
@@ -151,6 +152,7 @@ function Get-Suites([string] $File) {
         '^scripts/salvage/house_door_art\.gd$' { 'testing:house_doors'; $house; 'empty_plot'; break }
         '^scripts/salvage/(building_blueprint|building_modules|frame_stair_art|frame_stairs|modular_building|steel_art|garage_art)\.gd$' { $frame; break }
         '^scripts/salvage/gable_roof(_art)?\.gd$' { $house; 'ladder'; 'bench'; break }
+        '^scripts/salvage/flat_roof\.gd$' { 'testing:generated_houses'; 'ladder'; 'bench'; break }
         '^data/rooms/[^/]+\.tres$|^data/houses/family_house\.tres$|^scripts/salvage/(partitions|house_plan|room|siding|siding_art|insulation|insulation_art|porch|porch_art)\.gd$' { $house; break }
         # The halls: the data of each, the frame and sheets put together and their look.
         '^data/halls/[^/]+\.tres$|^scripts/salvage/hall_(plan|art)\.gd$' { 'tall_hall'; break }

@@ -77,7 +77,12 @@ static func _plate(root: Node3D, spec: Dictionary) -> void:
 		if boundary:
 			Geo.box(root, Vector3(seam, 0.38, size.z + 0.026), Vector3(side * (size.x - seam) * 0.5, 0, 0), SUN)
 		Geo.box(root, Vector3(size.x, 0.12, 0.016), Vector3(0, side * (size.y - 0.12) * 0.5, face), INK)
-	if spec.has("footprint") and not spec.get("gabled", false):
+	if spec.has("flat_support"):
+		var rail: Vector2 = spec.flat_support
+		for i in 2:
+			var side := 1.0 if i == 0 else -1.0
+			Geo.box(root, Vector3(size.x, 0.14, rail[i]), Vector3(0, side * spec.batten_at, face + rail[i] * 0.5), Geo.STEEL)
+	elif spec.has("footprint") and not spec.get("gabled", false):
 		_eaves(root, spec)
 
 # A plate at the edge of the roof carries its own length of overhang and fascia, so both

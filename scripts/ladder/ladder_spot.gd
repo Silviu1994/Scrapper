@@ -98,8 +98,9 @@ static func _outer_face(plot: RefCounted, point: Vector3) -> Dictionary:
 		var at := Vector3(clampf(along, -limit, limit), 0, out.z * half.y) if across \
 				else Vector3(out.x * half.x, 0, clampf(along, -limit, limit))
 		# A hall says how high its roof is, so that the ladder can reach on up to it.
+		var hall := item.get("plan") as HallPlan
 		best = {"base": pose * at, "out": pose.basis * out, "away": away, "height": point.y,
-				"roof": item.plan.height if item.has("plan") else 0.0}
+				"roof": hall.frame_height() if hall else 0.0}
 	return best
 
 # Lay a straight ladder against whatever sticks out furthest for its height.
