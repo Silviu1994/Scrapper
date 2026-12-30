@@ -46,7 +46,9 @@ const ROOF_TO := 2.55
 const ROOF_THICK := 0.07
 const ROOF_LIP := 0.25
 const BEAM := Vector2(0.14, 0.06) # Tall, deep. It runs across the front of the posts.
+const BEAM_GAP := 0.025 # From the roof underside at the posts to the top of the beam.
 const CLEAT := 0.03 # Blocks behind the beam that the roof is screwed up through.
+const CLEAT_LENGTH := 0.14 # Reaches past the back face of the beam.
 const DOOR_TALL := 2.25 # The door has to swing under the porch roof. A light fills the rest.
 const RAIL_TOP := 0.95
 const RAIL_LOW := 0.1
@@ -67,12 +69,12 @@ static func attach(recipe: ModularBuilding, fittings: Dictionary, bays: Vector2i
 	_add(recipe, "porch_head", "Light over the front door", Vector3(DOOR_WIDE, BuildingModules.HEIGHT - DOOR_TALL - 0.01, 0.08),
 			Vector3(door, (BuildingModules.HEIGHT + DOOR_TALL + 0.01) * 0.5, wall + SKIN), Vector3.ZERO,
 			[Vector2(-0.93, -0.25), Vector2(0.93, -0.25)], roofs)
-	var beam_y := EAVE_HEIGHT - 0.025 - BEAM.x * 0.5
 	var length: float = posts[-1] - posts[0] + 0.3
 	var middle: float = (posts[0] + posts[-1]) * 0.5
 	var joints := posts.map(func(x: float) -> Vector2: return Vector2(x - middle, 0))
 	_add(recipe, "porch_beam", "Porch beam", Vector3(length, BEAM.x, BEAM.y),
-			Vector3(middle, beam_y, wall + POST_AT + (POST + BEAM.y) * 0.5), Vector3.ZERO, joints, roofs)
+			Vector3(middle, EAVE_HEIGHT - BEAM_GAP - BEAM.x * 0.5, wall + POST_AT + (POST + BEAM.y) * 0.5),
+			Vector3.ZERO, joints, roofs)
 	recipe.parts.back().cleats = _roof_screws(posts).map(func(x: float) -> float: return x - middle)
 	var rails := _railings(recipe, porch, wall)
 	var box_post: float = door + porch.side * NEAR
@@ -114,6 +116,12 @@ static func _roof_screws(posts: Array) -> Array:
 			result.append(from + wide * (i + 0.5) + side * (wide * 0.5 - 0.5))
 	return result
 
+# The cleats start at the sloped underside directly over the post line.
+static func cleat_center(beam: Vector3) -> Vector3:
+	var down := Vector3.DOWN.rotated(Vector3.RIGHT, deg_to_rad(PITCH))
+	var top := Vector3(0, BEAM_GAP + beam.y * 0.5, -(POST + beam.z) * 0.5)
+	return top + down * CLEAT * 0.5
+
 # Two panels, hooked over the wall at the back and screwed from below at the front.
 static func _roof(recipe: ModularBuilding, posts: Array, wall: float) -> Array:
 	var from: float = posts[0] - ROOF_LIP
@@ -122,7 +130,7 @@ static func _roof(recipe: ModularBuilding, posts: Array, wall: float) -> Array:
 	var out := (ROOF_FROM + ROOF_TO) * 0.5
 	var under := Vector3(0, EAVE_HEIGHT + (POST_AT - out) * tan(lean), wall + out)
 	var middle := under + Vector3(0, cos(lean), sin(lean)) * ROOF_THICK * 0.5
-	var screw_y := (POST_AT + 0.01 - out) / cos(lean)
+	var screw_y := (POST_AT - out) / cos(lean)
 	var screws := _roof_screws(posts)
 	var keys := []
 	for i in 2:

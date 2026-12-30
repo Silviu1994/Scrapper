@@ -11,6 +11,11 @@ art = ExtResource("2")
 assembly = Array[Dictionary]([
 {"key":"books_low", "title":"Books", "kind":"part", "material":"wood", "freestanding":true, "center":Vector3(0,0.79,0), "size":Vector3(0.62,0.25,0.2)},
 {"key":"books_high", "title":"Books", "kind":"part", "material":"wood", "freestanding":true, "center":Vector3(0,1.29,0), "size":Vector3(0.62,0.25,0.2)},
-{"key":"shelves", "module":"wood_board", "title":"Shelves", "center":Vector3(0,0.9,0), "size":Vector3(1.54,0.72,0.28), "rotation":Vector3(0,0,90), "points":PackedVector2Array(-0.75,0.36,0.75,0.36,0.75,-0.36,-0.75,-0.36), "edge_screws":true, "rim":0.4, "requires":["books_low","books_high"]},
-{"key":"bookshelf_frame", "module":"tube_frame", "title":"Bookshelf frame", "center":Vector3(0,0.9,0), "size":Vector3(0.8,1.8,0.3), "scrap_yield":10, "requires":["shelves"]}
+{"key":"shelf_bottom", "module":"wood_board", "title":"Bottom shelf", "center":Vector3(0,0.15,0.01), "size":Vector3(0.24,0.72,0.03), "rotation":Vector3(90,-90,0), "points":PackedVector2Array(-0.09,0.36,0.09,0.36,0.09,-0.36,-0.09,-0.36), "edge_screws":true, "rim":0.4},
+{"key":"shelf_low", "module":"wood_board", "title":"Lower middle shelf", "center":Vector3(0,0.65,0.01), "size":Vector3(0.24,0.72,0.03), "rotation":Vector3(90,-90,0), "points":PackedVector2Array(-0.09,0.36,0.09,0.36,0.09,-0.36,-0.09,-0.36), "edge_screws":true, "rim":0.4, "requires":["books_low"]},
+{"key":"shelf_high", "module":"wood_board", "title":"Upper middle shelf", "center":Vector3(0,1.15,0.01), "size":Vector3(0.24,0.72,0.03), "rotation":Vector3(90,-90,0), "points":PackedVector2Array(-0.09,0.36,0.09,0.36,0.09,-0.36,-0.09,-0.36), "edge_screws":true, "rim":0.4, "requires":["books_high"]},
+{"key":"shelf_top", "module":"wood_board", "title":"Top shelf", "center":Vector3(0,1.65,0.01), "size":Vector3(0.24,0.72,0.03), "rotation":Vector3(90,-90,0), "points":PackedVector2Array(-0.09,0.36,0.09,0.36,0.09,-0.36,-0.09,-0.36), "edge_screws":true, "rim":0.4},
+{"key":"batten_left", "module":"wood_board", "title":"Left rear batten", "center":Vector3(-0.24,0.9,-0.12), "size":Vector3(0.044,1.72,0.02), "points":PackedVector2Array(0,-0.84,0,0.84), "requires":["shelf_bottom","shelf_low","shelf_high","shelf_top"]},
+{"key":"batten_right", "module":"wood_board", "title":"Right rear batten", "center":Vector3(0.24,0.9,-0.12), "size":Vector3(0.044,1.72,0.02), "points":PackedVector2Array(0,-0.84,0,0.84), "requires":["shelf_bottom","shelf_low","shelf_high","shelf_top"]},
+{"key":"bookshelf_frame", "module":"tube_frame", "title":"Bookshelf frame", "center":Vector3(0,0.9,0), "size":Vector3(0.8,1.8,0.3), "scrap_yield":10}
 ])

@@ -13,10 +13,14 @@ const PRESSED_STEEL := preload("res://data/materials/washer.gdshader")
 const PRESSED_STEEL_TWO_SIDED := preload("res://data/materials/washer_two_sided.gdshader")
 const CORROSION := preload("res://data/materials/salvage_rust.gdshader")
 const CORROSION_TWO_SIDED := preload("res://data/materials/salvage_rust_two_sided.gdshader")
+const FURNITURE_WOOD := preload("res://data/materials/furniture_wood.gdshader")
+const FURNITURE_CLOTH := preload("res://data/materials/upholstery.gdshader")
+const FURNITURE_LINEN := preload("res://data/materials/bed_linen.gdshader")
 const WEAR := preload("res://data/materials/wear.png")
 const LIGHT := "a2f9ff"
 static var _materials: Dictionary = {}
 static var _clean_finishes: Dictionary[ShaderMaterial, ShaderMaterial] = {}
+static var _soiled_finishes: Dictionary[Array, ShaderMaterial] = {}
 static var _rounded_meshes: Dictionary = {}
 static var _batch_materials: Dictionary[Array, ShaderMaterial] = {}
 static var _batch_meshes: Dictionary[Vector2i, PrimitiveMesh] = {}
@@ -164,6 +168,54 @@ static func _without_corrosion(source: Material) -> Material:
 		_:
 			return source
 	_clean_finishes[shader_source] = finish
+	return finish
+
+static func soil_furniture(root: Node3D, spec: Dictionary) -> void:
+	var plain: bool = spec.get("material", "") in ["wood", "fabric", "ceramic"]
+	# Sibling meshes get distinct offsets even when they share the same cushion or panel mesh.
+	# Use build order, independent of world pose, renderer draw order and node names.
+	var part := String(spec.object_id) + "/" + String(spec.key)
+	var phase := int(part.hash() % 32)
+	for geometry: GeometryInstance3D in root.find_children("*", "GeometryInstance3D", true, false):
+		if geometry.material_override:
+			var finish := _soiled(geometry.material_override, plain, phase)
+			if finish:
+				geometry.material_override = finish
+		elif geometry is MeshInstance3D and geometry.mesh:
+			for surface in geometry.mesh.get_surface_count():
+				var finish := _soiled(geometry.get_active_material(surface), plain, phase)
+				if finish:
+					geometry.set_surface_override_material(surface, finish)
+		phase = (phase + 7) % 32
+
+static func furniture_finish_accepts(source: Material, plain: bool) -> bool:
+	if source is ShaderMaterial:
+		return source.shader in [FURNITURE_WOOD, FURNITURE_CLOTH, FURNITURE_LINEN]
+	return (plain and source is StandardMaterial3D and source.metallic < 0.15 and source.roughness > 0.12
+			and source.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED and not source.albedo_texture
+			and source.shading_mode == BaseMaterial3D.SHADING_MODE_PER_PIXEL
+			and source.cull_mode == BaseMaterial3D.CULL_BACK and not source.vertex_color_use_as_albedo)
+
+static func _soiled(source: Material, plain: bool, phase: int) -> ShaderMaterial:
+	if not furniture_finish_accepts(source, plain):
+		return null
+	var key := [source, phase]
+	if _soiled_finishes.has(key):
+		return _soiled_finishes[key]
+	var finish: ShaderMaterial
+	if source is ShaderMaterial:
+		finish = source.duplicate() as ShaderMaterial
+	else:
+		var surface := source as StandardMaterial3D
+		finish = ShaderMaterial.new()
+		finish.shader = FURNITURE_WOOD
+		finish.set_shader_parameter("wood_grain", false)
+		finish.set_shader_parameter("honey", surface.albedo_color)
+		finish.set_shader_parameter("base_roughness", surface.roughness)
+		finish.set_shader_parameter("metalness", surface.metallic)
+		finish.set_shader_parameter("gloss", surface.metallic_specular)
+	finish.set_shader_parameter("furniture_dirt", Vector4(phase * 0.231, phase * 0.173, phase * 0.319, 1.0))
+	_soiled_finishes[key] = finish
 	return finish
 
 static func material(hex: String, lit := false, box_face := false) -> Material:

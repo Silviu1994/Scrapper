@@ -45,8 +45,10 @@ static func build(root: Node3D, spec: Dictionary) -> void:
 			Home._tap(root)
 		"basin":
 			Home._basin(root, size)
-		"shelves":
-			Bookshelf.boards(root, part_sections(spec), SHELVES.size())
+		"shelf_bottom", "shelf_low", "shelf_high", "shelf_top":
+			Bookshelf.board(root, size)
+		"batten_left", "batten_right":
+			Bookshelf.batten(root, size)
 		"books_low", "books_high":
 			Bookshelf.books(root, spec)
 		"drawer":
@@ -58,18 +60,8 @@ static func build(root: Node3D, spec: Dictionary) -> void:
 		"bookshelf_frame":
 			Bookshelf.frame(root, spec, collision(spec))
 
-# The two rear battens join the shelf boards into a lift-out unit.
 static func part_sections(spec: Dictionary) -> Array[AABB]:
-	var size: Vector3 = spec.size
-	if spec.key != "shelves":
-		return [_box(Vector3.ZERO, size)]
-	var boards: Array[AABB] = []
-	for height: float in SHELVES:
-		boards.append(_box(Vector3(height, 0, 0), Vector3(0.03, size.y, size.z - 0.02)))
-	for side: int in [-1, 1]:
-		boards.append(_box(Vector3(0, side * size.y / 3.0, -size.z * 0.5 + 0.025),
-			Vector3(SHELVES.back() * 2 + 0.03, 0.044, 0.03)))
-	return boards
+	return [_box(Vector3.ZERO, spec.size)]
 
 # Only the parts with open space inside need their own collision.
 static func collision(spec: Dictionary) -> Array[AABB]:
@@ -88,7 +80,7 @@ static func collision(spec: Dictionary) -> Array[AABB]:
 		for side: int in [-1, 1]:
 			sections.append(_box(Vector3(side * x, height, 0), Vector3(POST, 0.05, size.z - POST * 2)))
 	for height: float in [-size.y * 0.5 + 0.06, size.y * 0.5 - 0.06]:
-		sections.append(_box(Vector3(0, height, -z), Vector3(size.x - POST * 2, 0.06, 0.02)))
+		sections.append(_box(Vector3(0, height, -size.z * 0.5 + 0.01), Vector3(size.x - POST * 2, 0.06, 0.02)))
 	return sections
 
 # Posts, the rails the top is screwed through, the drawer runners, a shelf and a back brace.

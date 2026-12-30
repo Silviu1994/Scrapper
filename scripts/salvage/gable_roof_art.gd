@@ -24,6 +24,7 @@ static func build(root: Node3D, spec: Dictionary) -> void:
 			_sheets(root, spec)
 		"truss":
 			_truss(root, spec.half, _floor(spec), 0.0)
+			_blocks(root, spec, 0.0)
 			_eave(root, spec, -Roof.BAY * 0.5, Roof.BAY * 0.5)
 			for point: Vector2 in spec.points:
 				# A steel angle joins the truss to the plate under it.
@@ -33,6 +34,7 @@ static func build(root: Node3D, spec: Dictionary) -> void:
 			_gable(root, spec)
 			# From half way to the first truss out to the end of the overhang.
 			var wall := -(Roof.WALL + 0.04 - Roof.GABLE * 0.5)
+			_blocks(root, spec, wall)
 			_eave(root, spec, wall - Roof.BAY * 0.5, wall + Roof.RAKE)
 			_verge(root, spec, wall + Roof.RAKE)
 
@@ -44,8 +46,10 @@ static func part_sections(spec: Dictionary) -> Array[AABB]:
 	var size: Vector3 = spec.size
 	var sections: Array[AABB] = []
 	if spec.kind == "slope":
-		sections.append(_block(Vector3(size.x, 0.03, size.z), Vector3(0, spec.seat - 0.01, 0)))
-		sections.append(_block(Vector3(size.x, size.y, 0.03), Vector3(0, 0, size.z * 0.5 - 0.015)))
+		var face: float = spec.seat - Roof.FACE_DROP
+		var lip: float = face + size.z * 0.5
+		sections.append(_block(Vector3(size.x, size.y, 0.03), Vector3(0, 0, face)))
+		sections.append(_block(Vector3(size.x, 0.03, lip), Vector3(0, -size.y * 0.5 + 0.015, face - lip * 0.5)))
 		return sections
 	var half: float = spec.half
 	var low := _floor(spec)
@@ -69,18 +73,36 @@ static func part_sections(spec: Dictionary) -> Array[AABB]:
 static func _block(size: Vector3, center: Vector3) -> AABB:
 	return AABB(center - size * 0.5, size)
 
-# Ribs run from the ridge down to the eave. The lower edge is turned down, and the screws go there.
+# Ribs run from the ridge down to the eave. The lower edge folds down below the screw seats.
 static func _sheets(root: Node3D, spec: Dictionary) -> void:
 	var size: Vector3 = spec.size
 	var seat: float = spec.seat
-	var end := size.z * 0.5
-	Geo.box(root, Vector3(size.x, 0.015, size.z), Vector3(0, seat - 0.0175, 0), IRON)
+	var end := size.y * 0.5
+	var face := seat - Roof.FACE_DROP
+	var lip := face + size.z * 0.5
+	Geo.box(root, Vector3(size.x, size.y, Roof.SHEET_THICK), Vector3(0, 0, face - Roof.SHEET_THICK * 0.5), IRON)
 	for x: float in spec.ribs:
-		Geo.box(root, Vector3(0.055, 0.04, size.z - 0.03), Vector3(x, seat + 0.01, -0.015), RIB)
-	Geo.box(root, Vector3(size.x, size.y, 0.025), Vector3(0, 0, end - 0.0125), IRON)
+		Geo.box(root, Vector3(0.055, size.y - 0.03, 0.04), Vector3(x, 0.015, seat + 0.01), RIB)
+	Geo.box(root, Vector3(size.x, 0.025, lip), Vector3(0, -end + 0.0125, face - lip * 0.5), IRON)
 	# Half of the ridge cap, on the topmost sheet. The other slope carries the rest.
 	if spec.top:
-		Geo.box(root, Vector3(size.x, 0.025, 0.24), Vector3(0, seat + 0.04, -end + 0.11), RIDGE)
+		Geo.box(root, Vector3(size.x, 0.24, 0.025), Vector3(0, end - 0.11, seat + 0.04), RIDGE)
+
+# Each block widens the rafter under the two screw seats where neighboring sheets meet.
+static func _blocks(root: Node3D, spec: Dictionary, z: float) -> void:
+	const DEPTH := 0.09
+	var angle := atan(Roof.SLOPE)
+	var courses := Roof.courses(spec.half)
+	var run: float = (spec.half + Roof.EAVE) / cos(angle)
+	var ridge := Vector3(0, _floor(spec) + Roof.ridge_top(spec.half) - Roof.FOOT, z)
+	for side: int in [-1, 1]:
+		var along := Vector3(side * cos(angle), -sin(angle), 0)
+		var normal := Vector3(side * sin(angle), cos(angle), 0)
+		for row in courses.size() - 1:
+			var up := courses[row] - (Roof.LAP if row else 0.0) + Roof.SCREW_UP
+			var top := ridge + along * (run - up) + normal * (row * Roof.STEP - Roof.FACE_DROP - Roof.SHEET_THICK)
+			Geo.box(root, Vector3(0.18, DEPTH, 0.42), top - normal * DEPTH * 0.5, TIMBER_DARK,
+					false, Vector3(0, 0, -side * rad_to_deg(angle)))
 
 # The eave boards that close the roof from below: a fascia behind the sheets' lower edge and level
 # boards back to the wall. Each truss and gable carries its share, `from` and `to` along the ridge.
@@ -202,7 +224,7 @@ static func bundle(shell: Node3D, spec: Dictionary) -> Vector3:
 # Long side along X, as the Recycler takes it.
 static func _stack(shell: Node3D, size: Vector3) -> Vector3:
 	var sheets := ceili(size.x / SHEET - 0.01)
-	var long := size.z
+	var long := size.y
 	for i in sheets:
 		var at := Vector3((i % 2) * 0.03 - 0.015, (i - (sheets - 1) * 0.5) * 0.045, 0)
 		Geo.box(shell, Vector3(long, 0.012, SHEET), at + Vector3.DOWN * 0.01, IRON)

@@ -335,17 +335,21 @@ func _compare_finishes(entry: Dictionary) -> void:
 	if ids.is_empty():
 		check(false, entry.name + " has no mounted parts to compare")
 		return
+	var furniture: bool = entry.name in Devices.FURNITURE
 	if pictures:
 		match entry.name:
 			"air_compressor": await _air_compressor_view(entry, "assembled_weathered")
 			"distribution_cabinet": await _cabinet_finish_views(entry, "weathered", parts)
 			"water_pump": pass
-			_: await _whole(entry, "rusted_front", false)
+			_: await _whole(entry, "soiled_front" if furniture else "rusted_front", false)
 	if entry.name == "countertop_oven":
 		await _countertop_oven_underside(entry, "rusted", parts)
 	var copies := Geo.group(game.town, Vector3.ZERO, "CleanComparison")
 	var clean_parts := {}
 	var rusted_parts := 0
+	var soiled_parts := 0
+	var eligible_parts := 0
+	var unexpected_dirt: Array[String] = []
 	var unexpected_rust: Array[String] = []
 	var changed_mounts: Array[String] = []
 	for id: String in ids:
@@ -356,12 +360,25 @@ func _compare_finishes(entry: Dictionary) -> void:
 			rusted_parts += 1
 		if _has_rust(clean.shell):
 			unexpected_rust.append(clean.data.key)
+		if furniture:
+			var plain: bool = clean.data.get("material", "") in ["wood", "fabric", "ceramic"]
+			if _shell_has_finish(clean.shell, Geo.furniture_finish_accepts.bind(plain)):
+				eligible_parts += 1
+			if _shell_has_finish(original.shell, _is_soiled):
+				soiled_parts += 1
+			if _shell_has_finish(clean.shell, _is_soiled):
+				unexpected_dirt.append(clean.data.key)
 		if not _same_mount(original, clean):
 			changed_mounts.append(clean.data.key)
 		original.hide()
-	check(rusted_parts > 0 and unexpected_rust.is_empty(),
-		"%s uses corrosion on %d weathered parts, with remaining rust on the clean copy: %s"
-		% [entry.name, rusted_parts, unexpected_rust])
+	if furniture:
+		check(soiled_parts == eligible_parts and unexpected_dirt.is_empty() and unexpected_rust.is_empty(),
+			"%s uses dirt on %d/%d eligible weathered parts, with dirt or rust on clean parts: %s / %s"
+			% [entry.name, soiled_parts, eligible_parts, unexpected_dirt, unexpected_rust])
+	else:
+		check(rusted_parts > 0 and unexpected_rust.is_empty(),
+			"%s uses corrosion on %d weathered parts, with remaining rust on the clean copy: %s"
+			% [entry.name, rusted_parts, unexpected_rust])
 	check(changed_mounts.is_empty(), "%s keeps the same mounts, fasteners and collision: %s"
 		% [entry.name, changed_mounts])
 	if pictures:
@@ -460,15 +477,24 @@ func _same_mount(original: ScrapComponent, clean: ScrapComponent) -> bool:
 	return true
 
 func _has_rust(shell: Node3D) -> bool:
+	return _shell_has_finish(shell, _is_rusted)
+
+func _shell_has_finish(shell: Node3D, matches: Callable) -> bool:
 	for geometry: GeometryInstance3D in shell.find_children("*", "GeometryInstance3D", true, false):
 		if geometry.material_override:
-			if _is_rusted(geometry.material_override):
+			if matches.call(geometry.material_override):
 				return true
 		elif geometry is MeshInstance3D and geometry.mesh:
 			for surface in geometry.mesh.get_surface_count():
-				if _is_rusted(geometry.get_active_material(surface)):
+				if matches.call(geometry.get_active_material(surface)):
 					return true
 	return false
+
+func _is_soiled(material: Material) -> bool:
+	if not material is ShaderMaterial or material.shader not in [Geo.FURNITURE_WOOD, Geo.FURNITURE_CLOTH, Geo.FURNITURE_LINEN]:
+		return false
+	var dirt: Variant = material.get_shader_parameter("furniture_dirt")
+	return dirt is Vector4 and dirt.w > 0.0
 
 func _is_rusted(material: Material) -> bool:
 	if not material is ShaderMaterial:

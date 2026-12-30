@@ -6,8 +6,10 @@ extends Gear
 const Art := preload("res://scripts/worktable/worktable_art.gd")
 const Spot := preload("res://scripts/worktable/worktable_spot.gd")
 const ID := "worktable"
+const HEIGHTS := [Art.SIZE.y, 0.90, 1.20]
 
 var folded := true
+var _height_index := 0
 var _check := 0.0
 
 func _init() -> void:
@@ -27,7 +29,7 @@ func stand(hung: bool, pose: Transform3D) -> void:
 	if hung:
 		Art.folded(art, self)
 	else:
-		Art.open(art, self)
+		Art.open(art, self, height())
 	_placed()
 
 func take_blocker() -> String:
@@ -44,7 +46,71 @@ func fetch_blocker() -> String:
 	return "Clear the worktable first" if laden else ""
 
 func top() -> AABB:
-	return global_transform * AABB(Vector3(-Art.SIZE.x * 0.5, Art.UNDER, -Art.SIZE.z * 0.5),
+	return global_transform * _top_box()
+
+func height() -> float:
+	return HEIGHTS[_height_index]
+
+func cycle_height(backwards := false) -> void:
+	if folded or carried:
+		return
+	var next := posmod(_height_index + (-1 if backwards else 1), HEIGHTS.size())
+	var rise: float = HEIGHTS[next] - height()
+	var cargo := load_on_top()
+	var reason := _height_blocker(rise, cargo)
+	if reason:
+		notice.emit(reason)
+		return
+	_height_index = next
+	stand(false, global_transform)
+	_lower(cargo, Vector3.UP * rise)
+	cue.emit("detach")
+	notice.emit("")
+
+func _height_blocker(rise: float, cargo: Array[ScrapComponent]) -> String:
+	if _touching(global_transform, _above(), []).has(player):
+		return "Step off the worktable first"
+	if not Spot.supported(self, global_transform):
+		return "All four legs need level ground"
+	var surfaces := [ID]
+	for part in cargo:
+		surfaces.append(part.id)
+	# Only move loads assigned to this stack. A neighboring or fitted part can touch
+	# the top without being supported by it, and standing gear has its own support.
+	for part in cargo:
+		if part.door_moving or part.data.get("fixed", false) or not town.shelf_loads.get(part.id, "") in surfaces:
+			return "Clear the worktable first"
+	for id in town.shelf_loads:
+		if town.shelf_loads[id] in surfaces and not id in surfaces:
+			return "Clear the worktable first"
+	if not _touching(global_transform, _above(), cargo).is_empty():
+		return "Clear the worktable first"
+	var shift := Vector3.UP * rise
+	var slab := _top_box()
+	var top_sweep := slab.merge(AABB(slab.position + shift, slab.size)).grow(-0.003)
+	if not _touching(global_transform, top_sweep, cargo).is_empty():
+		return "Something is in the way"
+	for part in cargo:
+		var bounds := _load_bounds(part)
+		var sweep := bounds.merge(AABB(bounds.position + shift, bounds.size)).grow(-0.003)
+		# Include feet standing on top of a load even when the table moves down.
+		sweep.size.y += 0.02
+		if not _touching(Transform3D.IDENTITY, sweep, cargo).is_empty():
+			return "Something is in the way"
+	return ""
+
+func _load_bounds(part: ScrapComponent) -> AABB:
+	var recipe_size: Vector3 = part.data.size
+	var bounds := AABB() if part.packed else part.global_transform * AABB(-recipe_size * 0.5, recipe_size)
+	for child in part.get_children():
+		if child is CollisionShape3D and not child.disabled and child.shape is BoxShape3D:
+			var size: Vector3 = child.shape.size
+			var section: AABB = child.global_transform * AABB(-size * 0.5, size)
+			bounds = section if not bounds.has_volume() else bounds.merge(section)
+	return bounds
+
+func _top_box() -> AABB:
+	return AABB(Vector3(-Art.SIZE.x * 0.5, height() - Art.SLAB, -Art.SIZE.z * 0.5),
 			Vector3(Art.SIZE.x, Art.SLAB, Art.SIZE.z))
 
 # Everything that rests on the top, even partly, and whatever rests on that.
@@ -53,10 +119,10 @@ func load_on_top() -> Array[ScrapComponent]:
 	var seen := [self]
 	# What touches the top, and what was set on it: a wide load can stand clear of it on its own legs.
 	# A record left by something since fallen off it no longer counts.
-	var column := global_transform * AABB(Vector3(-Art.SIZE.x * 0.5, Art.UNDER, -Art.SIZE.z * 0.5),
+	var column := global_transform * AABB(Vector3(-Art.SIZE.x * 0.5, height() - Art.SLAB, -Art.SIZE.z * 0.5),
 			Vector3(Art.SIZE.x, 3.0, Art.SIZE.z))
 	var waiting := _touching(global_transform, _above(), seen) + _set_on([ID]).filter(func(part: ScrapComponent) -> bool:
-		return column.intersects(part.global_transform * AABB(-part.data.size * 0.5, part.data.size)))
+		return column.intersects(_load_bounds(part)))
 	while not waiting.is_empty():
 		var part := waiting.pop_back() as ScrapComponent
 		if not part or part in found or not _movable(part):
@@ -72,7 +138,7 @@ func load_on_top() -> Array[ScrapComponent]:
 			found.append(member)
 			seen.append(member)
 		for member in members:
-			var box := member.global_transform * AABB(-member.data.size * 0.5, member.data.size)
+			var box := _load_bounds(member)
 			box = AABB(Vector3(box.position.x, box.end.y - 0.01, box.position.z), Vector3(box.size.x, 0.05, box.size.z))
 			waiting.append_array(_touching(Transform3D.IDENTITY, box.grow(-0.003), seen))
 		waiting.append_array(_set_on(members.map(func(member: ScrapComponent) -> String: return member.id)))
@@ -93,7 +159,7 @@ func _movable(part: ScrapComponent) -> bool:
 
 # The thin space just over the top, in its own coordinates.
 func _above() -> AABB:
-	return AABB(Vector3(-Art.SIZE.x * 0.5 + 0.005, Art.SIZE.y - 0.008, -Art.SIZE.z * 0.5 + 0.005),
+	return AABB(Vector3(-Art.SIZE.x * 0.5 + 0.005, height() - 0.008, -Art.SIZE.z * 0.5 + 0.005),
 			Vector3(Art.SIZE.x - 0.01, 0.06, Art.SIZE.z - 0.01))
 
 func _touching(frame: Transform3D, box: AABB, ignored: Array) -> Array:
@@ -120,10 +186,10 @@ func _find_spot() -> Dictionary:
 	return Spot.find(self)
 
 func _draw_preview(parent: Node3D) -> void:
-	Art.open(parent, null)
+	Art.open(parent, null, height())
 
 func _spot_shape() -> String:
-	return ID
+	return "%s%d" % [ID, _height_index]
 
 func _set_down() -> void:
 	stand(false, spot.pose)

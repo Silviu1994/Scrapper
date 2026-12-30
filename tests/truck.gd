@@ -116,10 +116,10 @@ func _fittings() -> void:
 	check(tank.position.z - ScrapTank.WIDTH * 0.5 > wall.position.z + 0.97
 		and tank.position.z + ScrapTank.WIDTH * 0.5 + 0.02 < Layout.rib(Layout.panel_of(crawler.sections, "smelter")) - 0.21,
 		"The scrap tank stands between the tool wall and the rib before the smelter")
-	check(wall.hung == ["screwdriver", "wrench"], "The two hand tools hang there")
-	crawler.show_tools(["electric_screwdriver", "electric_wrench", "powered"])
+	check(wall.hung.is_empty(), "The slots start empty with the tools carried")
+	crawler.show_tools(["electric_screwdriver", "electric_wrench", "powered"], ["screwdriver", "wrench", "powered"])
 	check(wall.hung == ["electric screwdriver", "electric wrench", "cutter"], "The bought tools take their place")
-	crawler.show_tools([])
+	crawler.show_tools([], [])
 	check(Layout.front(3) <= 13.5, "The small truck stays on the ground the street keeps clear")
 
 # Walk there and back with the player's own legs.

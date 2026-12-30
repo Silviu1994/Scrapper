@@ -10,20 +10,16 @@ static var _frames: Dictionary[Vector3, ArrayMesh] = {}
 static var _cube := BoxMesh.new().get_faces()
 static var _cloth := StandardMaterial3D.new()
 
-# The load stands on its side in the recipe. Turn the grain along the
-# shelf spans and keep the upper faces exactly on the collision planes.
-static func boards(root: Node3D, sections: Array[AABB], board_count: int) -> void:
-	for i in board_count:
-		var section := sections[i]
-		var size := section.size
-		var board := Wardrobe._board(root, Vector3(size.y, size.x, size.z),
-				section.get_center(), Storage._walnut, 0.005)
-		board.rotation.z = -PI * 0.5
-		board.name = "WalnutShelf" + str(i)
-	for i in range(board_count, sections.size()):
-		var section := sections[i]
-		var batten := Wardrobe._board(root, section.size, section.get_center(), Storage._walnut, 0.004)
-		batten.name = "RearBatten" + str(i - board_count)
+# Turn the grain along the span of the board.
+static func board(root: Node3D, size: Vector3) -> void:
+	var shelf := Wardrobe._board(root, Vector3(size.y, size.x, size.z), Vector3.ZERO, Storage._walnut, 0.005)
+	shelf.rotation.z = -PI * 0.5
+	shelf.name = "WalnutShelf"
+
+static func batten(root: Node3D, size: Vector3) -> void:
+	var stop := Wardrobe._board(root, Vector3(size.y, size.x, size.z), Vector3.ZERO, Storage._walnut, 0.004)
+	stop.rotation.z = PI * 0.5
+	stop.name = "RearBatten"
 
 static func frame(root: Node3D, spec: Dictionary, sections: Array[AABB]) -> void:
 	var size: Vector3 = spec.size
@@ -33,9 +29,22 @@ static func frame(root: Node3D, spec: Dictionary, sections: Array[AABB]) -> void
 	steel.name = "ShelfFrame"
 	steel.mesh = _frames[size]
 	root.add_child(steel)
-	for tab: Dictionary in spec.get("lid_tabs", []):
-		var bore := Geo.drum(root, 0.009, 0.002, tab.rim, Sol.INK, Vector3(0, 0, 90), 16)
-		bore.name = "ShelfBore" + str(root.get_child_count())
+	for i in range(4, sections.size() - 2):
+		var rail := sections[i].get_center()
+		# Each shelf uses the same side-screw spacing. The recipe resolves it
+		# in the last shelf's tabs, and each rail supplies the shelf height.
+		for tab: Dictionary in spec.get("lid_tabs", []):
+			if signf(tab.rim.x) != signf(rail.x):
+				continue
+			var point := Vector3(tab.rim.x, rail.y, tab.rim.z)
+			var bore := Geo.drum(root, 0.009, 0.002, point, Sol.INK, Vector3(0, 0, 90), 16)
+			bore.name = "ShelfBore" + str(root.get_child_count())
+	for i in [-2, -1]:
+		var crossbar := sections[i]
+		for side: int in [-1, 1]:
+			var point := Vector3(side * size.x * 0.3, crossbar.get_center().y, crossbar.end.z)
+			var bore := Geo.drum(root, 0.008, 0.002, point, Sol.INK, Vector3(90, 0, 0), 16)
+			bore.name = "BattenBore" + str(root.get_child_count())
 	var lintel: AABB = sections.back()
 	var tag := lintel.get_center() + Vector3.BACK * (lintel.size.z * 0.5 + 0.001)
 	Sol.tag(root, tag, 0.106, "K1")
@@ -54,7 +63,7 @@ static func _make_frame(sections: Array[AABB]) -> ArrayMesh:
 		Rails._bar(brass, foot + Vector3.UP * 0.034, Vector3.UP, 0.036, 0.039, 0.039)
 		Rails._bar(brass, foot + Vector3.UP * (height - 0.006), Vector3.UP, 0.012, 0.04, 0.04)
 	# Two short cross rails per shelf. A folded lip bears the weight of
-	# each board. Flush ends on the outer rails take the four screws.
+	# each board. The four screws pass through the side rails into that board.
 	for i in range(4, sections.size() - 2):
 		var rail := sections[i]
 		var at := rail.get_center()

@@ -1,6 +1,7 @@
 extends Node3D
 
-# The pegboard where the owned tools hang, only to look at. Local +Z faces the aisle.
+# The pegboard where the player's tools can hang. Local +Z faces the aisle.
+const SLOT_LAYER := 8 # Aimed at by the interaction ray, with no collision when walking.
 const Sol := preload("res://scripts/salvage/washer_casing.gd")
 const Finish := Sol.Finish
 const HandWrench := preload("res://scripts/player/wrench.gd")
@@ -10,9 +11,15 @@ const ElectricScrewdriver := preload("res://scripts/player/electric_screwdriver.
 const Cutter := preload("res://scripts/player/cutter_art.gd")
 const BOARD := "343c3c"
 
-## The names of the tools hanging there now.
+class Slot extends Station:
+	var tool: String
+
+## What is shown hanging there now.
 var hung: Array[String] = []
 var _tools: Node3D
+var _slots: Dictionary[String, Slot] = {}
+var _models: Dictionary[String, Node3D] = {}
+var _purchased: Array = []
 
 func _ready() -> void:
 	var board := Geo.group(self, Vector3.ZERO, "Board")
@@ -37,44 +44,70 @@ func _ready() -> void:
 	for i in 14:
 		Geo.drum(board, 0.008, 0.04, Vector3(0.5 + i % 7 * 0.04, 1.015, 0.045 + i / 7 * 0.045), Geo.EDGE, Vector3(0, i * 27, 90), 6)
 	Geo.lamp(board, Vector3(0, 2.2, 0.45), "ffdcae", 0.35, 1.8)
+	_slot("screwdriver", Vector3(0.46, 1.91, 0.19), Vector3(0.82, 0.76, 0.32))
+	_slot("wrench", Vector3(-0.46, 1.91, 0.19), Vector3(0.82, 0.76, 0.32))
+	_slot("powered", Vector3(-0.05, 1.24, 0.22), Vector3(1.38, 0.56, 0.38))
+	for label: Array in [["WRENCH", -0.46, 2.26], ["SCREWDRIVER", 0.46, 2.26], ["CUTTER", -0.05, 1.49]]:
+		Geo.label(board, label[0], Vector3(label[1], label[2], 0.044), 0.047, Finish.CREAM)
 	Geo.batch_static(board)
 
-# Each electric tool takes the hand tool's place, and the cutter hangs once it is bought.
-func show_owned(purchased: Array) -> void:
+func _slot(tool: String, at: Vector3, size: Vector3) -> void:
+	var slot := Slot.new()
+	slot.tool = tool
+	slot.name = tool.capitalize() + "Slot"
+	slot.collision_layer = SLOT_LAYER
+	slot.collision_mask = 0
+	add_child(slot)
+	slot.position = at
+	Geo.hitbox(slot, size)
+	_slots[tool] = slot
+
+func show_tools(purchased: Array, stored: Array) -> void:
+	if not _tools or _purchased != purchased:
+		_build_tools(purchased)
+		_purchased = purchased.duplicate()
+	hung.clear()
+	for tool: String in _slots:
+		var model := _models.get(tool) as Node3D
+		if model:
+			model.visible = tool in stored
+			if model.visible:
+				hung.append(_slots[tool].title.to_lower().trim_prefix("manual "))
+
+# An electric tool replaces the hand tool in the same slot.
+func _build_tools(purchased: Array) -> void:
 	if _tools:
 		remove_child(_tools)
 		_tools.queue_free()
 	_tools = Geo.group(self, Vector3.ZERO, "Tools")
-	hung.clear()
+	_models.clear()
+	for tool: String in _slots:
+		_slots[tool].title = Connections.rack_label(tool, purchased)
 	if Connections.electric("screwdriver", purchased):
-		_hang(ElectricScrewdriver.new(), Vector3(0.24, 1.98, 0.14), 90.0, 2.3)
-		hung.append("electric screwdriver")
+		_hang("screwdriver", ElectricScrewdriver.new(), Vector3(0.24, 1.98, 0.14), 90.0, 2.3)
 		_hooks([Vector3(0.34, 2.05, 0), Vector3(0.6, 2.05, 0)])
 	else:
-		_hang(HandScrewdriver.new(), Vector3(0.5, 2.1, 0.09), 0.0, 2.8)
-		hung.append("screwdriver")
+		_hang("screwdriver", HandScrewdriver.new(), Vector3(0.5, 2.1, 0.09), 0.0, 2.8)
 		_hooks([Vector3(0.44, 1.73, 0), Vector3(0.56, 1.73, 0)])
 	if Connections.electric("wrench", purchased):
-		_hang(ElectricWrench.new(), Vector3(-0.72, 1.98, 0.15), 90.0, 2.1)
-		hung.append("electric wrench")
+		_hang("wrench", ElectricWrench.new(), Vector3(-0.72, 1.98, 0.15), 90.0, 2.1)
 		_hooks([Vector3(-0.58, 2.05, 0), Vector3(-0.34, 2.05, 0)])
 	else:
-		_hang(HandWrench.new(), Vector3(-0.46, 2.02, 0.09), 0.0, 3.0)
-		hung.append("wrench")
+		_hang("wrench", HandWrench.new(), Vector3(-0.46, 2.02, 0.09), 0.0, 3.0)
 		_hooks([Vector3(-0.55, 1.94, 0), Vector3(-0.37, 1.94, 0)])
 	if "powered" in purchased:
 		var body := Geo.group(_tools, Vector3(-0.06, 1.24, 0.21), "HungCutter")
 		body.rotation_degrees.y = 90
 		body.scale = Vector3.ONE * 1.5
 		Cutter.build(body).plasma.hide()
-		hung.append("cutter")
-		_hooks([Vector3(-0.3, 1.1, 0), Vector3(0.12, 1.1, 0)])
+		_models["powered"] = body
+	_hooks([Vector3(-0.3, 1.1, 0), Vector3(0.12, 1.1, 0)])
 
 # The hand tools pose themselves as they enter the tree, so they are placed after it.
-
-func _hang(tool: Node3D, at: Vector3, yaw: float, size: float) -> void:
+func _hang(slot: String, tool: Node3D, at: Vector3, yaw: float, size: float) -> void:
 	_tools.add_child(tool)
 	tool.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(yaw)).scaled(Vector3.ONE * size), at)
+	_models[slot] = tool
 
 func _hooks(places: Array) -> void:
 	for at: Vector3 in places:

@@ -11,6 +11,7 @@ const HandScrewdriver := preload("res://scripts/player/screwdriver.gd")
 const ElectricWrench := preload("res://scripts/player/electric_wrench.gd")
 const ElectricScrewdriver := preload("res://scripts/player/electric_screwdriver.gd")
 const CutterArt := preload("res://scripts/player/cutter_art.gd")
+const ToolWall := preload("res://scripts/factory/tool_wall.gd")
 const TURN_GLOW := Color(0.6, 0.36, 0.08)
 const CUT_GLOW := Color(0.1, 0.6, 0.65)
 
@@ -113,10 +114,31 @@ func select_mode(value: String) -> bool:
 		# Only the cutter can be missing.
 		notice.emit("The cutter is sold at the Sol booth")
 		return false
+	if Connections.stored(value, state):
+		notice.emit("%s is on the tool rack" % Connections.rack_label(value, state.purchased))
+		return false
 	mode = value
 	_equip()
 	notice.emit("Tool   /   " + Connections.label(value, state.purchased))
 	return true
+
+func toggle_storage(slot: String) -> void:
+	if _carrying():
+		notice.emit("Free your hands first")
+		return
+	if not Connections.owned(slot, state):
+		notice.emit("The cutter is sold at the Sol booth")
+		return
+	stop()
+	if Connections.stored(slot, state):
+		state.stored_tools.erase(slot)
+	else:
+		state.stored_tools.append(slot)
+		if Connections.rack_slot(mode) == slot:
+			mode = "auto"
+	town.crawler.show_tools(state.purchased, state.stored_tools)
+	_equip()
+	mechanic.update(0.0)
 
 func _equip() -> void:
 	var connection := ""
@@ -160,7 +182,7 @@ func _glow(connection: String) -> StandardMaterial3D:
 func _camera_hit(distance: float) -> Dictionary:
 	var origin := eyes.global_position
 	var end := origin - eyes.global_basis.z * distance
-	var ray := PhysicsRayQueryParameters3D.create(origin, end, 3)
+	var ray := PhysicsRayQueryParameters3D.create(origin, end, 3 | ToolWall.SLOT_LAYER)
 	# The rails of the ladder underfoot are never in the way.
 	if town and town.player.ladder:
 		ray.exclude = [town.player.ladder.get_rid()]
@@ -223,7 +245,7 @@ func scan(delta: float) -> void:
 	var working := turning and on_connection and not too_far and not _carrying() and delta > 0
 	var cutting := false
 	wrenching = false
-	if working and target is ScrapComponent and bolt_index >= 0:
+	if working and target is ScrapComponent and bolt_index >= 0 and not active_tool.is_empty():
 		var work_time := Connections.seconds(active_tool, state.purchased) if quick_removal else delta
 		var applied := town.turn(target, bolt_index, work_time, mode)
 		if applied and town.line.detached(target.id):
@@ -325,6 +347,13 @@ func rotate_device() -> void:
 	else:
 		return
 	_find_drop_point(_camera_hit(reach), true)
+
+func adjust_worktable(backwards: bool) -> void:
+	if not can_process() or not town or town.line.hands_full() or _pushing():
+		return
+	var table := _camera_hit(reach).get("collider") as Worktable
+	if table:
+		table.cycle_height(backwards)
 
 func turn_over() -> void:
 	if can_process() and town.line.held_gear:

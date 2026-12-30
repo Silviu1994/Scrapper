@@ -15,6 +15,7 @@ var sound_enabled := _sound_choice:
 		sound_enabled = value
 		_sound_choice = value
 var purchased: Array[String] = []
+var stored_tools: Array[String] = [] # Rack contents for this session, by tool slot.
 var refined: Dictionary[String, int] = {"metal": 0}
 var line := ScrapLine.new()
 

@@ -31,7 +31,7 @@ Sizes are W × H × D in metres. Loads are in the order they come off; loads joi
 | Armchair | 0.8 × 0.8 × 0.8 | Back cushion and seat cushion, steel frame | None | 10 |
 | Television | 1 × 0.7 × 0.4 | Steel back, motherboard (kept whole), steel case | 6 screws | 15 |
 | TV cabinet | 1.4 × 0.5 × 0.5 | Wood doors and wood top, steel cabinet | 8 screws | 10 |
-| Bookshelf | 0.8 × 1.8 × 0.3 | Wood shelves, steel frame | 4 screws | 10 |
+| Bookshelf | 0.8 × 1.8 × 0.3 | Four separate wood shelves, two rear battens, steel frame. Each book row comes off before its own shelf | 4 side screws per shelf, 2 screws per batten | 10 |
 | Single bed | 1 × 0.9 × 2.1 | Bare mattress and wood headboard, steel frame last | 4 screws | 15 |
 | Double bed | 1.6 × 0.9 × 2.1 | Bare mattress and wood headboard, steel frame last | 4 screws | 15 |
 | Wardrobe | 1 × 2 × 0.6 | Wood doors, steel box | 4 screws | 15 |

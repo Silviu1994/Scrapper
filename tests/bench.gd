@@ -6,7 +6,7 @@ const Stand := preload("res://scripts/worktable/worktable_stand.gd")
 const Art := preload("res://scripts/worktable/worktable_art.gd")
 const Spot := preload("res://scripts/worktable/worktable_spot.gd")
 const Platform := preload("res://scripts/sites/platform.gd")
-const SMALL := ["washer", "dryer", "dishwasher", "oven", "countertop_oven", "microwave", "dining_table", "chair", "low_table", "armchair", "sink", "television", "water_heater", "boiler", "air_conditioner", "chest_freezer", "home_battery", "air_compressor", "distribution_cabinet", "desk", "bedside_table", "tv_cabinet", "chest_of_drawers", "kitchen_base", "kitchen_drawers", "kitchen_sink", "kitchen_tall", "garden_table", "garden_chair", "grill", "porch_bench", "shoe_rack", "toy_box"]
+const SMALL := ["washer", "dryer", "dishwasher", "oven", "countertop_oven", "microwave", "dining_table", "chair", "low_table", "armchair", "sink", "television", "water_heater", "boiler", "air_conditioner", "chest_freezer", "home_battery", "air_compressor", "distribution_cabinet", "desk", "bedside_table", "tv_cabinet", "chest_of_drawers", "bookshelf", "kitchen_base", "kitchen_drawers", "kitchen_sink", "kitchen_tall", "garden_table", "garden_chair", "grill", "porch_bench", "shoe_rack", "toy_box"]
 const SIDES := [Vector3(0, 0, 1), Vector3(1, 0, 0), Vector3(0, 0, -1), Vector3(-1, 0, 0)]
 const MIDDLE := Vector3(-8, 0, -55) # Open yard, where the table stands for the work.
 var table: Worktable
@@ -18,6 +18,7 @@ func run() -> void:
 	await _load()
 	await _hung()
 	await _controls()
+	await _height_settings()
 	await _one_at_a_time()
 	await _walk_around()
 	await _four_sides()
@@ -58,7 +59,12 @@ func _to_middle() -> bool:
 # E on the set table from one of its sides, at its rim.
 func _aim_table(side := Vector3(0, 0, 1)) -> void:
 	player.global_position = table.global_position + side * 1.5 + Vector3.UP * 0.01
-	look(table.global_position + Vector3(side.x * 0.6, Art.SIZE.y - 0.02, side.z * 0.42))
+	look(table.global_position + Vector3(side.x * 0.6, table.height() - 0.02, side.z * 0.42))
+
+# The front leg stays visible even when the load hides the rim from eye level.
+func _aim_table_leg() -> void:
+	player.global_position = table.to_global(Vector3(Art.LEG_X, 0.01, 1.5))
+	look(table.to_global(Vector3(Art.LEG_X, 0.19, Art.LEG_Z)))
 
 func _hung() -> void:
 	var hooks: Node3D = game.town.crawler.get_node("WorktableStand")
@@ -157,6 +163,52 @@ func _one_at_a_time() -> void:
 	check(not table.take() and said == [ScrapTown.TOO_BIG], "The table is not taken on a ladder: %s" % [said])
 	put_ladder_back()
 
+func _height_settings() -> void:
+	check(await _to_middle(), "Set the worktable down to adjust it")
+	var feet := table.global_position
+	check(is_equal_approx(table.top().end.y - feet.y, 0.60), "The default tabletop is 60 cm high")
+	for height: float in [0.90, 1.20]:
+		_aim_table()
+		check(tool.target == table, "Aim at the table before pressing H")
+		select_key(KEY_H)
+		await physics_frame
+		await physics_frame
+		var ray := PhysicsRayQueryParameters3D.create(feet + Vector3.UP * 2.0, feet, 2)
+		var hit := table.get_world_3d().direct_space_state.intersect_ray(ray)
+		check(hit.get("collider") == table and is_equal_approx(hit.get("position", feet).y - feet.y, height)
+			and is_equal_approx(table.top().end.y - feet.y, height)
+			and table.global_position.is_equal_approx(feet), "At %.2f m the collider and usable top agree and the feet stay put" % height)
+	# The chosen height follows the gear, but its folded size still fits the hooks.
+	table.go_home()
+	check(table.at_home() and is_equal_approx(table.height(), 1.20), "It folds and remembers its height")
+	check(await _to_middle() and is_equal_approx(table.height(), 1.20), "It opens at the chosen height")
+	player.global_position = feet + Vector3.UP * 1.205
+	await physics_frame
+	said.clear()
+	table.cycle_height()
+	check(is_equal_approx(table.height(), 1.20) and said == ["Step off the worktable first"],
+		"The table stays up while the player stands on it")
+	_aim_table()
+	await physics_frame
+	await physics_frame
+	_aim_table()
+	said.clear()
+	select_key(KEY_H)
+	await physics_frame
+	await physics_frame
+	check(is_equal_approx(table.height(), 0.60), "H cycles back to 60 cm: %s (%s)" % [str(said), tool.target])
+	var radio: WorkshopRadio = game.town.radio
+	check(radio.take() and await _set_on_table() and game.town.shelf_loads.get(radio.title) == Worktable.ID,
+		"The radio stands on the table")
+	var radio_at := radio.global_position
+	_aim_table()
+	said.clear()
+	select_key(KEY_H)
+	check(is_equal_approx(table.height(), 0.60) and radio.global_position.is_equal_approx(radio_at)
+		and said == ["Clear the worktable first"], "The table stays put under the radio")
+	radio.go_home()
+	await physics_frame
+
 func _walk_around() -> void:
 	var center := Vector2(middle.x, middle.z)
 	var half := Vector2(Art.SIZE.x, Art.SIZE.z) * 0.5 + Vector2.ONE * 0.6
@@ -188,7 +240,7 @@ func _set_on_table(side := Vector3(0, 0, 1), height := 0.0) -> bool:
 	player.global_position = middle + side * 1.6 + Vector3.UP * 0.01
 	await physics_frame
 	await physics_frame
-	look(middle + Vector3.UP * (Art.SIZE.y + height))
+	look(middle + Vector3.UP * (table.height() + height))
 	press_e()
 	await physics_frame
 	await physics_frame
@@ -242,6 +294,39 @@ func _loaded() -> void:
 	var both := table.load_on_top()
 	check(both.size() > 10 and both.all(func(part: ScrapComponent) -> bool:
 			return part.data.object_id in [device_id("washer"), device_id("microwave")]), "Both count as its load")
+	var before := _box(_object("microwave"))
+	var washer_before := _box(_object("washer"))
+	var microwave_id := device_id("microwave")
+	var microwave_y: float = line.device_positions[microwave_id][1]
+	var ceiling := Geo.solid(game, Vector3(0.35, 0.06, 0.35), Vector3(middle.x, before.end.y + 0.43, middle.z))
+	await physics_frame
+	_aim_table_leg()
+	check(tool.target == table, "Aim at the leg below the stack: %s" % [tool.target])
+	said.clear()
+	select_key(KEY_H)
+	await physics_frame
+	await physics_frame
+	check(is_equal_approx(table.height(), 0.90) and is_equal_approx(_box(_object("microwave")).position.y, before.position.y + 0.30)
+		and is_equal_approx(_box(_object("washer")).position.y, washer_before.position.y + 0.30)
+		and is_equal_approx(float(line.device_positions[microwave_id][1]), microwave_y + 0.30)
+		and table.load_on_top().size() == both.size(), "At 90 cm the whole stack moves and stays supported: %s" % [said])
+	_aim_table_leg()
+	said.clear()
+	select_key(KEY_H)
+	check(is_equal_approx(table.height(), 0.90) and said == ["Something is in the way"],
+		"At the next height the top load would hit the ceiling: %s (%s)" % [str(said), tool.target])
+	var reverse := InputEventKey.new()
+	reverse.physical_keycode = KEY_H
+	reverse.shift_pressed = true
+	reverse.pressed = true
+	player.handle_control(reverse)
+	await physics_frame
+	await physics_frame
+	check(is_equal_approx(table.height(), 0.60) and _box(_object("microwave")).is_equal_approx(before)
+		and _box(_object("washer")).is_equal_approx(washer_before)
+		and is_equal_approx(float(line.device_positions[microwave_id][1]), microwave_y),
+		"Shift+H lowers the stack even while the next height is blocked and updates the stored position")
+	ceiling.free()
 	check(_lift("microwave") and await _down(Vector3(-13, 0, -55)), "Microwave away")
 	check(_lift("washer") and await _down(Vector3(-16, 0, -55)), "Washer away")
 	check(table.load_on_top().is_empty(), "Cleared")
@@ -271,6 +356,16 @@ func _loose_part() -> void:
 	var lid: ScrapComponent = parts[device_id("fridge") + "/top"]
 	check(game.town.pick_up(lid) and await _set_on_table(), "Set a loose part on the worktable")
 	check(lid.freeze and absf(lid.global_position.y - Art.SIZE.y - 0.016) < 0.01, "It lies flat on top")
+	var before := lid.global_position
+	for height: float in [0.90, 1.20, 0.60]:
+		_aim_table_leg()
+		said.clear()
+		select_key(KEY_H)
+		await physics_frame
+		await physics_frame
+		check(is_equal_approx(table.height(), height) and is_equal_approx(lid.global_position.y, before.y + height - Art.SIZE.y)
+			and is_equal_approx(float(line.dropped[lid.id][1]), lid.global_position.y),
+			"The loose part and its stored position follow the tabletop to %.2f m: %s (%s)" % [height, str(said), tool.target])
 	check(game.town.pick_up(lid) and game.town.drop_at(Vector3(20, 0.4, -46)), "Take it off again")
 
 func _take_apart(key: String) -> void:

@@ -75,7 +75,7 @@ func _outside_and_in() -> void:
 				["outside_house_door", 55.0, Vector3(-8.0, 0.9, door - 3.2), Vector3(-2.8, 0.5, door)],
 				["corner", 50.0, Vector3(-12.0, 2.6, Layout.front(3) + 8.0), Vector3(0, 0.9, 7.5)]]:
 			await _shot("%s_%s" % [row[0], state], row[1], row[2], row[3])
-	crawler.show_tools(GameState.booth_tools())
+	crawler.show_tools(GameState.booth_tools(), ["screwdriver", "wrench", "powered"])
 	await _shot("tool_wall_electric", 50.0, Vector3(0.2, 1.65, 1.6), Vector3(-2.7, 1.6, 1.41))
 	game.free()
 	await tree.process_frame

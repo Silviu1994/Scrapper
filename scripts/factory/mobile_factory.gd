@@ -103,9 +103,9 @@ func radio_spot() -> Vector3:
 func picture_spot() -> Vector3:
 	return Vector3(0, 0, Layout.cab_start(_panels)) + Cabin.PICTURE
 
-func show_tools(purchased: Array) -> void:
+func show_tools(purchased: Array, stored: Array) -> void:
 	if tool_wall:
-		tool_wall.show_owned(purchased)
+		tool_wall.show_tools(purchased, stored)
 
 # One in each side of the cab, hinged at the doorway's front edge.
 func _add_side_doors() -> void:
@@ -125,7 +125,7 @@ func _add_tool_wall() -> void:
 	add_child(tool_wall)
 	tool_wall.position = Vector3(-2.63, 0, stand("tools"))
 	tool_wall.rotation.y = PI / 2
-	tool_wall.show_owned([])
+	tool_wall.show_tools([], [])
 
 func _deck() -> void:
 	Geo.solid(self, Vector3(6, 0.64, _long), Vector3(0, -0.32, _long * 0.5))

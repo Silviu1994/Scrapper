@@ -90,7 +90,7 @@ func _part() -> void:
 		["E G Set down", "R Rotate", "LMB Throw"], "A panel")
 	check(game.town.smelter_refusal() == "Take scrap to the Recycler outside", "Scrap still goes to the Recycler")
 	game.town.scrapper.snap(true)
-	check(_at(game.town.scrapper)[0] == "E Deposit", "The lowered rollers take it")
+	check(_at(game.town.scrapper)[0] == "E Scrap", "The lowered rollers take it")
 	game.town.scrapper.snap(false)
 	check(_at(game.town.scrapper)[0] == "G Drop", "Folded up they do not")
 	_buttons()

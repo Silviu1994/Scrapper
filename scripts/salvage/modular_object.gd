@@ -11,7 +11,7 @@ const WorkshopSlots := preload("res://scripts/factory/workshop_slots.gd")
 		"chest_freezer", "air_conditioner", "boiler", "vehicle", "home_battery",
 		"air_compressor", "distribution_cabinet", "water_pump") var map_symbol := "washer"
 @export var art: Script
-## Use the same cabinet and components with or without corrosion.
+## Use the same parts with or without salvage wear.
 @export var weathered := true
 @export var parts: Array[Dictionary]
 @export var panel_inset := 0.095
@@ -55,6 +55,8 @@ static func build_art(shell: Node3D, spec: Dictionary) -> Node3D:
 	_build_art(body, spec)
 	if not spec.get("weathered", true):
 		Geo.clean_salvage_finish(body)
+	elif spec.get("map_symbol", "") == "furniture":
+		Geo.soil_furniture(body, spec)
 	return body
 
 static func _build_art(body: Node3D, spec: Dictionary) -> void:

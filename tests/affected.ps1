@@ -137,7 +137,8 @@ function Get-Suites([string] $File) {
         # Frames, rooms, houses and the ground.
         '^scripts/salvage/house_door_art\.gd$' { 'testing:house_doors'; $house; 'empty_plot'; break }
         '^scripts/salvage/(building_blueprint|building_modules|frame_stair_art|frame_stairs|modular_building|steel_art|garage_art)\.gd$' { $frame; break }
-        '^data/rooms/[^/]+\.tres$|^data/houses/family_house\.tres$|^scripts/salvage/(partitions|house_plan|room|gable_roof|gable_roof_art|siding|siding_art|insulation|insulation_art|porch|porch_art)\.gd$' { $house; break }
+        '^scripts/salvage/gable_roof(_art)?\.gd$' { $house; 'ladder'; 'bench'; break }
+        '^data/rooms/[^/]+\.tres$|^data/houses/family_house\.tres$|^scripts/salvage/(partitions|house_plan|room|siding|siding_art|insulation|insulation_art|porch|porch_art)\.gd$' { $house; break }
         # furniture.gd builds the two ready-made rooms of the plot editor.
         '^data/houses/(kitchen|bathroom)\.tres$' { $furniture; break }
         '^scripts/salvage/street\.gd$|^scripts/sites/(asphalt|driveway|fence|front_yard|grass|platform|room_floor)\.gd$|^data/materials/(asphalt|dirt|driveway|floor)\.gdshader$' { 'street'; break }
@@ -148,7 +149,7 @@ function Get-Suites([string] $File) {
         # The plot, its editor and the workshop.
         '^scripts/salvage/plot_layout\.gd$|^scripts/ui/plot_editor\.gd$' { 'plot_smoke', 'empty_plot'; break }
         '^scripts/systems/safe_file\.gd$' { 'plot_smoke', 'empty_plot', 'sol_booth'; break }
-        '^scripts/main\.gd$' { 'empty_plot', 'contract', 'sol_yard', 'sol_booth'; break }
+        '^scripts/main\.gd$' { 'empty_plot', 'contract', 'sol_yard', 'sol_booth', 'tool_shop'; break }
         '^scenes/plot\.tscn$|^scripts/factory/waste_station\.gd$' { 'empty_plot'; break }
 
         # The booth, its screen, the bill and what it saves.
@@ -160,7 +161,8 @@ function Get-Suites([string] $File) {
         # The Sol yard: maps as data, the contract list, the board, the gate and the way there and back.
         '^data/maps/street\.tres$' { 'empty_plot', 'sol_yard'; break }
         '^data/maps/[^/]+\.tres$|^scripts/salvage/map_plan\.gd$|^scripts/factory/(contract_board|contract_list)\.gd$|^scripts/sites/(yard_gate|steel_fence)\.gd$' { 'sol_yard', 'sol_booth'; break }
-        '^scripts/factory/(cabin|cab_shell|mobile_factory|truck_layout|truck_chassis|trailer_front|tool_wall)\.gd$|^scenes/factory/mobile_factory\.tscn$' { 'truck', 'empty_plot', 'shredder_feed', 'ramp'; break }
+        '^scripts/factory/(mobile_factory|tool_wall)\.gd$' { 'truck', 'empty_plot', 'shredder_feed', 'ramp', 'tool_shop'; break }
+        '^scripts/factory/(cabin|cab_shell|truck_layout|truck_chassis|trailer_front)\.gd$|^scenes/factory/mobile_factory\.tscn$' { 'truck', 'empty_plot', 'shredder_feed', 'ramp'; break }
         '^scripts/factory/side_door(_art)?\.gd$' { 'truck', 'sol_yard', 'empty_plot'; break }
         '^scripts/factory/(scrapper|scrapper_art|feed_clip)\.gd$|^data/materials/shredder_(enamel|feed|rust)\.gdshader$' { 'shredder_feed'; break }
         # The ramp that closes the back, and what it shares with the rollers.
@@ -192,7 +194,9 @@ function Get-Suites([string] $File) {
         '^scripts/factory/station\.gd$|^scripts/systems/geometry\.gd$|^scenes/(salvage/scrap_component|ui/hud)\.tscn$' { $shared; break }
         '^data/materials/salvage_clean_two_sided\.gdshader$' { 'testing:chest_freezer', 'testing:countertop_oven', 'shredder_feed'; break }
         '^data/materials/salvage_rust(_two_sided)?\.gdshader(inc)?$' { 'testing:television', 'testing:chest_freezer', 'testing:sofa', 'testing:washer'; break }
-        '^data/materials/(paint\.gdshader|paint_finish\.gdshaderinc|wear\.png)$' { $shared; break }
+        '^data/materials/furniture_dirt\.gdshaderinc$' { $furniture; break }
+        '^data/materials/paint_finish\.gdshaderinc$' { $shared; 'testing:fridge'; break }
+        '^data/materials/(paint\.gdshader|wear\.png)$' { $shared; break }
     }
     if ($null -eq $found) { return $null }
     , @($found)

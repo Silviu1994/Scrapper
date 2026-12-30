@@ -37,9 +37,11 @@ static func _tools(tool: SalvageTool) -> Array[Dictionary]:
 			found.append({"caps": [key], "text": "Auto", "lit": tool.mode == "auto"})
 		elif mode not in NO_CELL and Connections.owned(mode, tool.state):
 			var lit := mode == in_hand
-			found.append({"caps": [key], "lit": lit,
+			var stored := Connections.stored(mode, tool.state)
+			var text := Connections.label(tool.active_tool, purchased) if lit else ""
+			found.append({"caps": [key], "lit": lit, "dim": stored,
 				"icon": ("electric_" if Connections.electric(mode, purchased) else "") + mode,
-				"text": Connections.label(tool.active_tool, purchased) if lit else ""})
+				"text": "On rack" if stored else text})
 	found.append({"caps": ["V"], "text": "Mechanic view", "lit": tool.mechanic.on})
 	if tool.target is StandingGear and tool.target.portable:
 		found.append(_row(["G"], "Pick up"))
@@ -74,7 +76,7 @@ static func _carried(tool: SalvageTool) -> Array[Dictionary]:
 	elif line.held_device:
 		if target is Scrapper:
 			if town.shell_recycler_blocker(line.held_shell()).is_empty():
-				found.append(_row(["E"], "Deposit"))
+				found.append(_row(["E"], "Scrap"))
 			found.append(_row(["G"], "Set down"))
 		else:
 			found.append(_row(["E", "G"], "Set down"))
@@ -144,7 +146,7 @@ static func _use(town: ScrapTown, station: Station) -> String:
 		return "Dispose" if line.waste_destination(line.held) == station.title else ""
 	if (station is Scrapper and station.is_down() and not line.shredding and not line.is_valuable(line.held)
 			and line.waste_destination(line.held).is_empty() and line.storage_blocker(line.held).is_empty()):
-		return "Deposit"
+		return "Scrap"
 	return ""
 
 static func draw(hud: SalvageHUD, shown: Array[Dictionary], mid: float, top: float) -> void:
@@ -183,8 +185,10 @@ static func _draw_cell(hud: SalvageHUD, entry: Dictionary, cell: Rect2) -> void:
 		hud.draw_rect(box, SalvageHUD.ACCENT, false, 2.0)
 	var color := SalvageHUD.WHITE if lit else SalvageHUD.MUTED
 	if entry.has("icon"):
-		_cap(hud, Rect2(cell.position + Vector2(6, 8), Vector2(20, 20)), entry.caps[0], lit)
-		_icon(hud, entry.icon, cell.position + Vector2(cell.size.x / 2 + 8, 26), 1.0 if lit else 0.75)
+		var dim: bool = entry.get("dim", false)
+		_cap(hud, Rect2(cell.position + Vector2(6, 8), Vector2(20, 20)), entry.caps[0], lit, dim)
+		var alpha := 1.0 if lit else (0.4 if dim else 0.75)
+		_icon(hud, entry.icon, cell.position + Vector2(cell.size.x / 2 + 8, 26), alpha)
 		hud._text(cell.position + Vector2(0, 59), entry.text, 14, color, false, cell.size.x)
 		return
 	_cap(hud, Rect2(cell.position + Vector2(cell.size.x / 2 - 11, 13), Vector2(22, 22)), entry.caps[0], lit)

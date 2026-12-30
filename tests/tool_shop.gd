@@ -6,6 +6,7 @@ const PREVIEW := preload("res://tools/sol_base_preview.tscn")
 const SINGLE := preload("res://tools/bathroom_preview.tscn")
 const ElectricWrench := preload("res://scripts/player/electric_wrench.gd")
 const ElectricScrewdriver := preload("res://scripts/player/electric_screwdriver.gd")
+const ToolWall := preload("res://scripts/factory/tool_wall.gd")
 const TOOLS := ["electric_screwdriver", "electric_wrench", "powered"]
 
 var sol := folder + "/sol.json"
@@ -73,8 +74,9 @@ func _takes(joint: String, seconds: float) -> bool:
 
 func _new_game() -> void:
 	await _reopen()
-	check(state.purchased.is_empty() and game.town.crawler.tool_wall.hung == ["screwdriver", "wrench"] and tool.wrench.get_script() != ElectricWrench
-		and tool.screwdriver.get_script() != ElectricScrewdriver, "A new game has the two hand tools, on the tool wall too")
+	check(state.purchased.is_empty() and game.town.crawler.tool_wall.hung.is_empty() and tool.wrench.get_script() != ElectricWrench
+		and tool.screwdriver.get_script() != ElectricScrewdriver, "A new game carries both hand tools")
+	_rack()
 	check(_takes("screw", 1.5), "A screw takes 1.5 s by hand")
 	check(_takes("bolt", 1.5), "So does a bolt")
 	var steel := _ready_joint("steel")
@@ -86,6 +88,39 @@ func _new_game() -> void:
 	check(tool.mode == "auto" and "sold at the Sol booth" in game.hud.message, "Key 5 says the same: " + game.hud.message)
 	select_key(KEY_4)
 	check(tool.mode == "auto", "Key 4 is empty")
+
+func _rack_e(mode: String) -> void:
+	var wall: Node3D = game.town.crawler.tool_wall
+	var slot := wall.get_node(mode.capitalize() + "Slot") as ToolWall.Slot
+	player.global_position = wall.global_position + wall.global_basis.z * 1.4
+	look(slot.global_position)
+	check(tool.target == slot, "The camera can aim at the %s slot from the aisle" % mode)
+	select_key(KEY_E)
+
+func _rack() -> void:
+	var wall: Node3D = game.town.crawler.tool_wall
+	var bolt := _ready_joint("bolt")
+	select_key(KEY_2)
+	_rack_e("wrench")
+	check(wall.hung == ["wrench"] and tool.mode == "auto" and not tool.wrench.visible,
+		"Hanging the active wrench leaves it in the rack and returns to Auto")
+	check(Connections.blocker("bolt", "auto", state) == "Manual wrench is on the tool rack"
+		and Connections.blocker("bolt", "wrench", state) == "Manual wrench is on the tool rack"
+		and not bolt.is_empty() and not game.town.turn(parts[bolt], 0, 10.0) and line.progress(bolt, 0) == 0.0,
+		"A stored wrench cannot turn a bolt")
+	select_key(KEY_2)
+	check(tool.mode == "auto" and "on the tool rack" in game.hud.message,
+		"The wrench shortcut points back to the rack")
+	_rack_e("powered")
+	check(wall.hung == ["wrench"] and not Connections.owned("powered", state),
+		"The empty cutter slot grants no tool")
+	_rack_e("screwdriver")
+	check(wall.hung == ["screwdriver", "wrench"] and tool.active_tool.is_empty(),
+		"Both hand tools can be stored at once")
+	_rack_e("wrench")
+	_rack_e("screwdriver")
+	check(wall.hung.is_empty() and Connections.available("wrench", state) and Connections.available("screwdriver", state),
+		"Both tools can be taken from their own hooks")
 
 # A save in the yard: these credits and tools, and this many ingots sold or still waiting.
 func _set_up(credits: int, owned: Array, iron: int) -> void:
@@ -138,11 +173,12 @@ func _short_and_bought() -> void:
 	await _reopen()
 	check(game.save.credits == 50 and game.save.upgrades == ["electric_screwdriver"]
 		and state.purchased.has("electric_screwdriver")
-		and game.town.crawler.tool_wall.hung == ["electric screwdriver", "wrench"] and FileAccess.get_file_as_bytes(sol) == before,
+		and game.town.crawler.tool_wall.hung.is_empty() and FileAccess.get_file_as_bytes(sol) == before,
 		"Closing the game keeps the tool")
 
 func _failed_write() -> void:
 	await _set_up(900, [], 20)
+	_rack_e("wrench")
 	var page := _shop().tools_page
 	var before := FileAccess.get_file_as_bytes(sol)
 	DirAccess.make_dir_absolute(sol + ".tmp")
@@ -153,8 +189,8 @@ func _failed_write() -> void:
 	DirAccess.remove_absolute(sol + ".tmp")
 	page.buttons.electric_wrench.pressed.emit()
 	page.buttons.powered.pressed.emit()
-	check(game.town.crawler.tool_wall.hung == ["screwdriver", "electric wrench", "cutter"],
-		"What is bought hangs on the tool wall at once")
+	check(game.town.crawler.tool_wall.hung == ["electric wrench"] and Connections.available("powered", state),
+		"The electric wrench replaces the stored hand tool and the new cutter is carried")
 	check(game.save.credits == 250 and game.save.upgrades == ["electric_wrench", "powered"] and page.status.text.is_empty()
 		and game.save.unsold() == 20 and not game.board.open, "With the iron still unsold, both are bought")
 
@@ -162,9 +198,15 @@ func _next_contract() -> void:
 	game.booth_screen.back.pressed.emit()
 	game.booth_screen.sell.pressed.emit()
 	game.booth_screen.close.pressed.emit()
+	_rack_e("powered")
+	check(Connections.owned("plasma", state) and not Connections.available("powered", state)
+		and not Connections.available("plasma", state), "Storing the cutter puts both modes on the rack")
 	var old := game.get_instance_id()
 	game.use_station(game.board)
 	check(await _arrived(old), "The board starts the next contract")
+	check(game.town.crawler.tool_wall.hung == ["electric wrench", "cutter"], "Travel keeps both tools on their hooks")
+	_rack_e("powered")
+	_rack_e("wrench")
 	check(line.contract != null and tool.wrench.get_script() == ElectricWrench
 		and tool.screwdriver.get_script() != ElectricScrewdriver, "The electric wrench is in the hand, the screwdriver by hand")
 	check(_takes("bolt", 0.5), "A bolt now takes 0.5 s")

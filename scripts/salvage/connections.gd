@@ -28,6 +28,15 @@ static func _has_tool(mode: String, purchased: Array) -> bool:
 static func owned(mode: String, state: GameState) -> bool:
 	return _has_tool(mode, state.purchased)
 
+static func rack_slot(mode: String) -> String:
+	return "powered" if mode == "plasma" else mode
+
+static func stored(mode: String, state: GameState) -> bool:
+	return rack_slot(mode) in state.stored_tools
+
+static func available(mode: String, state: GameState) -> bool:
+	return owned(mode, state) and not stored(mode, state)
+
 # The hand tools give way to the electric ones once those are bought.
 static func electric(mode: String, purchased: Array) -> bool:
 	return mode in ["wrench", "screwdriver"] and UPGRADE[mode] in purchased
@@ -48,24 +57,30 @@ static func can_work(connection: String, purchased: Array) -> bool:
 			return true
 	return false
 
-# Select only equipment actually in the player's workshop. Auto may still
-# return an incompatible tool when the correct one hasn't been purchased.
+# Auto keeps a carried tool in hand between targets.
 static func select(connection: String, mode: String, state: GameState) -> String:
 	if mode != "auto":
-		return mode
-	if connection == "screw":
-		return "screwdriver"
-	if connection != "bolt" and owned("powered", state):
-		return "plasma" if connection == "steel" else "powered"
-	return "wrench"
+		return mode if available(mode, state) else ""
+	var required: String = ACCEPTS.get(connection, [""])[0]
+	if required and owned(required, state):
+		return required if available(required, state) else ""
+	for carried: String in ["powered", "wrench", "screwdriver"]:
+		if available(carried, state):
+			return carried
+	return ""
 
 static func blocker(connection: String, mode: String, state: GameState) -> String:
 	if not ACCEPTS.has(connection):
 		return "Unknown attachment"
 	var tool := select(connection, mode, state)
-	if owned(tool, state) and tool in ACCEPTS[connection]:
+	if tool in ACCEPTS[connection]:
 		return ""
 	var required: String = ACCEPTS[connection][0]
 	if not owned(required, state):
 		return CUTTER_BLOCKER
+	if stored(required, state):
+		return "%s is on the tool rack" % rack_label(required, state.purchased)
 	return "Requires " + label(required, state.purchased).to_lower()
+
+static func rack_label(mode: String, purchased: Array) -> String:
+	return "Cutter" if rack_slot(mode) == "powered" else label(mode, purchased)

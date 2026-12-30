@@ -687,48 +687,75 @@ func _bookshelf() -> void:
 	check(Devices.bounds("bookshelf").is_equal_approx(AABB(Vector3(-0.4, 0, -0.15), Vector3(0.8, 1.8, 0.3))),
 		"The bookshelf takes up 0.8 by 0.3 m and is 1.8 m high")
 	await _stage_one("bookshelf")
-	var shelves := TABLE + "/shelves"
+	var shelves := [TABLE + "/shelf_bottom", TABLE + "/shelf_low", TABLE + "/shelf_high", TABLE + "/shelf_top"]
+	var battens := [TABLE + "/batten_left", TABLE + "/batten_right"]
 	var frame := TABLE + "/bookshelf_frame"
-	check(_mesh_count(shelves, "WalnutShelf*") == 4 and _mesh_count(frame, "ShelfFrame") == 1,
-		"The four walnut boards lift together off the steel frame")
-	var shelf_part: ScrapComponent = parts[shelves]
-	var battens := shelf_part.shell.find_children("RearBatten*", "MeshInstance3D", true, false)
-	var boards := shelf_part.shell.find_children("WalnutShelf*", "MeshInstance3D", true, false)
-	check(battens.size() == 2 and boards.size() == 4, "Two rear battens join the shelf boards")
-	for batten: MeshInstance3D in battens:
-		var bounds := batten.transform * batten.get_aabb()
-		check(boards.all(func(board: MeshInstance3D) -> bool:
-			return bounds.intersects(board.transform * board.get_aabb())),
-			"Each rear batten seats into all four walnut boards")
 	var frame_part: ScrapComponent = parts[frame]
 	var bores := frame_part.shell.find_children("ShelfBore*", "MeshInstance3D", true, false)
 	var rails: Array[AABB] = Devices.recipe("bookshelf").art.collision(frame_part.data)
-	check(bores.size() == 4 and shelf_part.bolts.size() == 4, "Four shelf screws leave four frame bores")
+	var screws: Array[Node3D] = []
+	for shelf: String in shelves:
+		var part: ScrapComponent = parts[shelf]
+		screws.append_array(part.bolts)
+		check(_mesh_count(shelf, "WalnutShelf") == 1 and part.wall_sections.size() == 1
+			and part.bolts.size() == 4, "One mesh and collider, four side screws on the " + part.data.title.to_lower())
+	check(bores.size() == screws.size() and _mesh_count(frame, "ShelfFrame") == 1, "Four bores on the frame per shelf")
 	for bore: MeshInstance3D in bores:
 		var point := frame_part.to_local(bore.global_position)
 		var inside := point.move_toward(Vector3(0, point.y, point.z), 0.001)
 		check(rails.any(func(rail: AABB) -> bool: return rail.has_point(inside))
-			and shelf_part.bolts.any(func(head: Node3D) -> bool:
-				return (head.global_position - bore.global_position).cross(head.global_basis.z).length() < 0.001),
+			and screws.any(func(head: Node3D) -> bool:
+				var offset := head.global_position - bore.global_position
+				return offset.length() < 0.02 and offset.cross(head.global_basis.z).length() < 0.001),
 			"Each shelf screw lines up with a bore on a solid side rail")
+	var rear_bores := frame_part.shell.find_children("BattenBore*", "MeshInstance3D", true, false)
+	check(rear_bores.size() == 4, "The top and bottom crossbars carry two battens")
+	for id: String in battens:
+		var part: ScrapComponent = parts[id]
+		check(_mesh_count(id, "RearBatten") == 1 and part.bolts.size() == 2 and part.bolts.all(func(head: Node3D) -> bool:
+			return rear_bores.any(func(bore: Node3D) -> bool:
+				var offset := head.global_position - bore.global_position
+				return offset.length() < 0.04 and offset.cross(head.global_basis.z).length() < 0.001)),
+			"Each rear batten has its own screws into the crossbars")
 	check(_mesh_count(TABLE + "/books_low", "BoundVolumes") == 1 and _mesh_count(TABLE + "/books_high", "BoundVolumes") == 1,
 		"Each collection of bound books travels with its own load")
-	check(line.blocker(frame) == "Remove Books first" and line.blocker(shelves) == "Remove Books first",
-		"The books come off before the shelves they stand on")
-	check(game.town.pick_up_device(parts[frame]) and game.town.device.members.size() == 4,
+	check(line.blocker(frame) == "Remove Books first" and line.blocker(shelves[1]) == "Remove Books first"
+		and line.blocker(shelves[2]) == "Remove Books first" and line.blocker(shelves[0]).is_empty()
+		and line.blocker(shelves[3]).is_empty(), "Books only block the boards they stand on")
+	check(game.town.pick_up_device(parts[frame]) and game.town.device.members.size() == 9,
 		"The books ride along when the bookshelf is carried")
 	await _stage_one("bookshelf")
-	for books: String in [TABLE + "/books_low", TABLE + "/books_high"]:
-		check(sight(books), "Aim at the books between the shelves")
-		press_e()
-		check(line.held == books, "E takes the books, not the bookshelf")
-		var collected := line.scrap
-		game.use_station(game.get_node("Crawler/Burner"))
-		check(line.held.is_empty() and line.scrap == collected and not game.town.pick_up(parts[books]),
-			"They burn once and pay nothing")
-	_side_screws(shelves, 0.38)
-	_burn_wood(shelves)
+	_side_screws(shelves[3], 0.39)
+	_burn_wood(shelves[3])
+	await physics_frame
+	check(parts[shelves[3]].collision_layer == 0 and parts[shelves[2]].collision_layer == 2
+		and parts[TABLE + "/books_high"].collision_layer == 2, "Removing the top shelf only clears its own collider")
+	_bookshelf_book_row(TABLE + "/books_low")
+	check(line.blocker(shelves[1]).is_empty() and line.blocker(shelves[2]) == "Remove Books first",
+		"Clearing the low books only unlocks their own shelf")
+	_side_screws(shelves[1], 0.39)
+	_burn_wood(shelves[1])
+	_bookshelf_book_row(TABLE + "/books_high")
+	for shelf: String in [shelves[0], shelves[2]]:
+		_side_screws(shelf, 0.39)
+		_burn_wood(shelf)
+	for id: String in battens:
+		check(not line.blocker(frame).is_empty(), "The frame still holds a batten")
+		var part: ScrapComponent = parts[id]
+		for i in part.bolts.size():
+			check(sight(id, i), "Reach %s screw %d from the front" % [part.data.title.to_lower(), i + 1])
+			turn_bolt(10)
+		_burn_wood(id)
 	_take_frame(frame, 10)
+
+func _bookshelf_book_row(books: String) -> void:
+	check(sight(books), "Aim at the books between the shelves")
+	press_e()
+	check(line.held == books, "E picks up the row of books")
+	var collected := line.scrap
+	game.use_station(game.get_node("Crawler/Burner"))
+	check(line.held.is_empty() and line.scrap == collected and not game.town.pick_up(parts[books]),
+		"The books burn once and pay nothing")
 
 # Doors and top off in either order, then the box. The television stands on it.
 func _tv_cabinet() -> void:

@@ -39,7 +39,7 @@ static func problem(table: Worktable, pose: Transform3D) -> String:
 		return "All four legs need level ground"
 	var box := BoxShape3D.new()
 	# A little over the top as well, so nothing is on it from the start.
-	box.size = Vector3(Art.SIZE.x, Art.SIZE.y + 0.04, Art.SIZE.z)
+	box.size = Vector3(Art.SIZE.x, table.height() + 0.04, Art.SIZE.z)
 	var query := PhysicsShapeQueryParameters3D.new()
 	query.shape = box
 	query.transform = pose.translated_local(Vector3.UP * (0.025 + box.size.y * 0.5))

@@ -630,6 +630,18 @@ func _porch_order() -> void:
 	check(leaning.all(func(id: String) -> bool:
 		return line.catalog.values().any(func(spec: Dictionary) -> bool:
 			return spec.kind == "siding" and id in spec.requires)), "The siding the porch leans on waits for it")
+	put_ladder_back()
+	var hidden := []
+	for key: String in ["roof_0", "roof_1"]:
+		var roof: ScrapComponent = parts[PORCH + key]
+		for bolt in roof.bolts.size():
+			var point := roof.bolts[bolt].global_position
+			player.global_position = point - at.basis.z * 0.45
+			player.global_position.y = at.origin.y + 0.01
+			look(point)
+			if tool.target != roof or tool.bolt_index != bolt:
+				hidden.append([key, bolt])
+	check(hidden.is_empty(), "Aiming up from the porch deck selects the roof screws: %s" % [hidden])
 	var unseen := []
 	for id: String in ["roof_0", "roof_1"]:
 		for bolt in 2:
@@ -650,6 +662,7 @@ func _gable() -> void:
 		return (line.catalog[id].connections == ["screw", "screw"] and line.waste_destination(id) == "Burner"
 			and ScrapLine.scrap_for(line.catalog[id]) == 0)), "The timber is on two screws, burns and pays nothing")
 	_iron(kinds.slope)
+	_roof_screw_faces(kinds.slope)
 	var lower: Array = kinds.slope.filter(func(id: String) -> bool: return id.ends_with("_0"))
 	check(lower.size() == 12 and kinds.slope.all(func(id: String) -> bool:
 		var row := id.right(1).to_int()
@@ -685,13 +698,33 @@ func _iron(sheets: Array) -> void:
 		var spec: Dictionary = line.catalog[id]
 		total += ScrapLine.scrap_for(spec)
 		fair = (fair and spec.connections == ["screw", "screw"] and line.waste_destination(id).is_empty()
-			and ScrapLine.scrap_for(spec) == roundi(ScrapLine.SETTINGS.wall_scrap * spec.size.x * spec.size.z / 3.0))
+			and ScrapLine.scrap_for(spec) == roundi(ScrapLine.SETTINGS.wall_scrap * spec.size.x * spec.size.y / 3.0))
 		# A long one hangs past the end of the rollers, never by more than a wall sheet and a bit.
-		fits = (fits and spec.size.z <= 3.15
+		fits = (fits and spec.size.y <= 3.15
 			and ceili(spec.size.x - 0.01) * 0.045 + 0.02 < Scrapper.Art.FEED_HEIGHT)
 	check(fair, "The sheets are iron for the Recycler, at the wall sheet rate")
 	check(fits, "Every stack fits the Recycler at full size")
 	print("Roof iron: %d scrap, %.1f ingots" % [total, float(total) / ScrapLine.SCRAP_PER_INGOT])
+
+func _roof_screw_faces(ids: Array) -> void:
+	var space := player.get_world_3d().direct_space_state
+	var missed := []
+	var floating := []
+	for id: String in ids:
+		var sheet: ScrapComponent = parts[id]
+		for i in sheet.bolts.size():
+			var head := sheet.bolts[i]
+			var point := head.global_position
+			var normal := head.global_basis.z
+			var seat := ScrapComponent.seat_plane(sheet.data) + ScrapComponent.WOOD_SCREW_SEAT
+			if not is_equal_approx(head.position.z, seat):
+				floating.append([id, i])
+			var ray := PhysicsRayQueryParameters3D.create(point + normal * 0.25, point - normal * 0.04, 3)
+			var hit := space.intersect_ray(ray)
+			if normal.y < 0.9 or hit.get("collider") != sheet or sheet.bolt_at(hit.position) != i:
+				missed.append([id, i])
+	check(missed.is_empty(), "Each pitched roof screw faces up and selects its own sheet: %s" % [missed])
+	check(floating.is_empty(), "Each mounted roof screw sits against its washer: %s" % [floating])
 
 func _plates_wait(kinds: Dictionary) -> void:
 	var plates := parts.keys().filter(func(id: String) -> bool: return line.catalog[id].kind == "roof")
@@ -824,16 +857,20 @@ func _from_roof(id: String, screw: int) -> bool:
 	query.collision_mask = player.collision_mask
 	# Beside the screw, towards the middle of the bay, clear of the rafter under it.
 	var inward: Vector3 = (parts[id].global_position - point).project(parts[id].global_basis.x).normalized()
+	var approach: Vector3 = line.catalog[id].approach
+	if line.catalog[id].kind == "slope":
+		approach = (-parts[id].global_basis.y).slide(Vector3.UP).normalized()
 	put_ladder_back()
-	for offset: Vector2 in [Vector2(0.9, 0), Vector2(1.4, 0), Vector2(0.9, 0.4), Vector2(1.4, 0.4)]:
-		var pos: Vector3 = point + line.catalog[id].approach * offset.x + inward * offset.y
+	for offset: Vector2 in [Vector2(0.9, 0), Vector2(1.4, 0), Vector2(1.8, 0), Vector2(2.1, 0),
+			Vector2(0.9, 0.4), Vector2(1.4, 0.4), Vector2(1.8, 0.4), Vector2(2.1, 0.4)]:
+		var pos: Vector3 = point + approach * offset.x + inward * offset.y
 		pos.y = at.origin.y + 3.12
 		query.transform.origin = pos + player.get_node("Collider").position
 		if not player.get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty():
 			continue
 		player.global_position = pos
 		look(point)
-		if tool.target == parts[id] and tool.bolt_index == screw:
+		if tool.target == parts[id] and tool.bolt_index == screw and tool.too_far.is_empty():
 			return true
 	return false
 

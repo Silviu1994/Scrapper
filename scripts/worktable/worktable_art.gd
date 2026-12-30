@@ -11,29 +11,33 @@ const HINGE := UNDER - 0.035 # Height of the leg hinges.
 const LEG := 0.065
 const LEG_X := 0.62 # From the middle to each leg frame.
 const LEG_Z := 0.4
+const LEG_STEP := 0.30
 const THICK := 0.13 # Folded, from the mat to the outside of the legs.
 # Folded, it stands on its rear edge with the underside outwards: origin in the middle of the bottom edge.
 const FOLD := Transform3D(Basis(Vector3(1, 0, 0), Vector3(0, 0, -1), Vector3(0, 1, 0)), Vector3(0, SIZE.z * 0.5, SIZE.y))
 
 # Standing on its legs. With a body, what is drawn is made solid too.
-static func open(parent: Node3D, body: CollisionObject3D) -> void:
-	_top(parent)
+static func open(parent: Node3D, body: CollisionObject3D, height := SIZE.y) -> void:
+	var extension := height - SIZE.y
+	var top := Geo.group(parent, Vector3.UP * extension, "Top")
+	_top(top)
+	Geo.batch_static(top)
 	for side: int in [-1, 1]:
-		_leg(parent, side, 0.0)
+		_leg(parent, side, 0.0, extension)
 		for z: float in [-0.25, 0.25]:
-			var foot := Vector3(side * (LEG_X - 0.02), 0.17, z)
-			var head := Vector3(side * 0.27, UNDER - 0.015, z)
+			var foot := Vector3(side * (LEG_X - 0.02), 0.17 + extension, z)
+			var head := Vector3(side * 0.27, height - SLAB - 0.015, z)
 			var knee := foot.lerp(head, 0.5) + Vector3(-side * 0.025, -0.025, 0)
 			_bar(parent, foot, knee)
 			_bar(parent, knee, head)
 			Geo.drum(parent, 0.026, 0.05, knee, Sol.ORANGE, Vector3(90, 0, 0))
 		if body:
 			for z: float in [-LEG_Z, LEG_Z]:
-				_solid(body, Vector3(0.08, UNDER, 0.08), Vector3(side * LEG_X, UNDER * 0.5, z))
+				_solid(body, Vector3(0.08, height - SLAB, 0.08), Vector3(side * LEG_X, (height - SLAB) * 0.5, z))
 	Geo.batch_static(parent)
 	Geo.clean_salvage_finish(parent)
 	if body:
-		_solid(body, Vector3(SIZE.x, SLAB, SIZE.z), Vector3(0, SIZE.y - SLAB * 0.5, 0))
+		_solid(body, Vector3(SIZE.x, SLAB, SIZE.z), Vector3(0, height - SLAB * 0.5, 0))
 
 static func folded(parent: Node3D, body: CollisionObject3D) -> void:
 	var table := Geo.group(parent, Vector3.ZERO, "Folded")
@@ -62,16 +66,26 @@ static func _top(parent: Node3D) -> void:
 	Geo.label(parent, "WORKTABLE", Vector3(0, UNDER - 0.032, SIZE.z * 0.5 - 0.008), 0.05, Sol.INK)
 
 # One end's pair of legs, their foot rail and hinges, swung this far in under the top.
-static func _leg(parent: Node3D, side: int, swing: float) -> void:
-	var leg := Geo.group(parent, Vector3(side * LEG_X, HINGE, 0), "Leg%d" % (side + 1))
+static func _leg(parent: Node3D, side: int, swing: float, extension := 0.0) -> void:
+	var leg := Geo.group(parent, Vector3(side * LEG_X, HINGE + extension, 0), "Leg%d" % (side + 1))
 	leg.rotation.z = swing
 	for z: float in [-LEG_Z, LEG_Z]:
 		Geo.box(leg, Vector3(LEG, HINGE, LEG), Vector3(0, -HINGE * 0.5, z), Geo.DARK)
-		Geo.box(leg, Vector3(0.075, 0.025, 0.09), Vector3(0, -HINGE + 0.0125, z), Geo.RUBBER)
 		Geo.box(leg, Vector3(LEG + 0.006, 0.05, LEG + 0.006), Vector3(0, -HINGE + 0.075, z), Sol.ORANGE)
 		Geo.drum(leg, 0.035, 0.11, Vector3(0, 0, z), Geo.STEEL, Vector3(90, 0, 0))
-	Geo.box(leg, Vector3(0.04, 0.04, LEG_Z * 2), Vector3(0, -HINGE + 0.17, 0), Geo.STEEL)
+		# Each inner tube overlaps the one above, even at full extension.
+		var foot := -HINGE - extension
+		if extension > 0.0:
+			_tube(leg, z, -HINGE - minf(extension, LEG_STEP), LEG - 0.012)
+			if extension > LEG_STEP + 0.001:
+				_tube(leg, z, foot, LEG - 0.024)
+		Geo.box(leg, Vector3(0.075, 0.025, 0.09), Vector3(0, foot + 0.0125, z), Geo.RUBBER)
+	Geo.box(leg, Vector3(0.04, 0.04, LEG_Z * 2), Vector3(0, -HINGE - extension + 0.17, 0), Geo.STEEL)
 	Geo.batch_static(leg)
+
+static func _tube(parent: Node3D, z: float, bottom: float, width: float) -> void:
+	var length := LEG_STEP + 0.09
+	Geo.box(parent, Vector3(width, length, width), Vector3(0, bottom + length * 0.5, z), Geo.STEEL)
 
 static func _bar(parent: Node3D, from: Vector3, to: Vector3) -> void:
 	var run := to - from

@@ -322,7 +322,8 @@ func update_bolt(index: int, amount: float) -> void:
 		head.position.z = seat_plane(data) + WOOD_SCREW_SEAT + amount * 0.035
 		return
 	var seat := BOLT_SEAT if large_fasteners else WOOD_SCREW_SEAT if data.kind in ["lining", "slope", "siding"] else 0.028
-	head.position.z = data.size.z * 0.5 + seat + amount * 0.035
+	var face := seat_plane(data) if data.kind == "slope" else float(data.size.z) * 0.5
+	head.position.z = face + seat + amount * 0.035
 	if not large_fasteners:
 		sockets[index].position.z = head.position.z + 0.005
 

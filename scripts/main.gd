@@ -23,7 +23,7 @@ const GAME := "res://scenes/plot.tscn"
 @export var preview_iron := 0
 ## Made-up credits it starts with, to try the booth's tools.
 @export var preview_credits := 0
-# The map and the running contract, or null, of the next fresh scene. It reads them once.
+# The next map, contract (or null) and tools left on its rack. Read once on arrival.
 static var _next: Array = []
 static var _report := "" # How the last contract went, said on arriving.
 var map: MapPlan
@@ -130,6 +130,10 @@ func _ready() -> void:
 	for id: String in save.upgrades + spare_tools:
 		if id not in state.purchased:
 			state.purchased.append(id)
+	if here.size() > 2 and $Crawler.tool_wall:
+		for slot: String in here[2]:
+			if Connections.owned(slot, state):
+				state.stored_tools.append(slot)
 	sites.prepare(map)
 	if map.keeps_layout:
 		Asphalt.build(self, plot)
@@ -396,12 +400,12 @@ func _end_contract() -> void:
 	_report = "Contract complete   /   %d iron melted, %d above" % [melted, melted - line.job.minimum_iron]
 	_leave(SOL_YARD, null)
 
-# A fresh scene holds nothing of this one. The saved layout is only read.
+# Travel carries the rack contents to the next scene without writing them to disk.
 func _leave(to: MapPlan, contract: ContractTerms) -> void:
 	if _test_yard or _leaving:
 		return
 	_leaving = true
-	_next = [to, contract]
+	_next = [to, contract, state.stored_tools.duplicate()]
 	sounds.silence()
 	# After the key or click that asked for it is done with this scene.
 	_reload.call_deferred()
@@ -415,13 +419,13 @@ func _reload() -> void:
 		set_paused(false)
 		hud.notify("Could not load the map. Reopen the game.", 8.0)
 
-# What is owned goes into the hands and onto the tool wall.
+# A bought tool takes the older model's place, in hand or on its hooks.
 func _apply_upgrades() -> void:
 	for id: String in save.upgrades:
 		if id not in state.purchased:
 			state.purchased.append(id)
 	player.tool.apply_upgrades(state)
-	$Crawler.show_tools(state.purchased)
+	$Crawler.show_tools(state.purchased, state.stored_tools)
 	hud.queue_redraw()
 
 func _press_fold(fold: Folding) -> void:
@@ -432,6 +436,9 @@ func _press_fold(fold: Folding) -> void:
 		sounds.cue("open")
 
 func use_station(station: Station) -> void:
+	if station is MobileFactory.ToolWall.Slot:
+		player.tool.toggle_storage(station.tool)
+		return
 	if station is ContractBoard:
 		if station.open:
 			_leave(station.terms.map, station.terms)

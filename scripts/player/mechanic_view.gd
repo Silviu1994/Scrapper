@@ -95,7 +95,8 @@ func update(delta: float) -> void:
 func _shown() -> String:
 	if _tool.town.line.hands_full():
 		return ""
-	return _aimed if _tool.mode == "auto" and not _tool.on_connection else _tool.active_tool
+	var mode := _aimed if _tool.mode == "auto" and not _tool.on_connection else _tool.active_tool
+	return mode if Connections.available(mode, _tool.state) else ""
 
 # A whole look, there and then.
 func refresh() -> void:

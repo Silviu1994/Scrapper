@@ -24,8 +24,10 @@ void vertex() {
 #ifdef SALVAGE_RUST
 	// Remove orientation and translation while keeping physical dimensions,
 	// including the size supplied by a MultiMesh instance.
-	mat3 pose = mat3(MODELVIEW_MATRIX);
-	float seed = rust_seed + float(INSTANCE_ID) * 0.037;
+	mat3 pose = mat3(MODEL_MATRIX);
+	// Only explicit MultiMeshes have stable instance slots. Ordinary meshes
+	// can change draw batches as the view changes.
+	float seed = rust_seed + (use_instance_finish ? float(INSTANCE_ID) * 0.037 : 0.0);
 	rust_position = VERTEX * vec3(length(pose[0]), length(pose[1]), length(pose[2]))
 		+ vec3(seed, 0.0, seed * 0.61);
 	rust_normal = NORMAL;

@@ -57,9 +57,10 @@ static func _beam(root: Node3D, spec: Dictionary) -> void:
 	var size: Vector3 = spec.size
 	Geo.box(root, size, Vector3.ZERO, PAINT)
 	Geo.box(root, Vector3(size.x + 0.01, 0.018, size.z + 0.02), Vector3(0, -size.y * 0.5 + 0.009, 0.004), WORN)
+	var cleat := Porch.cleat_center(size)
 	for x: float in spec.get("cleats", []):
-		Geo.box(root, Vector3(0.14, Porch.CLEAT - 0.004, 0.11),
-				Vector3(x, size.y * 0.5 + 0.012 - Porch.CLEAT * 0.5, -size.z * 0.5 - 0.055), WORN, false, Vector3(Porch.PITCH, 0, 0))
+		Geo.box(root, Vector3(0.14, Porch.CLEAT, Porch.CLEAT_LENGTH),
+				cleat + Vector3.RIGHT * x, WORN, false, Vector3(Porch.PITCH, 0, 0))
 
 static func _rail(root: Node3D, spec: Dictionary) -> void:
 	var size: Vector3 = spec.size

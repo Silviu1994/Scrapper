@@ -1,5 +1,7 @@
 shader_type spatial;
 
+#include "res://data/materials/furniture_dirt.gdshaderinc"
+
 uniform vec3 cloth : source_color;
 uniform vec3 piping : source_color;
 uniform sampler2D wear : repeat_enable, filter_linear_mipmap_anisotropic;
@@ -12,6 +14,7 @@ varying vec3 local_normal;
 void vertex() {
 	local_point = VERTEX;
 	local_normal = NORMAL;
+	dirt_point = furniture_dirt_point(VERTEX, mat3(MODEL_MATRIX));
 }
 
 void fragment() {
@@ -27,7 +30,9 @@ void fragment() {
 	vec3 dye = mix(cloth, piping, COLOR.g);
 	float fibre = 0.09 * weave.x + 0.11 * weave.y + 0.26 * grain + 0.16 * worn;
 	float nap = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
-	ALBEDO = dye * COLOR.r * (1.0 + fibre) + nap * (dye + vec3(0.06)) * 0.28;
-	ROUGHNESS = 0.93;
+	vec3 base = dye * COLOR.r * (1.0 + fibre) + nap * (dye + vec3(0.06)) * 0.28;
+	float roughness = 0.93;
+	ALBEDO = furniture_soiled(base, dirt_point, roughness);
+	ROUGHNESS = roughness;
 	SPECULAR = 0.22;
 }

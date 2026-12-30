@@ -24,7 +24,10 @@ const FOOT := BuildingModules.HEIGHT + BuildingModules.SKIN * 0.5 # Top of the s
 const TRUSS := 0.09
 const GABLE := 0.16
 const WALL := 0.2 # Outer face of the walls, from the frame line.
-const SCREW_INSET := 0.15 # From the middle of a truss, into the block on its tail.
+const SCREW_INSET := 0.15 # Across from the middle of a truss, clear of the ribs.
+const SCREW_UP := 0.18 # Up the slope from the lower edge, clear of the lap.
+const SHEET_THICK := 0.015
+const FACE_DROP := 0.01 # Flat steel below each course's roof line.
 
 static func wanted(fittings: Dictionary, bays: Vector2i) -> bool:
 	if not fittings.has(BuildingBlueprint.LINING):
@@ -93,8 +96,7 @@ static func courses(half: float) -> Array[float]:
 		rows.append(lower + (length - lower) * i / above)
 	return rows
 
-# One bay's width of iron, screwed down along its lower edge. Local +Z runs down the slope, so the
-# screws are in the front of the lip there.
+# One bay's width of iron. Local +Z is the exposed face and local +Y runs uphill.
 static func _sheet(recipe: ModularBuilding, side: int, bay: int, count: int, half: float, yaw: float,
 		rows: Array[float], row: int) -> Dictionary:
 	var side_name := ("Front" if side > 0 else "Rear") if yaw == 0.0 else ("Right" if side > 0 else "Left")
@@ -106,7 +108,7 @@ static func _sheet(recipe: ModularBuilding, side: int, bay: int, count: int, hal
 	var raise := row * STEP
 	var low := raise + (-0.035 if row else -0.1)
 	var high := raise + (0.05 if row else 0.03)
-	var size := Vector3(to - from, high - low, length)
+	var size := Vector3(to - from, length, high - low)
 	var normal := Vector3(0, cos(angle), sin(angle) * side)
 	var v := half + EAVE - (foot + length * 0.5) * cos(angle)
 	var middle := Vector3((from + to) * 0.5, ridge_top(half) - v * SLOPE, side * v) + normal * (low + high) * 0.5
@@ -125,11 +127,13 @@ static func _sheet(recipe: ModularBuilding, side: int, bay: int, count: int, hal
 		ribs.append((u - middle.x) * side)
 	var part := {"key": key, "title": "%s roof sheet %d %s" % [side_name, bay + 1, rank], "kind": "slope",
 			"material": "metal", "connection": "screw", "art": Art, "size": size, "center": _put(yaw, middle),
-			"rotation": Vector3(rad_to_deg(angle), yaw + (0 if side > 0 else 180), 0),
-			"points": PackedVector2Array([Vector2(screws[0], 0), Vector2(screws[1], 0)]),
-			"scrap": 1, "scrap_yield": roundi(ScrapLine.SETTINGS.wall_scrap * size.x * size.z / SHEET_AREA),
-			"ribs": ribs, "seat": raise - (low + high) * 0.5, "top": int(row == rows.size() - 2),
-			"hint": "Two screws in its lower edge, from %s" % ("outside" if row == 0 else "the steel roof")}
+			"rotation": Vector3(rad_to_deg(angle) - 90, yaw + (0 if side > 0 else 180), 0),
+			"points": PackedVector2Array([Vector2(screws[0], SCREW_UP - length * 0.5),
+				Vector2(screws[1], SCREW_UP - length * 0.5)]),
+			"scrap": 1, "scrap_yield": roundi(ScrapLine.SETTINGS.wall_scrap * size.x * length / SHEET_AREA),
+			"ribs": ribs, "seat": raise - (low + high) * 0.5, "seat_depth": high - raise + FACE_DROP,
+			"top": int(row == rows.size() - 2),
+			"hint": "Two screws on top near its lower edge, from %s" % ("the ladder" if row == 0 else "the steel roof")}
 	# A sheet waits for the one below it.
 	if row:
 		part.requires = ["gable_sheet_%s_%d_%d" % [side_name.to_lower(), bay, row - 1]]

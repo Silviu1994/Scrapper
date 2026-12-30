@@ -106,6 +106,9 @@ func _appliance_shell() -> void:
 	check(town.pick_up_device(base), "Lift the washer whole")
 	await _stand(machine_approach(scrapper))
 	look(machine_target(scrapper))
+	check(game.hud.target == scrapper and game.hud.recycler_info().action == "Remove Motherboard first"
+		and not _has_scrap_key(), "The aimed Recycler card names the attached component and withholds E Scrap")
+	await _recycler_picture("shell_blocked")
 	said.clear()
 	press_e()
 	check(tool.target == scrapper and line.held_device == WASHER and line.shredding.is_empty()
@@ -153,8 +156,11 @@ func _appliance_shell() -> void:
 		"An active feed keeps the shell in hand")
 	line.advance(10.0)
 	line.scrap = line.workshop.storage - wanted
-	check(KeyBar.entries(tool).any(func(entry: Dictionary) -> bool:
-		return entry.text == "Deposit" and entry.caps == ["E"]), "The key bar offers E to deposit the eligible shell")
+	var card: Dictionary = game.hud.recycler_info()
+	check(game.hud.target == scrapper and card.action == "[ E ]   Scrap Washing machine shell"
+		and card.status == "+%d scrap" % wanted and _has_scrap_key(),
+		"The aimed Recycler card offers E Scrap and the full yield of the eligible shell")
+	await _recycler_picture("shell_ready")
 	press_e()
 	var visual := scrapper.inlet.get_node_or_null("FeedLoad") as Node3D
 	check(line.held_device.is_empty() and not line.shredding.is_empty() and line.shredding_title() == "Washing machine shell"
@@ -171,6 +177,20 @@ func _appliance_shell() -> void:
 	check(line.scrap == line.workshop.storage and line.shredding.is_empty() and not is_instance_valid(visual)
 		and not line.deposit_shell() and line.dropped.has(board) and line.is_valuable(board),
 		"The complete shell pays once and the removed board stays intact")
+
+func _has_scrap_key() -> bool:
+	return KeyBar.entries(tool).any(func(entry: Dictionary) -> bool:
+		return entry.text == "Scrap" and entry.caps == ["E"])
+
+func _recycler_picture(name: String) -> void:
+	if DisplayServer.get_name() == "headless" or "--recycler-pictures" not in OS.get_cmdline_user_args():
+		return
+	var dir := "user://testing_mode/recycler"
+	DirAccess.make_dir_recursive_absolute(dir)
+	await process_frame
+	await RenderingServer.frame_post_draw
+	var file := ProjectSettings.globalize_path("%s/%s.png" % [dir, name])
+	check(root.get_texture().get_image().save_png(file) == OK, "Save " + file)
 
 func _scrap_total(ids: Array) -> int:
 	var total := 0
@@ -414,6 +434,10 @@ func _feed() -> void:
 	var approach := machine_approach(scrapper)
 	check(await walk_from(approach, approach), "Stand at the end of the rollers")
 	look(machine_target(scrapper))
+	var card: Dictionary = game.hud.recycler_info()
+	check(game.hud.target == scrapper and card.action == "[ E ]   Scrap " + part.data.title
+		and card.status == "+40 scrap" and _has_scrap_key(),
+		"The aimed Recycler card still offers E Scrap and the yield for a loose part")
 	press_e()
 	var visual := scrapper.inlet.get_node_or_null("FeedLoad") as Node3D
 	check(tool.target == scrapper and line.shredding == WALL and line.held.is_empty() and visual != null,

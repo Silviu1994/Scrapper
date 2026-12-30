@@ -594,6 +594,54 @@ func _unfasten(town: ScrapTown, id: String) -> void:
 			return
 	await create_timer(0.55).timeout
 
+# Keep the inspected face at the same angle and size as its world pose changes.
+func _fridge_rust_motion() -> bool:
+	var layout := Fixture.PlotLayout.new()
+	layout.floor_devices["device_1"] = {"key": "fridge", "x": 0, "z": -700, "turn": 0}
+	layout.floor_devices["device_2"] = {"key": "fridge", "x": -14, "z": -700, "turn": 0}
+	var game := _open(layout)
+	await physics_frame
+	await physics_frame
+	game.hud.hide()
+	var player: FirstPersonController = game.player
+	player.set_physics_process(false)
+	player.tool.set_physics_process(false)
+	var town: ScrapTown = game.town
+	var front: ScrapComponent = town.parts["device_1/door"]
+	var side: ScrapComponent = town.parts["device_1/right"]
+	var camera := Camera3D.new()
+	game.add_child(camera)
+	camera.fov = 46.0
+	camera.make_current()
+	root.debug_draw = Viewport.DEBUG_DRAW_UNSHADED
+	var shot := func(label: String) -> void:
+		camera.look_at_from_position(front.to_global(Vector3(0.95, 0.38, 2.8)), front.to_global(Vector3(0, 0.32, 0)))
+		await capture("fridge_rust_" + label)
+		# The top of the right panel, including the front hinge and lid seam.
+		camera.look_at_from_position(side.to_global(Vector3(0.03, 1.10, 1.25)), side.to_global(Vector3(-0.08, 0.72, 0.025)))
+		await capture("fridge_rust_" + label + "_hinge")
+	await shot.call("standing")
+	player.global_position = front.to_global(Vector3(0, 0, 1.6))
+	player.global_position.y = 0.01
+	_aim(player, front.global_position)
+	if not town.pick_up_device(front):
+		push_error("Cannot carry the refrigerator for the rust motion preview")
+		game.free()
+		return false
+	# Keep this tall load above the ground in the comparison, with a level grip.
+	player.eyes.rotation.x = 0.0
+	player.global_position.y = town.device.bounds.size.y - player.eyes.position.y + 0.30
+	town.device.align_hand(town)
+	await shot.call("lifted")
+	player.global_position += Vector3(3.0, 0, 3.0)
+	player.rotation.y += 0.8
+	town.device.align_hand(town)
+	await shot.call("moved")
+	town.device.rotate_quarter(town)
+	await shot.call("turned")
+	game.free()
+	return true
+
 func _appliances() -> void:
 	var game := _open(Fixture.appliances())
 	await physics_frame
@@ -777,6 +825,10 @@ func run() -> void:
 		await _factory()
 		quit()
 		return
+	if "--burner-only" in options:
+		await _burner_rim()
+		quit()
+		return
 	if "--smelter-only" in options:
 		await _smelter()
 		quit()
@@ -794,6 +846,9 @@ func run() -> void:
 	if "--sol-only" in options:
 		await _sol_appliances()
 		quit()
+		return
+	if "--fridge-rust-only" in options:
+		quit(0 if await _fridge_rust_motion() else 1)
 		return
 	if "--grill-only" in options:
 		await _grill()
@@ -869,6 +924,10 @@ func run() -> void:
 		return
 	if "--dressing-only" in options:
 		await _dressing()
+		quit()
+		return
+	if "--bookshelf-only" in options:
+		await _storage(true)
 		quit()
 		return
 	if "--garden-table-only" in options:
@@ -972,6 +1031,11 @@ func _house() -> void:
 			["along", Vector3(5.4, 1.6, 0.6), Vector3(-6, 1.3, 0)]]:
 		camera.look_at_from_position(at * shot[1], at * shot[2])
 		await capture("house_" + shot[0])
+	var left_sheet: ScrapComponent = game.town.parts["plot_000_gable_sheet_front_2_1"]
+	var right_sheet: ScrapComponent = game.town.parts["plot_000_gable_sheet_front_3_1"]
+	var screws := left_sheet.bolts[1].global_position.lerp(right_sheet.bolts[0].global_position, 0.5)
+	camera.look_at_from_position(screws + left_sheet.global_basis * Vector3(0.25, -0.65, 0.9), screws)
+	await capture("roof_screws_from_above")
 	# The clock and calendar on the kitchen's left wall.
 	for shot: Array in [["kitchen_wall", Vector3(6.6, 1.6, -1.4), Vector3(3, 1.5, -1.4)],
 			["kitchen_clock", Vector3(4.2, 1.7, -4.3), Vector3(3, 1.95, -4.3)],
@@ -1258,6 +1322,11 @@ func _porch() -> void:
 			camera.look_at_from_position(at * shots[name][0], at * shots[name][1])
 			await capture("porch_" + tag + name)
 	await show.call(shots.keys(), "")
+	var left: ScrapComponent = town.parts["plot_000_porch_roof_0"]
+	var right: ScrapComponent = town.parts["plot_000_porch_roof_1"]
+	var screws := left.bolts[1].global_position.lerp(right.bolts[0].global_position, 0.5)
+	camera.look_at_from_position(screws - at.basis.z * 0.55 + Vector3.DOWN * 0.78, screws)
+	await capture("porch_roof_screws")
 	var door: ScrapComponent = town.parts["plot_000_door_front_8"]
 	var issue := door.toggle_door()
 	if issue:
@@ -1916,11 +1985,12 @@ func _ready_room(room := "kitchen") -> void:
 		await process_frame
 
 # Wardrobe, counters and bookshelf whole, then with the wood off.
-func _storage() -> void:
+func _storage(only_bookshelf := false) -> void:
 	var layout := Fixture.PlotLayout.new()
-	var keys := ["wardrobe", "counter", "sink_counter", "bookshelf"]
+	var keys := ["bookshelf"] if only_bookshelf else ["wardrobe", "counter", "sink_counter", "bookshelf"]
 	for i in keys.size():
-		layout.floor_devices["device_%d" % (i + 1)] = {"key": keys[i], "x": -21 + i * 14, "z": -700, "turn": 0}
+		var x := 0 if only_bookshelf else -21 + i * 14
+		layout.floor_devices["device_%d" % (i + 1)] = {"key": keys[i], "x": x, "z": -700, "turn": 0}
 	var game := _open(layout)
 	await physics_frame
 	await physics_frame
@@ -1934,20 +2004,31 @@ func _storage() -> void:
 	camera.fov = 45.0
 	camera.make_current()
 	var views := {"front": Vector3(0.9, 1.9, -65.6), "side": Vector3(-4.6, 2.3, -67.4)}
+	var prefix := "device_1/" if only_bookshelf else "device_4/"
+	var bookcase_bare := ["books_high", "shelf_bottom", "shelf_high", "shelf_top", "batten_left", "batten_right"]
+	var bare: Array = [] if only_bookshelf else ["device_1/wardrobe_doors", "device_2/counter_top",
+		"device_3/tap", "device_3/basin", "device_3/sink_top"]
+	for piece: String in bookcase_bare:
+		bare.append(prefix + piece)
+	var label := "storage"
+	if only_bookshelf:
+		label = "bookshelf"
+		views = {"front": Vector3(0.85, 1.4, -67.25), "side": Vector3(-2.2, 1.45, -68.6)}
 	var away := 0
-	for step: Array in [["whole", []], ["bare", ["device_1/wardrobe_doors", "device_2/counter_top",
-			"device_3/tap", "device_3/basin", "device_3/sink_top", "device_4/shelves"]]]:
+	for step: Array in [["whole", []], ["one_shelf_out", [prefix + "books_low", prefix + "shelf_low"]], ["bare", bare]]:
 		for id: String in step[1]:
 			var part: ScrapComponent = town.parts[id]
 			for i in part.bolts.size():
 				town.turn(part, i, 10)
-			town.pick_up(part)
-			town.drop_at(Vector3(-14 + away * 2, 0, -58))
+			if not town.pick_up(part) or not town.drop_at(Vector3(-14 + away * 2, 0.3, -58)):
+				push_error("Cannot remove " + id + " for the storage preview")
+				quit(1)
+				return
 			away += 1
 		await physics_frame
 		for view: String in views:
 			camera.look_at_from_position(views[view], Vector3(0, 0.8, -70))
-			await capture("storage_%s_%s" % [step[0], view])
+			await capture("%s_%s_%s" % [label, step[0], view])
 	game.free()
 	await process_frame
 
@@ -2510,6 +2591,23 @@ func _furniture() -> void:
 	await capture("table_open")
 	game.free()
 	await process_frame
+
+func _burner_rim() -> void:
+	var game := _open(Fixture.PlotLayout.new())
+	await physics_frame
+	await physics_frame
+	game.hud.hide()
+	var burner := game.get_node("Crawler/Burner") as Node3D
+	var camera := Camera3D.new()
+	game.add_child(camera)
+	camera.fov = 54.0
+	camera.make_current()
+	var target := burner.to_global(Vector3(0, 0.55, 0.13))
+	camera.look_at_from_position(burner.to_global(Vector3(-0.65, 1.15, 1.6)), target)
+	await capture("burner_rim_standing")
+	camera.look_at_from_position(burner.to_global(Vector3(-1.25, 1.7, 1.45)), target)
+	await capture("burner_rim_corner")
+	game.free()
 
 # What a new player sees, then the same plot with a fitted frame and every appliance.
 func _plot() -> void:

@@ -14,11 +14,11 @@ static func slopes(catalog: Dictionary) -> Array:
 		var spec: Dictionary = catalog[id]
 		if spec.kind != "slope":
 			continue
-		var down: Vector3 = spec.basis.z
+		var down: Vector3 = -spec.basis.y
 		var out := Vector3(down.x, 0, down.z).normalized()
 		var side := out.cross(Vector3.UP)
-		var foot: Vector3 = spec.center + down * spec.size.z * 0.5
-		var top: Vector3 = spec.center - down * spec.size.z * 0.5
+		var foot: Vector3 = spec.center + down * spec.size.y * 0.5
+		var top: Vector3 = spec.center - down * spec.size.y * 0.5
 		var across: float = spec.center.dot(side)
 		var key := [spec.get("object_id"), out.snapped(Vector3.ONE * 0.1)]
 		var slope: Dictionary = found.get_or_add(key, {"out": out, "side": side, "eave": -INF, "ridge": INF,

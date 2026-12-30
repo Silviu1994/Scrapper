@@ -1,11 +1,14 @@
 shader_type spatial;
 
+#include "res://data/materials/furniture_dirt.gdshaderinc"
+
 uniform sampler2D wear : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform vec3 ivory : source_color = vec3(0.94, 0.87, 0.74);
 varying vec3 cloth;
 
 void vertex() {
 	cloth = VERTEX;
+	dirt_point = furniture_dirt_point(VERTEX, mat3(MODEL_MATRIX));
 }
 
 // Band widths are in metres. Soften subpixel threads as the player backs away.
@@ -24,7 +27,9 @@ void fragment() {
 	float twill = dot(sin(yarn * 6.2831853) * fade, vec2(0.075, 0.11));
 	float speck = texture(wear, p * vec2(2.45, 5.2)).r - 0.5;
 	float wash = texture(wear, p * 0.8).r - 0.5;
-	ALBEDO = mix(base, braid, COLOR.g) * COLOR.r * (1.0 + twill + 0.27 * speck + 0.21 * wash);
-	ROUGHNESS = 0.93;
+	vec3 dye = mix(base, braid, COLOR.g) * COLOR.r * (1.0 + twill + 0.27 * speck + 0.21 * wash);
+	float roughness = 0.93;
+	ALBEDO = furniture_soiled(dye, dirt_point, roughness);
+	ROUGHNESS = roughness;
 	SPECULAR = 0.19;
 }

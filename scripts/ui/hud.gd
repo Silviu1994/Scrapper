@@ -14,6 +14,7 @@ const MESSAGE_WIDTH := 840.0 # A longer message with commas takes more lines,
 const MESSAGE_LINE := 26.0 # this far apart.
 const Devices := preload("res://scripts/salvage/device_catalog.gd")
 const KeyBar := preload("res://scripts/ui/key_bar.gd")
+const ToolWall := preload("res://scripts/factory/tool_wall.gd")
 const FIT_OPTIONS := {
 	"panel": "Panel", "single_door": "Door", "plate": "Roof plate",
 	"shelf": "Storage", "double_door": "Double door", "device": "Devices", "stairs": "Stairs",
@@ -185,6 +186,9 @@ func _draw() -> void:
 		var gear: Gear = target if target is Gear else target.gear
 		if hands_free or state.line.held_gear == gear.title:
 			_gear_card(mid, gear)
+	elif target is ToolWall.Slot:
+		if hands_free:
+			_tool_rack_card(mid, target)
 	elif target is WorkshopRack and not carrying_device:
 		var rack := target as WorkshopRack
 		var pos := Vector2(mid.x - 204, _top - 76)
@@ -205,7 +209,7 @@ func _draw() -> void:
 			_door_card(mid, target)
 	elif not carrying_device and target is ContractButton:
 		_contract_card(mid)
-	elif not carrying_device and target is Station:
+	elif target is Station and (target is Scrapper or not carrying_device):
 		_machine_card(mid, target.title)
 	_draw_messages(mid, hint)
 
@@ -221,6 +225,8 @@ func _draw_idle(mid: Vector2) -> void:
 		_radio_card(mid, target)
 	elif target is Gear or target is GearStand:
 		_gear_card(mid, target if target is Gear else target.gear)
+	elif target is ToolWall.Slot and not state.line.hands_full():
+		_tool_rack_card(mid, target)
 	elif target is ContractBoard:
 		_board_card(mid, target)
 	elif target is SolBooth:
@@ -364,9 +370,21 @@ func contract_prompt() -> String:
 	var held := state.line.held_gear
 	return "Put the %s down first" % held if held else "[ E ]   End the contract"
 
+func _tool_rack_card(mid: Vector2, slot: ToolWall.Slot) -> void:
+	var pos := mid + Vector2(-204, 52)
+	var owned := Connections.owned(slot.tool, state)
+	_panel(Rect2(pos, Vector2(408, 76)))
+	_text(pos + Vector2(17, 30), slot.title, 21, WHITE, true)
+	_text(pos + Vector2(203, 30), "Tool rack", 17, TEAL, false, 190)
+	var action := "Sold at the Sol booth"
+	if owned:
+		action = "[ E ]   Take" if Connections.stored(slot.tool, state) else "[ E ]   Hang up"
+	_text(pos + Vector2(17, 58), action, 18, WHITE if owned else ACCENT)
+
 func _gear_card(mid: Vector2, gear: Gear) -> void:
 	var held := state.line.held_gear == gear.title
 	var action := "[ E ]   Pick up"
+	var status := ""
 	if gear is StandingGear:
 		action = "[ G ]   Pick up" if (gear as StandingGear).portable else ""
 	if target is GearStand:
@@ -374,9 +392,14 @@ func _gear_card(mid: Vector2, gear: Gear) -> void:
 				"The %s is here" % gear.title if gear.at_home() else "[ E ]   Bring the %s back" % gear.title)
 	elif gear is Ladder and (gear as Ladder).form != Ladder.Form.FOLDED:
 		action = "[ E ]   Pick up   /   Walk into it to climb"
+	elif gear is Worktable and not gear.folded:
+		action = "[ E ]   Pick up     [ H / Shift+H ]   Height"
+		status = "%d cm" % roundi(gear.height() * 100.0)
 	var pos := mid + Vector2(-204, 52)
 	_panel(Rect2(pos, Vector2(408, 76)))
 	_text(pos + Vector2(17, 30), gear.title.capitalize(), 21, WHITE, true)
+	if status:
+		_text(pos + Vector2(304, 30), status, 17, TEAL)
 	_text(pos + Vector2(17, 58), action, 18, WHITE)
 
 func _cart_card(mid: Vector2, cart: Cart) -> void:
@@ -608,31 +631,11 @@ func _machine_card(mid: Vector2, title: String) -> void:
 		else:
 			action = "Scrap comes to the tank beside it"
 	else:
-		var scrapper := tool.town.scrapper
 		active = line.shredding != ""
 		progress = line.shred_fraction
-		status = "%d / %d scrap" % [line.scrap, line.workshop.storage]
-		action = "Bring a metal load"
-		if line.held_device:
-			var shell := line.held_shell()
-			action = tool.town.shell_recycler_blocker(shell)
-			if action.is_empty():
-				action = "[ E ]   Deposit " + tool.town.carried_title() + " shell"
-				status = "+%d scrap" % shell.scrap
-		elif line.is_valuable(line.held):
-			action = "Keep intact   /   For the rack"
-		elif line.held and not scrapper.is_down():
-			action = "Fold the rollers down first"
-		elif line.held and line.storage_blocker(line.held):
-			action = line.storage_blocker(line.held)
-			status = "No room in the tank"
-		elif line.held and not active:
-			action = "[ E ]   Deposit " + line.catalog[line.held].title
-			status = "+%d scrap" % ScrapLine.scrap_for(line.catalog[line.held])
-		elif active:
-			action = "Shredding " + line.shredding_title()
-		elif not scrapper.is_down():
-			action = "Folded up   /   Use the button beside it"
+		var info := recycler_info()
+		status = info.status
+		action = info.action
 	var height := 94 if active else 76
 	_panel(Rect2(pos, Vector2(408, height + 28 if smelter else height)))
 	_text(pos + Vector2(17, 30), title, 21, WHITE, true)
@@ -644,6 +647,34 @@ func _machine_card(mid: Vector2, title: String) -> void:
 		pos.y += 28
 	if active:
 		_progress_bar(pos, progress)
+
+func recycler_info() -> Dictionary:
+	var line := state.line
+	var down := tool.town.scrapper.is_down()
+	var status := "%d / %d scrap" % [line.scrap, line.workshop.storage]
+	var action := "Bring a metal load"
+	if line.held_device:
+		var shell := line.held_shell()
+		action = tool.town.shell_recycler_blocker(shell)
+		if action.is_empty():
+			action = "[ E ]   Scrap " + tool.town.carried_title() + " shell"
+			status = "+%d scrap" % shell.scrap
+	elif line.is_valuable(line.held):
+		action = "Keep intact   /   For the rack"
+	elif line.held and not down:
+		action = "Fold the rollers down first"
+	elif line.held and line.storage_blocker(line.held):
+		action = line.storage_blocker(line.held)
+		status = "No room in the tank"
+	elif line.held and not line.shredding:
+		var part: Dictionary = line.catalog[line.held]
+		action = "[ E ]   Scrap " + part.title
+		status = "+%d scrap" % ScrapLine.scrap_for(part)
+	elif line.shredding:
+		action = "Shredding " + line.shredding_title()
+	elif not down:
+		action = "Folded up   /   Use the button beside it"
+	return {"status": status, "action": action}
 
 # A tool or the cart in the hands takes E for itself, so nothing else may offer it.
 func _offer(prompt: String) -> String:
