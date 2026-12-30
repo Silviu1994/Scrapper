@@ -40,7 +40,7 @@ Both managers share the [manager procedure](.claude/skills/manager/SKILL.md), pr
   library's suites and stops on a file it doesn't know
 - All checks, only when the developer asks: `.\tests\verify.ps1`
 - Some checks: `.\tests\verify.ps1 -Suite plot_smoke,appliance_smoke`
-- Play: `.\Play.cmd`. It opens My Plot, or the Sol depot once the save has a finished job
+- Play: `.\Play.cmd`. It opens the title screen. Play leads to My Plot, or to the Sol depot once the save has a finished job
 - Manual test yard: open `Test Yard.cmd` and press **C** for clean or **W** for weathered.
   Walk the rows of appliances, furniture, kitchenware and wall fixtures with all tools available.
   Use **E** to interact, click each fastener once with the matching tool, and press **Esc** for controls.
@@ -80,6 +80,8 @@ Several Godot runs may go side by side, in different folders. Agents run imports
   `data/houses/kitchen.tres` and `bathroom.tres` are single ready-made rooms for the plot editor.
 - `material` on a part is `metal`, `wood`, `fabric`, `ceramic`, `glass` or `rubber` (tyres). All but metal go to the Burner; metal to the Recycler, which shreds it for the Smelter. The furniture is a dining table, a chair, a bed, a double bed, a low table, a sofa, an armchair, a toilet, a sink, a shower, a wardrobe, a dressing, a chest of drawers, two kitchen counters, a bookshelf, a shoe rack, a toy box, a TV cabinet, a desk, a bedside table, a workbench, a tool cabinet and four fitted kitchen units (base, drawers, sink, tall cupboard); wall cupboards are part of the house frame (`hung_cupboards.gd`). The toilet, basins
   and shower tray are ceramic.
+- The game opens on `scenes/title.tscn` (`title_screen.gd`). `settings.gd` keeps resolution, full screen, Low or High
+  graphics and sound in `user://settings.json`; `settings_page.gd` shows them there and behind Esc.
 - A new game opens on Sol's contract sheet (`agreement_sheet.gd`). The signed name (`PlayerName`) is in the save and on
   the ID badge (`id_badge.gd`) beside the wheel. Then the street: a furnished Family house and a road.
 - The driver's seat (`wheel_seat.gd`, `sitting.gd`) holds the truck's screen (`truck_screen.gd`): the travel page and the

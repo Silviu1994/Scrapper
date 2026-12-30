@@ -54,8 +54,8 @@ function Get-Suites([string] $File) {
         '^tests/testing_(mode|stage|pieces)\.gd$' { 'testing:toy_box', 'testing:mirror', 'testing:kettle', 'testing:washer', 'testing:dryer', 'testing:dishwasher', 'testing:oven', 'testing:countertop_oven', 'testing:microwave', 'testing:fridge', 'testing:chest_freezer', 'testing:air_conditioner', 'testing:television', 'testing:indoor_ac', 'testing:water_heater', 'testing:boiler', 'testing:vehicle_lift', 'testing:id_badge'; $homeBattery; $industrial; 'testing:house_doors'; if ($path -ne 'tests/testing_mode.gd') { 'empty_plot' }; break }
         '^tests/play_fixture\.gd$' { $shared; break }
         '^tests/smoke_base\.gd$' { 'plot_smoke', 'appliance_smoke'; break }
-        '^tests/(audio|empty_plot|furniture|stacking|lids|bench|family_house|pipes|street|plot_smoke|appliance_smoke|crafting_smoke|panel_library|countertop_clearance|shredder_feed|car|ladder|contract|mechanic_view|sol_yard|sol_booth|tool_shop|key_bar|smelter|truck|ramp|radio|cart|throwing|mining_truck|tall_hall|kept_parts|seat|depot|game_start|round_trip)\.gd$' { $Matches[1]; break }
-        '^project\.godot$' { 'empty_plot'; break }
+        '^tests/(audio|empty_plot|furniture|stacking|lids|bench|family_house|pipes|street|plot_smoke|appliance_smoke|crafting_smoke|panel_library|countertop_clearance|shredder_feed|car|ladder|contract|mechanic_view|sol_yard|sol_booth|tool_shop|key_bar|smelter|truck|ramp|radio|cart|throwing|mining_truck|tall_hall|kept_parts|seat|depot|game_start|round_trip|menu)\.gd$' { $Matches[1]; break }
+        '^project\.godot$' { 'menu', 'empty_plot'; break }
 
         # Recipes and the component library.
         '^data/objects/building_modules\.tres$' { $frame; break }
@@ -168,7 +168,7 @@ function Get-Suites([string] $File) {
         # The plot, its editor and the workshop.
         '^scripts/salvage/plot_layout\.gd$|^scripts/ui/plot_editor\.gd$' { 'plot_smoke', 'empty_plot'; break }
         '^scripts/systems/safe_file\.gd$' { 'plot_smoke', 'empty_plot', 'sol_booth'; break }
-        '^scripts/main\.gd$' { 'empty_plot', 'contract', 'sol_yard', 'sol_booth', 'tool_shop', 'seat', 'depot', 'game_start', 'round_trip', 'testing:mechanic_manual'; break }
+        '^scripts/main\.gd$' { 'empty_plot', 'contract', 'sol_yard', 'sol_booth', 'tool_shop', 'seat', 'depot', 'game_start', 'round_trip', 'menu', 'testing:mechanic_manual'; break }
         '^scenes/plot\.tscn$|^scripts/factory/waste_station\.gd$' { 'empty_plot'; break }
 
         # The start of a game: the sheet, the name signed on it and the ID badge.
@@ -211,10 +211,12 @@ function Get-Suites([string] $File) {
         '^scripts/systems/game_audio\.gd$' { 'audio'; break }
 
         # Shared code with no suite of its own: the testing mode on one simple object.
+        # The title screen, the settings behind it and behind Esc.
+        '^scripts/(systems/settings|ui/settings_page|ui/title_screen)\.gd$|^scenes/title\.tscn$|^data/materials/colony_salvage\.png$' { 'menu'; break }
         # The HUD and the key bar at its foot.
         '^scripts/ui/key_bar\.gd$' { 'key_bar', 'shredder_feed'; break }
         '^scripts/ui/(mechanic_manual|manual_book|manual_catalog|manual_illustration)\.gd$|^tests/manual_check\.gd$' { 'testing:mechanic_manual'; break }
-        '^scripts/ui/hud\.gd$' { 'key_bar', 'empty_plot', 'shredder_feed', 'testing:mechanic_manual'; $shared; break }
+        '^scripts/ui/hud\.gd$' { 'menu', 'key_bar', 'empty_plot', 'shredder_feed', 'testing:mechanic_manual'; $shared; break }
         '^scripts/player/wrench\.gd$' { 'testing:radiator'; break }
         '^scripts/player/salvage_tool\.gd$' { 'tool_shop', 'testing:toy_box', 'empty_plot', 'shredder_feed'; break }
         '^scripts/salvage/connections\.gd$' { 'tool_shop', 'testing:toy_box', 'empty_plot'; break }

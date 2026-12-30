@@ -5,7 +5,7 @@ config_version=5
 config/name="Colony Salvage"
 config/use_custom_user_dir=true
 config/custom_user_dir_name="Godot/app_userdata/Scrap Town - The First Block"
-run/main_scene="res://scenes/plot.tscn"
+run/main_scene="res://scenes/title.tscn"
 run/max_fps=60
 config/features=PackedStringArray("4.6", "Forward Plus")
 

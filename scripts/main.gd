@@ -16,6 +16,7 @@ const KeptStock := preload("res://scripts/factory/kept_stock.gd")
 const Travel := preload("res://scripts/factory/travel.gd")
 const MobileFactory := preload("res://scripts/factory/mobile_factory.gd")
 const MechanicManual := preload("res://scripts/ui/mechanic_manual.gd")
+const Settings := preload("res://scripts/systems/settings.gd")
 const TESTING_STAGE_PATH := "res://tests/testing_stage.gd"
 const SCREEN_DELAY := 0.6 # From arriving at the wheel to the screen coming on.
 const TEST_YARD_FINISHES := ["clean", "weathered"]
@@ -69,6 +70,11 @@ var pipes := WallPipes.new()
 var interactive := true
 
 func _ready() -> void:
+	# Before anything reads the sound choice, which is kept with the settings. The tests leave the window alone.
+	if interactive and DisplayServer.get_name() != "headless":
+		Settings.start(Settings.PATH)
+		state.sound_enabled = GameState.sound_choice
+	Settings.dress($World.environment)
 	add_child(sounds)
 	sounds.playback_enabled = interactive and DisplayServer.get_name() != "headless"
 	add_child(town)
@@ -234,10 +240,11 @@ func _ready() -> void:
 	player.tool.notice.connect(hud.notify)
 	hud.resume_requested.connect(_resume)
 	hud.quit_requested.connect(_quit)
-	hud.sound_requested.connect(_toggle_sound)
+	hud.sound_requested.connect(_choose_sound)
 	hud.place = map
 	hud.test_yard = _test_yard
 	hud.initialize(player.tool, player)
+	hud.settings.changed.connect(Settings.dress.bind($World.environment))
 	manual = MechanicManual.new()
 	add_child(manual)
 	manual.setup(hud.font, hud.heavy)
@@ -721,6 +728,11 @@ func _input(event: InputEvent) -> void:
 			_cancel_edit()
 			get_viewport().set_input_as_handled()
 		return
+	if hud.settings.visible:
+		if event.is_action_pressed("ui_cancel"):
+			hud.close_settings()
+			get_viewport().set_input_as_handled()
+		return
 	# While the sheet waits, keys only type. Esc opens the menu and closes it, and never signs.
 	# Once signed, Esc leaves the name as it was.
 	if sheet and sheet.waiting:
@@ -785,19 +797,20 @@ func _notification(what: int) -> void:
 	if not is_node_ready():
 		return
 	if (interactive and what == NOTIFICATION_APPLICATION_FOCUS_OUT and not (editor and editor.visible)
-			and not _screen_open() and not sitting.seat):
+			and not _screen_open() and not hud.settings.visible and not sitting.seat):
 		set_paused(true)
 
 func _quit() -> void:
 	sounds.silence()
 	get_tree().quit()
 
-func _toggle_sound() -> void:
-	state.sound_enabled = not state.sound_enabled
+func _choose_sound(on: bool) -> void:
+	state.sound_enabled = on
+	Settings.save()
 	sounds.silence()
 	if radio:
 		radio.sync_sound()
-	hud.update_sound()
+	hud.settings.refresh()
 
 func set_paused(value: bool) -> void:
 	player.tool.stop()

@@ -4,7 +4,7 @@ extends Control
 const Travel := preload("res://scripts/factory/travel.gd")
 signal resume_requested
 signal quit_requested
-signal sound_requested
+signal sound_requested(on: bool)
 
 const PANEL := Color("0d1b23e8")
 const WHITE := Color("f5f5ec")
@@ -18,6 +18,7 @@ const FONTS: Array[String] = ["Bahnschrift", "Arial"]
 const Devices := preload("res://scripts/salvage/device_catalog.gd")
 const KeyBar := preload("res://scripts/ui/key_bar.gd")
 const ToolWall := preload("res://scripts/factory/tool_wall.gd")
+const SettingsPage := preload("res://scripts/ui/settings_page.gd")
 const FIT_OPTIONS := {
 	"panel": "Panel", "single_door": "Door", "plate": "Roof plate",
 	"shelf": "Storage", "double_door": "Double door", "device": "Devices", "stairs": "Stairs",
@@ -36,7 +37,7 @@ var target: Node3D
 var message := ""
 var timer := 0.0
 var buttons := VBoxContainer.new()
-var sound_button: Button
+var settings := SettingsPage.new()
 var fit_mode := ""
 var fit_hint := ""
 var device_title := ""
@@ -61,10 +62,13 @@ func initialize(cutter: SalvageTool, pilot: FirstPersonController) -> void:
 	buttons.offset_top = -27
 	buttons.add_theme_constant_override("separation", 10)
 	_menu_button(buttons, "Resume", resume_requested.emit, true)
-	sound_button = _menu_button(buttons, "Sound", sound_requested.emit)
+	_menu_button(buttons, "Settings", open_settings)
 	_menu_button(buttons, "Quit", quit_requested.emit)
-	update_sound()
 	buttons.hide()
+	add_child(settings)
+	settings.setup(font, heavy)
+	settings.closed.connect(close_settings)
+	settings.sound_requested.connect(sound_requested.emit)
 
 func _menu_button(parent: Container, caption: String, action: Callable, primary := false) -> Button:
 	var button := Button.new()
@@ -86,13 +90,22 @@ func _menu_button(parent: Container, caption: String, action: Callable, primary 
 	parent.add_child(button)
 	return button
 
-func update_sound() -> void:
-	sound_button.text = "Sound   /   On" if state.sound_enabled else "Sound   /   Off"
+# Over the menu, and back to it.
+func open_settings() -> void:
+	buttons.hide()
+	settings.open()
+	queue_redraw()
+
+func close_settings() -> void:
+	settings.hide()
+	buttons.show()
+	queue_redraw()
 
 func _inventory_changed() -> void:
 	queue_redraw()
 
 func show_pause(value: bool) -> void:
+	settings.hide()
 	buttons.visible = value
 	queue_redraw()
 
@@ -125,6 +138,8 @@ func _draw() -> void:
 	var mid := size / 2
 	if get_tree().paused:
 		draw_rect(Rect2(Vector2.ZERO, size), Color("09151ddc"))
+		if settings.visible:
+			return
 		draw_rect(Rect2(mid - Vector2(206, 164), Vector2(412, 333)), Color("10232e"))
 		draw_rect(Rect2(mid - Vector2(206, 164), Vector2(412, 4)), ACCENT)
 		_text(mid - Vector2(300, 118), "COLONY SALVAGE   /   " + Travel.name_of(place).to_upper(), 18, ACCENT, true, 600)

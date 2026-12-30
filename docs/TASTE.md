@@ -149,7 +149,7 @@ in [ROUNDS](ROUNDS.md).
 - **The name: Colony Salvage.** Replaces Scrap Town: "the person why wants to see the game must know what to expect". The player is "a contractor paid by
   sol corporation to retrieve the metal and all goods from old sites on another planet". (29 Dec)
 - **The logo.** Of three sketches, "B, the plate": a cream and orange metal plate hanging by its last screw. "Keep it plain", so no house on it.
-  Files in `docs/logo/`. (29 Dec)
+  Files in `docs/logo/`, the picture the title screen shows in `data/materials/colony_salvage.png`. (29 Dec)
 - **A reason to play on.** "i could have an entire town created but it will be more of the same", "the player needs a reason to put more effort and
   grind". Their answer: "we have the parts, we could build a house". By hand or by itself? "yes, add each piece by hand". Where? Picked: "On its own land",
   over a place next to the Sol yard. How do you get the land? Picked: "Buy it from Sol", on the bill after the first house. On the land: "A bare steel frame. after the demo we will unlock the welding torch, the player

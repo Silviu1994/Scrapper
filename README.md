@@ -10,7 +10,7 @@ For the planned full-game economy, see [workshop storage](PLANETARY_SALVAGER_GDD
 
 ## Play
 
-On Windows, double-click **[Play.cmd](Play.cmd)** or open [project.godot](project.godot) in Godot 4.6 and press **F5**. Both open [My Plot](scenes/plot.tscn). The launcher checks `GODOT4`, the local Godot 4.6.3 installation and `godot` on PATH.
+On Windows, double-click **[Play.cmd](Play.cmd)** or open [project.godot](project.godot) in Godot 4.6 and press **F5**. Both open the title screen; Play leads to [My Plot](scenes/plot.tscn). The launcher checks `GODOT4`, the local Godot 4.6.3 installation and `godot` on PATH.
 
 ### My Plot
 
