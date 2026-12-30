@@ -5,6 +5,7 @@ extends "res://tests/play_fixture.gd"
 const HALL := preload("res://data/halls/tall_hall.tres")
 const CELL := Vector2i(1, 2)
 const TURN := 3
+const RUSTED_PART_NODES := 4 # Its steel, its bands and its rust, each one batch.
 const TRUCK := Vector3(3.0, 3.85, 7.0) # The mining truck on the raised lift, to the top.
 var pose: Transform3D
 var sheets: Array = []
@@ -24,6 +25,7 @@ func run() -> void:
 			sheets.append(id)
 	_counts()
 	_frame_stays()
+	_finish()
 	_door_posts()
 	_sizes()
 	await _lift_room()
@@ -66,6 +68,20 @@ func _counts() -> void:
 		if rail.kind == "rail" and parts[id].global_position.y > 3.5:
 			under = minf(under, parts[id].global_position.y - rail.size.z * 0.5)
 	check(under > 4.099, "4.1 m stay free under the beams of the roof: %.3f" % under)
+
+# The hall's frame brings its own finish; another blueprint's frame keeps steel_art's colours.
+func _finish() -> void:
+	var own := frame.all(func(id: String) -> bool: return line.catalog[id].get("finish", {}) == HALL.frame_finish)
+	var other := BuildingBlueprint.new().expand()
+	check(own and not HALL.frame_finish.is_empty()
+			and other.parts.all(func(part: Dictionary) -> bool: return not part.has("finish")),
+			"The hall's frame has its own finish and another steel frame keeps today's")
+	# Hundreds of rust discs on a part must stay one batch, not a node each.
+	var most := 0
+	for id: String in frame:
+		most = maxi(most, parts[id].find_children("*", "MeshInstance3D", true, false).size()
+				+ parts[id].find_children("*", "MultiMeshInstance3D", true, false).size())
+	check(most <= RUSTED_PART_NODES, "A rusted frame part draws as %d mesh nodes at most" % most)
 
 # Each leaf of the wide door hangs on a post that stays, clear of the 4 m doorway.
 func _door_posts() -> void:

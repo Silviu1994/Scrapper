@@ -38,7 +38,7 @@ func mount(catalog: Dictionary, instance_id: String, origin: Vector3, yaw: float
 			spec.pitch = entry.pitch
 		for field: String in ["frame_slot", "right_hinge", "quadrant", "sheet", "edge", "index",
 				"two_sided", "inner_door", "ceiling", "post_cover",
-				"gabled", "seat", "top", "half", "hint", "ends", "socket_depth",
+				"gabled", "seat", "top", "half", "hint", "ends", "socket_depth", "finish",
 				"deck", "cleats", "at_wall", "ribs", "casings"]:
 			if entry.has(field):
 				spec[field] = entry[field]

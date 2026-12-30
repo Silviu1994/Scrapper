@@ -8,6 +8,12 @@ title = "Truck hall"
 width = 2
 depth = 2
 paint = "b59c70"
+frame_finish = {
+"web": "enamel:2c231e",
+"flange": "enamel:4a3d35",
+"band": "enamel:6e3b1f",
+"patches": ["enamel:8a4620", "enamel:66301a", "enamel:96592c"]
+}
 walls = {
 "front": ["sheet", "sheet", "sheet", "window", "door", "window"],
 "rear": ["sheet", "sheet", "sheet", "sheet", "sheet", "sheet"],

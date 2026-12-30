@@ -119,7 +119,7 @@ func _fixed(part: Dictionary) -> Dictionary:
 	part.points = PackedVector2Array()
 	part.stays = true
 	part.art = SteelArt
-	return part
+	return _finished(part)
 
 # The middle of a piece of wall that starts `from` metres along it, on the frame line.
 func _wall_point(edge: String, from: float, wide: float) -> Vector3:

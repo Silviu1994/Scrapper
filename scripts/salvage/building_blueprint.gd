@@ -25,6 +25,9 @@ const CORNER := BuildingModules.LINING_INSET - BuildingModules.BOARD * 0.5
 @export var paint := "c9ac89" # Sol appliance enamel; individual blueprints may override it.
 @export var modules: BuildingModules = preload("res://data/objects/building_modules.tres")
 @export var fittings: Dictionary = {}
+## The frame's "web", "flange" and "band" colours, plain or from Geo.rust, and "patches" for blotches
+## of rust in any of them. Empty keeps steel_art's own.
+@export var frame_finish: Dictionary = {}
 ## Appliances and furniture that are placed with a ready-made room. x and z are
 ## in tenths of a metre from the middle of the frame.
 @export var devices: Array[Dictionary] = []
@@ -107,6 +110,11 @@ func validation_error() -> String:
 		if slot.begins_with("stairs_") and Stairs.blocks_door(slot, fittings):
 			return "Keep the stairs clear of swinging doors."
 	return ""
+
+func _finished(part: Dictionary) -> Dictionary:
+	if not frame_finish.is_empty() and part.kind in ["rail", "beam"]:
+		part.finish = frame_finish
+	return part
 
 func _junction(x: float, z: float) -> Vector3:
 	return Vector3(x - width * 0.5, 0, z - depth * 0.5) * SPACING
@@ -209,6 +217,8 @@ func expand() -> ModularBuilding:
 	recipe.parts.append_array(middle.values())
 	_attach_frame(recipe, spans, joints)
 	_add_columns(recipe, joints)
+	for part: Dictionary in recipe.parts:
+		_finished(part)
 	return recipe
 
 func _roof(recipe: ModularBuilding, slot: String, index: int, row: int, spans: Dictionary, middle: Dictionary, over: Dictionary) -> void:
