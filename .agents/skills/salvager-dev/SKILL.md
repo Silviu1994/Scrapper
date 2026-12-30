@@ -73,9 +73,9 @@ and use the existing `tests/testing_mode.gd` environment for previews
 and checks. Run only the changed pieces together once and reuse the results
 and screenshots. Do not create a separate test sandbox, scene or runner.
 
-Use `.claude/scripts/godot_queue.ps1` for every run,
-including imports and screenshots. Runs in different folders may go side by side, with isolated
-saves. Respect a testing stop until explicitly lifted. After keep, run -Changed
+Run Godot directly for imports and previews and use `tests/verify.ps1` directly
+for suites. Skip the old queue and laptop limiter. Parallel runs use separate
+checkouts and isolated saves. Respect a testing stop until explicitly lifted. After keep, run -Changed
 once on the isolated accepted game changes before committing. Reserve -All
 for explicit requests. Skip game tests for docs, skills and agent edits.
 

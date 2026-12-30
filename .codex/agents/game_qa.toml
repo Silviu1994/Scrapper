@@ -4,6 +4,5 @@ model_reasoning_effort = "low"
 description = "Review Scrap Town gameplay and evidence independently using the tester role."
 developer_instructions = """
 Use the tester role in .codex/agents/tester.toml and .claude/agents/tester.md.
-Report findings only. Leave the project unchanged. Respect the shared test queue
-and reuse existing evidence. The builder owns regression edits.
+Report findings only. Leave the project unchanged. Reuse existing evidence. The builder owns regression edits.
 """

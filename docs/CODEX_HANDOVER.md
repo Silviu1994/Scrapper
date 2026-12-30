@@ -26,7 +26,7 @@ The [short story](STORY.md) is creative material. Consult [Direction](DIRECTION.
 
 ## First check on the new PC
 
-Use the Windows folder `C:\OLD_D\Alone` where possible. The shared run limiter references that path. If the repository is already cloned, inspect it before updating it. From the project root, these commands only report state.
+The current checkout is `D:\Git\Scrapper`. If the repository is already cloned, inspect it before updating it. From the project root, these commands only report state.
 
 ```powershell
 git status --short --branch
@@ -50,8 +50,8 @@ Get-Command godot -ErrorAction SilentlyContinue
 1. Follow [AGENTS.md](../AGENTS.md), the [Codex workflow](../.agents/skills/salvager-dev/SKILL.md) and [shared manager procedure](../.claude/skills/manager/SKILL.md). Read [Taste](TASTE.md), the relevant [requirements](requirements/), [CLAUDE.md](../CLAUDE.md) and the [design brief](../PLANETARY_SALVAGER_GDD.md) before game changes. The original economy is retired.
 2. Codex is the sole manager. [Astra](../.codex/agents/astra.toml) plans and designs reusable parts. [Terra](../.codex/agents/terra.toml) builds. Codex assigns all game runs directly to [Terra's tester](../.codex/agents/tester.toml). Use the project profiles. Keep reports short.
 3. Present new designs for individual approval. Use separate worktrees for parallel prototypes. Reuse an existing worktree for revisions. Keep the visual language consistent with [the device standard](DEVICE_STANDARD.md) and [component library](COMPONENT_LIBRARY.md). Support parts physically, connect both ends of cables and pipes, show panel undersides and avoid floating hardware. Salvage uses subtle weathering around 5%, with a clean option. The workshop stays clean.
-4. Use the existing [testing mode](../tests/testing_mode.gd). Group changed pieces into one session, show actual in-game screenshots and reuse passing evidence. For game runs, including imports and screenshots, the [shared limiter](../.claude/scripts/one_run.ps1) calls the [Godot queue](../.claude/scripts/godot_queue.ps1). The old laptop limit was three concurrent runs across both teams. Confirm new hardware capacity before increasing concurrency. Never launch Godot or the verification script directly as an agent.
-5. After the developer says keep, use queued `-Changed` on isolated game changes before committing. Reserve `-All` for explicit requests. Skip game runs for status and documentation. Commit only approved work and push only when requested. Check unpublished ancestors and the staged file list before pushing. Keep generated imports, personal files and unrelated changes out of commits.
+4. Use the existing [testing mode](../tests/testing_mode.gd). Group changed pieces into one session, show actual in-game screenshots and reuse passing evidence. The Terra tester runs Godot and `tests/verify.ps1` directly on the new PC. Parallel runs use separate checkouts and isolated saves. The old queue and three-game limit are retired for Codex. Never launch Godot or the verification script directly as an agent.
+5. After the developer says keep, use `-Changed` on isolated game changes before committing. Reserve `-All` for explicit requests. Skip game runs for status and documentation. Commit only approved work and push only when requested. Check unpublished ancestors and the staged file list before pushing. Keep generated imports, personal files and unrelated changes out of commits.
 
 ## Boundary with Claude
 

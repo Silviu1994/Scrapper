@@ -19,6 +19,6 @@ profile. Fix reported defects in this same build session.
 
 3. Only after Codex relays the developer's keep decision, handle records,
 integration and commit under the Codex workflow. For game changes require
-a passing queued -Changed result from the tester for that version. Report blockers instead
+a passing -Changed result from the tester for that version. Report blockers instead
 of committing unverified game changes. Never push unless explicitly asked.
 """
