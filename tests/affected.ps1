@@ -142,8 +142,10 @@ function Get-Suites([string] $File) {
         '^data/houses/(kitchen|bathroom)\.tres$' { $furniture; break }
         '^scripts/salvage/street\.gd$|^scripts/sites/(asphalt|driveway|fence|front_yard|grass|platform|room_floor)\.gd$|^data/materials/(asphalt|dirt|driveway|floor)\.gdshader$' { 'street'; break }
         '^scripts/sites/plot_yard\.gd$' { 'empty_plot', 'sol_yard'; break }
-        '^scripts/sites/(desert|industrial_horizon)\.gd$|^scripts/systems/site_manager\.gd$' { 'testing:road', 'sol_yard'; break }
-        '^data/materials/(dust|dust_sky|rock|quarry)\.gdshader$|^data/materials/quarry\.png$' { 'testing:road'; break }
+        # The truck keeps the windblown dust out of itself.
+        '^scripts/sites/desert\.gd$|^data/materials/dust\.gdshader$' { 'testing:road', 'sol_yard', 'truck'; break }
+        '^scripts/sites/industrial_horizon\.gd$|^scripts/systems/site_manager\.gd$' { 'testing:road', 'sol_yard'; break }
+        '^data/materials/(dust_sky|rock|quarry)\.gdshader$|^data/materials/quarry\.png$' { 'testing:road'; break }
 
         # The plot, its editor and the workshop.
         '^scripts/salvage/plot_layout\.gd$|^scripts/ui/plot_editor\.gd$' { 'plot_smoke', 'empty_plot'; break }
