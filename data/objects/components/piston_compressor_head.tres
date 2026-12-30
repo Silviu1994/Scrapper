@@ -1,0 +1,7 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/salvage/component_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+definition = {"title": "Piston compressor head", "kind": "part", "recovery": "intact", "units": Vector3i(7, 9, 9), "connection": "bolt", "spacing": Vector2(0.216, 0.192), "seat_depth": 0.42, "scrap": 2}

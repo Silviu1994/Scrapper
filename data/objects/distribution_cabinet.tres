@@ -1,0 +1,21 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/salvage/appliance.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/salvage/distribution_cabinet_art.gd" id="2"]
+
+[resource]
+script = ExtResource("1")
+title = "Distribution cabinet"
+map_symbol = "distribution_cabinet"
+art = ExtResource("2")
+assembly = Array[Dictionary]([
+{"key":"door", "kind":"part", "title":"Cabinet door", "center":Vector3(0,1.123,0.223), "size":Vector3(0.890,1.586,0.054), "connection":"bolt", "points":PackedVector2Array(-0.435,0.498,-0.435,-0.478), "seat_depth":0.029, "scrap":1, "scrap_yield":13},
+{"key":"board", "module":"motherboard", "center":Vector3(-0.103,1.613,0.069), "requires":["door"]},
+{"key":"breakers", "module":"breaker_bank", "center":Vector3(-0.103,1.092,0.002), "requires":["door"]},
+{"key":"transformer", "module":"transformer", "center":Vector3(-0.103,0.501,0.005), "requires":["door"]},
+{"key":"top", "panel":"small_sheet", "title":"Formed cabinet cap", "size":Vector3(1,0.108,0.446), "center":Vector3(0,1.946,-0.027), "rotation":Vector3(0,180,0), "points":PackedVector2Array(-0.37,0.029,0.37,0.029,0.37,-0.03,-0.37,-0.03), "scrap_yield":5},
+{"key":"left", "panel":"tall_sheet", "title":"Left cabinet sheet", "size":Vector3(0.427,1.647,0.018), "center":Vector3(-0.491,1.0675,-0.0175), "rotation":Vector3(0,-90,0), "inset":0.045},
+{"key":"right", "panel":"tall_sheet", "title":"Right cabinet sheet", "size":Vector3(0.427,1.647,0.018), "center":Vector3(0.491,1.0675,-0.0175), "rotation":Vector3(0,90,0), "inset":0.045},
+{"key":"rear", "panel":"tall_sheet", "title":"Rear cabinet sheet", "size":Vector3(0.984,1.647,0.019), "center":Vector3(0,1.0675,-0.2405), "rotation":Vector3(0,180,0), "points":PackedVector2Array(-0.449,0.7785,0.449,0.7785,0.449,-0.7785,-0.449,-0.7785)},
+{"key":"frame", "kind":"part", "title":"Steel cabinet frame", "center":Vector3(0,1,0), "size":Vector3(1,2,0.5), "freestanding":true, "scrap":3, "scrap_yield":15}
+])

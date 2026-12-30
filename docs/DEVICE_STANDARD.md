@@ -10,7 +10,17 @@ The washer and dishwasher share the [generic pump](APPLIANCE_CATALOG.md#shared-p
 
 Give the player a choice of what to recover first. The same green motherboard sits beneath the top cover above the washer drum and microwave cavity. The player learns its two teal screws once. Removing it exposes two empty mounting holes on the steel frame.
 
-**Recovery.** Store valuable parts whole or use them at the [Workbench](../README.md#workbench-crafting). The Shredder accepts the remaining metal loads. The [Smelter](../README.md#scrap-and-smelting) uses 100 scrap per iron ingot when its button is pressed, and keeps leftovers.
+**Recovery.** Store intact components on the truck rack. Send waste to the Burner and metal to the Recycler. The Smelter uses 100 scrap per iron ingot and keeps leftovers.
+
+### Recycling a partly dismantled appliance
+
+Every new appliance follows the same rule. Once the player removes all intact components, waste and objects resting on the appliance, they can carry the remaining recyclable metal to the Recycler in one load. There is no minimum percentage to dismantle. A loosened component still in its mount counts as present.
+
+Use the same recovery classification and scrap value for each part whether it arrives separately or attached. Metal drums, baskets, liners, tanks and frames can stay together. Exclude anything already taken away. Refuse the whole load if the Recycler is busy or the tank lacks room. Pay once when processing finishes.
+
+Wall mounts still have to be released. The indoor AC needs its fan and coil removed to reach the motor, leaving the backplate to unbolt and recycle separately. The wall stays in place. Furniture and vehicles keep their own dismantling rules.
+
+Cover each appliance in the [Recycler checks](../tests/shredder_feed.gd), including refusal with components attached and the remaining scrap payout.
 
 | Appliance | Width × depth × height | Loads | Fasteners | Scrap | Intact components |
 | --- | --- | ---: | ---: | ---: | ---: |

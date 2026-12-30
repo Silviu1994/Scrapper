@@ -162,12 +162,19 @@ func _nothing_lost() -> void:
 	for key: String in Devices.KEYS:
 		Devices.recipe(key).mount(all, key, Vector3.ZERO, 0)
 	all.merge(line.catalog)
-	var catalog := line.catalog
-	line.catalog = all
-	var unsafe := all.keys().filter(func(id: String) -> bool:
-		return line.is_valuable(id) and (line.waste_destination(id) != "" or all[id].get("shell_metal", false)))
+	var intake := ScrapLine.new()
+	var unsafe: Array[String] = []
+	for id: String in all:
+		var part: Dictionary = all[id]
+		# Isolate each part so a different blocker cannot hide its eligibility.
+		intake.catalog = {id: part}
+		if not intake.is_valuable(id):
+			continue
+		intake.held_device = part.object_id
+		var shell := intake.held_shell()
+		if intake.waste_destination(id) or shell.blocker.is_empty() or id in shell.members:
+			unsafe.append(id)
 	check(unsafe.is_empty(), "No component anywhere burns or counts as an appliance's shell: %s" % [unsafe])
-	line.catalog = catalog
 
 # A plot with nothing on it asks for nothing.
 func _empty_plot() -> void:

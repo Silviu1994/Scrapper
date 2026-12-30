@@ -16,7 +16,7 @@ func mount(catalog: Dictionary, instance_id: String, origin: Vector3, yaw: float
 		var spec: Dictionary = catalog[_prefix(instance_id) + entry.key]
 		spec.paint = paint
 		spec.sign = title.to_upper()
-		spec.large_fasteners = entry.kind in ["door", "wall", "roof", "beam", "rail"]
+		spec.large_fasteners = entry.kind in ["door", "wall", "roof", "beam", "rail"] and not entry.has("hardware")
 		spec.drop_at_joint = entry.kind in ["wall", "roof", "rail"]
 		spec.footprint = plan
 		if entry.get("connection") == "steel":
@@ -39,7 +39,8 @@ func mount(catalog: Dictionary, instance_id: String, origin: Vector3, yaw: float
 		for field: String in ["frame_slot", "right_hinge", "quadrant", "sheet", "edge", "index",
 				"two_sided", "inner_door", "ceiling", "post_cover",
 				"gabled", "seat", "top", "half", "hint", "ends",
-				"deck", "cleats", "at_wall", "ribs", "casings"]:
+				"deck", "cleats", "at_wall", "ribs", "casings",
+				"exterior_door", "house_hinge", "door_clear", "leaf_base", "leaf_height"]:
 			if entry.has(field):
 				spec[field] = entry[field]
 		# Roof bolts sit at the front eave, several metres from the frame origin.

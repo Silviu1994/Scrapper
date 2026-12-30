@@ -9,6 +9,7 @@ const ALIASES := {
 	"coat_rack": "coats", "curtains": "curtain", "pictures": "picture", "radiators": "radiator",
 	"cupboards": "cupboard", "hung_cupboard": "cupboard", "hung_cupboards": "cupboard",
 	"cooking_pot": "pot", "plate_stack": "plates", "books": "bookshelf", "ground": "road",
+	"house_doors": "house:family_house",
 }
 const HUNG := ["curtain", "picture", "mirror", "towel_rail", "coats", "clock", "calendar", "radiator", "cupboard", "indoor_ac"]
 const LOOSE := ["rug", "lamp", "plant"]
@@ -112,7 +113,11 @@ static func _pieces_of(path: String, base: String) -> Array:
 	if path.begins_with("data/vehicles/") or path.begins_with("scripts/vehicles/") or base == "vehicle_paint":
 		return Devices.VEHICLES
 	match base:
+		"air_compressor_guard_art", "piston_compressor_head_art": return ["air_compressor"]
+		"house_door_art": return ["house_doors"]
+		"dryer_air_art": return ["dryer"]
 		"microwave_cavity_art", "microwave_screen": return ["microwave"]
+		"breaker_bank_art": return ["distribution_cabinet"]
 		"decor", "decor_art": return Decor.KINDS
 		"wall_paper_art": return ["clock", "calendar"]
 		"coat_rack": return ["coats"]

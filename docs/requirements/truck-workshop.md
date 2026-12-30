@@ -36,6 +36,7 @@ slots", "stacked for the 4 smelters", "the bigger workshop has a bigger scrap st
 - It is **one smelter machine** about one panel wide. Each slot has its own door, button and tray.
 - One purchase per size at the Sol booth, with everything in it. Nothing in the table is bought apart.
 - The screen goes dark for a second, and the bigger truck stands in the Sol yard, to walk into.
+- Since 29 December, here and in round 3: the booth is the screen at the driver's seat, and the yard is the loading bay of [the depot](depot.md), with the whole truck inside.
 
 **Melting and storage**
 
@@ -70,7 +71,7 @@ slots", "stacked for the 4 smelters", "the bigger workshop has a bigger scrap st
 - **Street layout:** 27 m are kept clear for the ramp, workshop and yard, with the workshop parked by today's 12 m. The
   big truck should fit in 27 m only if it parks nearer the back (estimate, not checked). If the kept area has to change,
   the layout version goes up and the saved street is set aside. That needs a yes.
-- **Sol yard:** only the rear comes through the gate, so a longer truck should not crowd it (not checked in game).
+- **The depot's bay** takes the whole truck, about 32 m long inside. With its ramp the medium truck needs 21.6 m and the big one 26.2 (from `truck_layout.gd`, not checked in game).
 
 ## Open choices
 
@@ -85,8 +86,8 @@ The defaults are our suggestions.
 | 5 | Scrap still in the tank at FINISH (up to 5, 10 or 20 ingots) | Lost, as today, and the FINISH question says how many ingots stay behind | 2 |
 | 6 | Prices | Medium 500, big 1000 credits | 3 |
 | 7 | Can big be bought without medium | No, one step at a time | 3 |
-| 8 | Is 60 s right for the tutorial's ingot | Yes, keep one rule everywhere. Look at it when the tutorial is played | Tutorial |
-| 9 | Where the drone is built, now that the Workbench goes | In the drone bay. So the first drone needs the medium workshop | 4 |
+| 8 | Is 60 s right for the tutorial's ingot | Yes, keep one rule everywhere. Look at it when the tutorial is played. Now in [the start of the game](game-start.md#choices), choice 12 | Its round S2 |
+| 9 | Where the drone is built, now that the Workbench goes | Settled 29 December: in the drone bay, so the first drone needs the medium workshop. [The drone](drone.md) | 4 |
 | 10 | One steering wheel or two | One, as picked on 27 December, with room for the ID badge beside it | 1 |
 
 ## Rounds
@@ -179,8 +180,8 @@ the same slot, the bigger tanks, the size in the booth's list.
 
 ### 4. The drone bay
 
-With the drone round ([drones](neighborhood.md#drones)). **The player gets:** a bay for one drone in the medium
-workshop and for more in the big one. Rules, done-when points and the playtest question are written with the drone.
+**The player gets:** a bay for one drone in the medium workshop and for more in the big one. The medium bay is built in
+[round 1 of the drone](drone.md#1-build-it), where its rules, done-when points and playtest question are.
 Reused: the trailer sections. New: the bay.
 
 ## Needs a yes
@@ -198,4 +199,4 @@ The new pieces, the slower smelter, the storage limit and the three sizes are co
 - Driving the truck
 - Lockers, comfort items or anything else in the free places
 - The drone itself
-- The ID badge and the arrival drive, which stay in the [Sol base](sol-base.md) rounds
+- The ID badge and the arrival drive, which are in [the start of the game](game-start.md)

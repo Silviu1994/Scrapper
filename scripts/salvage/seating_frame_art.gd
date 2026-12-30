@@ -51,15 +51,10 @@ static func _make_frame(sections: Array[AABB]) -> ArrayMesh:
 			Vector4(0.038, 0.017, 0.017, 0), Vector4(0.22, 0.029, 0.029, 0),
 			Vector4(rise, 0.029, 0.029, 0)])
 		_bar(brass, foot + Vector3.UP * 0.028, Vector3.UP, 0.034, 0.04, 0.04)
-	for i in [4, 6, 8, 9]:
+	for i in [4, 6, 8, 9, 10]:
 		_rail(steel, sections[i])
 	for i in range(12, sections.size()):
 		_rail(steel, sections[i])
-	# Pad out the intermediate back rail to touch the upholstery. Its rear
-	# surface stays flush with the posts, even when the cushions are lifted.
-	var support := sections[10]
-	support.size.z += 0.012
-	_rail(steel, support)
 	var crest := sections[11]
 	var span := crest.size.x * 0.5 + 0.06
 	var top := crest.get_center()

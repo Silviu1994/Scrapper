@@ -25,7 +25,7 @@ Round 3 is Part 4 of the [plan](../ROUNDS.md#next), the end of the demo. The oth
 
 ## Choices
 
-Suggestions, not agreed. Where it says booth or board, read the screen in the cab: the yard becomes a depot that is not walked (29 December). The first five shape the work most.
+Suggestions, not agreed. Here and in the rounds, where it says booth or board, read the screen at the driver's seat: the yard becomes [the depot](depot.md) (29 December). The first five shape the work most.
 
 | # | Choice | Suggested default | By round |
 | --- | --- | --- | --- |
@@ -138,7 +138,7 @@ Siding would add 8.
 | Round | Needs first |
 | --- | --- |
 | 1, 2 | Nothing. They can be tried before steps 9 and 10 |
-| 3 | The booth and the board, both built, and ranks (steps 11 and 12) |
+| 3 | [The depot](depot.md) with its travel page, and ranks (steps 11 and 12) |
 | 4 | Round 3 and the booth |
 | 5, 6 | Round 4 |
 | 7 | Rounds 1 to 6, the radio that can be carried and the family picture |
@@ -198,13 +198,12 @@ the "lining" switch.
 
 **Rules**
 
-- A notice in the Sol yard shows the land before it can be bought. The offer comes with the promotion.
+- A notice on the depot's screen shows the land before it can be had. The offer comes with the promotion.
 - Signing is one save write: the land is yours. Credits, bill and Sol's share don't change.
-- Home has no job, minimum or FINISH. A button at the truck leads back to the Sol yard. The game still opens there.
+- Home has no job, minimum or FINISH. The travel page at the driver's seat leads there and away. The game still opens at the depot.
 - Unsold iron stays in the truck, also at Home. The next contract doesn't wait for a sale.
 
-**Pieces:** reused: map data, frame, truck, booth, board. New: the land as map data, a board that shows more than one
-place (shared with step 11), the notice, the button back.
+**Pieces:** reused: map data, frame, truck, the depot's screen and its travel page. New: the land as map data, the notice.
 
 **Done when**
 

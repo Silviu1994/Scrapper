@@ -427,7 +427,8 @@ func _line_hint() -> String:
 	if target is ScrapComponent and target.data.has("object_id") and not line.detached(target.id):
 		if target.data.get("freestanding", false) and line.blocker(target.id).is_empty():
 			return ""
-		if ScrapLine.device_part(target.data) and not target.data.get("fixed", false):
+		if (not target.data.has("footprint") and ScrapLine.device_part(target.data)
+				and not target.data.get("fixed", false)):
 			var loaded := line.loaded_part(target.data.object_id)
 			if loaded:
 				return line.load_blocker(loaded)

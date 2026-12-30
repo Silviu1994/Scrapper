@@ -1,5 +1,6 @@
 extends RefCounted
 
+const BreakerBank := preload("res://scripts/salvage/breaker_bank_art.gd")
 const AXIS := Vector3(90, 0, 0)
 const Sol := preload("res://scripts/salvage/sol_component.gd")
 const INK := "172732"
@@ -90,6 +91,8 @@ static func build(root: Node3D, spec: Dictionary) -> void:
 	var symbol: String = spec.get("map_symbol", "")
 	var laundry := symbol in ["washer", "dryer"]
 	match spec.module:
+		"breaker_bank":
+			BreakerBank.build(root, size)
 		"motherboard", "transformer", "magnetron":
 			Electronics.build(root, spec)
 		"drum":
@@ -101,6 +104,9 @@ static func build(root: Node3D, spec: Dictionary) -> void:
 			Drives.build(root, spec)
 			if laundry and spec.module == "motor":
 				WasherDrive.motor(root)
+		"piston_compressor_head":
+			preload("res://scripts/salvage/piston_compressor_head_art.gd").build(root, spec)
+			return
 		"heating_element":
 			_heating_element(root, size, face)
 			if symbol == "washer":

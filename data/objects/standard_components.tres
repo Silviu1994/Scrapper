@@ -1,4 +1,4 @@
-[gd_resource type="Resource" load_steps=29 format=3]
+[gd_resource type="Resource" load_steps=32 format=3]
 
 [ext_resource type="Script" path="res://scripts/salvage/component_library.gd" id="1"]
 [ext_resource type="Resource" path="res://data/objects/components/motherboard.tres" id="2"]
@@ -28,6 +28,9 @@
 [ext_resource type="Resource" path="res://data/objects/components/steel_shell.tres" id="steel_shell"]
 [ext_resource type="Resource" path="res://data/objects/components/wire_grate.tres" id="wire_grate"]
 [ext_resource type="Resource" path="res://data/objects/components/ground_post.tres" id="27"]
+[ext_resource type="Resource" path="res://data/objects/components/piston_compressor_head.tres" id="piston"]
+[ext_resource type="Resource" path="res://data/objects/components/breaker_bank.tres" id="breaker_bank"]
+[ext_resource type="Resource" path="res://data/objects/components/centrifugal_pump.tres" id="centrifugal_pump"]
 
 [resource]
 script = ExtResource("1")
@@ -62,5 +65,8 @@ components = {
 "cupboard_front": ExtResource("26"),
 "ground_post": ExtResource("27"),
 "steel_shell": ExtResource("steel_shell"),
-"wire_grate": ExtResource("wire_grate")
+"wire_grate": ExtResource("wire_grate"),
+"piston_compressor_head": ExtResource("piston"),
+"breaker_bank": ExtResource("breaker_bank"),
+"centrifugal_pump": ExtResource("centrifugal_pump")
 }

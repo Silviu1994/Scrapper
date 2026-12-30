@@ -42,7 +42,7 @@ static var _black_wire := Finish.finish(BORE, 0.02, 0.49)
 				"center": Vector3(0, LOW_BAY + i * PACK_PITCH, PACK_DEPTH), "requires": ["cover"]})
 		entries.append({"key": "board", "module": "motherboard",
 			"center": Vector3(BOARD_X, height - 0.178, BOARD_DEPTH), "requires": ["cover"]})
-		entries.append({"key": "frame", "kind": "part", "shell_metal": true, "title": "Battery cabinet frame",
+		entries.append({"key": "frame", "kind": "part", "title": "Battery cabinet frame",
 			"center": Vector3(0, height * 0.5, -0.01), "size": Vector3(WIDTH, height, 0.38),
 			"freestanding": true, "scrap": 4, "scrap_yield": 15})
 		assembly = entries

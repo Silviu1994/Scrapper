@@ -22,5 +22,5 @@ assembly = Array[Dictionary]([
 {"key":"compressor", "module":"compressor", "center":Vector3(0,0.25,-0.25), "rotation":Vector3(0,180,0), "requires":["rear"]},
 {"key":"freezer_liner", "title":"Freezer liner", "kind":"part", "center":Vector3(0,1.675,0.005), "size":Vector3(0.85,0.39,0.79), "connection":"bolt", "points":PackedVector2Array(-0.39,0.158,0.39,0.158,-0.39,-0.158,0.39,-0.158), "requires":["freezer"], "scrap":1, "scrap_yield":5},
 {"key":"fridge_liner", "title":"Fridge liner", "kind":"part", "center":Vector3(0,0.724,0.005), "size":Vector3(0.85,1.166,0.79), "connection":"bolt", "points":PackedVector2Array(-0.39,0.476,0.39,0.476,-0.39,-0.564,0.39,-0.564), "requires":["door"], "scrap":1, "scrap_yield":5},
-{"key":"shell", "shell_metal": true, "kind":"part", "title":"Refrigerator frame", "center":Vector3(0,0.03,0), "size":Vector3(1,0.06,1), "freestanding":true, "scrap":4, "scrap_yield":15}
+{"key":"shell", "kind":"part", "title":"Refrigerator frame", "center":Vector3(0,0.03,0), "size":Vector3(1,0.06,1), "freestanding":true, "scrap":4, "scrap_yield":15}
 ])

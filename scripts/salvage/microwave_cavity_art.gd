@@ -94,6 +94,8 @@ static func _cavity(root: Node3D) -> void:
 	for z: float in [-0.163, 0.133]:
 		Wash.plate(root, "LinerCrossmember", Vector3(0.918, 0.026, 0.036),
 			Vector3(0, 0.094, z), Wash.steel)
+	Wash.plate(root, "TurntableMountRail", Vector3(0.080, 0.016, 0.312),
+		Vector3(LINER_X, 0.080, -0.015), Wash.steel)
 	var drive := Geo.group(cavity, Vector3(0, 0, -0.005), "TurntableDrive")
 	Wash._disc(drive, 0.041, 0.029, Vector3(0, 0.090, 0), Vector3.ZERO, Wash.steel).name = "DriveMotor"
 	Wash._disc(drive, 0.018, 0.024, Vector3(0, 0.114, 0), Vector3.ZERO, Wash.dark).name = "DriveCoupling"
@@ -154,11 +156,13 @@ static func _service(root: Node3D, brackets: Array) -> void:
 static func _board_tray(bay: Node3D, pose: Transform3D) -> void:
 	var at := pose.origin
 	Wash.plate(bay, "BoardTray", Vector3(0.322, 0.012, 0.227), at + Vector3.DOWN * 0.008, Wash.satin)
-	for x: float in [-0.447, 0.176]:
-		Wash.plate(bay, "BoardTrayHanger", Vector3(0.056, 0.036, 0.123),
-			Vector3(x, at.y - 0.014, 0.012), Wash.steel)
-		Wash.plate(bay, "TraySupport", Vector3(0.034, 0.022, 0.227),
-			Vector3(x * 0.88, at.y - 0.009, 0.017), Wash.steel)
+	# A folded crossmember carries the tray from both upper side rails.
+	# Its front position leaves the transformer and its extraction path clear.
+	Wash.plate(bay, "TrayCrossmember", Vector3(0.918, 0.014, 0.044),
+		Vector3(0, at.y - 0.018, 0.112), Wash.steel)
+	for side: int in [-1, 1]:
+		Wash.plate(bay, "BoardTrayHangerLeft" if side < 0 else "BoardTrayHangerRight",
+			Vector3(0.036, 0.057, 0.046), Vector3(side * 0.456, at.y + 0.012, 0.112), Wash.steel)
 	Wash.plate(bay, "FrontHarnessRail", Vector3(0.910, 0.018, 0.029),
 		Vector3(0, 0.395, 0.151), Wash.steel)
 

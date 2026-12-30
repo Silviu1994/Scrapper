@@ -15,7 +15,9 @@ const MODULES := preload("res://data/objects/building_modules.tres")
 const Pieces := preload("res://tests/testing_pieces.gd")
 const SUPPORT := "kitchen_base"
 const ROW := Vector2(-19.0, -79.0) # West end of the row. The pieces face the ramp.
+const OVERFLOW_ROW := Vector2(-6.0, -68.0) # East of the Family house and south of the utility row.
 const UTILITY_ROW_Z := -73.0 # Leave the battery fronts and their approach clear of the lot fence.
+const TV_CABINET_OFFSET := 3.2
 # Leave room for a standing player to back away from low screws on both sides.
 const GAP := 1.65
 const WALL_MARGIN := 0.5
@@ -96,6 +98,10 @@ func add(found: Dictionary) -> String:
 func _floor(entry: Dictionary) -> String:
 	var key: String = entry.name if entry.kind == "object" else SUPPORT
 	var box := Devices.bounds(key)
+	var width := box.size.x
+	if key == "television" and not _manual:
+		width = maxf(width, width * 0.5 + TV_CABINET_OFFSET + Devices.bounds("tv_cabinet").size.x * 0.5)
+	_wrap_row(width)
 	var depth := UTILITY_ROW_Z if not _manual and key in Devices.HOME_BATTERIES else _depth
 	var device := {"key": key, "x": roundi((_cursor + box.size.x * 0.5) / PlotLayout.SNAP),
 			"z": roundi(depth / PlotLayout.SNAP), "turn": 2}
@@ -118,16 +124,22 @@ func _floor(entry: Dictionary) -> String:
 	if key == "television" and not _manual:
 		var cabinet := device.duplicate()
 		cabinet.key = "tv_cabinet"
-		cabinet.x += roundi(3.2 / PlotLayout.SNAP)
+		cabinet.x += roundi(TV_CABINET_OFFSET / PlotLayout.SNAP)
 		problem = layout.floor_problem(cabinet)
 		if problem:
 			return "TV cabinet (%s)" % problem
 		_devices += 1
 		entry.cabinet = "device_%d" % _devices
 		layout.floor_devices[entry.cabinet] = cabinet
-		_cursor += 3.2
+		_cursor += TV_CABINET_OFFSET
 	pieces.append(entry)
 	return ""
+
+func _wrap_row(width: float) -> void:
+	var east := layout.corner().x + layout.grid.x * PlotLayout.CELL
+	if not _manual and is_equal_approx(_depth, ROW.y) and _cursor + width + GAP * 0.5 > east:
+		_cursor = OVERFLOW_ROW.x
+		_depth = OVERFLOW_ROW.y
 
 # A decor thing, radiator or wall cupboard, built the way a house builds it.
 func _built(entry: Dictionary) -> void:
@@ -171,6 +183,7 @@ func _built(entry: Dictionary) -> void:
 		wall = lining.key
 		box = box.merge(AABB(Vector3(lining.center.x - width * 0.5, 0, lining.center.z), Vector3(width, 0.1, 0)))
 	# Turned to face the ramp like the rest of the row.
+	_wrap_row(box.size.x)
 	var origin := Vector3(_cursor + box.size.x * 0.5, 0, _depth)
 	var middle := Vector3(box.get_center().x, 0, box.get_center().z)
 	for part: Dictionary in recipe.parts:

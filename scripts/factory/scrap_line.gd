@@ -6,8 +6,6 @@ signal shredded(id: String)
 const SETTINGS: LineSettings = preload("res://data/line.tres")
 const Slots := preload("res://scripts/factory/workshop_slots.gd")
 const WASTE_STATIONS := {"Burner": ["wood", "fabric", "ceramic", "glass"]}
-const APPLIANCE_SYMBOLS := ["washer", "dryer", "dishwasher", "oven", "countertop_oven", "microwave",
-	"refrigerator", "television", "water_heater", "chest_freezer", "air_conditioner", "boiler", "home_battery"]
 static var SCRAP_PER_INGOT: int:
 	get: return SETTINGS.scrap_per_ingot
 
@@ -112,11 +110,16 @@ func detached(id: String) -> bool:
 static func portable(spec: Dictionary) -> bool:
 	return spec.get("storage", false) or spec.has("material") or device_part(spec)
 
+static func appliance_part(spec: Dictionary) -> bool:
+	return (not spec.has("footprint") and not spec.get("storage", false)
+		and spec.get("map_symbol", "") not in ["", "building", "furniture", "vehicle"])
+
 static func device_part(spec: Dictionary) -> bool:
 	if spec.get("storage", false):
 		return false
-	var symbol: String = spec.get("map_symbol", "")
-	return spec.has("hardware") or symbol in APPLIANCE_SYMBOLS or symbol in ["furniture", "vehicle"]
+	if spec.has("footprint") and spec.get("kind") in ["door", "door_jamb"]:
+		return false
+	return spec.has("hardware") or appliance_part(spec) or spec.get("map_symbol", "") in ["furniture", "vehicle"]
 
 # Applied to metal loads only. Intake still protects intact valuables.
 static func scrap_for(spec: Dictionary) -> int:
@@ -272,12 +275,12 @@ func held_shell() -> Dictionary:
 		var spec: Dictionary = catalog[id]
 		if spec.get("object_id") != held_device or (detached(id) and id not in ready):
 			continue
-		if spec.get("map_symbol", "") not in APPLIANCE_SYMBOLS or spec.get("fixed", false):
+		if not appliance_part(spec) or spec.get("fixed", false):
 			return load
 		if spec.get("occupied", false):
 			load.blocker = load_blocker(id)
 			return load
-		if not spec.get("shell_metal", false) or is_valuable(id) or spec.get("material", "metal") != "metal":
+		if not recyclable(id):
 			load.blocker = "%s %s first" % ["Take" if id in ready else "Remove", spec.title]
 			return load
 		members.append(id)
@@ -310,7 +313,8 @@ func can_lift_device(object_id: String) -> bool:
 		return false
 	for id: String in catalog:
 		var spec: Dictionary = catalog[id]
-		if spec.get("object_id") == object_id and device_part(spec) and not spec.get("fixed", false) and not detached(id):
+		if (spec.get("object_id") == object_id and not spec.has("footprint")
+				and device_part(spec) and not spec.get("fixed", false) and not detached(id)):
 			return true
 	return false
 
@@ -464,7 +468,10 @@ func accept_component(id: String) -> bool:
 	return true
 
 func _shreds(id: String) -> bool:
-	return shredding == "" and not is_valuable(id) and waste_destination(id) == "" and not storage_blocker(id)
+	return shredding == "" and recyclable(id) and not storage_blocker(id)
+
+func recyclable(id: String) -> bool:
+	return catalog.has(id) and not is_valuable(id) and catalog[id].get("material", "metal") == "metal"
 
 # A thrown part lies dropped until its art arrives. In the rollers or the Burner it is taken from there.
 func feed_dropped(id: String) -> bool:

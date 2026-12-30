@@ -3,7 +3,7 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $affected = Join-Path $PSScriptRoot 'affected.ps1'
 $appliance = 'appliance_smoke crafting_smoke panel_library countertop_clearance lids'
-$testing = 'testing:toy_box testing:mirror testing:kettle testing:washer testing:dryer testing:dishwasher testing:oven testing:countertop_oven testing:microwave testing:fridge testing:chest_freezer testing:air_conditioner testing:television testing:indoor_ac testing:water_heater testing:boiler testing:home_battery testing:home_battery_2 testing:home_battery_3'
+$testing = 'testing:toy_box testing:mirror testing:kettle testing:washer testing:dryer testing:dishwasher testing:oven testing:countertop_oven testing:microwave testing:fridge testing:chest_freezer testing:air_conditioner testing:television testing:indoor_ac testing:water_heater testing:boiler testing:home_battery testing:home_battery_2 testing:home_battery_3 testing:air_compressor testing:distribution_cabinet testing:water_pump testing:house_doors'
 $cases = @(
     @('', 'docs/ROUNDS.md', 'CLAUDE.md', '.claude/skills/look/SKILL.md'),
     @('furniture', 'data/objects/chair.tres', 'data/objects/components/seat_pad.tres'),
@@ -14,9 +14,9 @@ $cases = @(
     @('family_house', 'scripts/salvage/bath_linen_art.gd', 'scripts/salvage/bath_linen_art.gd.uid'),
     @('furniture', 'scripts/salvage/coffee_table_art.gd', 'scripts/salvage/coffee_table_art.gd.uid'),
     @('furniture', 'scripts/salvage/tv_cabinet_art.gd', 'scripts/salvage/tv_cabinet_art.gd.uid'),
-    @('furniture', 'scripts/salvage/bookshelf_art.gd', 'scripts/salvage/bookshelf_art.gd.uid'),
+    @('furniture testing:bookshelf', 'scripts/salvage/bookshelf_art.gd', 'scripts/salvage/bookshelf_art.gd.uid'),
     @('furniture', 'scripts/salvage/bedside_art.gd', 'scripts/salvage/bed_linen_art.gd', 'scripts/salvage/bed_frame_art.gd', 'data/materials/bed_linen.gdshader'),
-    @('furniture', 'scripts/salvage/upholstery_art.gd', 'scripts/salvage/seating_frame_art.gd', 'data/materials/upholstery.gdshader'),
+    @('furniture testing:sofa testing:armchair', 'scripts/salvage/upholstery_art.gd', 'scripts/salvage/seating_frame_art.gd', 'data/materials/upholstery.gdshader'),
     @('furniture truck', 'data/objects/toy_box.tres', 'scripts/salvage/toy_box_art.gd', 'scripts/salvage/toy_box_art.gd.uid'),
     @('', 'data/materials/quarry.png.import', 'scripts/salvage/room.gd.uid'),
     @('empty_plot furniture panel_library', 'data/objects/bed.tres', 'scripts/salvage/device_catalog.gd', 'data/objects/standard_components.tres'),
@@ -25,9 +25,16 @@ $cases = @(
         'scripts/salvage/microwave_cavity_art.gd', 'scripts/salvage/microwave_cavity_art.gd.uid',
         'scripts/salvage/microwave_screen.gdshader', 'scripts/salvage/microwave_screen.gdshader.uid'),
     @($appliance, 'data/objects/dishwasher.tres'),
-    @($appliance, 'data/objects/dryer.tres', 'scripts/salvage/dryer_air_art.gd', 'scripts/salvage/dryer_air_art.gd.uid'),
+    @("$appliance testing:dryer", 'data/objects/dryer.tres', 'scripts/salvage/dryer_air_art.gd', 'scripts/salvage/dryer_air_art.gd.uid'),
     @($appliance, 'scripts/salvage/washer_art.gd', 'scripts/salvage/washer_chassis_art.gd', 'scripts/salvage/washer_drive_art.gd', 'scripts/salvage/washer_drive_art.gd.uid', 'scripts/salvage/washer_glass.gdshader'),
     @('empty_plot', 'Test Yard.cmd', 'tests/empty_plot.gd'),
+    @('testing:house_doors family_house street empty_plot', 'scripts/salvage/house_door_art.gd'),
+    @('testing:air_compressor bench shredder_feed', 'data/objects/air_compressor.tres', 'data/objects/components/piston_compressor_head.tres',
+        'scripts/salvage/air_compressor_art.gd', 'scripts/salvage/air_compressor_guard_art.gd', 'scripts/salvage/piston_compressor_head_art.gd'),
+    @('testing:distribution_cabinet bench shredder_feed', 'data/objects/distribution_cabinet.tres',
+        'data/objects/components/breaker_bank.tres', 'scripts/salvage/distribution_cabinet_art.gd', 'scripts/salvage/breaker_bank_art.gd'),
+    @('testing:water_pump shredder_feed', 'data/objects/water_pump.tres', 'data/objects/components/centrifugal_pump.tres',
+        'scripts/salvage/water_pump_art.gd'),
     @($testing, 'tests/testing_mode.gd'),
     @("empty_plot $testing", 'tests/testing_stage.gd'),
     @("empty_plot $testing", 'tests/testing_pieces.gd'),

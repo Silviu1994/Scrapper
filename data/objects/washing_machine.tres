@@ -34,7 +34,7 @@ assembly = Array[Dictionary]([{
 "key": "front", "panel": "washer_front",
 "center": Vector3(0, 0.4, 0.426), "requires": ["door"]
 }, {
-"key": "console", "shell_metal": true, "title": "Control panel", "kind": "part",
+"key": "console", "title": "Control panel", "kind": "part",
 "scrap_yield": 5,
 "center": Vector3(0, 0.85, 0.426), "size": Vector3(0.95, 0.21, 0.03),
 "connection": "screw", "points": PackedVector2Array(-0.435, 0, 0.435, 0), "scrap": 1
@@ -52,7 +52,7 @@ assembly = Array[Dictionary]([{
 "key": "heating_element", "module": "heating_element", "center": Vector3(0, 0.735, -0.385),
 "rotation": Vector3(-90, 0, 0), "requires": ["top"]
 }, {
-"key": "base", "shell_metal": true, "title": "Washer frame", "kind": "part",
+"key": "base", "title": "Washer frame", "kind": "part",
 "scrap_yield": 15,
 "center": Vector3(0, 0.0275, -0.025), "size": Vector3(0.96, 0.055, 0.94),
 "freestanding": true,

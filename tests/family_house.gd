@@ -60,7 +60,7 @@ func _saved() -> void:
 	var fasteners := 0
 	for spec: Dictionary in line.catalog.values():
 		fasteners += spec.bolts
-	check(parts.size() == 426 and fasteners == 955, "426 loads and 955 fasteners: got %d and %d" % [parts.size(), fasteners])
+	check(parts.size() == 432 and fasteners == 969, "432 loads and 969 fasteners: got %d and %d" % [parts.size(), fasteners])
 	_lining()
 	await _siding()
 	_insulation()
@@ -72,9 +72,9 @@ func _rooms() -> void:
 	var walls := parts.keys().filter(func(id: String) -> bool: return line.catalog[id].title == "Inner wall")
 	var doors := parts.keys().filter(func(id: String) -> bool: return line.catalog[id].get("inner_door", false))
 	check(doors.size() == 4 and walls.all(func(id: String) -> bool:
-		return (line.catalog[id].requires.all(func(required: String) -> bool: return "_decor_" in required)
+		return (line.catalog[id].requires.all(func(required: String) -> bool: return "_decor_" in required or required.ends_with("_jamb"))
 			and line.waste_destination(id) == "Burner")),
-		"Four inner doors, and wooden walls that wait only for what hangs on them")
+		"Four inner doors, and wooden walls that wait for their decor and jambs")
 	check(parts["plot_000_rail_z_2_0_0"].data.requires.size() > 0, "A beam under a wall waits for the wall")
 
 # Indoors the frame is covered, and what covers it has to come off before it can be cut.
@@ -852,9 +852,9 @@ func _walk_off() -> bool:
 func _use_back_door() -> void:
 	var front: Dictionary = line.catalog[DOOR]
 	var back: Dictionary = line.catalog.get(BACK_DOOR, {})
-	check(not back.is_empty() and ["kind", "connections", "bolts"].all(func(field: String) -> bool:
-		return back.get(field) == front.get(field))
-		and ScrapLine.scrap_for(back) == ScrapLine.scrap_for(front), "A back door like the front one")
+	check(not back.is_empty() and back.kind == front.kind and back.bolts == 2 and front.bolts == 3
+		and ScrapLine.scrap_for(back) == ScrapLine.scrap_for(front) + ScrapLine.scrap_for(line.catalog[DOOR + "_right"]),
+		"The rear door retains its original hardware. The front pair recovers the same steel together")
 	check(await _walk_house([Vector2(0, 2), Vector2(2.4, 0), Vector2(2.4, -4.8)])
 		and await _open(BACK_DOOR, Vector2(1, -4.2)), "The back door opens")
 	check((at.affine_inverse() * parts[BACK_DOOR].global_position).z < -6.3, "It swings out into the back yard")

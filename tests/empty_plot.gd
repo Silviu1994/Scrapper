@@ -1,7 +1,7 @@
 extends "res://tests/play_fixture.gd"
 
 # A cleared plot has nothing on it, and My Plot offers only what is built from the component library.
-const CATALOG := ["frame", "family_house", "kitchen", "bathroom", "washer", "dryer", "dishwasher", "oven", "countertop_oven", "fridge", "microwave", "television", "water_heater", "boiler", "air_conditioner", "chest_freezer", "home_battery", "home_battery_2", "home_battery_3", "dining_table", "chair", "bed", "double_bed", "low_table", "sofa", "armchair", "toilet", "sink", "shower", "wardrobe", "dressing", "chest_of_drawers", "counter", "sink_counter", "bookshelf", "shoe_rack", "desk", "bedside_table", "tv_cabinet", "kitchen_base", "kitchen_drawers", "kitchen_sink", "kitchen_tall", "washing_line", "garden_table", "garden_chair", "grill", "porch_bench", "toy_box", "car", "road", "driveway"]
+const CATALOG := ["frame", "family_house", "kitchen", "bathroom", "washer", "dryer", "dishwasher", "oven", "countertop_oven", "fridge", "microwave", "television", "water_heater", "boiler", "air_conditioner", "chest_freezer", "home_battery", "home_battery_2", "home_battery_3", "air_compressor", "distribution_cabinet", "water_pump", "dining_table", "chair", "bed", "double_bed", "low_table", "sofa", "armchair", "toilet", "sink", "shower", "wardrobe", "dressing", "chest_of_drawers", "counter", "sink_counter", "bookshelf", "shoe_rack", "desk", "bedside_table", "tv_cabinet", "kitchen_base", "kitchen_drawers", "kitchen_sink", "kitchen_tall", "washing_line", "garden_table", "garden_chair", "grill", "porch_bench", "toy_box", "car", "road", "driveway"]
 const PANEL := "plot_000_wall_front_2"
 const PLATE := "plot_000_roof_3_1"
 const YARD_DOOR := "plot_000_door_front_2"
@@ -157,7 +157,7 @@ func _test_yard_house() -> void:
 	check(line.blocker(YARD_DOOR, 1).is_empty(), "Taking off the porch roof and light unlocks the front door")
 	# Work from the ground first. Move the ladder in if the upper hinge needs it.
 	var ground := Vector3.ZERO
-	for index in [1, 0]:
+	for index in [1, 0, 2]:
 		var hinge := door.bolts[index].global_position
 		var reached := sight(YARD_DOOR, index) and tool.too_far.is_empty()
 		if index == 1:
@@ -191,6 +191,9 @@ func _test_yard_house() -> void:
 		removed = line.held == YARD_DOOR and game.town.drop_at(origin + Vector3(4.5, 0.6, 0))
 	check(removed, "Take the released house door with E (ready %s, target %s, held '%s')" %
 		[ready, tool.target, line.held])
+	var jamb := YARD_DOOR + "_jamb"
+	check(line.blocker(jamb, 0) == "Remove Side front door leaf first",
+		"The shared jamb still supports the second leaf")
 
 func _remove_yard_porch_load(id: String, drop_point: Vector3) -> bool:
 	var part := parts.get(id) as ScrapComponent
@@ -299,7 +302,7 @@ func _menu() -> void:
 
 func _catalog() -> void:
 	var layout := PlotLayout.new()
-	var current := ["microwave", "washer", "fridge", "dryer", "dishwasher", "oven", "countertop_oven", "dining_table", "chair", "bed", "double_bed", "low_table", "sofa", "armchair", "toilet", "sink", "television", "shower", "wardrobe", "dressing", "chest_of_drawers", "counter", "sink_counter", "bookshelf", "shoe_rack", "desk", "bedside_table", "water_heater", "boiler", "air_conditioner", "chest_freezer", "tv_cabinet", "kitchen_base", "kitchen_drawers", "kitchen_sink", "kitchen_tall", "washing_line", "garden_table", "garden_chair", "grill", "porch_bench", "toy_box", "car", "home_battery", "home_battery_2", "home_battery_3"]
+	var current := ["microwave", "washer", "fridge", "dryer", "dishwasher", "oven", "countertop_oven", "dining_table", "chair", "bed", "double_bed", "low_table", "sofa", "armchair", "toilet", "sink", "television", "shower", "wardrobe", "dressing", "chest_of_drawers", "counter", "sink_counter", "bookshelf", "shoe_rack", "desk", "bedside_table", "water_heater", "boiler", "air_conditioner", "chest_freezer", "tv_cabinet", "kitchen_base", "kitchen_drawers", "kitchen_sink", "kitchen_tall", "washing_line", "garden_table", "garden_chair", "grill", "porch_bench", "toy_box", "car", "home_battery", "home_battery_2", "home_battery_3", "air_compressor", "distribution_cabinet", "water_pump"]
 	check(layout.Devices.KEYS == current and layout.Devices.FLOOR.size() == current.size()
 		and layout.Devices.FLOOR.has_all(current), "F6 offers only the appliances, the furniture and the car")
 	check(layout.recipes.has_all(current), "B editor offers the same objects")

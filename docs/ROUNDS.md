@@ -159,30 +159,32 @@ is kept, move it to Done as one line.
 
 ## Next
 
+**First: the truck garage and the depot** (29 December, both agreed on 29 December ("Yes, build both") and being built). Two tracks that can be built side by side.
+
+- **Track A,** [the truck garage](requirements/truck-garage.md): A1 the lift, A2 the mining truck from outside, A3 from below, A4 workbench and tool cabinet, A5 the tall hall, A6 the garage as a place.
+- **Track B,** [the depot](requirements/depot.md): B1 the [job minimum](requirements/job-minimum.md) (agreed), B2 your parts stay yours, B3 sell your components, B4 sit down at the wheel,
+  B5 the loading bay, B6 the old yard goes.
+- **Joining:** [J1](requirements/truck-garage.md#j1-the-garage-on-the-travel-menu), the garage on the travel menu.
+- **Then [the start of the game](requirements/game-start.md)** (draft; its course is agreed, the contract text and the choices are open): S1 sign the Sol contract and get the badge, S2 the fridge job
+  in the depot's bay, S3 the truck backs in, S4 the first sale and off to the family house. It takes the place of steps 6, 7 and 8.
+
 **The development plan for the demo,** in order. Goal: [a neighborhood](requirements/neighborhood.md).
 
 **Part 1, the loop**
 
-1. **Sol yard and contract board:** done. To be remade (29 December) as a **depot seen from the truck**: "a depo but we dont explore it at all, everything is done from the truck via a interface".
-   No walking outside. "we go only to sell and buy": iron, components, tools, the bill and later house parts, on one screen in the cab, with "a list with all our parts". "we can do contract one after
-   another": the next job starts straight from the last one, and unsold ingots stay in the truck between jobs. This replaces "sell before the next contract".
-   Suggested: jobs are picked on the same screen wherever the truck stands; a full ingot rack (54) is what sends the player to the depot. No requirements yet.
-   Settle it before steps 6 and 7, which were planned on foot in the yard.
+1. **Sol yard and contract board:** done. To be remade as [the depot](requirements/depot.md): track B below.
 2. **The booth buys iron:** done.
 3. **The bill:** done.
 4. **Slow hand tools and the tool shop:** done.
    - **Ladder, worktable, Recycler and Smelter on the workshop:** done.
    - **Truck with a growing workshop** (agreed, replaces step 5): a fixed cabin and a workshop trailer in three sizes.
      [Requirements](requirements/truck-workshop.md). The small truck, the scrap tank and the 60 s smelter are done.
-     Next: medium and big at the booth (prices open; both are too long for the street strip by 3 and 8 m). The drone bay comes with the drone.
+     Next: medium and big, bought on the depot's screen (prices open; both are too long for the street strip by 3 and 8 m). The drone bay comes with the drone.
    - **Key bar at the bottom:** done.
 5. **Recycler upgrades at the booth:** replaced by the [truck workshop](requirements/truck-workshop.md).
-6. **The fridge job, a tutorial** (draft): a new game takes a fridge apart in the Sol yard with the two slow tools, one
-   task at a time; it can be skipped. [Requirements](requirements/sol-base.md#6-the-fridge-job-tutorial)
-7. **The workshop drives in** (draft): after the tutorial, with the ladder.
-   [Requirements](requirements/sol-base.md#7-the-workshop-drives-in)
-8. **The ID badge** (draft): sign your name; a Sol badge beside a new steering wheel shows it with your job title.
-   [Requirements](requirements/sol-base.md#8-the-id-badge)
+6. **The fridge job, a tutorial:** now round S2 of [the start of the game](requirements/game-start.md#s2-the-fridge-job).
+7. **The workshop drives in:** now round [S3](requirements/game-start.md#s3-your-truck-arrives).
+8. **The ID badge:** now round [S1](requirements/game-start.md#s1-sign-here).
 
 **Stop:** the developer plays the loop and the tutorial; prices, speeds, scrap values and the debt are tuned.
 
@@ -190,8 +192,8 @@ is kept, move it to Done as one line.
 
 9. **Components storage** (agreed, planned by another session): racks flat on the wall, parts placed freely.
    [Requirements](requirements/components-storage.md)
-10. **Keep parts and sell them** (draft). [Requirements](requirements/sol-base.md#10-keep-your-parts-and-sell-them)
-11. **The first small contract** (draft): a car or a small house, with what can be found there on the board.
+10. **Keep parts and sell them:** now rounds B2 and B3 of [the depot](requirements/depot.md).
+11. **The first small contract** (draft): a car or a small house, with what can be found there on the travel page. The truck garage is a job besides these.
     [Requirements](requirements/sol-base.md#11-the-first-small-contract)
 12. **Ranks open places** (draft). [Requirements](requirements/sol-base.md#12-ranks-open-places)
 
@@ -216,8 +218,9 @@ is kept, move it to Done as one line.
 
 - **A room of your own** (draft, [requirements](requirements/own-house.md)): one room for living, bought new from Sol and built by hand. Its first round, one wall,
   needs nothing before it and can be tried at any time.
-15. **The drone** (planned, choices open): a bought frame with a motherboard, a car battery and a tool.
-    [Requirements](requirements/neighborhood.md#drones)
+15. **The drone** (draft, the main points agreed 29 December): a bought frame, built by hand from a kept motherboard, a car battery and a hook. It hauls loose
+    parts to the machines and the rack by itself. Six rounds. [Requirements](requirements/drone.md)
+    It comes after the job minimum, the selling list, the seat with its travel menu and the medium truck.
 16. **The cul-de-sac** (started and paused): the last map, the top rank's contract.
     [Requirements](requirements/neighborhood.md#map-2-the-cul-de-sac)
 17. **The debt is paid** (draft; no longer the ending, 29 December): the workshop is yours, and the game goes on.
@@ -235,7 +238,7 @@ Build only what a requirements file asks for. If its status is still waiting or 
 - **Finish and furnish it.** [Home components](requirements/home-components.md)
 - **The family photo.** [Requirements](requirements/round-3-family-photo.md)
 - More of the Marins: height marks, calendar, shoe, plates, Sol notice
-- More than one drone, through a workshop upgrade. [Drones](requirements/neighborhood.md#drones)
+- More than one drone, with the big truck. [The drone](requirements/drone.md)
 - **Sol news channel** (agreed 29 December, voice samples first): a third station on the radio. A calm newsreader in gibberish, only names such as
   Sol and Sunfinch can be understood, between a short jingle and soft music.
 - **The scrapper's family picture** (agreed 29 December, done): a picture in the truck's cab, near the radio, that can be taken in hand.
@@ -246,17 +249,14 @@ Build only what a requirements file asks for. If its status is still waiting or 
   (3.8 to 5.0 m), with the bunk and the radio at the back, a free strip from door to door in the middle, and the wheel, seat and dashboard in front.
   The small truck becomes 13.0 m, and the street keeps 13.5 m clear. Comes before sitting down.
   The bunk and the radio swap sides, so that the bunk's end doesn't close off the seat.
-  In the Sol yard the doors stay locked, because the cab stands outside the fence there.
+  In today's Sol yard they are locked, because the cab stands outside the fence. In the depot's bay they open.
 - **Dust through the truck** (found 29 December, older than the longer cab): the windblown dust drifts through the truck's walls and floor, also inside
   the cab, and leaves a hard edge that looks like the ground shining through. Wanted: no dust inside, and soft edges where it meets something solid.
-- **The minimum of a job** (agreed 29 December, next after the cab doors, [requirements](requirements/job-minimum.md)): "yes, finish the job first then leave here we need to have a minimum required to end the task", "all the components and half of the iron or something like this", "each job will tell you want the full yield is".
+- **The minimum of a job** (agreed 29 December, now round B1 under Next, [requirements](requirements/job-minimum.md)): "yes, finish the job first then leave here we need to have a minimum required to end the task", "all the components and half of the iron or something like this", "each job will tell you want the full yield is".
   Replaces the minimum of 20 iron. It is worked out from what stands in the place, so generated jobs get it too. "Half" may still change.
   Counted on the starting street, without the steel frame: 37 components and 91 iron, so the minimum would be 37 and 45. The small truck's rack holds
   54 ingots, so the whole yield doesn't fit in it, nor do two such houses in a row.
-- **A driver's seat at the wheel** (asked for on 29 December, made, goes in with the longer cab). Next: **sit down in it** (agreed, "Yes, sit down"): E sits, the view
-  looks out over the wheel, and any walking key or E stands up again. Sitting down opens the **travel menu**: "that will open the meniu to go to other jobs, go to the house or the depo".
-  So jobs are chosen here, wherever the truck stands. The house shows once the player has the land. A job is finished before
-  the truck leaves (agreed 29 December). Also open: whether selling and buying at the depot use this seat too (suggested).
+- **A driver's seat at the wheel** (asked for on 29 December, done). Sitting down in it, with travel, selling and buying on its screen, is round B4 of [the depot](requirements/depot.md#b4-sit-down-at-the-wheel).
 - **A teddy bear and a small car in the truck** (asked for on 29 December, done): the bear on the bunk, the toy car on the dashboard. The game never
   explains them.
 - **A house of your own** (the developer's idea, 29 December, [requirements](requirements/own-house.md) in draft): the scrapper builds a house of their own. It begins as a
@@ -268,9 +268,8 @@ Build only what a requirements file asks for. If its status is still waiting or 
   being built, part of the new colony. They grow while the player works: each time the player comes home from a contract, something is further along.
   The street is a cul-de-sac ("we could have a cul du sac"), a new place and not the old one built again. The layout planned for the [old cul-de-sac](requirements/neighborhood.md#map-2-the-cul-de-sac),
   four plots around a turning circle, could serve both (suggested). Open: whether anyone is seen there.
-- **Industrial places** (the developer's wish, 29 December, no requirements yet): "i want to go with something more industrial". They follow the old mine's work, and
-  each has something new to do. First pick, "Truck garage sounds fun": a mining truck on a lift, taken apart from below.
-  It is a job of its own; the small car job stays as planned.
+- **Industrial places** (the developer's wish, 29 December): "i want to go with something more industrial". They follow the old mine's work, and
+  each has something new to do. The first is [the truck garage](requirements/truck-garage.md), under Next.
   Other ideas, not agreed: pump station, miners' canteen and dormitory, conveyor line, silos, mine entrance.
 - **Generated jobs** (the developer's goal for the end, 29 December, no requirements yet): "in the end i want to procedural generate each job". So every new place,
   room and object goes into its library with the rules for where it may stand, never built for one job only. Agreed, "Yes, a mix": the places that teach or tell the story stay handmade, the jobs between them are generated.
@@ -278,9 +277,8 @@ Build only what a requirements file asks for. If its status is still waiting or 
 - **Orders from Sol** (agreed 29 December as the use for kept parts, no requirements yet): Sol asks for certain components and the player delivers
   them from the truck. Suggested: an extra beside the jobs, paid above the normal price, shown on the depot's screen, never needed to finish a job.
   Whether the jobs themselves become orders is the next point, and stays undecided.
-- **Kept parts and drones** (the developer, 29 December: "and drone slots"). Left open: "we will see in future what else we can do". It may mean the
-  slots of the drone itself, a bought frame with a salvaged motherboard, battery and tool ([drones](requirements/neighborhood.md#drones)), or places for drones
-  on the truck. Don't build from it.
+- **Kept parts and drones** (the developer, 29 December: "and drone slots"): a kept motherboard and battery go into [the drone](requirements/drone.md).
+  Other uses are left open: "we will see in future what else we can do". Don't build from that.
 - **Contracts are orders** (an idea, don't build from it: "my plan may change, still thinking about it", 29 December): "the contract will be for iron, steel and compoents, its up to the player from were it takes them".
   An order and a place are two things: the order says what Sol wants, the player picks where to work. Open: what gives steel and what gives iron (there is only
   iron today; "steel is for the full game, we will not be able to cut the frame of the house for now"), whether one order may take several places, and how an order is handed in. Changes the minimum of 20 iron per place, and steps 10 to 12.
@@ -298,13 +296,12 @@ Build only what a requirements file asks for. If its status is still waiting or 
 
 - New scrap values, at the first stop when prices are tuned (the developer: "Later, when tuning", 27 Dec): today about 99 of the 118 ingots of map 1 are the house itself, a fridge gives 1
   and the car about 2. The manager suggests more for appliances and the car, less for house sheets.
-- Drone before cul-de-sac? The drone was once "the last thing", and the cul-de-sac is now last. The plan's order is the
-  manager's reading and needs a yes.
+- Drone before cul-de-sac? The plan has it that way. That is the manager's reading and needs a yes.
 - Which small contract comes first, a car or a small house? [Choices](requirements/sol-base.md#open-choices)
 - Contracts and the cul-de-sac: see the [open choices](requirements/neighborhood.md#open-choices), first of all the
   rack filling during a contract and whether 50 m is too far to carry.
-- The drone: when it goes on sale, now that paying the debt ends the demo, and whether its tool can be swapped.
-  [Choices](requirements/neighborhood.md#drones)
+- The drone, when its turn comes: its look, whether the hook is included, and the new save version.
+  [Choices](requirements/drone.md#choices)
 - Tool 3, the powered cutter: only its plasma mode (5) has something to cut. Remove it or give it a new job?
 - The truck workshop: see its [open choices](requirements/truck-workshop.md#open-choices).
 - Only the table top gives wood, and nothing gives ceramic.
