@@ -43,8 +43,14 @@ func _iron_rack(game: Node) -> void:
 	player.global_position = crawler.to_global(Vector3(0, 0.02, along))
 	var shelf := crawler.to_global(Vector3(1.94, 1, along))
 	await _aim(player, shelf)
+	var spot: MeshInstance3D = game.town.iron_rack._next
+	var marked := spot.transform
+	_check(spot.visible, "the held ingot's place on the rack is highlighted")
+	await _capture("iron_rack_spot")
 	_use(player)
 	_check(line.racked_iron == 1 and not line.hands_full(), "stack the ingot on the workshop iron rack")
+	_check(not spot.visible and marked.origin.is_equal_approx(
+		(game.town.iron_rack._stack as MultiMesh).get_instance_transform(0).origin), "it lands where marked")
 	await _capture("iron_rack")
 	await _aim(player, shelf)
 	_use(player)
