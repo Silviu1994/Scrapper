@@ -5,7 +5,7 @@ signal shredded(id: String)
 
 const SETTINGS: LineSettings = preload("res://data/line.tres")
 const Slots := preload("res://scripts/factory/workshop_slots.gd")
-const WASTE_STATIONS := {"Burner": ["wood", "fabric", "ceramic", "glass"]}
+const WASTE_STATIONS := {"Burner": ["wood", "fabric", "ceramic", "glass", "rubber"]}
 static var SCRAP_PER_INGOT: int:
 	get: return SETTINGS.scrap_per_ingot
 

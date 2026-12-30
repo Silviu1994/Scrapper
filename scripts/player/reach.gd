@@ -1,7 +1,7 @@
 extends RefCounted
 
-# The one rule for high work: a joint of a house this far above the player's feet is out of reach.
-# Appliances and furniture are never held to it, wherever they stand, the worktable included. On a
+# The one rule for high work: a joint of a house or of a big vehicle this far above the player's feet
+# is out of reach. Appliances, furniture and the car are never held to it, wherever they stand, the worktable included. On a
 # ladder the feet are on the rung. Furniture and loads underfoot don't count, so they are no ladder.
 const HIGH := 2.2
 # From one spot on a ladder, this far to each side. About 3 m of wall.
@@ -19,7 +19,7 @@ static func problem(player: FirstPersonController, point: Vector3, part: ScrapCo
 		if aside > (SIDE if player.ladder.form == Ladder.Form.LEAN else SPAN):
 			return "Too far to the side   /   Move the ladder"
 		return "Too high   /   Climb higher" if away.y > HIGH else ""
-	if part.data.has("footprint") and point.y - (floor if is_finite(floor) else floor_under(player)) > HIGH:
+	if (part.data.has("footprint") or part.data.get("high_work", false)) and point.y - (floor if is_finite(floor) else floor_under(player)) > HIGH:
 		return "Too high   /   Needs the ladder"
 	return ""
 

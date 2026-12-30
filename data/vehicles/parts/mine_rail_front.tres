@@ -1,0 +1,7 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/salvage/component_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+definition = {"title": "Chassis rail", "kind": "part", "recovery": "scrap", "size": Vector3(3.25, 0.26, 0.18), "connection": "bolt", "points": PackedVector2Array(1.355, -0.06, 1.525, -0.06, 1.525, 0.06, 1.355, 0.06), "scrap": 1, "scrap_yield": 30}

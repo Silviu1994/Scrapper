@@ -33,7 +33,7 @@ static func piece(written: String) -> Dictionary:
 			if Devices.FLOOR[key].resource_path.get_file().get_basename() == name:
 				name = key
 	if Devices.FLOOR.has(name):
-		return {"name": name, "kind": "object"}
+		return {"name": name, "kind": "lifted" if name in Devices.LIFTED else "object"}
 	if name in HUNG:
 		return {"name": name, "kind": "hung"}
 	if name in LOOSE:
@@ -114,6 +114,8 @@ static func _pieces_of(path: String, base: String) -> Array:
 		return Devices.VEHICLES + Devices.HOME_BATTERIES
 	if base in ["vehicle_lift", "lift_art"]:
 		return ["vehicle_lift"]
+	if base.begins_with("mine_") or base in ["mining_truck", "mining_truck_art"]:
+		return Devices.LIFTED
 	if path.begins_with("data/vehicles/") or path.begins_with("scripts/vehicles/") or base == "vehicle_paint":
 		return Devices.VEHICLES
 	match base:

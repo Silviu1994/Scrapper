@@ -5,8 +5,10 @@ extends "res://tests/play_fixture.gd"
 #   -- --pieces toy_box,mirror,kettle      -- --changed      add --check-only to skip the pictures
 # Add --compare-finishes for matching assembled fronts in place of the usual teardown pictures.
 # Add --compressor-pictures-only to capture the compressor without playing its teardown.
+const Fixings := preload("res://tests/fixings.gd")
 const Pieces := preload("res://tests/testing_pieces.gd")
 const Stage := preload("res://tests/testing_stage.gd")
+const CarArt := preload("res://scripts/vehicles/car_art.gd")
 const SharedBattery := preload("res://data/vehicles/parts/battery_pack.tres")
 const PICTURES := "user://testing_mode"
 const FOV := 35.0
@@ -196,6 +198,15 @@ func _take_apart(entry: Dictionary) -> void:
 	else:
 		await _whole(entry, "front", false)
 		await _whole(entry, "back", true)
+	var lifts := {}
+	if entry.kind == "lifted":
+		for row: Dictionary in Devices.recipe(name).assembly:
+			lifts[entry.id + "/" + row.key] = row.lift
+		await _lifted_views(entry)
+		var loose := Fixings.loose_bolts(line, parts, entry.id)
+		var unheld := Fixings.unheld(line, entry.id)
+		check(loose.is_empty() and unheld.is_empty(), "%s: in any order, bolts into nothing %s, parts on nothing %s"
+				% [name, loose, unheld])
 	if name in ["washer", "dryer"]:
 		_laundry_alignment(entry)
 	if name == "dryer":
@@ -228,6 +239,7 @@ func _take_apart(entry: Dictionary) -> void:
 		for id: String in open:
 			if not seen.has(id):
 				seen[id] = true
+				await _lift_for(entry, lifts.get(id, ""))
 				await _check_reach(entry, id, left)
 				_check_uncovered(name, id)
 				var floating := _floating(left, id)
@@ -243,6 +255,7 @@ func _take_apart(entry: Dictionary) -> void:
 			expected_total += _recycle_pump_skid(part)
 			left.erase(id)
 			continue
+		await _lift_for(entry, lifts.get(id, ""))
 		if pictures and name == "chest_freezer" and part.data.key == "compressor":
 			var low := 0
 			for i in part.bolts.size():
@@ -252,7 +265,7 @@ func _take_apart(entry: Dictionary) -> void:
 				await _tool_shot(entry, id, low, "chest_freezer_low_bolt")
 		for i in part.bolts.size():
 			if _reach(id, i):
-				if pictures and not tool_shot and not battery \
+				if pictures and not tool_shot and not battery and entry.kind != "lifted" \
 						and name not in ["air_conditioner", "television", "indoor_ac", "boiler"]:
 					tool_shot = true
 					await _tool_shot(entry, id, i)
@@ -266,6 +279,9 @@ func _take_apart(entry: Dictionary) -> void:
 		expected_total += _dispose(entry, id)
 		left.erase(id)
 		await physics_frame
+		if entry.kind == "lifted":
+			await _lifted_step(entry, left)
+			continue
 		if name == "dryer" and part.data.key == "motor" and entry.id + "/drum" in left:
 			var drum := parts[entry.id + "/drum"] as ScrapComponent
 			check(not (drum.shell.get_node("DriveBelt") as Node3D).visible
@@ -649,16 +665,23 @@ func _floating(left: Array, gone: String) -> Array[String]:
 		if id == gone or id not in left and (line.detached(id) or line.held == id):
 			continue
 		# An appliance frame carries posts and brackets all through its cabinet.
-		boxes[id] = (_bounds(line.catalog.keys().filter(func(other: String) -> bool:
-				return line.catalog[other].object_id == spec.object_id)) if spec.has("brackets")
-				else _bounds([id])).grow(0.02)
+		if spec.has("brackets"):
+			boxes[id] = [_bounds(line.catalog.keys().filter(func(other: String) -> bool:
+					return line.catalog[other].object_id == spec.object_id)).grow(0.02)]
+		elif spec.has("carried"):
+			# A big vehicle's parts are far from box shaped, so their real pieces are what touch.
+			boxes[id] = CarArt.part_sections(spec).map(func(box: AABB) -> AABB:
+					return (Transform3D(spec.basis, spec.center) * box).grow(0.02))
+		else:
+			boxes[id] = [_bounds([id]).grow(0.02)]
 	var held := boxes.keys().filter(func(id: String) -> bool:
-		return boxes[id].position.y < 0.03 or not id in left)
+		return (not id in left or parts[id].data.get("carried", false)
+				or boxes[id].any(func(box: AABB) -> bool: return box.position.y < 0.03)))
 	var more := true
 	while more:
 		more = false
 		for id: String in boxes:
-			if id not in held and held.any(func(other: String) -> bool: return boxes[id].intersects(boxes[other])):
+			if id not in held and held.any(func(other: String) -> bool: return _touch(boxes[id], boxes[other])):
 				held.append(id)
 				more = true
 	var result: Array[String] = []
@@ -666,6 +689,9 @@ func _floating(left: Array, gone: String) -> Array[String]:
 		if boxes.has(id) and id not in held:
 			result.append(parts[id].data.key)
 	return result
+
+func _touch(ours: Array, theirs: Array) -> bool:
+	return ours.any(func(a: AABB) -> bool: return theirs.any(func(b: AABB) -> bool: return a.intersects(b)))
 
 # A cover has to be locked in front of what it covers, not just drawn over it.
 func _check_uncovered(name: String, id: String) -> void:
@@ -765,7 +791,7 @@ func _search(id: String, bolt: int, distances: Array) -> bool:
 					continue
 				player.global_position = spot
 				look(point)
-				if tool.target == part and (bolt < 0 or tool.bolt_index == bolt):
+				if tool.target == part and (bolt < 0 or tool.bolt_index == bolt) and tool.too_far.is_empty():
 					return true
 	return false
 
@@ -2128,6 +2154,36 @@ func _tool_shot(entry: Dictionary, id: String, bolt: int, label := "") -> void:
 	tool.trigger = false
 	tool.scan(0)
 	_reach(id, bolt)
+
+# ---- A vehicle on its stand ----
+
+# Raised for the parts that are reached from underneath, down for the rest.
+func _lift_for(entry: Dictionary, where: String) -> void:
+	if entry.has("stand"):
+		entry.stand.set_height(entry.stand.lift_height if where == "up" else 0.0)
+		await physics_frame
+
+func _lifted_views(entry: Dictionary) -> void:
+	if not pictures:
+		return
+	var at: Vector3 = Stage.TRUCK_AT
+	# Its front looks towards -Z and its left, the driver's side, towards -X.
+	await _view("mtruck_front", at + Vector3(-3.6, 2.2, -9.0), at + Vector3(0, 1.1, 0))
+	await _view("mtruck_side", at + Vector3(-11.0, 1.6, 0), at + Vector3(0, 1.2, 0))
+	await _view("mtruck_back", at + Vector3(3.6, 2.4, 9.0), at + Vector3(0, 1.1, 0))
+	await _view("mtruck_cab", at + Vector3(-2.9, 2.0, -2.5), at + Vector3(-0.4, 1.6, -2.5))
+	await _lift_for(entry, "up")
+	await _view("mtruck_below", at + Vector3(-1.2, 0.5, -2.2), at + Vector3(0.1, 2.1, 0.2))
+	await _view("mtruck_raised", at + Vector3(-6.0, 1.6, -7.0), at + Vector3(0, 2.0, 0))
+	await _lift_for(entry, "down")
+
+# Half way, and with little more than the chassis left.
+func _lifted_step(entry: Dictionary, left: Array) -> void:
+	var label := {27: "half", 8: "nearly_done"}
+	if pictures and label.has(left.size()):
+		await _lift_for(entry, "down")
+		var at: Vector3 = Stage.TRUCK_AT
+		await _view("mtruck_" + label[left.size()], at + Vector3(-5.5, 4.2, -7.0), at + Vector3(0, 0.9, 0))
 
 # ---- Places that are not pieces ----
 

@@ -1,0 +1,71 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/vehicles/vehicle.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/vehicles/car_art.gd" id="2"]
+
+[resource]
+script = ExtResource("1")
+title = "Mining truck"
+map_symbol = "vehicle"
+art = ExtResource("2")
+high_work = true
+lift_height = 1.45
+lift_arms = PackedVector3Array(0.59, 0.72, 1.3, -0.59, 0.72, 1.3, 0.59, 0.72, -1.1, -0.59, 0.72, -1.1)
+assembly = Array[Dictionary]([
+{"key": "roof", "module": "mine_roof", "center": Vector3(0, 2.14, 2.455), "rotation": Vector3(-90, 90, 0), "lift": "down"},
+{"key": "windscreen", "module": "mine_windscreen", "center": Vector3(0, 1.87, 3.2375), "requires": ["roof"], "lift": "down"},
+{"key": "door_l", "module": "mine_door_left", "center": Vector3(1.39, 1.785, 2.795), "rotation": Vector3(0, 90, 0), "lift": "down"},
+{"key": "door_r", "module": "mine_door_right", "center": Vector3(-1.39, 1.785, 2.795), "rotation": Vector3(0, -90, 0), "lift": "down"},
+{"key": "back", "module": "mine_back", "center": Vector3(0, 1.785, 1.625), "rotation": Vector3(0, 0, 90), "requires": ["roof"], "lift": "down"},
+{"key": "side_l", "module": "mine_side_left", "center": Vector3(1.39, 1.785, 2.025), "rotation": Vector3(0, 90, 0), "requires": ["door_l", "roof"], "lift": "down"},
+{"key": "side_r", "module": "mine_side_right", "center": Vector3(-1.39, 1.785, 2.025), "rotation": Vector3(0, -90, 0), "requires": ["door_r", "roof"], "lift": "down"},
+{"key": "nose", "module": "mine_nose", "center": Vector3(0, 1.13, 3.37), "lift": "down"},
+{"key": "charger", "module": "charger", "center": Vector3(0.45, 1.07, 3.06), "rotation": Vector3(-90, 0, 0), "requires": ["nose"], "lift": "down"},
+{"key": "fan", "module": "cooling_fan", "center": Vector3(-0.45, 1.27, 3.14), "requires": ["nose"], "lift": "down"},
+{"key": "dash", "module": "mine_dash", "center": Vector3(0, 1.545, 2.79), "rotation": Vector3(0, 180, 0), "requires": ["door_l", "door_r"], "lift": "down"},
+{"key": "computer", "module": "driving_computer", "center": Vector3(0.62, 1.52, 2.84), "rotation": Vector3(0, 180, 0), "requires": ["dash"], "lift": "down"},
+{"key": "seat", "module": "mine_seat", "center": Vector3(0.62, 1.555, 2.15), "rotation": Vector3(0, 90, 0), "requires": ["door_l"], "lift": "down"},
+{"key": "tailgate", "module": "mine_tailgate", "center": Vector3(0, 2.04, -3.46), "rotation": Vector3(0, 180, 0), "lift": "down"},
+{"key": "bed_side_l", "module": "mine_bed_side", "center": Vector3(1.375, 1.86, -0.8), "rotation": Vector3(0, 90, 0), "requires": ["tailgate"], "lift": "down"},
+{"key": "bed_side_r", "module": "mine_bed_side", "center": Vector3(-1.375, 1.86, -0.8), "rotation": Vector3(0, -90, 0), "requires": ["tailgate"], "lift": "down"},
+{"key": "headboard", "module": "mine_headboard", "center": Vector3(0, 1.92, 1.27), "rotation": Vector3(0, 0, 90), "requires": ["bed_side_l", "bed_side_r"], "lift": "down"},
+{"key": "floor_front", "module": "mine_floor", "center": Vector3(0, 1.04, 0.375), "rotation": Vector3(-90, 90, 0), "requires": ["bed_side_l", "bed_side_r", "headboard"], "lift": "down"},
+{"key": "floor_mid", "module": "mine_floor", "center": Vector3(0, 1.04, -1.275), "rotation": Vector3(-90, 90, 0), "requires": ["bed_side_l", "bed_side_r", "headboard"], "lift": "down"},
+{"key": "floor_rear", "module": "mine_floor_rear", "center": Vector3(0, 1.04, -2.4), "rotation": Vector3(-90, 90, 0), "requires": ["bed_side_l", "bed_side_r", "headboard"], "lift": "down"},
+{"key": "guard_fl", "module": "mine_guard", "center": Vector3(1.25, 1.21, 2.35), "rotation": Vector3(0, 90, 0), "lift": "either"},
+{"key": "guard_fr", "module": "mine_guard", "center": Vector3(-1.25, 1.21, 2.35), "rotation": Vector3(0, -90, 0), "lift": "either"},
+{"key": "guard_rl", "module": "mine_guard", "center": Vector3(1.25, 1.21, -2.05), "rotation": Vector3(0, 90, 0), "lift": "either"},
+{"key": "guard_rr", "module": "mine_guard", "center": Vector3(-1.25, 1.21, -2.05), "rotation": Vector3(0, -90, 0), "lift": "either"},
+{"key": "tyre_fl", "module": "mine_tyre", "center": Vector3(1.275, 0.65, 2.35), "rotation": Vector3(0, 90, 0), "lift": "either"},
+{"key": "rim_fl", "module": "mine_rim", "center": Vector3(1.275, 0.65, 2.35), "rotation": Vector3(0, 90, 0), "requires": ["tyre_fl"], "lift": "either"},
+{"key": "tyre_fr", "module": "mine_tyre", "center": Vector3(-1.275, 0.65, 2.35), "rotation": Vector3(0, -90, 0), "lift": "either"},
+{"key": "rim_fr", "module": "mine_rim", "center": Vector3(-1.275, 0.65, 2.35), "rotation": Vector3(0, -90, 0), "requires": ["tyre_fr"], "lift": "either"},
+{"key": "tyre_rl", "module": "mine_tyre", "center": Vector3(1.275, 0.65, -2.05), "rotation": Vector3(0, 90, 0), "lift": "either"},
+{"key": "rim_rl", "module": "mine_rim", "center": Vector3(1.275, 0.65, -2.05), "rotation": Vector3(0, 90, 0), "requires": ["tyre_rl"], "lift": "either"},
+{"key": "tyre_rr", "module": "mine_tyre", "center": Vector3(-1.275, 0.65, -2.05), "rotation": Vector3(0, -90, 0), "lift": "either"},
+{"key": "rim_rr", "module": "mine_rim", "center": Vector3(-1.275, 0.65, -2.05), "rotation": Vector3(0, -90, 0), "requires": ["tyre_rr"], "lift": "either"},
+{"key": "belly_front", "module": "mine_belly_front", "center": Vector3(0, 0.62, 1.02), "rotation": Vector3(90, 0, 0), "lift": "up"},
+{"key": "belly_rear", "module": "mine_belly_rear", "center": Vector3(0, 0.62, -0.87), "rotation": Vector3(90, 0, 0), "lift": "up"},
+{"key": "battery_1", "module": "battery_pack", "center": Vector3(0, 0.775, 0.66), "rotation": Vector3(90, 0, 0), "requires": ["belly_front", "belly_rear"], "lift": "up", "under_seat": -0.02},
+{"key": "battery_2", "module": "battery_pack", "center": Vector3(0, 0.775, 0.22), "rotation": Vector3(90, 0, 0), "requires": ["belly_front", "belly_rear"], "lift": "up", "under_seat": -0.02},
+{"key": "battery_3", "module": "battery_pack", "center": Vector3(0, 0.775, -0.22), "rotation": Vector3(90, 0, 0), "requires": ["belly_front", "belly_rear"], "lift": "up", "under_seat": -0.02},
+{"key": "battery_4", "module": "battery_pack", "center": Vector3(0, 0.775, -0.66), "rotation": Vector3(90, 0, 0), "requires": ["belly_front", "belly_rear"], "lift": "up", "under_seat": -0.02},
+{"key": "tray", "module": "mine_tray", "center": Vector3(0, 0.67, 0), "rotation": Vector3(90, 0, 0), "requires": ["battery_1", "battery_2", "battery_3", "battery_4"], "lift": "up"},
+{"key": "cover_front", "module": "mine_cover", "center": Vector3(0, 0.56, 2.35), "rotation": Vector3(90, 0, 0), "requires": ["belly_front"], "lift": "up"},
+{"key": "motor_front", "module": "mine_motor", "center": Vector3(0, 0.7, 2.35), "rotation": Vector3(90, 0, 0), "requires": ["cover_front"], "lift": "up"},
+{"key": "cover_rear", "module": "mine_cover", "center": Vector3(0, 0.56, -2.05), "rotation": Vector3(90, 0, 0), "requires": ["belly_rear"], "lift": "up"},
+{"key": "motor_rear", "module": "mine_motor", "center": Vector3(0, 0.7, -2.05), "rotation": Vector3(90, 0, 0), "requires": ["cover_rear"], "lift": "up"},
+{"key": "pump", "module": "generic_pump", "center": Vector3(0, 0.76, -1.55), "rotation": Vector3(90, 0, 0), "requires": ["belly_rear"], "lift": "up"},
+{"key": "cylinder_l", "module": "mine_cylinder", "center": Vector3(0.34, 1.06, -1.25), "rotation": Vector3(90, 0, 0), "requires": ["pump"], "lift": "up"},
+{"key": "cylinder_r", "module": "mine_cylinder", "center": Vector3(-0.34, 1.06, -1.25), "rotation": Vector3(90, 0, 0), "requires": ["pump"], "lift": "up"},
+{"key": "axle_front", "module": "mine_axle", "center": Vector3(0, 0.65, 2.35), "rotation": Vector3(90, 0, 0), "requires": ["motor_front", "rim_fl", "rim_fr"], "lift": "up"},
+{"key": "axle_rear", "module": "mine_axle", "center": Vector3(0, 0.65, -2.05), "rotation": Vector3(90, 0, 0), "requires": ["motor_rear", "rim_rl", "rim_rr"], "lift": "up"},
+{"key": "cross_front", "module": "mine_cross", "center": Vector3(0, 0.85, 0.95), "rotation": Vector3(-90, 0, 0), "requires": ["seat", "computer", "charger", "fan", "tray"], "lift": "either"},
+{"key": "cross_mid", "module": "mine_cross", "center": Vector3(0, 0.85, -0.95), "rotation": Vector3(-90, 0, 0), "requires": ["tray", "cylinder_l", "cylinder_r"], "lift": "either"},
+{"key": "cross_rear", "module": "mine_cross", "center": Vector3(0, 0.85, -3.25), "rotation": Vector3(-90, 0, 0), "requires": ["floor_rear"], "lift": "either"},
+{"key": "cab_frame", "module": "mine_cab_frame", "center": Vector3(0, 0.92, 2.4), "rotation": Vector3(-90, 90, 0), "requires": ["roof", "windscreen", "door_l", "door_r", "back", "side_l", "side_r", "nose", "charger", "fan", "dash", "computer", "seat", "guard_fl", "guard_fr"], "lift": "down", "hint": "Two bolts into each chassis rail"},
+{"key": "rail_fl", "module": "mine_rail_front", "center": Vector3(0.59, 0.85, 1.625), "rotation": Vector3(0, 90, 0), "requires": ["roof", "windscreen", "door_l", "door_r", "back", "side_l", "side_r", "nose", "charger", "fan", "dash", "computer", "seat", "cab_frame", "tailgate", "bed_side_l", "bed_side_r", "headboard", "floor_front", "floor_mid", "floor_rear", "guard_fl", "guard_fr", "guard_rl", "guard_rr", "tyre_fl", "rim_fl", "tyre_fr", "rim_fr", "tyre_rl", "rim_rl", "tyre_rr", "rim_rr", "belly_front", "belly_rear", "battery_1", "battery_2", "battery_3", "battery_4", "tray", "cover_front", "motor_front", "cover_rear", "motor_rear", "pump", "cylinder_l", "cylinder_r", "axle_front", "axle_rear", "cross_front", "cross_mid", "cross_rear"], "lift": "either", "carried": true},
+{"key": "rail_fr", "module": "mine_rail_front", "mirrored": true, "center": Vector3(-0.59, 0.85, 1.625), "rotation": Vector3(0, -90, 0), "requires": ["roof", "windscreen", "door_l", "door_r", "back", "side_l", "side_r", "nose", "charger", "fan", "dash", "computer", "seat", "cab_frame", "tailgate", "bed_side_l", "bed_side_r", "headboard", "floor_front", "floor_mid", "floor_rear", "guard_fl", "guard_fr", "guard_rl", "guard_rr", "tyre_fl", "rim_fl", "tyre_fr", "rim_fr", "tyre_rl", "rim_rl", "tyre_rr", "rim_rr", "belly_front", "belly_rear", "battery_1", "battery_2", "battery_3", "battery_4", "tray", "cover_front", "motor_front", "cover_rear", "motor_rear", "pump", "cylinder_l", "cylinder_r", "axle_front", "axle_rear", "cross_front", "cross_mid", "cross_rear"], "lift": "either", "carried": true},
+{"key": "rail_rl", "module": "mine_rail_rear", "center": Vector3(0.59, 0.85, -1.675), "rotation": Vector3(0, 90, 0), "requires": ["roof", "windscreen", "door_l", "door_r", "back", "side_l", "side_r", "nose", "charger", "fan", "dash", "computer", "seat", "cab_frame", "tailgate", "bed_side_l", "bed_side_r", "headboard", "floor_front", "floor_mid", "floor_rear", "guard_fl", "guard_fr", "guard_rl", "guard_rr", "tyre_fl", "rim_fl", "tyre_fr", "rim_fr", "tyre_rl", "rim_rl", "tyre_rr", "rim_rr", "belly_front", "belly_rear", "battery_1", "battery_2", "battery_3", "battery_4", "tray", "cover_front", "motor_front", "cover_rear", "motor_rear", "pump", "cylinder_l", "cylinder_r", "axle_front", "axle_rear", "cross_front", "cross_mid", "cross_rear"], "lift": "either", "carried": true},
+{"key": "rail_rr", "module": "mine_rail_last", "center": Vector3(-0.59, 0.85, -1.675), "rotation": Vector3(0, -90, 0), "lift": "either", "carried": true}
+])

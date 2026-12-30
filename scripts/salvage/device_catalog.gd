@@ -3,6 +3,9 @@ extends RefCounted
 const KEYS := ["microwave", "washer", "fridge", "dryer", "dishwasher", "oven", "countertop_oven", "dining_table", "chair", "bed", "double_bed", "low_table", "sofa", "armchair", "toilet", "sink", "television", "shower", "wardrobe", "dressing", "chest_of_drawers", "counter", "sink_counter", "bookshelf", "shoe_rack", "desk", "bedside_table", "water_heater", "boiler", "air_conditioner", "chest_freezer", "tv_cabinet", "kitchen_base", "kitchen_drawers", "kitchen_sink", "kitchen_tall", "washing_line", "garden_table", "garden_chair", "grill", "porch_bench", "toy_box", "workbench", "tool_cabinet", "car", "home_battery", "home_battery_2", "home_battery_3", "air_compressor", "distribution_cabinet", "water_pump"]
 const HOME_BATTERIES := ["home_battery", "home_battery_2", "home_battery_3"]
 const VEHICLES := ["car"]
+# Vehicles that only stand on a lift, as their undersides could not be reached on the ground. No list
+# offers them for the plot; the place that has a lift puts them there.
+const LIFTED := ["mining_truck"]
 const FURNITURE := ["dining_table", "chair", "bed", "double_bed", "low_table", "sofa", "armchair", "toilet", "sink", "shower", "wardrobe", "dressing", "chest_of_drawers", "counter", "sink_counter", "bookshelf", "shoe_rack", "desk", "bedside_table", "tv_cabinet", "kitchen_base", "kitchen_drawers", "kitchen_sink", "kitchen_tall", "washing_line", "garden_table", "garden_chair", "grill", "porch_bench", "toy_box", "workbench", "tool_cabinet"]
 const FLOOR := {
 	"microwave": preload("res://data/objects/microwave.tres"),
@@ -50,6 +53,7 @@ const FLOOR := {
 	"workbench": preload("res://data/objects/workbench.tres"),
 	"tool_cabinet": preload("res://data/objects/tool_cabinet.tres"),
 	"car": preload("res://data/vehicles/sol_hatchback.tres"),
+	"mining_truck": preload("res://data/vehicles/mining_truck.tres"),
 	"home_battery": preload("res://data/objects/home_battery.tres"),
 	"home_battery_2": preload("res://data/objects/home_battery_2.tres"),
 	"home_battery_3": preload("res://data/objects/home_battery_3.tres"),
@@ -69,7 +73,7 @@ static func bounds(key: String) -> AABB:
 		var rotation: Vector3 = part.get("rotation", Vector3.ZERO)
 		var pose := Transform3D(Basis.from_euler(rotation * (PI / 180)), part.center)
 		box = box.merge(pose * AABB(-part.size * 0.5, part.size))
-	if (key in FURNITURE or key in VEHICLES or key in HOME_BATTERIES
+	if (key in FURNITURE or key in VEHICLES or key in LIFTED or key in HOME_BATTERIES
 			or key in ["water_heater", "boiler", "air_conditioner", "chest_freezer", "air_compressor", "water_pump"]):
 		return box
 	var depth: float = {"microwave": 0.5, "distribution_cabinet": 0.5, "countertop_oven": 0.66, "television": 0.4}.get(key, 1.0)

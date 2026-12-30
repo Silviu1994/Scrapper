@@ -1,0 +1,29 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/plot.tscn" id="1_plot"]
+[ext_resource type="Script" path="res://scripts/salvage/map_plan.gd" id="2_plan"]
+[ext_resource type="Script" path="res://tools/mining_truck_preview.gd" id="3_truck"]
+
+[sub_resource type="Resource" id="mine_yard"]
+script = ExtResource("2_plan")
+title = "Mining truck"
+grid = Vector2i(10, 10)
+center = Vector2(0, -80)
+workshop = Rect2i(4, 3, 4, 3)
+boards_x = PackedFloat32Array(7, 7, 7, 7, 7)
+boards_z = PackedFloat32Array(7, 7, 7, 7, 7)
+fence = "steel"
+arrival = Vector3(-3.5, 0.02, -86.5)
+arrival_yaw = 145.0
+scenery = [
+["tower", Vector3(-28, 0, -66), 18.0],
+["hall", Vector3(-30, 0, -96), 70.0, Vector3(22, 9, 10), true],
+["tanks", Vector3(6, 0, -48)],
+["stacks", Vector3(-34, 0, -54)]
+]
+
+[node name="MyPlot" instance=ExtResource("1_plot")]
+opens_on = SubResource("mine_yard")
+
+[node name="Truck" type="Node" parent="." index="0"]
+script = ExtResource("3_truck")

@@ -14,6 +14,8 @@ const VehicleLiftScript := preload("res://scripts/vehicles/vehicle_lift.gd")
 const COMPONENT := preload("res://scenes/salvage/scrap_component.tscn")
 const MODULES := preload("res://data/objects/building_modules.tres")
 const Pieces := preload("res://tests/testing_pieces.gd")
+const Stand := preload("res://tests/mining_stand.gd")
+const TRUCK_AT := Vector3(-14.0, 0.0, -82.0) # Room around a truck on its lift.
 const SUPPORT := "kitchen_base"
 const LIFT_AT := Vector3(-12, 0, -64) # Behind the row, which keeps its whole length for what is taken apart.
 const ROW := Vector2(-19.0, -79.0) # West end of the row. The pieces face the ramp.
@@ -85,6 +87,10 @@ func add(found: Dictionary) -> String:
 	match entry.kind:
 		"object", "ware":
 			return _floor(entry)
+		"lifted":
+			# It is mounted with its stand, after the plot is loaded.
+			entry.id = "testing_" + entry.name
+			pieces.append(entry)
 		"hung", "loose":
 			_built(entry)
 		"room":
@@ -289,6 +295,10 @@ func finish(game: Node, clean := false) -> void:
 			entry.lift = VehicleLiftScript.new()
 			game.town.add_child(entry.lift)
 			entry.lift.setup(game.town, "car", entry.id)
+			entry.ids = _ids(game, entry.id + "/")
+			entry.holder = ""
+		elif entry.kind == "lifted":
+			entry.stand = Stand.place(game, entry.id, TRUCK_AT, PI)
 			entry.ids = _ids(game, entry.id + "/")
 			entry.holder = ""
 	if rooms:

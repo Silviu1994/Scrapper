@@ -46,14 +46,14 @@ function Get-Suites([string] $File) {
         '\.(uid|import)$' { , @(); break }
         # The vehicle lift, its yard and what a vehicle tells it.
         '^(scripts/vehicles/(vehicle_lift|lift_art)\.gd|tools/vehicle_lift_preview\.(gd|tscn)|tests/lift\.gd)$' { 'lift'; break }
-        '^(scripts/vehicles/vehicle\.gd|data/vehicles/sol_hatchback\.tres)$' { 'car', 'empty_plot', 'lift'; break }
+        '^(scripts/vehicles/vehicle\.gd|data/vehicles/sol_hatchback\.tres)$' { 'car', 'empty_plot', 'lift', 'mining_truck'; break }
         '^(docs|\.claude|\.codex|\.agents|output|tools)/|\.md$|^\.git|^Play\.cmd$|^export_presets\.cfg$' { , @(); break }
         '^tests/(verify|affected|affected_check)\.ps1$|^tests/(render|render_car|render_cart|render_truck|profile|grid_render)\.gd$' { , @(); break }
         '^Test Yard\.cmd$' { 'empty_plot'; break }
         '^tests/testing_(mode|stage|pieces)\.gd$' { 'testing:toy_box', 'testing:mirror', 'testing:kettle', 'testing:washer', 'testing:dryer', 'testing:dishwasher', 'testing:oven', 'testing:countertop_oven', 'testing:microwave', 'testing:fridge', 'testing:chest_freezer', 'testing:air_conditioner', 'testing:television', 'testing:indoor_ac', 'testing:water_heater', 'testing:boiler', 'testing:vehicle_lift'; $homeBattery; $industrial; 'testing:house_doors'; if ($path -ne 'tests/testing_mode.gd') { 'empty_plot' }; break }
         '^tests/play_fixture\.gd$' { $shared; break }
         '^tests/smoke_base\.gd$' { 'plot_smoke', 'appliance_smoke'; break }
-        '^tests/(audio|empty_plot|furniture|stacking|lids|bench|family_house|pipes|street|plot_smoke|appliance_smoke|crafting_smoke|panel_library|countertop_clearance|shredder_feed|car|ladder|contract|mechanic_view|sol_yard|sol_booth|tool_shop|key_bar|smelter|truck|ramp|radio|cart|throwing)\.gd$' { $Matches[1]; break }
+        '^tests/(audio|empty_plot|furniture|stacking|lids|bench|family_house|pipes|street|plot_smoke|appliance_smoke|crafting_smoke|panel_library|countertop_clearance|shredder_feed|car|ladder|contract|mechanic_view|sol_yard|sol_booth|tool_shop|key_bar|smelter|truck|ramp|radio|cart|throwing|mining_truck)\.gd$' { $Matches[1]; break }
         '^project\.godot$' { 'empty_plot'; break }
 
         # Recipes and the component library.
@@ -118,10 +118,15 @@ function Get-Suites([string] $File) {
         '^scripts/salvage/hung_cupboards\.gd$' { 'street'; break }
         '^scripts/salvage/wall_pipes\.gd$' { 'pipes'; break }
 
+        # The mining truck, and the test stand that carries it.
+        '^data/vehicles/(mining_truck|parts/mine_[^/]+)\.tres$|^scripts/vehicles/mining_truck_art\.gd$|^tests/mining_stand\.gd$' { 'mining_truck'; break }
+        # The testing mode asks it about a vehicle too.
+        '^tests/fixings\.gd$' { 'mining_truck', 'empty_plot'; break }
         # The car's own library. The editor lists it too.
-        '^data/vehicles/parts/battery_pack\.tres$' { 'car', 'empty_plot', 'lids'; $homeBattery; break }
-        '^scripts/vehicles/car_parts_art\.gd$' { 'car', 'empty_plot'; $homeBattery; break }
-        '^scripts/vehicles/driver_seat_art\.gd$' { 'truck', 'empty_plot'; break }
+        '^data/vehicles/parts/battery_pack\.tres$' { 'car', 'mining_truck', 'empty_plot', 'lids'; $homeBattery; break }
+        '^scripts/vehicles/car_parts_art\.gd$' { 'car', 'mining_truck', 'empty_plot'; $homeBattery; break }
+        '^scripts/vehicles/driver_seat_art\.gd$' { 'truck', 'mining_truck', 'empty_plot'; break }
+        '^scripts/vehicles/(car_art|car_mesh)\.gd$|^data/vehicles/vehicle_parts\.tres$' { 'car', 'mining_truck', 'empty_plot'; break }
         '^(data|scripts)/vehicles/' { 'car', 'empty_plot'; break }
         '^data/materials/vehicle_paint\.gdshader$' { 'car'; break }
 
