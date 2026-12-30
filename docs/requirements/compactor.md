@@ -1,6 +1,6 @@
 # The compactor
 
-**Status:** agreed on 30 December ("lets go with the compactor, blocks drop in a bin"). C1 is built and kept (30 December).
+**Status:** agreed on 30 December ("lets go with the compactor, blocks drop in a bin"). C1 is built and kept (30 December), C2 kept (31 December).
 
 **Goal:** one machine takes everything that isn't metal and presses it into blocks. It replaces the Burner.
 
@@ -56,7 +56,7 @@ block, the sound. The old Burner box (`waste_station.gd`) is deleted.
 
 ## C2. Wheels, on the truck's side
 
-C2 | Implemented | Claude | master, uncommitted | compactor 38/38, demo_job 283/283, throwing, ramp, depot, lift, empty_plot pass | Playtest
+C2 | Verified | Claude | master, aee2d27 | compactor 38/38, demo_job 283/283, throwing, ramp, depot, lift, empty_plot pass | Kept by the developer
 
 The developer's words, 30 December: "the burner should be on the side of the workshop and hav wheels", "compactor not burner".
 Picked: pushed like the cart, parked on the side away from the house.
