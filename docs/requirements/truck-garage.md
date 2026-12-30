@@ -1,6 +1,6 @@
 # The truck garage
 
-**Status:** agreed on 29 December ("Yes, build both"). Choices that are not marked as picked are still open. Being built.
+**Status:** agreed on 29 December ("Yes, build both"). Choices that are not marked as picked are still open. A1 to A5 are built and kept (30 December). A6 and J1 are next.
 
 **Goal:** the player raises a mining truck on a lift, walks under it and takes it apart from below, in a hall of the old mine.
 
@@ -93,17 +93,19 @@ By their sizes all ten fit on today's empty parts rack.
 | Axle | 2 | 60 | 4 bolts | Its motor core and rims | Up |
 | Bed cylinder | 2 | 15 | 2 bolts | Pump | Up |
 | Cross member | 3 | 20 | 2 bolts | All else on it | Either |
-| Chassis rail, front and rear half | 4 | 50 | 4 bolts, the last one none | Everything else | Either |
+| Cab frame | 1 | 40 | 4 bolts, two into each rail | Everything on or in the cab, front wheel guards | Down |
+| Chassis rail, front half | 2 | 30 | 4 bolts | Everything else | Either |
+| Chassis rail, rear half | 2 | 50 | 4 bolts, the last one none | Everything else | Either |
 
 **To the Burner:** four tyres (4 bolts each), a windscreen (none), a seat (2 bolts), a dashboard cover (2 screws).
 
-In all **55 loads and about 170 fasteners**. The car has 30 loads.
+In all **56 loads and about 170 fasteners**. The car has 30 loads.
 
 ### The rest
 
 | Piece | Size | What it gives |
 | --- | --- | --- |
-| **Lift** | Two posts 2.6 high, 0.3 wide, 3.6 apart, with four arms that reach under the chassis | Nothing. Raises each vehicle by its own height, so that 2.05 are free under its belly: 1.45 for the mining truck, 1.85 for the car. Under the truck's motors at least 1.85 stay free. The player is 1.8 |
+| **Lift** | Two posts 2.6 high, 0.3 wide, 4.9 apart (wide enough for the 3 m truck), with four arms that reach under the chassis | Nothing. Raises each vehicle by its own height, so that 2.05 are free under its belly: 1.45 for the mining truck, 1.85 for the car. Under the truck's motors at least 1.85 stay free. The player is 1.8 |
 | **Workbench** | 2.0 x 0.7 x 0.9 | A vise 10, a back panel 15, a drawer unit 10 and a shelf 10, then a wood top for the Burner and the steel legs 15. 6 loads, 14 fasteners, 60 scrap |
 | **Tool cabinet** | 1.0 x 0.5 x 1.8 | Two doors, 10 each, three drawers and a shelf that lift out, 5 each, a back panel 15, the box 25. 8 loads, 8 screws, 80 scrap |
 | **Tall hall** | 12 x 12, 4.2 high, a post in the middle | 20 wall sheets of 80, 4 window sheets of 40, two door leaves of 40, 24 upper strips of 30, 24 roof sheets of 40: 74 loads, about 290 fasteners, 3520 scrap |
@@ -230,7 +232,7 @@ closed block.
 
 **Done when**
 
-1. A check takes the whole truck apart, with the lift where the table says: 55 loads, 10 components, 1080 scrap, every part once.
+1. A check takes the whole truck apart, with the lift where the table says: 56 loads, 10 components, 1080 scrap, every part once.
 2. With the truck down, none of the Up parts can be reached, crouching included.
 3. All ten components lie on an empty parts rack together, and each can be taken again.
 4. The lift goes up and down at every stage, also with no wheels left and with only the chassis.

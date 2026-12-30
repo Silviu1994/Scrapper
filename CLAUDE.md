@@ -38,7 +38,7 @@ Both managers share the [manager procedure](.claude/skills/manager/SKILL.md), pr
   library's suites and stops on a file it doesn't know
 - All checks, only when the developer asks: `.\tests\verify.ps1`
 - Some checks: `.\tests\verify.ps1 -Suite plot_smoke,appliance_smoke`
-- Play: `.\Play.cmd`. It opens My Plot, the only scene
+- Play: `.\Play.cmd`. It opens My Plot, or the Sol depot once the save has a finished job
 - Manual test yard: open `Test Yard.cmd` and press **C** for clean or **W** for weathered.
   Walk the rows of appliances, furniture, kitchenware and wall fixtures with all tools available.
   Use **E** to interact, click each fastener once with the matching tool, and press **Esc** for controls.
