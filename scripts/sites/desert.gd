@@ -1,12 +1,9 @@
 extends Node3D
 
-const Layout := preload("res://scripts/factory/truck_layout.gd")
-
 var rng := RandomNumberGenerator.new()
 var rock_materials := {}
 var soil := ShaderMaterial.new()
 const PLAY_AREA := Rect2(-34, -104, 76, 72)
-var drift: CPUParticles3D
 var ruins := true # The far skyline. A map with scenery of its own leaves it out.
 
 func _ready() -> void:
@@ -20,7 +17,6 @@ func _ready() -> void:
 	ground.material_override = soil
 	ground.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_border(bounds)
-	_dust()
 	Geo.batch_static(self)
 
 func _border(bounds: Rect2) -> void:
@@ -59,21 +55,7 @@ func track_crawler(crawler: Node3D) -> Vector4:
 	var center := crawler.to_global(Vector3(0, 0, 6))
 	var pose := Vector4(center.x, center.z, crawler.global_basis.z.x, crawler.global_basis.z.z)
 	soil.set_shader_parameter("home_pose", pose)
-	drift.position = Vector3(center.x - 7, 0.6, center.z - 10)
-	_keep_dust_out(crawler)
 	return pose
-
-# The dust shader leaves the inside of the truck clear, however long it is and wherever it stands.
-func _keep_dust_out(crawler: Node3D) -> void:
-	var from := PackedVector3Array()
-	var to := PackedVector3Array()
-	for room: AABB in Layout.inside(crawler.sections.size()):
-		from.append(room.position)
-		to.append(room.end)
-	var haze := (drift.mesh as QuadMesh).material as ShaderMaterial
-	haze.set_shader_parameter("to_truck", crawler.global_transform.affine_inverse())
-	haze.set_shader_parameter("inside_from", from)
-	haze.set_shader_parameter("inside_to", to)
 
 func _rock(pos: Vector3, r: float, h: float, color: String, rot: Vector3) -> void:
 	if not rock_materials.has(color):
@@ -84,34 +66,3 @@ func _rock(pos: Vector3, r: float, h: float, color: String, rot: Vector3) -> voi
 		rock_materials[color] = stone
 	var rock := Geo.drum(self, r, h, pos, Geo.DARK, rot, 11, 0.64)
 	rock.material_override = rock_materials[color]
-
-static func dust_mesh() -> QuadMesh:
-	var haze := ShaderMaterial.new()
-	haze.shader = preload("res://data/materials/dust.gdshader")
-	haze.set_shader_parameter("clouds", preload("res://data/materials/wear.png"))
-	var puff := QuadMesh.new()
-	puff.size = Vector2(10, 2.2)
-	puff.material = haze
-	return puff
-
-func _dust() -> void:
-	var fade := Gradient.new()
-	fade.offsets = PackedFloat32Array([0.0,0.28,0.68,1.0])
-	fade.colors = PackedColorArray([Color.TRANSPARENT,Color.WHITE,Color.WHITE,Color.TRANSPARENT])
-	drift = CPUParticles3D.new()
-	drift.name = "WindblownDust"
-	drift.amount = 94
-	drift.lifetime = 9
-	drift.preprocess = 9
-	drift.mesh = dust_mesh()
-	drift.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-	drift.emission_box_extents = Vector3(32,0.6,15)
-	drift.direction = Vector3.RIGHT
-	drift.spread = 4
-	drift.gravity = Vector3.UP*0.02
-	drift.initial_velocity_min = 0.85
-	drift.initial_velocity_max = 2.2
-	drift.color_ramp = fade
-	drift.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	drift.position = Vector3(-7,0.6,-18)
-	add_child(drift)

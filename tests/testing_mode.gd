@@ -68,6 +68,12 @@ func run() -> void:
 	var arguments := OS.get_cmdline_user_args()
 	var compressor_pictures := "--compressor-pictures-only" in arguments
 	pictures = DisplayServer.get_name() != "headless" and "--check-only" not in arguments
+	if "l2_repairs" in names:
+		names.erase("l2_repairs")
+		await _l2_repairs()
+		if names.is_empty():
+			finish()
+			return
 	if "mechanic_manual" in names:
 		names.erase("mechanic_manual")
 		await ManualCheck.run(self)
@@ -116,6 +122,70 @@ func run() -> void:
 			_: await _take_apart(entry)
 		pictures = had_pictures
 	finish()
+
+func _l2_repairs() -> void:
+	const MineHall := preload("res://tools/mine_hall_preview.tscn")
+	await restore()
+	var fit := InputEventKey.new()
+	fit.physical_keycode = KEY_F
+	fit.pressed = true
+	root.push_input(fit)
+	var mode := InputEventKey.new()
+	mode.physical_keycode = KEY_5
+	mode.pressed = true
+	root.push_input(mode)
+	var tabs: Array[Dictionary] = game.hud.fit_tabs()
+	var used := 0.0
+	for tab: Dictionary in tabs:
+		used += tab.width + 4
+	var caption: Dictionary = tabs[4]
+	var ink: float = game.hud.heavy.get_string_size(caption.label, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
+	check(game.hud.fit_mode == "double_door" and caption.label.ends_with("Double door")
+		and caption.width > ink and used <= 910.0, "F then 5 fits the whole Double door label inside the menu")
+	if pictures:
+		picture_dir = PICTURES + "/l2_repairs"
+		DirAccess.make_dir_recursive_absolute(picture_dir)
+		await _capture("01-double-door")
+	game.fitter.set_active(false)
+	await _close_l2_scene()
+	game = MineHall.instantiate()
+	game.interactive = false
+	root.add_child(game)
+	player = game.player
+	tool = player.tool
+	state = game.state
+	parts = game.town.parts
+	player.set_physics_process(false)
+	player.tool.set_physics_process(false)
+	line = game.state.line
+	check(line.contract != null and line.job_met() and not game.town.crawler.has_node("ContractButton")
+		and not player.tool.stowed(), "The Mine hall preview has tools and no FINISH")
+	var world := game.get_node("World") as WorldEnvironment
+	check(not world.environment.fog_enabled and not game.sites.find_child("WindblownDust", true, false),
+		"The Mine hall preview has neither airborne dust nor distance haze")
+	if pictures:
+		await _capture("02-mine-hall-preview")
+		var pose: Transform3D = game.plot.pose(0)
+		VehicleLift.stand(game.town, "mining_truck", "l2_mining_truck", pose.origin, pose.basis.get_euler().y)
+		var tyre: ScrapComponent = game.town.parts["l2_mining_truck/tyre_fl"]
+		camera = Camera3D.new()
+		camera.fov = 46.0
+		game.add_child(camera)
+		await _view("03-tyre-in-the-hall", tyre.global_position + pose.basis * Vector3(1.8, 0.53, 1.65), tyre.global_position)
+	picture_dir = PICTURES
+	await _close_l2_scene()
+
+func _close_l2_scene() -> void:
+	game.queue_free()
+	camera = null
+	player = null
+	tool = null
+	state = null
+	line = null
+	parts = {}
+	game = null
+	await process_frame
+	await process_frame
 
 func _names() -> Array:
 	var arguments := OS.get_cmdline_user_args()

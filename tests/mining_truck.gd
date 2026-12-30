@@ -45,6 +45,7 @@ func run() -> void:
 	_library()
 	await _stage()
 	_shape()
+	_tread()
 	_fixings()
 	_arms()
 	await _from_the_ground()
@@ -125,6 +126,32 @@ func _boxes(key: String) -> Array[AABB]:
 	for box in CarArt.part_sections(spec):
 		result.append(pose * box)
 	return result
+
+func _tread() -> void:
+	var mesh := MiningArt.M.new()
+	MiningArt._tyre(mesh, 1.0)
+	var holder := Node3D.new()
+	var surface := mesh.commit(holder)
+	var arrays := surface.mesh.surface_get_arrays(0)
+	var colors: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var tint := MiningArt.M.tint(MiningArt.TREAD)
+	var left := false
+	var right := false
+	var body_radius := 0.0
+	var lug_radius := 0.0
+	for i in points.size():
+		var radius := Vector2(points[i].y, points[i].z).length()
+		if colors[i].is_equal_approx(tint):
+			lug_radius = maxf(lug_radius, radius)
+			left = left or points[i].x < -0.02
+			right = right or points[i].x > 0.02
+		else:
+			body_radius = maxf(body_radius, radius)
+	check(left and right and lug_radius - body_radius >= 0.025
+		and lug_radius >= MiningArt.TREAD_RADIUS and lug_radius <= MiningArt.TREAD_RADIUS + 0.003,
+		"Two contrasting rows of treads stand proud of the tyre, within its original radius")
+	holder.free()
 
 func _shape() -> void:
 	var keys: Array = lifts.keys()

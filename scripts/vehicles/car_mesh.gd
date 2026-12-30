@@ -178,6 +178,8 @@ func _surface(glass: bool) -> Array:
 
 # A color and, in its alpha, the finish the game's paint gives it: enamel, steel or rubber.
 static func tint(color: String) -> Color:
+	if color.begins_with("rubber:"):
+		return Color(Color(color.trim_prefix("rubber:")), 2.0 / 3.0)
 	return (Geo.material(color) as ShaderMaterial).get_shader_parameter("paint")
 
 # Takes a mesh made elsewhere into this one. Without a color it keeps its own.

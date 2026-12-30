@@ -1,5 +1,10 @@
 # Scrapper Manual
 
+**mechanic-manual | Accepted | Codex / Terra | master** — Pagination passed 186 headless and 82 windowed checks.
+
+Each spread counts as one page. Next and Previous move through the overview, steps and individual parts.
+The index shows the opening page of each item, even when filtered. Searching for a part can open its illustration directly.
+
 **mechanic-manual | Implemented and verified | Codex / Terra | e2ad3cf**
 
 The manual passed 120 headless checks and 70 windowed checks before integration.

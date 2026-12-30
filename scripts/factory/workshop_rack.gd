@@ -161,12 +161,24 @@ func aim(hit: Dictionary) -> void:
 		return
 	_slot = Slots.nearest(line.racked_parts, line.catalog, row, local.x, size, _depth)
 	if not _slot:
-		_issue = "Shelf full   /   Try another row"
+		_issue = _space_hint(row, size)
 		return
 	_preview.position = Slots.center(_slot, size)
 	_preview.scale = size
 	_preview.show()
 	_issue = ""
+
+func _space_hint(row: int, size: Vector3) -> String:
+	var fragmented := false
+	for other in Slots.HEIGHTS.size():
+		if not Slots.fits(size, other):
+			continue
+		if row != other and Slots.nearest(line.racked_parts, line.catalog, other, 0.0, size, 0):
+			return "Shelf full   /   Try another row"
+		fragmented = fragmented or Slots.fragmented(line.racked_parts, line.catalog, other, size)
+	if fragmented:
+		return "Move small parts to make room"
+	return "Rack full"
 
 func store(town: ScrapTown, hit: Dictionary) -> bool:
 	aim(hit)

@@ -7,6 +7,8 @@ is kept, move it to Done as one line.
 
 ## Done
 
+- **[Scrapper Manual pagination](requirements/mechanic-manual.md).** Numbered spreads run from overview through steps and parts. The index lists each item's opening page.
+- **[L2 small repairs](requirements/what-is-left.md#l2-small-repairs).** Fixed six issues and removed windblown dust while retaining surface dirt and rust.
 - **[Scrapper Manual](requirements/mechanic-manual.md).** Press M for clean illustrations, removal steps and recoverable parts under Appliances and Furniture.
 
 - **Salvage rust and a manual test yard.** The colony's salvage uses a shared weathered finish. Open `Test Yard.cmd` to try
@@ -178,7 +180,7 @@ is kept, move it to Done as one line.
 
 ## Next
 
-**First: [what is left](requirements/what-is-left.md)** of the truck garage, the depot and the start: the order, what was learned while joining, small repairs and the questions still open.
+**First: [what is left](requirements/what-is-left.md)** of the truck garage, the depot and the start: the order, what was learned while joining and the questions still open.
 In short: a shorter drive (suggested), B6 the old yard goes, A6 the garage as a place, J1 the garage on the travel menu, then S2 to S4, the start of the game. S2 to S4 take the place of steps 6, 7 and 8.
 
 **The development plan for the demo,** in order. Goal: [a neighborhood](requirements/neighborhood.md).
@@ -263,8 +265,6 @@ Build only what a requirements file asks for. If its status is still waiting or 
   The small truck becomes 13.0 m, and the street keeps 13.5 m clear. Comes before sitting down.
   The bunk and the radio swap sides, so that the bunk's end doesn't close off the seat.
   In today's Sol yard they are locked, because the cab stands outside the fence. In the depot's bay they open.
-- **Dust through the truck** (found 29 December, older than the longer cab): the windblown dust drifts through the truck's walls and floor, also inside
-  the cab, and leaves a hard edge that looks like the ground shining through. Wanted: no dust inside, and soft edges where it meets something solid.
 - **The minimum of a job** (agreed 29 December, now round B1 under Next, [requirements](requirements/job-minimum.md)): "yes, finish the job first then leave here we need to have a minimum required to end the task", "all the components and half of the iron or something like this", "each job will tell you want the full yield is".
   Replaces the minimum of 20 iron. It is worked out from what stands in the place, so generated jobs get it too. "Half" may still change.
   Counted on the starting street, without the steel frame: 37 components and 91 iron, so the minimum would be 37 and 45. The small truck's rack holds

@@ -18,6 +18,9 @@ const DARK := "3d3f3e"
 const STEEL := Geo.STEEL
 const EDGE := Geo.EDGE
 const RUB := Geo.RUBBER
+const TYRE := "rubber:565550"
+const TREAD := "rubber:63615a"
+const TREAD_RADIUS := 0.65
 const LAMP := "f3edd2"
 const RED := "a23a2e"
 const AMBER := "d5832b"
@@ -339,13 +342,19 @@ static func _guard_sections() -> Array[AABB]:
 		_box(-0.25, 0.25, -0.19, 0.11, 0.67, 0.79)]
 
 static func _tyre(m: M, s: float) -> void:
-	m.spin(RUB, PackedVector2Array([Vector2(0.36, -0.2), Vector2(0.56, -0.225), Vector2(0.63, -0.19), Vector2(0.65, -0.1),
-		Vector2(0.65, 0.1), Vector2(0.63, 0.19), Vector2(0.56, 0.225), Vector2(0.36, 0.2)]), Vector3.ZERO, M.X)
+	m.spin(TYRE, PackedVector2Array([Vector2(0.36, -0.2), Vector2(0.56, -0.225), Vector2(0.599, -0.19), Vector2(0.619, -0.1),
+		Vector2(0.619, 0.1), Vector2(0.599, 0.19), Vector2(0.56, 0.225), Vector2(0.36, 0.2)]), Vector3.ZERO, M.X)
 	for i in 18:
 		var a := TAU * i / 18.0
 		var p := Vector2(sin(a), cos(a))
-		var t := Vector2(p.y, -p.x) * 0.05
-		m.prism(RUB, PackedVector2Array([p * 0.6 - t, p * 0.6 + t, p * 0.65 + t, p * 0.65 - t]), M.X, -0.19, 0.19, 0.008)
+		var t := Vector2(p.y, -p.x) * 0.043
+		var lug := PackedVector2Array([p * 0.59 - t, p * 0.59 + t, p * TREAD_RADIUS + t * 0.83, p * TREAD_RADIUS - t * 0.83])
+		m.prism(TREAD, lug, M.X, -0.207, -0.018, 0.008)
+		var offset := 0.078 if i % 2 == 0 else -0.078
+		var staggered := PackedVector2Array()
+		for point: Vector2 in lug:
+			staggered.append(point.rotated(offset))
+		m.prism(TREAD, staggered, M.X, 0.018, 0.207, 0.008)
 	# The locking ring that holds the tyre on its rim.
 	var ring := PackedVector2Array([Vector2(0.29, 0.19), Vector2(0.29, 0.215), Vector2(0.46, 0.215), Vector2(0.47, 0.19)])
 	for i in ring.size():

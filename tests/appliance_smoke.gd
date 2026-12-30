@@ -570,6 +570,25 @@ func _store_microwave(player: FirstPersonController, top: Vector3) -> void:
 		and line.blocker(plate.id) == "Put down the device first" and not plate.data.occupied
 		and not town.hand.is_ancestor_of(door.shell), "retrieve just the remaining device and release the plate")
 
+func _rack_space_hint() -> void:
+	var rack := WorkshopRack.new()
+	rack.line = ScrapLine.new()
+	var large := Vector3(1.0, 0.65, 0.95)
+	var small := {"kind": "motor", "size": Vector3(0.10, 0.05, 0.10)}
+	rack.line.catalog = {"left": small, "right": small}
+	rack.line.racked_parts = {"left": [0, 12, 8, "unit"], "right": [0, 27, 8, "unit"]}
+	var slots := WorkshopRack.Slots
+	_check(slots.nearest(rack.line.racked_parts, rack.line.catalog, 0, 0.0, large, 0).is_empty()
+		and rack._space_hint(0, large) == "Move small parts to make room",
+		"small parts spread across the deep shelf leave room to reclaim by rearranging")
+	_check(rack._space_hint(0, Vector3(0.6, 0.25, 0.65)) == "Shelf full   /   Try another row",
+		"a fitting free shelf is suggested first")
+	var big := {"kind": "motor", "size": large}
+	rack.line.catalog = {"left": big, "right": big}
+	rack.line.racked_parts = {"left": [0, 0, 0, "unit"], "right": [0, 20, 0, "unit"]}
+	_check(rack._space_hint(0, large) == "Rack full", "a genuinely full rack does not ask to move small parts")
+	rack.free()
+
 func _ready_load() -> void:
 	var state := GameState.new()
 	var line := state.line
@@ -593,6 +612,7 @@ func _ready_load() -> void:
 	var next := WorkshopRack.Slots.nearest(boards, catalog, 1, 0, board_size, 0)
 	_check(boards.size() == 40 and not next.is_empty() and next[2] == 4,
 		"forty upright boards fill the width before the next board moves behind them")
+	_rack_space_hint()
 	var stored := 0
 	var fitting := 0
 	for spec: Dictionary in line.catalog.values():

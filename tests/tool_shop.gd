@@ -276,5 +276,9 @@ func _previews() -> void:
 		and tool.screwdriver.get_script() == ElectricScrewdriver, "and the seat leads to a contract with them")
 	await _launch(PREVIEW)
 	check(game.save.credits == 650 and game.save.upgrades.is_empty(), "The next launch starts over")
+	check(PlotLayout.new().save(slot).is_empty(), "Give the bathroom preview an isolated empty layout")
 	await _launch(SINGLE)
 	check(TOOLS.all(func(id: String) -> bool: return id in state.purchased), "A preview of single things owns every tool")
+	check(state.line.contract != null and state.line.job_met() and not game.player.tool.stowed()
+		and not game.town.crawler.has_node("ContractButton"),
+		"The zero-target bathroom preview has usable tools and no FINISH button")
