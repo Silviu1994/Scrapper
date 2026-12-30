@@ -1,6 +1,8 @@
 # The start of the game
 
-**Status:** 30 December. S1 is built and kept. S2 is agreed ("Yes, build it", with choices 2 and 3 as suggested) built, tested and kept ("Keep it"). S3 to S5 have their main choices picked, S6 is open.
+**Status:** 30 December. S1 is built and kept. S2 is agreed ("Yes, build it", with choices 2 and 3 as suggested) built, tested and kept ("Keep it"). S3 and S4 are agreed on 31 December ("Yes, build both"), as things the player does: "leave it as part of the game, the player will to those actions". A cutscene was considered and dropped. S5 has its main choice picked, S6 is open.
+
+**Newer than this page:** jobs are handed in at Sol's kiosk in the depot, there is no FINISH button and the wheel only drives. The Compactor took the Burner's place. The height rule is gone. Where this page says otherwise, the game is right.
 
 **Goal:** the player lands in the colony, moves into their truck, learns the work on a bench and a fridge, and leaves for their first house.
 
@@ -199,6 +201,7 @@ At most 20 characters: letters, also with accents, spaces, hyphens and apostroph
 **Rules**
 
 - Choices 4, 5 and 10. The outline shows only for the thing in the hands. The radio stays on its shelf: it is Sol's.
+- **To be judged in play, the manager's suggestion:** a new game starts inside the truck's trailer, facing the open cab door, so that the bag is found. The demo job is then behind the player, down the ramp.
 - While a thing is in the hands nothing else is done with them. It can only go to its own spot, or back in the bag.
 - Each thing set down is saved at once. The empty bag goes.
 - After the picture is placed it works as today.
