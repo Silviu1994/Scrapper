@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="MapPlan" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/salvage/map_plan.gd" id="1"]
+[ext_resource type="Resource" path="res://data/halls/tall_hall.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+title = "Truck garage"
+grid = Vector2i(15, 8)
+east = 1.0
+workshop = Rect2i(5, 2, 5, 2)
+boards_x = PackedFloat32Array(8, 8, 8, 9, 9, 9)
+boards_z = PackedFloat32Array(7, 7.5, 7.5, 7)
+fence = "steel"
+burner_offset = -1.6
+wall = 9.0
+arrival = Vector3(0, 0.02, -73.3)
+arrival_yaw = 57.0
+buildings = Array[Dictionary]([{
+"plan": ExtResource("2"), "cell": Vector2i(1, 2), "turn": 3,
+"devices": [
+["workbench", Vector2(-3.9, -5.57), 0],
+["tool_cabinet", Vector2(-1.8, -5.67), 0]
+]
+}])
+road_strip = Rect2(-3.5, -79.9, 7.5, 3.8)
+lifts = Array[Dictionary]([{
+"id": "mining_truck", "key": "mining_truck", "building": 0, "at": Vector3(3, 0, 1.2), "turn": 2
+}])
+job_title = "Truck garage"
+job_iron_share = 0.5

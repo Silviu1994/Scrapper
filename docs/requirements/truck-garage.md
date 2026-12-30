@@ -1,6 +1,6 @@
 # The truck garage
 
-**Status:** agreed on 29 December ("Yes, build both"). Choices that are not marked as picked are still open. A1 to A5 are built and kept (30 December). A6 and J1 are next.
+**Status:** agreed on 29 December ("Yes, build both"). Choices that are not marked as picked are still open. A1 to A6 are built and kept. J1 is next.
 
 **Goal:** the player raises a mining truck on a lift, walks under it and takes it apart from below, in a hall of the old mine.
 
@@ -63,7 +63,7 @@ Sizes are across x long x high in metres. Scrap follows today's scale: 40 for a 
 
 | Part | Number | Size | Fasteners | Comes off after | Lift |
 | --- | --- | --- | --- | --- | --- |
-| Battery pack (the car's) | 4 | 1.0 x 0.4 x 0.15 | 2 bolts each | Belly plates | Up |
+| Battery pack (the car's) | 4 | 1.0 x 0.4 x 0.15 | 2 bolts each | Only the plate covering its pair | Up |
 | Traction motor, the core (new) | 2 | 0.7 x 0.5 x 0.5 | 4 bolts each | Its cover | Up |
 | Pump, tips the load bed (library) | 1 | 0.2 x 0.2 x 0.2 | 2 bolts | Rear belly plate | Up |
 | Charger (the car's) | 1 | 0.5 x 0.3 x 0.1 | 2 bolts | Nose panel | Down |
@@ -78,26 +78,28 @@ By their sizes all ten fit on today's empty parts rack.
 | --- | --- | --- | --- | --- | --- |
 | Cab roof | 1 | 40 | 4 screws, in its rim | Free | Down |
 | Cab door | 2 | 15 | 2 bolts | Free | Down |
-| Cab back wall | 1 | 25 | 4 bolts | Cab roof | Down |
-| Cab side | 2 | 10 | 3 bolts | Its door, cab roof | Down |
+| Cab back wall | 1 | 25 | 4 bolts | Free | Down |
+| Cab side | 2 | 10 | 3 bolts | Free | Down |
 | Nose panel | 1 | 20 | 4 bolts | Free | Down |
 | Tailgate | 1 | 30 | 2 bolts | Free | Down |
 | Bed side | 2 | 35 | 4 bolts | Tailgate | Down |
 | Bed headboard | 1 | 35 | 4 bolts | Bed sides | Down |
-| Bed floor plate | 3 | 40 | 4 bolts, from the side | Bed sides, headboard | Down |
+| Bed floor plate | 3 | 40 | 4 bolts, from the side | Bed sides, plus the headboard for the front plate only | Down |
 | Wheel guard | 4 | 10 | 2 bolts | Free | Either |
 | Rim | 4 | 25 | 4 bolts | Its tyre | Either |
 | Belly plate | 2 | 30 | 4 bolts | Free | Up |
 | Battery tray | 1 | 40 | 4 bolts | Battery packs | Up |
-| Motor cover | 2 | 20 | 4 bolts | Belly plate | Up |
+| Motor cover | 2 | 20 | 4 bolts | Free | Up |
 | Axle | 2 | 60 | 4 bolts | Its motor core and rims | Up |
-| Bed cylinder | 2 | 15 | 2 bolts | Pump | Up |
-| Cross member | 3 | 20 | 2 bolts | All else on it | Either |
+| Bed cylinder | 2 | 15 | 2 bolts | Rear belly plate | Up |
+| Cross member | 3 | 20 | 2 bolts | Floor plate covering its bolts | Either |
 | Cab frame | 1 | 40 | 4 bolts, two into each rail | Everything on or in the cab, front wheel guards | Down |
-| Chassis rail, front half | 2 | 30 | 4 bolts | Everything else | Either |
-| Chassis rail, rear half | 2 | 50 | 4 bolts, the last one none | Everything else | Either |
+| Chassis rail, front half | 2 | 30 | 4 bolts | Cab frame and attached front assemblies | Either |
+| Chassis rail, rear half | 2 | 50 | 4 bolts, the last one none | Attached rear assemblies and any bolted splice | Either |
 
 **To the Burner:** four tyres (4 bolts each), a windscreen (none), a seat (2 bolts), a dashboard cover (2 screws).
+
+The windscreen mounts to the cab frame. It can come off with the roof on. The dashboard cover and seat can come out as soon as the player can reach their fasteners through an opening.
 
 In all **56 loads and about 170 fasteners**. The car has 30 loads.
 
@@ -117,7 +119,7 @@ In all **56 loads and about 170 fasteners**. The car has 30 loads.
 | Components | **10**: 4 battery packs, 2 traction motors, 1 pump, 1 charger, 1 cooling fan, 1 driving computer |
 | Iron | **47**, the frame left out: 35 from the hall, 11 from the truck, 1 from the bench and cabinet |
 | Minimum | 10 components and **23** iron |
-| Loads | 143, about 490 fasteners. The starting street has 703 parts |
+| Loads | 144 (56 truck, 74 hall, 6 bench, 8 cabinet), about 490 fasteners. The starting street has 703 parts |
 | Length | About 30 to 45 minutes with hand tools (estimate, not played). Melting 23 iron takes at least 23 minutes in the small truck |
 
 The truck, bench and cabinet give 12 of the 23 iron. The rest is about 14 wall sheets, so nobody has to strip the whole hall.
@@ -140,7 +142,7 @@ Written into the library with the piece, so that the generated jobs can use it.
 - **Vehicles have no height rule.** `reach.gd` only limits houses, so today everything on a raised truck could be undone from the floor. Choice 4 changes that for big vehicles.
 - **A fixed object can already move in one step:** `relocate` in `device_carry.gd` shifts an object with all its parts and keeps their owners and progress.
 - **`Folding` already does what the lift needs:** a button, a check of the whole way, stopping when something gets in, and saying why.
-- **A place exists only for the street.** The size, the house and the car are built in code (`plot_layout.gd`, `street.gd`), and a map without a saved layout is empty.
+- **A place is data** (since A6): its map lists what stands there (`buildings`, `ground`, `lifts` in `data/maps`), and `plot_layout.gd` lays that out.
 - The Recycler takes loads of any size. Pieces only have to look right in the hands.
 
 ## The lift: rules for every round
@@ -279,6 +281,10 @@ closed block.
 **Playtest:** does it feel like a mine and not like a house without furniture? Too many sheets?
 
 ### A6. The garage as a place
+
+**A6 | Kept | Codex/Terra | Mining truck removal correction passed 40/40, including both teardown orders and support checks. Complete garage teardown passed 14/14.**
+
+Run `tools/Truck garage.cmd` for a fresh job. Headless and windowed checks passed 14/14 through all 144 loads and FINISH. The yard measured 53.0 FPS and the hall with the truck raised 47.3 FPS. A timed human run to the minimum is still open.
 
 **The player gets:** `tools/Truck garage.cmd` opens the whole place with the job running: yard, hall, truck on the lift, bench and cabinet, and the player's own truck with its ramp towards the hall.
 

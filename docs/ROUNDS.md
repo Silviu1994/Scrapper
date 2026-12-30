@@ -177,11 +177,12 @@ is kept, move it to Done as one line.
   family house. "Skip the start" is in the Esc menu. [Open it](<../tools/Game start.cmd>).
 - **The old Sol yard is gone** (B6). Its booth too. The travel page shows the family house and the Depot.
 - **A shorter drive** (L1). The street appears after 8 s instead of 15 on the laptop, the first time after 17 instead of 28.
+- **The truck garage** (A6). A complete job in its own [preview](<../tools/Truck garage.cmd>) with a mining truck on a lift, a hall and two pieces of furniture. Rack 10 components and melt 23 iron to finish.
 
 ## Next
 
 **First: [what is left](requirements/what-is-left.md)** of the truck garage, the depot and the start: the order, what was learned while joining and the questions still open.
-In short: S2 to S6, the [start of the game](requirements/game-start.md) (S2, the demo job, is being built), A6 the garage as a place, J1 the garage on the travel menu, and L4, a moving picture on the drive (suggested).
+In short: S3 to S6, the [start of the game](requirements/game-start.md), J1 the garage on the travel menu, and L4, a moving picture on the drive (suggested).
 They take the place of steps 6, 7 and 8.
 
 **The development plan for the demo,** in order. Goal: [a neighborhood](requirements/neighborhood.md).

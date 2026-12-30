@@ -2762,7 +2762,7 @@ func _toy_box() -> void:
 	game.free()
 	await process_frame
 	var street := Fixture.PlotLayout.new()
-	load("res://scripts/salvage/street.gd").lay(street)
+	street.build_street()
 	game = _open(street)
 	await physics_frame
 	await physics_frame

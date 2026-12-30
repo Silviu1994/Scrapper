@@ -14,9 +14,8 @@ var game: Node
 var lift: VehicleLift
 
 func _ready() -> void:
-	var yard := PlotLayout.STREET.duplicate() as MapPlan
+	var yard := PlotLayout.STREET.bare_yard()
 	yard.title = "Vehicle lift"
-	yard.keeps_layout = false
 	yard.arrival = CAR_AT + Vector3(5.2, 0.02, 4.2)
 	yard.arrival_yaw = 51.0
 	# A contract runs, so that the tools are out.

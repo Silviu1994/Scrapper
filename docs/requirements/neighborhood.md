@@ -198,7 +198,7 @@ fixed in code and have to move into the map:
 | Plot size, 21 × 15 | `scripts/salvage/plot_layout.gd` (`grid`) |
 | Kept-clear workshop block | same file (`reserved`) |
 | Workshop and player start | `scenes/plot.tscn` (Crawler and Player positions, never turned) |
-| What stands where | `scripts/salvage/street.gd`: one house, one road row, one drive, one driveway, none turned |
+| What stands where | `data/maps/street.tres` (`buildings`, `ground`): one house, one road row, one drive, one driveway, none turned |
 | Fences between lots | `scripts/sites/fence.gd` (`RUNS`) |
 | Board fence and packed dirt, 68 × 50 m | `scripts/sites/plot_yard.gd`, spans and slabs listed by hand |
 | Ground the game covers | `scripts/sites/desert.gd` (`PLAY_AREA`); map 2 would reach past it |

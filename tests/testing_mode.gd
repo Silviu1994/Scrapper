@@ -11,6 +11,7 @@ const Stage := preload("res://tests/testing_stage.gd")
 const CarArt := preload("res://scripts/vehicles/car_art.gd")
 const SharedBattery := preload("res://data/vehicles/parts/battery_pack.tres")
 const ManualCheck := preload("res://tests/manual_check.gd")
+const TruckGarageCheck := preload("res://tests/truck_garage.gd")
 const PICTURES := "user://testing_mode"
 const FOV := 35.0
 const FRONT_TOLERANCE := 0.001
@@ -77,6 +78,12 @@ func run() -> void:
 	if "mechanic_manual" in names:
 		names.erase("mechanic_manual")
 		await ManualCheck.run(self)
+		if names.is_empty():
+			finish()
+			return
+	if "truck_garage" in names:
+		names.erase("truck_garage")
+		await TruckGarageCheck.new().run(self)
 		if names.is_empty():
 			finish()
 			return
@@ -988,7 +995,7 @@ func _blockers(left: Array) -> Array:
 	return left.map(func(id: String) -> String: return "%s (%s)" % [parts[id].data.key, line.blocker(id)])
 
 # Carried whole and set down again the other way up, with E, T and the drop.
-func _turn_over(entry: Dictionary, left: Array) -> bool:
+func _turn_over(entry: Dictionary, left: Array, drop_at := Vector3.INF) -> bool:
 	var id := left[0] as String
 	var object: String = parts[id].data.object_id
 	var origin: Vector3 = parts[id].data.origin
@@ -999,6 +1006,8 @@ func _turn_over(entry: Dictionary, left: Array) -> bool:
 		return false
 	var flipped: bool = line.device_flips.has(object)
 	select_key(KEY_T)
+	if drop_at.is_finite():
+		origin = drop_at
 	var done := false
 	# Where it stood, or else just in front of the row.
 	for shift: float in [0.0, -1.0, -2.0]:

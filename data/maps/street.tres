@@ -10,3 +10,20 @@ grid = Vector2i(21, 15)
 workshop = Rect2i(7, 1, 9, 3)
 boards_x = PackedFloat32Array(6, 6, 6, 6, 6, 6, 8, 8, 8, 8)
 boards_z = PackedFloat32Array(5, 5, 5, 5, 5, 5, 5, 5, 5, 5)
+buildings = Array[Dictionary]([{
+"key": "family_house", "cell": Vector2i(0, 1), "furnish": true,
+"devices": [
+["porch_bench", Vector2(2.5, 6.6), 0],
+["washing_line", Vector2(-4.5, -8.7), 0],
+["garden_table", Vector2(-1.6, -8.3), 0],
+["garden_chair", Vector2(-2.4, -8.3), 1],
+["garden_chair", Vector2(-0.8, -8.3), 3],
+["grill", Vector2(5.2, -8.3), 0],
+["car", Vector2(13.5, 7.5), 0]
+]
+}])
+ground = Array[Dictionary]([
+{"key": "road", "cells": Rect2i(0, 7, 21, 1)},
+{"key": "road", "cells": Rect2i(10, 4, 1, 3)},
+{"key": "driveway", "cells": Rect2i(7, 4, 1, 1)}
+])
