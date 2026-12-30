@@ -160,7 +160,7 @@ func _deliver(id: String) -> void:
 
 func _compact() -> void:
 	var compactor: Node3D = game.town.crawler.get_node("Compactor")
-	player.global_position = compactor.global_position * Vector3(1, 0, 1) + compactor.global_basis.z * 1.5
+	player.global_position = compactor.global_position * Vector3(1, 0, 1) + -compactor.global_basis.z * 1.5
 	look(compactor.global_position + Vector3.UP * 0.4)
 	press_e()
 

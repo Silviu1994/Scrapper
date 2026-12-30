@@ -67,7 +67,10 @@ static func _carried(tool: SalvageTool) -> Array[Dictionary]:
 			found.append(_row([CLICK], "Throw"))
 		return found
 	# At the cart, and pushing it, the cart says which keys work.
-	for row: Array in town.cart.keys(target) if town.cart else []:
+	var at_rigs: Array = town.cart.keys(target) if town.cart else []
+	if not at_rigs and town.compactor:
+		at_rigs = town.compactor.keys(target)
+	for row: Array in at_rigs:
 		found.append(_row(row[0], row[1], row[2]))
 	if found:
 		if tool.throwing.ready_to_throw():

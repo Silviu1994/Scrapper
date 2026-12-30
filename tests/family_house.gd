@@ -5,6 +5,7 @@ const HOUSE := "family_house"
 const DOOR := "plot_000_door_front_8"
 const PORCH := "plot_000_porch_"
 const Platform := preload("res://scripts/sites/platform.gd")
+const RoomFloor := preload("res://scripts/sites/room_floor.gd")
 const BACK_DOOR := "plot_000_door_rear_9"
 var at: Transform3D
 var burned: Array[String] = []
@@ -61,6 +62,7 @@ func _saved() -> void:
 	for spec: Dictionary in line.catalog.values():
 		fasteners += spec.bolts
 	check(parts.size() == 440 and fasteners == 989, "440 loads and 989 fasteners: got %d and %d" % [parts.size(), fasteners])
+	_house_surfaces()
 	_lining()
 	_insulation()
 	await _siding()
@@ -68,6 +70,33 @@ func _saved() -> void:
 	_back_door()
 	_rooms()
 	_hidden_frame()
+
+func _house_surfaces() -> void:
+	var clean := Geo.group(game, Vector3.ZERO, "CleanSurfaceCheck")
+	for kind: String in ["lining", "siding", "wall", "roof", "slope", "ridge"]:
+		var id: String = parts.keys().filter(func(key: String) -> bool: return line.catalog[key].kind == kind).front()
+		var part: ScrapComponent = parts[id]
+		var clean_spec := part.data.duplicate()
+		clean_spec.weathered = false
+		var body := ModularObject.build_art(clean, clean_spec)
+		check(not _soiled_meshes(part.shell).is_empty() and _soiled_meshes(body).is_empty(),
+			"Only the weathered %s carries house dirt" % kind)
+		for child: Node in clean.get_children():
+			child.free()
+	# Room floors are part of the site. Clean mode keeps the same room finish and layout.
+	RoomFloor.build(clean, game.plot, false)
+	var floor: MeshInstance3D = game.get_node("RoomFloors/House").get_child(0)
+	var clean_floor: MeshInstance3D = clean.get_node("RoomFloors/House").get_child(0)
+	var dusty := floor.material_override as ShaderMaterial
+	var fresh := clean_floor.material_override as ShaderMaterial
+	check(dusty.get_shader_parameter("weathered") and not fresh.get_shader_parameter("weathered")
+		and dusty.get_shader_parameter("light") == fresh.get_shader_parameter("light")
+		and floor.transform.is_equal_approx(clean_floor.transform), "Clean floors match the room finish and omit the extra dust")
+	clean.free()
+
+func _soiled_meshes(root: Node3D) -> Array:
+	return root.find_children("*", "MeshInstance3D", true, false).filter(
+			func(mesh: MeshInstance3D) -> bool: return mesh.material_override and mesh.material_override.has_meta(&"house_dirt"))
 
 func _rooms() -> void:
 	var walls := parts.keys().filter(func(id: String) -> bool: return line.catalog[id].title == "Inner wall")
@@ -237,10 +266,15 @@ func _reachable(panels: Array, sheets: Array) -> void:
 		"Bolts under the siding are not drawn and can't be aimed at")
 	# A window panel, a plain one and what is behind them.
 	var first := "plot_000_siding_front_0"
+	var finish := _soiled_meshes(parts[first])
+	var projection: Variant = finish.front().material_override.get_shader_parameter(&"house_dirt_u") if not finish.is_empty() else null
 	var under := sheets.filter(func(id: String) -> bool: return first in line.catalog[id].requires)
 	check(under.size() >= 2 and under.all(func(id: String) -> bool:
 		return not _from_yard(id, 0)), "The siding keeps the exterior bolts out of reach")
 	check(strip(first) and game.town.drop_at(Vector3(-30, 0.3, -56)), "Unscrew a panel and carry it off")
+	check(not finish.is_empty() and _soiled_meshes(parts[first]) == finish
+		and finish.front().material_override.get_shader_parameter(&"house_dirt_u") == projection,
+		"The loose siding keeps its original dirt projection")
 	await physics_frame
 	await physics_frame
 	check(under.all(func(id: String) -> bool: return _bolts_out(id, true)),
@@ -882,11 +916,18 @@ func _open_roof(kinds: Dictionary) -> void:
 		var rank: Array = kinds.slope.filter(func(id: String) -> bool: return id.ends_with("_%d" % row))
 		await _reach_all(rank, "row %d" % (row + 1))
 		if row == 2:
+			var roof_sheet: ScrapComponent = parts[sheet]
+			var source_dirt: Vector4 = _soiled_meshes(roof_sheet.shell).front().material_override.get_shader_parameter(&"house_dirt")
 			check(strip_iron(sheet), "Unscrew and take a top sheet")
 			var load_size: Vector3 = parts[sheet].loose_size()
 			check(load_size.x < 3.1 and load_size.y < 0.3 and load_size.z < 1.1
 				and parts[sheet].wall_sections.all(func(section: CollisionShape3D) -> bool: return section.disabled),
 				"It is carried as a flat stack: %s" % load_size)
+			# The carried bundle is reparented to the hand, but the shell still owns its surfaces.
+			var layers := _soiled_meshes(roof_sheet.shell)
+			check(layers.size() == ceili(parts[sheet].data.size.x - 0.01) and layers.all(func(layer: MeshInstance3D) -> bool:
+				return layer.material_override.get_shader_parameter(&"house_dirt") == source_dirt),
+				"Packed iron layers carry their installed sheet's dirt")
 			check(process_load(sheet, ScrapLine.scrap_for(line.catalog[sheet])), "Feed it to the Recycler, which pays once")
 		for id: String in rank:
 			if not line.detached(id):

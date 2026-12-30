@@ -23,8 +23,6 @@ const DECK := 1.08 # Height of the workshop floor at the top of its ramp.
 @export_enum("boards", "steel") var fence := "boards"
 ## The Compactor stands here, and the Recycler, smelter, worktable and ladder on the workshop can be used.
 @export var kit := true
-## Where the Compactor stands along the side of the ramp, measured from its top.
-@export var compactor_offset := -4.4
 ## The span of the east fence, counted from the north, that is a shut gate. -1: none.
 @export var gate := -1
 ## Sol deals on the truck's screen here, and the player arrives at the wheel.

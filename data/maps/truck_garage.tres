@@ -12,7 +12,6 @@ workshop = Rect2i(5, 2, 5, 2)
 boards_x = PackedFloat32Array(8, 8, 8, 9, 9, 9)
 boards_z = PackedFloat32Array(7, 7.5, 7.5, 7)
 fence = "steel"
-compactor_offset = -1.6
 wall = 9.0
 arrival = Vector3(0, 0.02, -73.3)
 arrival_yaw = 57.0

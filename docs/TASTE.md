@@ -106,6 +106,8 @@ in [ROUNDS](ROUNDS.md).
   make sense to limit it". Picked: pushed by the
   handle, parked on the truck's other long side, there from the start and growing with the workshop (4, 8, 12 loads). A flat Sol
   trolley with "a small bin for the parts and the big flat part for the sheets". (28 Dec)
+- **The compactor on wheels.** "the burner should be on the side of the workshop and hav wheels", "compactor not burner". Picked: pushed like
+  the cart, parked on the side away from the house. (30 Dec)
 - **Compactor, instead of the Burner.** A Burner drawer by the ramp: "chatgpt tried but it was bad", "is was soo small". "the design must
   fit the workshop". A mock-up open firebox on wheels: "i dont like it, the open fire dosent make sense", "it dosent have to be a
   burnner". Picked: "lets go with the compactor, blocks drop in a bin", "there is no limit to the bin". (30 Dec)
@@ -189,6 +191,7 @@ in [ROUNDS](ROUNDS.md).
   cabinet, and none of the compressor, spare part shelves or office. It opens after the first house. The hall has
   big sheets, 2 m wide. From three pictures: "B, yellow dump truck", a tall full-width cab and a high dump bed in faded yellow and dark steel. (29 Dec)
 - **Generated jobs.** "in the end i want to procedural generate each job". Story places handmade, the rest generated? "Yes, a mix". (29 Dec)
+- **Generated house roofs.** "we dont have flat roof yet" and "also add roof color". Both are planned. Exposed roof plates alone do not count as a finished flat roof. (30 Dec)
 - **The Sol yard, again.** "i want to remake the yard concept". "a depo but we dont explore it at all, everything is done from the truck via a interface",
   "we go only to sell and buy", "we can do contract one after another". (29 Dec)
   "also lets make te depo". Picked from options: the truck stands in a loading bay with the depot outside the windows. The player can

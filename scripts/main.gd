@@ -179,7 +179,7 @@ func _ready() -> void:
 		FrontYard.build(self, plot)
 		Grass.build(self, plot)
 		Fence.build(self, plot)
-		RoomFloor.build(self, plot)
+		RoomFloor.build(self, plot, not clean)
 	else:
 		var own := job != null and job.arrival != Vector3.ZERO
 		player.position = job.arrival if own else map.arrival
@@ -223,7 +223,7 @@ func _ready() -> void:
 	player.tool.town = town
 	player.tool.quick_removal = _test_yard
 	player.tool.throwing.yard = map.boards()
-	town.setup(state.line, $Crawler, player.tool, scrapper if kit else null, kit, map.compactor_offset)
+	town.setup(state.line, $Crawler, player.tool, scrapper if kit else null, kit)
 	for entry in map.lifts:
 		var lift := VehicleLift.new()
 		town.add_child(lift)
@@ -437,7 +437,7 @@ func _rebuild_floors() -> void:
 	var old := $RoomFloors
 	remove_child(old)
 	old.free()
-	RoomFloor.build(self, plot)
+	RoomFloor.build(self, plot, test_yard_finish != "clean")
 
 func _edit_layout() -> void:
 	player.tool.stop()
@@ -651,6 +651,8 @@ func _close_job() -> void:
 	sounds.cutter.stop()
 	if town.cart:
 		town.cart.let_go()
+	if town.compactor:
+		town.compactor.go_home()
 	# It was counted with the rest. The rack takes it, or else a tray. It never stays in the hands.
 	if state.line.held_iron and not state.line.put_iron(true) and not state.line.put_iron(false):
 		state.line.held_iron = 0

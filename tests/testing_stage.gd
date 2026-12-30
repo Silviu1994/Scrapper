@@ -316,7 +316,7 @@ func finish(game: Node, clean := false) -> void:
 		var floors := game.get_node_or_null("RoomFloors")
 		if floors:
 			floors.free()
-		RoomFloor.build(game, game.plot)
+		RoomFloor.build(game, game.plot, not clean)
 	for entry: Dictionary in pieces:
 		if entry.kind == "object":
 			entry.ids = _ids(game, entry.id + "/")

@@ -53,3 +53,14 @@ block, the sound. The old Burner box (`waste_station.gd`) is deleted.
 5. Pictures whole, pressing and with a block in the bin have been looked at.
 
 **Playtest:** is feeding it satisfying, and does it look like part of the truck?
+
+## C2. Wheels, on the truck's side
+
+C2 | Implemented | Claude | master, uncommitted | compactor 38/38, demo_job 283/283, throwing, ramp, depot, lift, empty_plot pass | Playtest
+
+The developer's words, 30 December: "the burner should be on the side of the workshop and hav wheels", "compactor not burner".
+Picked: pushed like the cart, parked on the side away from the house.
+
+- The compactor parks beside the far side of the truck, its handle towards the ramp. It no longer stands by the ramp.
+- **E** with empty hands takes hold or lets go. It rolls like the cart, only on flat ground outside.
+- Let go near its place and it latches on. Ending a job brings it back by itself.

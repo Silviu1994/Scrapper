@@ -78,7 +78,8 @@ static func batch_static(root: Node3D) -> void:
 		elif not child.mesh is BoxMesh:
 			continue
 		var finish: Material = child.material_override
-		var painted: bool = finish is ShaderMaterial and finish.shader in [ENAMEL, ENAMEL_TWO_SIDED, CORROSION, CORROSION_TWO_SIDED]
+		var painted: bool = finish is ShaderMaterial and finish.shader in [ENAMEL, ENAMEL_TWO_SIDED, CORROSION, CORROSION_TWO_SIDED] \
+				and not finish.has_meta(&"house_dirt")
 		if painted:
 			finish = _batch_material(finish.shader, child.mesh is BoxMesh)
 		# Group small fittings separately so distant shells can drop that detail.
@@ -202,6 +203,40 @@ static func furniture_finish_accepts(source: Material, plain: bool) -> bool:
 			and source.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED and not source.albedo_texture
 			and source.shading_mode == BaseMaterial3D.SHADING_MODE_PER_PIXEL
 			and source.cull_mode == BaseMaterial3D.CULL_BACK and not source.vertex_color_use_as_albedo)
+
+# Project in the load's coordinates so bands and boards share a pattern while the load moves.
+static func soil_house_surface(root: Node3D, spec: Dictionary) -> void:
+	var size: Vector3 = spec.size
+	var wall: bool = spec.house_surface == 1
+	for mesh: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
+		var finish := mesh.material_override as ShaderMaterial
+		if not finish or finish.shader not in [ENAMEL, CORROSION, FURNITURE_WOOD]:
+			continue
+		# Only the top face weathers. Leave roof ribs, eaves and the ceiling in their own finishes.
+		# Placement previews also build art before it enters the scene tree.
+		var pose := Transform3D.IDENTITY
+		var node: Node3D = mesh
+		while node != root:
+			pose = node.transform * pose
+			node = node.get_parent_node_3d()
+		var bounds := pose * mesh.get_aabb()
+		if wall and bounds.position.y + size.y * 0.5 >= 0.9:
+			continue
+		if not wall and (bounds.size.x < 0.17 or bounds.end.z < 0.0 and spec.kind == "roof"):
+			continue
+		house_dirt_on_mesh(mesh, spec, pose)
+
+static func house_dirt_on_mesh(mesh: MeshInstance3D, spec: Dictionary, pose: Transform3D) -> void:
+	if not spec.get("weathered", true) or not spec.has("house_surface"):
+		return
+	var seed := float(String(spec.key).hash() % 101) * 0.59
+	var finish := mesh.material_override.duplicate() as ShaderMaterial
+	finish.set_shader_parameter(&"house_dirt_u", Vector4(pose.basis.x.x, pose.basis.y.x, pose.basis.z.x, pose.origin.x))
+	finish.set_shader_parameter(&"house_dirt_v", Vector4(pose.basis.x.y, pose.basis.y.y, pose.basis.z.y, pose.origin.y))
+	finish.set_shader_parameter(&"house_dirt", Vector4(spec.size.x * 0.5, spec.size.y * 0.5, seed, spec.house_surface))
+	# Each projection uses the dimensions of its own mesh.
+	finish.set_meta(&"house_dirt", true)
+	mesh.material_override = finish
 
 static func _soiled(source: Material, plain: bool, phase: int) -> ShaderMaterial:
 	if not furniture_finish_accepts(source, plain):

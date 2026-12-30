@@ -15,6 +15,47 @@ float rust_noise(vec2 p) {
 		blend.y);
 }
 
+#ifdef HOUSE_SURFACE_DIRT
+uniform vec4 house_dirt_u = vec4(0.0);
+uniform vec4 house_dirt_v = vec4(0.0);
+// Half width, half height, stable seed and surface type (wall or roof).
+uniform vec4 house_dirt = vec4(0.0);
+varying vec3 house_dirt_point;
+
+vec3 house_surface_point(vec3 vertex, vec3 normal) {
+	vec4 point = vec4(vertex, 1.0);
+	return vec3(dot(house_dirt_u, point), dot(house_dirt_v, point),
+		dot(normal, cross(house_dirt_u.xyz, house_dirt_v.xyz)));
+}
+
+vec3 house_surface_soil(vec3 base, vec3 point, inout float roughness) {
+	if (house_dirt.w == 0.0 || (house_dirt.w == 2.0 && point.z < 0.45)) {
+		return base;
+	}
+	vec2 p = point.xy;
+	vec2 noise_at = p + vec2(house_dirt.z, house_dirt.z * 0.37);
+	float cloud = rust_noise(noise_at * 4.5);
+	float grain = rust_noise(noise_at * 42.0);
+	float edge = max(0.0, house_dirt.x - abs(p.x));
+	float amount;
+	if (house_dirt.w == 1.0) {
+		float foot = max(0.0, p.y + house_dirt.y);
+		float corner = 1.0 - smoothstep(0.015, 0.18 + cloud * 0.10, edge);
+		float grime_height = 0.11 + 0.39 * cloud + corner * 0.38;
+		amount = (1.0 - smoothstep(0.0, grime_height, foot)) * (0.25 + 0.60 * cloud) * 0.42;
+	} else {
+		float lap = max(0.0, house_dirt.y - abs(p.y));
+		float runs = rust_noise(noise_at * vec2(27.0, 2.2));
+		float stain = smoothstep(0.28, 0.73, cloud * 0.55 + runs * 0.45);
+		float seam = 1.0 - smoothstep(0.018, 0.18 + 0.18 * cloud, min(edge, lap));
+		amount = seam * stain * 0.58;
+	}
+	amount *= 0.65 + 0.65 * grain;
+	roughness = mix(roughness, 0.93, amount);
+	return mix(base, base * vec3(0.52, 0.43, 0.33), amount);
+}
+#endif
+
 vec3 rust_surface(sampler2D wear_map, vec3 p, vec3 face, float rim,
 		out float pits, out float exposed_metal, out float oxide) {
 	// Large corrosion starts in islands; progressively smaller flakes tear up their edges.

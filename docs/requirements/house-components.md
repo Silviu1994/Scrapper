@@ -16,6 +16,14 @@ Sizes are starting points, width × height × depth in metres. Steel yields are 
 | R5 Bathroom sink and pipes | Step 4 | Waiting for yes |
 | R6 Shower | Step 4 | Waiting for yes |
 
+## HD1 House surface dirt
+
+HD1 | Verified | Codex / Terra | master working tree | Family house 220/220, preview 9/9 | Awaiting review
+
+Add subtle uneven grime at wall bases and corners, dusty worn patches on floors
+and weather stains along roof seams. Dirt follows each removed piece.
+Keep gameplay unchanged.
+
 ## R1: wall lining
 
 - 2 or 1 × 2.86 × 0.07, plus a 1 m one with a 0.7 × 0.9 window hole matching the window panel.

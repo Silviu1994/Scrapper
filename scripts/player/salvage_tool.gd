@@ -283,7 +283,7 @@ func _open_door(from: Vector3, to: Vector3) -> SideDoor:
 	return null
 
 func _pushing() -> bool:
-	return town != null and town.cart != null and town.cart.pushed
+	return town != null and town.player.pushing != null
 
 func interact() -> void:
 	# With the job closed nothing more is picked up or worked. A load can still be set down.
@@ -291,7 +291,7 @@ func interact() -> void:
 			and not target.data.get("inner_door", false) or target is GearStand
 			or target is Gear and not target.worked):
 		return
-	if not stowed() and town.cart and town.cart.interact(target):
+	if not stowed() and (town.cart and town.cart.interact(target) or town.compactor and town.compactor.interact(target)):
 		_equip()
 		return
 	var gear := town.held_gear()
@@ -390,7 +390,7 @@ func drop() -> bool:
 		notice.emit("Store at the iron rack or return to Smelter")
 		return false
 	if _pushing():
-		town.cart.let_go()
+		town.player.pushing.let_go()
 		_equip()
 		return true
 	if town.line.held_gear:

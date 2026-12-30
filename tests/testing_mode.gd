@@ -2413,6 +2413,8 @@ func _show_room(entry: Dictionary) -> void:
 	if entry.name == "house:family_house":
 		await _house_doors("plot_%03d_" % entry.item)
 		await _house_roof("plot_%03d_" % entry.item, pose)
+		if pictures:
+			await _view("house_siding_foot", pose * Vector3(-11.1, 1.10, 8.0), pose * Vector3(-8.8, 0.42, 5.85))
 	if entry.bare:
 		await _top_screw(entry.name, own)
 	if not pictures:
@@ -2480,6 +2482,7 @@ func _house_roof(prefix: String, pose: Transform3D) -> void:
 	if not pictures:
 		return
 	await _view("house_ridge", pose * Vector3(-7.0, 8.0, 5.0), pose * Vector3(-2.0, 5.6, 0))
+	await _view("house_roof_seams", pose * Vector3(-5.4, 6.1, 4.4), pose * Vector3(-3.0, 4.55, 2.4))
 	await _view("house_porch_iron", pose * Vector3(-4.5, 4.2, 11.5), pose * Vector3(0, 2.6, 7.2))
 	await _view("house_porch_under", pose * Vector3(-1.0, 0.9, 9.0), pose * Vector3(0.3, 2.7, 7.0))
 	# With the iron off the porch, its frame.

@@ -1,15 +1,12 @@
 class_name Cart
-extends Station
+extends Pushable
 
 # The workshop's push cart: flat loads, or one bulky thing, on its deck and small parts in its bin. A workshop tool like the
 # ladder, but pushed instead of carried: not salvage, never saved. Its loads stay the parts they
 # were; ScrapLine says which are on it.
-signal notice(message: String)
-signal cue(sound: String)
 
 const Art := preload("res://scripts/cart/cart_art.gd")
 const Loads := preload("res://scripts/cart/cart_loads.gd")
-const Push := preload("res://scripts/cart/cart_push.gd")
 const DeviceCarry := preload("res://scripts/salvage/device_carry.gd")
 const ID := "cart"
 const UNLOAD := "Unload the cart first"
@@ -20,12 +17,9 @@ const EDGE := 0.1 # This far inside a load, a player beside the cart is in it.
 const BESIDE := [4.35, 4.8, 5.4, 6.1]
 const ALONG := [[-0.1, 1.0], [2.9, -1.0], [-1.0, 1.0], [0.9, 1.0], [4.0, -1.0], [-2.2, 1.0], [5.2, -1.0]]
 
-var town: ScrapTown
-var player: FirstPersonController
 var stand: CartStand
 var handle := CartHandle.new()
 var size: WorkshopSize
-var pushed := false
 var _handle_art: Node3D
 var _wheels: Array[Node3D] = []
 var _aboard: Array[ScrapComponent] = []
@@ -41,6 +35,7 @@ func setup(world: ScrapTown, on: CartStand) -> void:
 	town = world
 	player = world.player
 	stand = on
+	gear_id = ID
 	size = world.line.workshop
 	title = "Cart"
 	name = "Cart"
@@ -141,12 +136,21 @@ func stand_at(at: Transform3D) -> void:
 	force_update_transform()
 	handle.force_update_transform()
 
-func spin(angle: float) -> void:
+func spin(distance: float) -> void:
 	for wheel in _wheels:
-		wheel.rotate_x(-angle)
+		wheel.rotate_x(-distance / Art.RADIUS)
 
-func roll(direction: Vector3, delta: float) -> void:
-	Push.roll(self, direction, delta)
+func half_track() -> float:
+	return Art.wheel_x(size)
+
+func front() -> float:
+	return Art.front(size)
+
+func axles() -> Array[float]:
+	return Art.axles(size)
+
+func middle() -> Vector3:
+	return Vector3(0, 0, (Art.front(size) - reach) * 0.5)
 
 # How full it is, from 0 to 1.
 func fill() -> float:
@@ -477,53 +481,8 @@ func take_down() -> bool:
 	notice.emit("No room beside the truck for the cart")
 	return false
 
-# Take the handle of the cart where it stands.
-func grab() -> bool:
-	if player.ladder:
-		notice.emit(ScrapTown.TOO_BIG)
-		return false
-	var at := to_global(Vector3(0, 0, Push.HOLD))
-	at.y = player.global_position.y
-	if not _room_for_player(at):
-		notice.emit("No room to stand at the handle")
-		return false
-	_take_hold(at)
-	return true
-
-func _room_for_player(at: Vector3) -> bool:
-	var query := PhysicsShapeQueryParameters3D.new()
-	query.shape = player.collider.shape
-	query.transform = Transform3D(Basis.IDENTITY, at + player.collider.position + Vector3.UP * 0.02)
-	query.collision_mask = player.collision_mask
-	query.exclude = own_bodies() + [player.get_rid()]
-	var space := get_world_3d().direct_space_state
-	return space.intersect_shape(query, 1).is_empty() and not space.intersect_ray(PhysicsRayQueryParameters3D.create(
-			at + Vector3.UP * 0.3, at + Vector3.DOWN * 0.3, 3, query.exclude)).is_empty()
-
-func _take_hold(at: Vector3) -> void:
-	pushed = true
-	town.line.held_gear = ID
-	player.global_position = at
-	player.global_rotation.y = global_rotation.y
-	player.velocity = Vector3.ZERO
-	player.pushing = self
-	# The hands are on it: it is in front of the player, never in their way.
-	for body: CollisionObject3D in [self, handle] + _riding():
-		player.add_collision_exception_with(body)
-	cue.emit("pickup")
-	notice.emit("")
-
-# It stays exactly where it is.
-func let_go() -> void:
-	if not pushed:
-		return
-	pushed = false
-	town.line.held_gear = ""
-	player.pushing = null
-	player.velocity = Vector3.ZERO
-	for body: CollisionObject3D in [self, handle] + _riding():
-		player.remove_collision_exception_with(body)
-	cue.emit("detach")
+func _held_bodies() -> Array:
+	return [self, handle] + _riding()
 
 # [title, what is on it, what can be done, whether it can].
 func card(target: Node3D) -> Array:

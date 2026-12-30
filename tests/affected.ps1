@@ -137,6 +137,7 @@ function Get-Suites([string] $File) {
 
         # The push cart. The workshop's sizes say how big it is.
         '^scripts/cart/cart_stand\.gd$' { 'cart', 'depot'; break }
+        '^scripts/cart/pushable\.gd$' { 'cart', 'compactor'; break }
         '^scripts/cart/' { 'cart'; break }
 
         # The ladder.
@@ -157,7 +158,8 @@ function Get-Suites([string] $File) {
         '^data/halls/[^/]+\.tres$|^scripts/salvage/hall_(plan|art)\.gd$' { 'tall_hall'; break }
         # furniture.gd builds the two ready-made rooms of the plot editor.
         '^data/houses/(kitchen|bathroom)\.tres$' { $furniture; break }
-        '^scripts/salvage/street\.gd$|^scripts/sites/(asphalt|driveway|fence|front_yard|grass|platform|room_floor)\.gd$|^data/materials/(asphalt|dirt|driveway|floor)\.gdshader$' { 'street'; break }
+        '^scripts/sites/room_floor\.gd$|^data/materials/floor\.gdshader$' { $house; break }
+        '^scripts/salvage/street\.gd$|^scripts/sites/(asphalt|driveway|fence|front_yard|grass|platform)\.gd$|^data/materials/(asphalt|dirt|driveway)\.gdshader$' { 'street'; break }
         '^scripts/sites/plot_yard\.gd$' { 'empty_plot', 'depot', 'testing:truck_garage'; break }
         # The depot's loading bay: its map, floor and crane.
         '^data/maps/depot\.tres$|^scripts/sites/(concrete_floor|crane)\.gd$|^data/materials/concrete\.gdshader$' { 'depot'; break }
@@ -176,7 +178,7 @@ function Get-Suites([string] $File) {
         '^scripts/systems/safe_file\.gd$' { 'plot_smoke', 'empty_plot', 'selling'; break }
         '^scripts/main\.gd$' { 'empty_plot', 'contract', 'selling', 'tool_shop', 'seat', 'depot', 'game_start', 'round_trip', 'testing:mechanic_manual', 'testing:l2_repairs', 'climbing', 'demo_job', 'compactor', 'testing:truck_garage'; break }
         '^scenes/plot\.tscn$' { 'empty_plot'; break }
-        '^scripts/factory/compactor\.gd$' { 'compactor', 'empty_plot', 'throwing', 'demo_job'; break }
+        '^scripts/factory/compactor\.gd$' { 'compactor', 'empty_plot', 'throwing', 'demo_job', 'ramp', 'cart'; break }
 
         # The start of a game: the sheet, the name signed on it and the ID badge.
         '^scripts/(systems/player_name|ui/agreement_sheet)\.gd$' { 'game_start'; break }

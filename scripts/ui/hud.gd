@@ -203,9 +203,13 @@ func _draw() -> void:
 	var hint := "" if timer > 0 and hands_free else _line_hint()
 	_stack_messages(hint)
 	var cart := tool.town.cart
+	var press := tool.town.compactor
 	var at_cart := cart != null and cart.owns(target)
+	var at_press := press != null and press.owns(target) and (press.pushed or hands_free)
 	if at_cart:
-		_cart_card(mid, cart)
+		_cart_card(mid, cart.card(target))
+	elif at_press:
+		_cart_card(mid, press.card(target))
 	elif hands_free and target is ScrapComponent:
 		_component_card(mid, target)
 	elif target is WorkshopRadio:
@@ -436,8 +440,7 @@ func _gear_card(mid: Vector2, gear: Gear) -> void:
 		_text(pos + Vector2(304, 30), status, 17, TEAL)
 	_text(pos + Vector2(17, 58), action, 18, WHITE)
 
-func _cart_card(mid: Vector2, cart: Cart) -> void:
-	var card := cart.card(target)
+func _cart_card(mid: Vector2, card: Array) -> void:
 	var pos := mid + Vector2(-204, 52)
 	_panel(Rect2(pos, Vector2(408, 76)))
 	_text(pos + Vector2(17, 30), card[0], 21, WHITE, true)
@@ -446,7 +449,7 @@ func _cart_card(mid: Vector2, cart: Cart) -> void:
 
 func _line_hint() -> String:
 	var line := state.line
-	if line.held_gear == Cart.ID:
+	if line.held_gear in [Cart.ID, Compactor.ID]:
 		return ""
 	# With the job closed nothing is to be taken anywhere: a load can only be set down.
 	if not line.contract and not line.held_gear and not player.ladder:

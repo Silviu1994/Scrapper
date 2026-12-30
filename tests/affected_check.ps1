@@ -5,7 +5,7 @@ $affected = Join-Path $PSScriptRoot 'affected.ps1'
 $appliance = 'appliance_smoke crafting_smoke panel_library countertop_clearance lids'
 $testing = 'testing:toy_box testing:mirror testing:kettle testing:washer testing:dryer testing:dishwasher testing:oven testing:countertop_oven testing:microwave testing:fridge testing:chest_freezer testing:air_conditioner testing:television testing:indoor_ac testing:water_heater testing:boiler testing:vehicle_lift testing:id_badge testing:home_battery testing:home_battery_2 testing:home_battery_3 testing:air_compressor testing:distribution_cabinet testing:water_pump testing:house_doors'
 $cases = @(
-    @('compactor empty_plot throwing demo_job', 'scripts/factory/compactor.gd', 'tests/compactor.gd'),
+    @('compactor empty_plot throwing demo_job ramp cart', 'scripts/factory/compactor.gd', 'tests/compactor.gd'),
     @('testing:truck_garage', 'data/maps/truck_garage.tres', 'tools/truck_garage_preview.tscn', 'tools/Truck garage.cmd', 'tests/truck_garage.gd'),
     @('mining_truck', 'data/vehicles/mining_truck.tres', 'data/vehicles/parts/mine_tyre.tres',
         'scripts/vehicles/mining_truck_art.gd', 'tests/mining_truck.gd'),
@@ -34,6 +34,7 @@ $cases = @(
     @($appliance, 'scripts/salvage/washer_art.gd', 'scripts/salvage/washer_chassis_art.gd', 'scripts/salvage/washer_drive_art.gd', 'scripts/salvage/washer_drive_art.gd.uid', 'scripts/salvage/washer_glass.gdshader'),
     @('empty_plot', 'Test Yard.cmd', 'tests/empty_plot.gd'),
     @('testing:house_doors family_house street empty_plot', 'scripts/salvage/house_door_art.gd'),
+    @('family_house street', 'scripts/sites/room_floor.gd', 'data/materials/floor.gdshader'),
     @('testing:air_compressor bench shredder_feed', 'data/objects/air_compressor.tres', 'data/objects/components/piston_compressor_head.tres',
         'scripts/salvage/air_compressor_art.gd', 'scripts/salvage/air_compressor_guard_art.gd', 'scripts/salvage/piston_compressor_head_art.gd'),
     @('testing:distribution_cabinet bench shredder_feed', 'data/objects/distribution_cabinet.tres',

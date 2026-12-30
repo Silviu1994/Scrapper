@@ -1,9 +1,8 @@
 extends RefCounted
 
-# How the cart rolls. The player holds the grip and walks; the cart stays in front and turns after
+# How a pushed thing rolls. The player holds the grip and walks; it stays in front and turns after
 # them. It never goes into anything and only rolls on flat ground outside: a step that would not fit
 # is not taken, and the player stops with it.
-const Art := preload("res://scripts/cart/cart_art.gd")
 const HOLD := 0.46 # From the grip back to the middle of the player.
 const SPEED := Vector2(3.1, 1.8) # Metres a second, empty and full.
 const TURN := Vector2(3.4, 1.9) # Radians a second, empty and full.
@@ -17,16 +16,16 @@ static func pose(at: Vector3, yaw: float) -> Transform3D:
 	var facing := Basis(Vector3.UP, yaw)
 	return Transform3D(facing, Vector3(at.x, 0, at.z) + facing * Vector3(0, 0, -HOLD))
 
-static func roll(cart: Cart, direction: Vector3, delta: float) -> void:
+static func roll(cart: Pushable, direction: Vector3, delta: float) -> void:
 	var player := cart.player
 	var fill := cart.fill()
-	var yaw := cart.global_rotation.y
+	var yaw := cart.grip().basis.get_euler().y
 	var turned := rotate_toward(yaw, player.global_rotation.y, lerpf(TURN.x, TURN.y, fill) * delta)
 	var move := Vector3.ZERO
 	if direction:
 		move = (player.global_basis * direction).slide(Vector3.UP).normalized() * lerpf(SPEED.x, SPEED.y, fill)
 	var fall := 0.0 if player.is_on_floor() else player.velocity.y - 15.0 * delta
-	var before := cart.global_position
+	var before := cart.grip().origin
 	# All of it, else whatever part of it there is room for.
 	var tries: Array = [[move, turned]]
 	if move:
@@ -35,47 +34,47 @@ static func roll(cart: Cart, direction: Vector3, delta: float) -> void:
 	tries.append([Vector3.ZERO, turned])
 	# Turning about its own middle, when the far end has no room to swing round the player.
 	if turned != yaw:
-		var middle := Vector3(0, 0, (Art.front(cart.size) - cart.reach) * 0.5)
-		var origin: Vector3 = cart.global_transform * middle - Basis(Vector3.UP, turned) * middle
+		var middle := cart.middle()
+		var origin: Vector3 = cart.grip() * middle - Basis(Vector3.UP, turned) * middle
 		var shift := (origin + Basis(Vector3.UP, turned) * Vector3(0, 0, HOLD) - player.global_position) / delta
 		shift.y = 0
 		tries += [[shift + move, turned], [shift, turned]]
 	for one: Array in tries:
 		if _try(cart, one[0] + Vector3.UP * fall, one[1]):
 			break
-	var rolled := (cart.global_position - before).dot(-cart.global_basis.z)
+	var rolled := (cart.grip().origin - before).dot(-cart.grip().basis.z)
 	if rolled:
-		cart.spin(rolled / Art.RADIUS)
+		cart.spin(rolled)
 
-static func _try(cart: Cart, velocity: Vector3, yaw: float) -> bool:
+static func _try(cart: Pushable, velocity: Vector3, yaw: float) -> bool:
 	var player := cart.player
 	var was := player.global_position
 	player.velocity = velocity
 	player.move_and_slide()
 	var next := pose(player.global_position, yaw)
 	if fits(cart, next):
-		cart.global_transform = next
+		cart.set_grip(next)
 		return true
 	player.global_position = was
 	return false
 
 # May it move from where it is to here? What it already touches only lets it be drawn straight back.
-static func fits(cart: Cart, next: Transform3D) -> bool:
+static func fits(cart: Pushable, next: Transform3D) -> bool:
 	var found := touching(cart, next)
 	if not found.is_empty():
-		var already := touching(cart, cart.global_transform)
-		var drawn_back := (next.basis.is_equal_approx(cart.global_basis)
-				and (next.origin - cart.global_position).dot(cart.global_basis.z) >= 0.0)
+		var already := touching(cart, cart.grip())
+		var drawn_back := (next.basis.is_equal_approx(cart.grip().basis)
+				and (next.origin - cart.grip().origin).dot(cart.grip().basis.z) >= 0.0)
 		if not drawn_back or found.any(func(body: Object) -> bool: return body not in already):
 			return false
-	return supported(cart, next) or not supported(cart, cart.global_transform)
+	return supported(cart, next) or not supported(cart, cart.grip())
 
 # Free of everything, on the ground, as it must be to be stood there.
-static func clear(cart: Cart, at: Transform3D) -> bool:
+static func clear(cart: Pushable, at: Transform3D) -> bool:
 	return touching(cart, at).is_empty() and supported(cart, at)
 
 # Every body the cart and its loads would reach into, standing here.
-static func touching(cart: Cart, at: Transform3D) -> Array:
+static func touching(cart: Pushable, at: Transform3D) -> Array:
 	var space := cart.get_world_3d().direct_space_state
 	var found: Array = []
 	var shape := BoxShape3D.new()
@@ -94,24 +93,24 @@ static func touching(cart: Cart, at: Transform3D) -> Array:
 	return found
 
 # The moving part of the truck the cart or its load is in where it stands, or null.
-static func folding_into_cart(cart: Cart) -> Folding:
+static func folding_into_cart(cart: Pushable) -> Folding:
 	for box: AABB in cart.bulk():
-		var fold := folding_into(cart, box.size, cart.global_transform.translated_local(box.get_center()))
+		var fold := folding_into(cart, box.size, cart.grip().translated_local(box.get_center()))
 		if fold:
 			return fold
 	return null
 
 # The ramp or the rollers, if this box reaches into one that is moving: they are not solid then.
-static func folding_into(cart: Cart, size: Vector3, at: Transform3D) -> Folding:
+static func folding_into(cart: Pushable, size: Vector3, at: Transform3D) -> Folding:
 	for fold: Folding in [cart.town.crawler.ramp, cart.town.scrapper]:
 		if fold and fold.reaches(size, at):
 			return fold
 	return null
 
 # Flat ground under all four wheels, and nowhere over the truck's ramp while it is not up.
-static func supported(cart: Cart, at: Transform3D) -> bool:
-	var half := Art.wheel_x(cart.size)
-	var front := Art.front(cart.size)
+static func supported(cart: Pushable, at: Transform3D) -> bool:
+	var half := cart.half_track()
+	var front := cart.front()
 	var crawler := cart.town.crawler
 	var closed: bool = crawler.ramp.progress == 1.0
 	var out_of_bounds := TAIL if closed else RAMP
@@ -121,7 +120,7 @@ static func supported(cart: Cart, at: Transform3D) -> bool:
 			if out_of_bounds.has_point(Vector2(local.x, local.z)):
 				return false
 	var space := cart.get_world_3d().direct_space_state
-	for z: float in Art.axles(cart.size):
+	for z: float in cart.axles():
 		for side: int in [-1, 1]:
 			var foot := at * Vector3(side * half, 0, z)
 			var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(foot + Vector3.UP * 0.3,

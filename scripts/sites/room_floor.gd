@@ -20,7 +20,7 @@ const FINISHES := {
 }
 static var _materials := {}
 
-static func build(parent: Node3D, plot: PlotLayout) -> void:
+static func build(parent: Node3D, plot: PlotLayout, weathered := true) -> void:
 	var floors := Geo.group(parent, Vector3.ZERO, "RoomFloors")
 	Platform.build(floors, plot)
 	for i in plot.items.size():
@@ -34,12 +34,12 @@ static func build(parent: Node3D, plot: PlotLayout) -> void:
 		var span := Vector2(item.size) * BuildingBlueprint.SPACING
 		var plan := _plan_of(plot, item.size, fittings)
 		if not plan:
-			_lay(house, span, Vector2.ZERO, "boards")
+			_lay(house, span, Vector2.ZERO, "boards", weathered)
 			continue
 		for entry: Dictionary in plan.rooms:
 			var room: Room = entry.room
 			var size := Vector2(room.size)
-			_lay(house, size, Vector2(entry.at) + size * 0.5 - span * 0.5, room.floor_finish)
+			_lay(house, size, Vector2(entry.at) + size * 0.5 - span * 0.5, room.floor_finish, weathered)
 
 # The ground the doorsteps and porches cover, in metres from the plot corner. Grass keeps off it.
 static func step_areas(plot: PlotLayout) -> Array[Rect2]:
@@ -86,13 +86,14 @@ static func _plan_of(plot: PlotLayout, size: Vector2i, fittings: Dictionary) -> 
 			return plan
 	return null
 
-static func _lay(house: Node3D, size: Vector2, middle: Vector2, finish: String) -> void:
+static func _lay(house: Node3D, size: Vector2, middle: Vector2, finish: String, weathered: bool) -> void:
 	var slab := Geo.box(house, Vector3(size.x, THICK, size.y), Vector3(middle.x, TOP - THICK * 0.5, middle.y), Geo.DARK)
-	slab.material_override = _material(finish)
+	slab.material_override = _material(finish, weathered)
 	slab.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
-static func _material(finish: String) -> ShaderMaterial:
-	if not _materials.has(finish):
+static func _material(finish: String, weathered: bool) -> ShaderMaterial:
+	var key := [finish, weathered]
+	if not _materials.has(key):
 		var look: Array = FINISHES[finish]
 		var surface := ShaderMaterial.new()
 		surface.shader = preload("res://data/materials/floor.gdshader")
@@ -100,5 +101,6 @@ static func _material(finish: String) -> ShaderMaterial:
 		surface.set_shader_parameter("light", Color(look[0]))
 		surface.set_shader_parameter("dark", Color(look[1]))
 		surface.set_shader_parameter("tiles", look[2])
-		_materials[finish] = surface
-	return _materials[finish]
+		surface.set_shader_parameter("weathered", weathered)
+		_materials[key] = surface
+	return _materials[key]

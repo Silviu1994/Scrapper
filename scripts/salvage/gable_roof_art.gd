@@ -238,10 +238,12 @@ static func bundle(shell: Node3D, spec: Dictionary) -> Vector3:
 	for child in shell.get_children():
 		child.free()
 	if spec.kind == "slope":
-		return _stack(shell, spec.size)
+		return _stack(shell, spec)
 	if spec.kind == "ridge":
 		# A folded length is carried as it is.
 		_ridge(shell, spec.size)
+		if spec.get("weathered", true) and spec.has("house_surface"):
+			Geo.soil_house_surface(shell, spec)
 		return spec.size
 	var tints: Array = [TIMBER, TIMBER_DARK]
 	if spec.kind == "gable_end":
@@ -256,12 +258,19 @@ static func bundle(shell: Node3D, spec: Dictionary) -> Vector3:
 	return size
 
 # Long side along X, as the Recycler takes it.
-static func _stack(shell: Node3D, size: Vector3) -> Vector3:
+static func _stack(shell: Node3D, spec: Dictionary) -> Vector3:
+	var size: Vector3 = spec.size
 	var sheets := ceili(size.x / SHEET - 0.01)
 	var long := size.y
 	for i in sheets:
 		var at := Vector3((i % 2) * 0.03 - 0.015, (i - (sheets - 1) * 0.5) * 0.045, 0)
-		Geo.box(shell, Vector3(long, 0.012, SHEET), at + Vector3.DOWN * 0.01, IRON)
+		var sheet := Geo.box(shell, Vector3(long, 0.012, SHEET), at + Vector3.DOWN * 0.01, IRON)
+		# Each layer is a strip of the installed bay, turned flat with its long side along X.
+		var width := minf(SHEET, size.x - i * SHEET)
+		var from := i * SHEET - size.x * 0.5
+		var laid := Transform3D(Basis(Vector3.UP, Vector3.BACK, Vector3.RIGHT * width),
+				Vector3(from + width * 0.5, 0, 0))
+		Geo.house_dirt_on_mesh(sheet, spec, laid)
 		for rib in 4:
 			Geo.box(shell, Vector3(long - 0.04, 0.026, 0.055), at + Vector3(0, 0.006, (rib - 1.5) * RIB_PITCH), RIB)
 	var height := sheets * 0.045 + 0.02

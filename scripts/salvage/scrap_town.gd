@@ -31,7 +31,7 @@ var feed_load: Node3D
 
 # "kit" is the Compactor and the use of what hangs on the workshop. "station" is the Recycler
 # that folds out of its side, or null.
-func setup(model: ScrapLine, base: Node3D, tool: Node3D, station: Scrapper, kit: bool, compactor_offset: float) -> void:
+func setup(model: ScrapLine, base: Node3D, tool: Node3D, station: Scrapper, kit: bool) -> void:
 	line = model
 	crawler = base
 	player = tool.get_parent().get_parent() as FirstPersonController
@@ -44,7 +44,7 @@ func setup(model: ScrapLine, base: Node3D, tool: Node3D, station: Scrapper, kit:
 	iron_rack.position.z = crawler.stand("iron")
 	scrapper = station
 	inlet = station.inlet if station else null
-	_add_fittings(kit, compactor_offset)
+	_add_fittings(kit)
 	# The truck and its fittings are clean before any salvaged cargo is restored.
 	Geo.clean_salvage_finish(crawler)
 	for id: String in line.catalog:
@@ -60,7 +60,7 @@ func setup(model: ScrapLine, base: Node3D, tool: Node3D, station: Scrapper, kit:
 
 # The hooks of the ladder and the worktable and the brackets of the cart are part of the workshop.
 # Without the kit they are only seen.
-func _add_fittings(kit: bool, compactor_offset: float) -> void:
+func _add_fittings(kit: bool) -> void:
 	var ladder_hooks := LadderStand.new()
 	crawler.add_child(ladder_hooks)
 	var table_hooks := WorktableStand.new()
@@ -72,7 +72,7 @@ func _add_fittings(kit: bool, compactor_offset: float) -> void:
 		table_hooks.decorate()
 		cart_brackets.decorate(line.workshop)
 		return
-	_add_compactor(compactor_offset)
+	_add_compactor()
 	ladder = Ladder.new()
 	_add_gear(ladder, ladder_hooks)
 	worktable = Worktable.new()
@@ -116,13 +116,19 @@ func held_gear() -> Gear:
 			return gear
 	return null
 
-func _add_compactor(ramp_offset: float) -> void:
+func _add_compactor() -> void:
 	compactor = Compactor.new()
 	crawler.add_child(compactor)
-	# Beside the ramp, inside the editor's reserved strip.
-	compactor.position = Vector3(-3.28, Compactor.SIZE.y * 0.5 - crawler.global_position.y, ramp_offset)
-	compactor.rotation.y = PI / 2
-	compactor.setup()
+	compactor.position = Vector3(Compactor.DOCK.x, Compactor.SIZE.y * 0.5 - crawler.global_position.y, Compactor.DOCK.y)
+	compactor.rotation.y = -PI / 2
+	compactor.setup(self)
+	compactor.notice.connect(notice.emit)
+	compactor.cue.connect(cue.emit)
+	# The catches on the truck's side that it latches to.
+	var dock := Geo.group(crawler, Vector3(0, -0.2, Compactor.DOCK.y), "CompactorDock")
+	for z: float in [-0.8, 0.8]:
+		Geo.box(dock, Vector3(0.4, 0.09, 0.1), Vector3(3.1, 0, z), Geo.DARK)
+		Geo.box(dock, Vector3(0.06, 0.2, 0.16), Vector3(3.31, 0.03, z), Geo.ORANGE)
 
 func _spawn(id: String) -> void:
 	if not line.catalog.has(id):

@@ -161,6 +161,7 @@ func expand() -> ModularBuilding:
 	recipe.footprint = Vector2(width, depth) * SPACING
 	recipe.art = modules.art
 	recipe.paint = paint
+	recipe.house_surfaces = fittings.has(LINING)
 	recipe.release_radius = 1.18
 	var joints := {}
 	var spans := _frame(joints)

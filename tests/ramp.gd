@@ -217,9 +217,9 @@ func _the_rest() -> void:
 	look(finish_button.global_position)
 	check(tool.target == finish_button, "FINISH is in reach and in sight")
 	var press: Node3D = crawler.get_node("Compactor")
-	await _stand(_spot(-3.28, -6.0, -1.06))
+	await _stand(_spot(6.3, 5.3, -1.06))
 	look(press.global_position)
-	await _stand(_spot(-3.28, -5.8, -1.06))
+	await _stand(_spot(6.1, 5.3, -1.06))
 	look(press.global_position)
 	check(tool.target == press, "The Compactor too")
 	current_scene = game

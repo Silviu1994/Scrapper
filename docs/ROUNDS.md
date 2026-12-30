@@ -295,6 +295,8 @@ Build only what a requirements file asks for. If its status is still waiting or 
 - **Generated jobs** (the developer's goal for the end, 29 December, no requirements yet): "in the end i want to procedural generate each job". So every new place,
   room and object goes into its library with the rules for where it may stand, never built for one job only. Agreed, "Yes, a mix": the places that teach or tell the story stay handmade, the jobs between them are generated.
   Suggested handmade: the demo job, Family house, truck garage, old cul-de-sac and mine entrance. It starts after four or five handmade places.
+  - **Flat roofs** (requested 30 December). Build a finished flat roof for generated houses. The exposed steel plates in the current preview are only the base.
+  - **Roof colour** (requested 30 December). Vary the roof colour between generated houses.
 - **Orders from Sol** (agreed 29 December as the use for kept parts, no requirements yet): Sol asks for certain components and the player delivers
   them from the truck. Suggested: an extra beside the jobs, paid above the normal price, shown on the depot's screen, never needed to finish a job.
   Whether the jobs themselves become orders is the next point, and stays undecided.
