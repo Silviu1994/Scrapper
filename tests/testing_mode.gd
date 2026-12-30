@@ -101,6 +101,7 @@ func run() -> void:
 		match entry.kind:
 			"road": await _road(entry)
 			"room": await _show_room(entry)
+			"lift": await _show_lift(entry)
 			_: await _take_apart(entry)
 		pictures = had_pictures
 	finish()
@@ -2143,6 +2144,51 @@ func _road(entry: Dictionary) -> void:
 	var to: float = from + tiles.size() * PlotLayout.CELL
 	await _view(entry.name + "_along", Vector3(from - 1.5, 1.7, z), Vector3(to, 0.3, z))
 	await _view(entry.name + "_above", Vector3((from + to) * 0.5, 12, z - 7), Vector3((from + to) * 0.5, 0, z))
+
+# The lift is not taken apart. It is raised and lowered with its own button, and walked under.
+func _show_lift(entry: Dictionary) -> void:
+	var lift: VehicleLift = entry.lift
+	var at: Vector3 = entry.at
+	var where := func() -> Array:
+		return entry.ids.map(func(id: String) -> Vector3: return parts[id].global_position)
+	var down: Array = where.call()
+	await _lift_view(entry, "down")
+	_press_lift(entry, "raises")
+	for i in 600:
+		if lift.progress >= 0.5:
+			break
+		await physics_frame
+	await _lift_view(entry, "halfway")
+	await _lift_rest(lift)
+	var high: Array = where.call()
+	check(lift.progress == 1.0 and range(down.size()).all(func(i: int) -> bool:
+			return high[i].is_equal_approx(down[i] + Vector3.UP * lift.rise)),
+			"vehicle_lift: every part of the car is up %.2f m" % lift.rise)
+	await _lift_view(entry, "up")
+	player.global_position = at + Vector3(3, 0.01, 0.7)
+	check(await walk_to(Vector2(at.x - 3, at.z + 0.7)) and player.global_position.y < 0.05 and not player.is_crouching,
+			"vehicle_lift: walked under upright")
+	_press_lift(entry, "lowers")
+	await _lift_rest(lift)
+	check(lift.progress == 0.0 and where.call() == down, "vehicle_lift: every part is back in its place")
+
+func _press_lift(entry: Dictionary, what: String) -> void:
+	var button: FoldButton = entry.lift.buttons[0]
+	player.global_position = entry.at + Vector3(3.3, 0.01, 0)
+	look(button.global_position + Vector3(0.05, 0, 0))
+	var aimed := tool.target == button
+	press_e()
+	check(aimed and entry.lift.moving(), "vehicle_lift: its button is aimed at and %s the car" % what)
+
+func _lift_rest(lift: VehicleLift) -> void:
+	for i in 600:
+		if not lift.moving():
+			return
+		await physics_frame
+
+func _lift_view(entry: Dictionary, label: String) -> void:
+	if pictures:
+		await _view("vehicle_lift_" + label, entry.at + Vector3(7.5, 2.6, 8.0), entry.at + Vector3(0, 1.6, 0))
 
 # A wall, floor or roof change is looked at, not taken apart: the house suites do that.
 func _show_room(entry: Dictionary) -> void:

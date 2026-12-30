@@ -42,6 +42,8 @@ static func piece(written: String) -> Dictionary:
 		return {"name": name, "kind": "ware"}
 	if name == "road":
 		return {"name": name, "kind": "road"}
+	if name == "vehicle_lift":
+		return {"name": name, "kind": "lift"}
 	var parts := name.split(":")
 	if parts.size() == 2:
 		var folder: String = {"room": "rooms", "walls": "rooms", "house": "houses"}.get(parts[0], "")
@@ -110,6 +112,8 @@ static func names_for(files: Array) -> Array:
 static func _pieces_of(path: String, base: String) -> Array:
 	if base in ["battery_pack", "car_parts_art"]:
 		return Devices.VEHICLES + Devices.HOME_BATTERIES
+	if base in ["vehicle_lift", "lift_art"]:
+		return ["vehicle_lift"]
 	if path.begins_with("data/vehicles/") or path.begins_with("scripts/vehicles/") or base == "vehicle_paint":
 		return Devices.VEHICLES
 	match base:

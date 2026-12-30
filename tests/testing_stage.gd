@@ -10,10 +10,12 @@ const Radiators := preload("res://scripts/salvage/radiators.gd")
 const Hung := preload("res://scripts/salvage/hung_cupboards.gd")
 const Kitchenware := preload("res://scripts/salvage/kitchenware.gd")
 const RoomFloor := preload("res://scripts/sites/room_floor.gd")
+const VehicleLiftScript := preload("res://scripts/vehicles/vehicle_lift.gd")
 const COMPONENT := preload("res://scenes/salvage/scrap_component.tscn")
 const MODULES := preload("res://data/objects/building_modules.tres")
 const Pieces := preload("res://tests/testing_pieces.gd")
 const SUPPORT := "kitchen_base"
+const LIFT_AT := Vector3(-12, 0, -64) # Behind the row, which keeps its whole length for what is taken apart.
 const ROW := Vector2(-19.0, -79.0) # West end of the row. The pieces face the ramp.
 const OVERFLOW_ROW := Vector2(-6.0, -68.0) # East of the Family house and south of the utility row.
 const UTILITY_ROW_Z := -73.0 # Leave the battery fronts and their approach clear of the lot fence.
@@ -87,6 +89,10 @@ func add(found: Dictionary) -> String:
 			_built(entry)
 		"room":
 			return _room(entry)
+		"lift":
+			entry.id = "lift_car"
+			entry.at = LIFT_AT
+			pieces.append(entry)
 		"road":
 			for x in ROAD_LENGTH:
 				if not layout.place({"key": "road", "cell": ROAD_CELL + Vector2i(x, 0), "turn": 0,
@@ -276,6 +282,15 @@ func finish(game: Node, clean := false) -> void:
 			if clean:
 				clean_finish(mounted)
 			game.town.sync_frame(entry.id, mounted)
+		elif entry.kind == "lift":
+			var car := {}
+			Devices.recipe("car").mount(car, entry.id, entry.at, 0.0)
+			game.town.sync_frame(entry.id, car)
+			entry.lift = VehicleLiftScript.new()
+			game.town.add_child(entry.lift)
+			entry.lift.setup(game.town, "car", entry.id)
+			entry.ids = _ids(game, entry.id + "/")
+			entry.holder = ""
 	if rooms:
 		for entry: Dictionary in rooms:
 			game.plot.recipes["testing_" + entry.name] = {"source": entry.plan}

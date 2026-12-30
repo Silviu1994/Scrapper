@@ -195,6 +195,9 @@ func _cargo_points() -> Array[Vector3]:
 
 func access_blocker(id: String) -> String:
 	var spec: Dictionary = line.catalog.get(id, {})
+	var on_lift := _lift_blocker(id)
+	if on_lift:
+		return on_lift
 	if spec.get("occupied", false):
 		return line.load_blocker(id)
 	if spec.get("deck", false):
@@ -215,6 +218,15 @@ func access_blocker(id: String) -> String:
 		return ""
 	return ""
 
+const LIFT_MOVING := "Wait for the lift"
+
+# Why nothing comes off this part now: its lift is moving, or waits for something in its way.
+func _lift_blocker(id: String) -> String:
+	var lift := line.catalog.get(id, {}).get("lift") as VehicleLift
+	if lift == null or not lift.holds(id):
+		return ""
+	return lift.waiting if lift.waiting else LIFT_MOVING
+
 # Whatever stands or lies on the boards of a porch has to go before they do.
 func _on_deck(part: ScrapComponent) -> String:
 	if not part.is_deck():
@@ -233,6 +245,10 @@ func _on_deck(part: ScrapComponent) -> String:
 	return ""
 
 func turn(part: ScrapComponent, index: int, delta: float, mode := "auto") -> bool:
+	var on_lift := _lift_blocker(part.id)
+	if on_lift:
+		notice.emit(on_lift)
+		return false
 	if access_blocker(part.id):
 		return false
 	var point: Vector3 = part.global_position + part.data.approach * (part.data.size.z * 0.5 + 0.61)
@@ -378,6 +394,10 @@ func pick_up(part: ScrapComponent) -> bool:
 	if laden:
 		if not line.hands_full():
 			notice.emit(laden)
+		return false
+	var on_lift := _lift_blocker(part.id)
+	if on_lift:
+		notice.emit(on_lift)
 		return false
 	# Nothing that needs both hands, so nobody is ever stuck on a rung with it.
 	if player.ladder and Ladder.is_big(part):

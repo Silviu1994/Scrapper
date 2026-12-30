@@ -3,7 +3,7 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $affected = Join-Path $PSScriptRoot 'affected.ps1'
 $appliance = 'appliance_smoke crafting_smoke panel_library countertop_clearance lids'
-$testing = 'testing:toy_box testing:mirror testing:kettle testing:washer testing:dryer testing:dishwasher testing:oven testing:countertop_oven testing:microwave testing:fridge testing:chest_freezer testing:air_conditioner testing:television testing:indoor_ac testing:water_heater testing:boiler testing:home_battery testing:home_battery_2 testing:home_battery_3 testing:air_compressor testing:distribution_cabinet testing:water_pump testing:house_doors'
+$testing = 'testing:toy_box testing:mirror testing:kettle testing:washer testing:dryer testing:dishwasher testing:oven testing:countertop_oven testing:microwave testing:fridge testing:chest_freezer testing:air_conditioner testing:television testing:indoor_ac testing:water_heater testing:boiler testing:vehicle_lift testing:home_battery testing:home_battery_2 testing:home_battery_3 testing:air_compressor testing:distribution_cabinet testing:water_pump testing:house_doors'
 $cases = @(
     @('', 'docs/ROUNDS.md', 'CLAUDE.md', '.claude/skills/look/SKILL.md'),
     @('furniture', 'data/objects/chair.tres', 'data/objects/components/seat_pad.tres'),
@@ -73,7 +73,8 @@ $cases = @(
     @('family_house street', 'scripts/salvage/gable_roof.gd', 'scripts/salvage/porch_art.gd', 'scripts/salvage/siding.gd', 'scripts/salvage/insulation_art.gd'),
     @('street', 'scripts/sites/platform.gd', 'scripts/sites/front_yard.gd', 'data/materials/dirt.gdshader', 'data/materials/driveway.gdshader'),
     @('audio', 'scripts/systems/game_audio.gd'),
-    @('car empty_plot', 'data/vehicles/sol_hatchback.tres', 'scripts/vehicles/car_art.gd'),
+    @('car empty_plot lift', 'data/vehicles/sol_hatchback.tres', 'scripts/vehicles/car_art.gd'),
+    @('lift', 'scripts/vehicles/vehicle_lift.gd', 'scripts/vehicles/lift_art.gd', 'tools/vehicle_lift_preview.tscn', 'tests/lift.gd'),
     @('car', 'data/materials/vehicle_paint.gdshader', 'tests/car.gd'),
     @('lids', 'tests/lids.gd'),
     @('contract sol_yard sol_booth', 'data/contracts.tres', 'scripts/ui/contract_screen.gd', 'scripts/factory/contract_button.gd', 'tests/contract.gd'),

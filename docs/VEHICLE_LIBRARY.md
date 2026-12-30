@@ -15,6 +15,18 @@ and finishes sit on the corners (`data/materials/vehicle_paint.gdshader`), lette
 A second model is mostly a new list. The collected parts, wheels and seats are drawn about their own
 middle and size; body panels and the frame are drawn for this car, so a new shape needs new panel art.
 
+## Vehicle lift
+
+`scripts/vehicles/vehicle_lift.gd`: two posts 2.6 m high and 3.6 m apart, four arms, one button on a column beside the
+left post, which also carries the motor. The carriage rides all round its post, so nothing else is fixed to a post below it.
+Any vehicle stands on it: its recipe gives `word` (what the messages call it), `belly` (the height of its underside)
+and `lift_points` (where the arms carry it). It raises the vehicle until there are 2.05 m under the belly, in 6 s.
+It moves only while the room under and around the vehicle is free, a thrown part on its way there included.
+Try it with `tools/Vehicle lift.cmd`.
+
+Where it may stand: level ground, 4.1 m of free height, 1.4 m free on both sides of the vehicle and 2 m at both ends,
+and a straight way to a door at least 4 m wide.
+
 ## Sol hatchback
 
 1.8 m wide, 4.2 m long, 1.5 m high. +Z is the front, +X the left. It stays where it is placed: only its
