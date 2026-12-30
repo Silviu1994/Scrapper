@@ -61,6 +61,8 @@ func _cast(seconds := 60.0) -> void:
 
 # Press FINISH and confirm, twice, then wait for the next scene. False: the game stayed.
 # The booth is paid for iron alone, so its contracts ask for 20 ingots and nothing else.
+var _report := "" # What FINISH said, before the drive.
+
 func _finish() -> bool:
 	iron_job(20)
 	var button := game.get_node("Crawler/ContractButton") as ContractButton
@@ -69,6 +71,7 @@ func _finish() -> bool:
 	var old := game.get_instance_id()
 	game.contract_screen.confirm.pressed.emit()
 	game.contract_screen.confirm.pressed.emit()
+	_report = game.hud.message
 	if line.contract or not await drive("Sol yard"):
 		return false
 	return await _arrived(old)
@@ -110,8 +113,8 @@ func _first_contract() -> void:
 		"Twenty ingots are kept, none paid yet")
 	check(_stored().get("iron") == 20.0 and _stored().get("money", {}).get("credits") == 0.0
 		and not FileAccess.file_exists(sol + ".tmp"), "FINISH saved them, in one piece")
-	check("20 iron melted" in game.hud.message and not "Sell" in game.hud.message,
-		"Arriving says how it went and forces no sale: " + game.hud.message)
+	check("20 iron melted" in _report and "Sell your iron at the Sol booth" in game.hud.message and game.save.iron == 20,
+		"FINISH says how it went and arriving points at the booth, selling nothing: %s / %s" % [_report, game.hud.message])
 	await _reopen()
 	check(game.map == YARD and line.contract == null and game.save.iron == 20 and line.racked_iron == 20,
 		"Closed before selling, the game opens in the yard with the iron on the rack")

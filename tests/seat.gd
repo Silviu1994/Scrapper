@@ -226,8 +226,9 @@ func _finish_and_drive() -> void:
 	_key(KEY_B)
 	check(not game.editor.visible and not paused, "The plot editor stays shut")
 	var said := travel_says()
-	check(travel_open("One house") and travel_open("Sol yard") and "Bring these" in " ".join(said),
-		"With the job finished both places light, and the job asks only for what still fits: %s" % [said])
+	check("No room on the rack for this job's 37 components. Sell first." in said and not travel_open("One house")
+		and travel_open("Sol yard"),
+		"With the job finished the yard lights, and the job says what is in the way: %s" % [said])
 	await _at_the_seat()
 	press_e()
 	game.truck_screen.travel.buttons["Sol yard"].pressed.emit()
@@ -249,7 +250,7 @@ func _finish_and_drive() -> void:
 	check(tabs == ["SELL\nAt the Depot", "BUY\nAt the Depot", "BILL\nAt the Depot"],
 		"In the yard the seat's pages are dark and name the depot: %s %s" % [tabs, said])
 	said = travel_says()
-	check("You are here" in said and not travel_open("Sol yard") and travel_open("One house"),
+	check("You are here" in said and not travel_open("Sol yard") and not travel_open("One house"),
 		"In the yard it says where the truck stands: %s" % [said])
 
 func _back_to_the_job() -> void:

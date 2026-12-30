@@ -150,7 +150,8 @@ func _kinds() -> Array:
 	var kinds := []
 	for library: Resource in [Kept.Appliances, Kept.Vehicles]:
 		for kind: String in library.components:
-			if WorkshopRack.Slots.accepts(library.component(kind)):
+			# The mining truck shares the appliance pump, which is one kind.
+			if not kind in kinds and WorkshopRack.Slots.accepts(library.component(kind)):
 				kinds.append(kind)
 	return kinds
 

@@ -90,7 +90,8 @@ func _new_game() -> void:
 
 # A save in the yard: these credits and tools, and this many ingots sold or still waiting.
 func _set_up(credits: int, owned: Array, iron: int) -> void:
-	_write(JSON.stringify({"version": 4, "money": {"credits": credits}, "owned": {"upgrades": owned}, "iron": iron}))
+	_write(JSON.stringify({"version": 4, "money": {"credits": credits}, "owned": {"upgrades": owned}, "iron": iron,
+		"jobs": {"One house": 1}}))
 	await _reopen()
 
 func _write(text: String) -> void:

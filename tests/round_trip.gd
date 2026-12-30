@@ -7,6 +7,7 @@ extends "res://tests/play_fixture.gd"
 const STREET := preload("res://data/maps/street.tres")
 const ElectricScrewdriver := preload("res://scripts/player/electric_screwdriver.gd")
 const TOOL := "electric_screwdriver"
+const KEPT := 2 # Motherboards not sold.
 
 var sol := folder + "/sol.json"
 
@@ -69,18 +70,26 @@ func _round(reopening: bool) -> void:
 	var kind: String = game.save.components[0].kind
 	var had: int = game.save.count_of(kind)
 	sell.rows[kind].one.pressed.emit()
+	check(game.save.count_of(kind) == had - 1 and line.racked_parts.size() == job.components - 1,
+			"One component is sold from the seat, and leaves the rack")
+	# The next job wants the room: all go but two motherboards.
+	for other: String in game.save.stock().keys():
+		if other not in [SolSave.IRON, "motherboard"]:
+			sell.rows[other].all.pressed.emit()
+	while game.save.count_of("motherboard") > KEPT:
+		sell.rows["motherboard"].one.pressed.emit()
 	sell.rows[SolSave.IRON].all.pressed.emit()
 	var credits: int = game.save.credits
-	check(game.save.iron == 0 and game.save.count_of(kind) == had - 1 and credits > GameState.UPGRADES[TOOL].price
-			and line.racked_parts.size() == job.components - 1 and line.racked_iron == 0,
-			"The iron and one component are sold from the seat, and leave the racks: %d credits" % credits)
+	check(game.save.iron == 0 and game.save.components.size() == KEPT and credits > GameState.UPGRADES[TOOL].price
+			and line.racked_parts.size() == KEPT and line.racked_iron == 0,
+			"The iron and the rest are sold, and leave the racks: %d credits" % credits)
 	game.truck_screen.turn_to("buy")
 	game.seat_pages.buy.buttons[TOOL].pressed.emit()
 	check(game.save.upgrades == [TOOL] and game.save.credits == credits - GameState.UPGRADES[TOOL].price,
 			"and a tool is bought")
 	var owed: int = game.save.owed()
 	game.truck_screen.turn_to("bill")
-	game.seat_pages.bill.plus.button_down.emit()
+	game.seat_pages.bill.plus.pressed.emit()
 	game.seat_pages.bill.plus.button_up.emit()
 	game.seat_pages.bill.pay.pressed.emit()
 	check(game.save.owed() == owed - BillPage.STEP, "and some of the debt is paid off")
@@ -88,13 +97,13 @@ func _round(reopening: bool) -> void:
 	if reopening:
 		await _open()
 		check(game.map.market and game.save.credits == credits and game.save.upgrades == [TOOL]
-				and line.racked_parts.size() == job.components - 1, "Reopened in the depot, nothing is lost")
+				and line.racked_parts.size() == KEPT, "Reopened in the depot, nothing is lost")
 	var kept := _on_rack()
 	# The page's numbers for the next job, then the job's own.
 	var said := travel_says()
 	var next: Dictionary = game._job_at(game.CONTRACTS.opening)
-	check(next.components < next.found and "Bring %d of %d components and %d iron" % [next.components, next.found,
-			next.minimum_iron] in said and travel_open("One house"), "The next job asks only for what still fits")
+	check(next.components == next.found and "Bring all components and %d iron" % next.minimum_iron in said
+			and travel_open("One house"), "With room made, the next job is open: %s" % [next.refusal])
 	check(await drive("One house"), "The seat drives back to the street")
 	await _adopt()
 	_at_the_next_job(kept, next, "Back on the street")

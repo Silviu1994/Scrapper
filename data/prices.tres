@@ -23,5 +23,6 @@ components = Dictionary[String, int]({
 "charger": 12,
 "cooling_fan": 5,
 "drive_unit": 30,
-"driving_computer": 20
+"driving_computer": 20,
+"mine_motor": 40
 })

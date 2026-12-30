@@ -358,7 +358,7 @@ func _clear_ground() -> void:
 
 func _travel_text() -> void:
 	var said := travel_says()
-	var expected := ["ONE HOUSE", "Sell your iron at the Sol booth first", "Bring all components and 45 iron",
+	var expected := ["ONE HOUSE", "Room for 9 more ingots, this job needs 45. Sell first.", "Bring all components and 45 iron",
 		"Pays at least 450 credits   /   Sol keeps 113 for your debt", "Found there: 37 components, 91 iron",
 		"12 motherboards", "6 heating elements", "4 electric motors", "3 pumps", "3 battery packs", "2 compressors",
 		"1 transformer", "1 magnetron", "1 gas burner", "1 charger", "1 drive unit", "1 cooling fan",

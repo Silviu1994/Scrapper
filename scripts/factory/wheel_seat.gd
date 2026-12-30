@@ -17,7 +17,9 @@ func _init() -> void:
 	name = "Wheel"
 	title = "Driver's seat"
 	# Close round the seat and round the wheel, just proud of what is drawn.
-	for box: AABB in [AABB(Vector3(SEAT.x - 0.28, 0.3, SEAT.z - 0.36), Vector3(0.56, 1.0, 0.64)),
+	# The seat in two, its pan and its back, so that the ID badge beyond is aimed at over the cushion.
+	for box: AABB in [AABB(Vector3(SEAT.x - 0.28, 0.3, SEAT.z - 0.36), Vector3(0.56, 0.24, 0.64)),
+			AABB(Vector3(SEAT.x - 0.28, 0.54, SEAT.z - 0.36), Vector3(0.56, 0.76, 0.18)),
 			AABB(Vector3(SEAT.x - 0.26, 0.94, Layout.CAB_DEPTH - 1.4), Vector3(0.52, 0.52, 0.22))]:
 		var shape := BoxShape3D.new()
 		shape.size = box.size

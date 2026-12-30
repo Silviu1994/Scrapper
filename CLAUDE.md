@@ -78,7 +78,14 @@ Several Godot runs may go side by side, in different folders. Agents run imports
   `data/houses/kitchen.tres` and `bathroom.tres` are single ready-made rooms for the plot editor.
 - `material` on a part is `metal`, `wood`, `fabric`, `ceramic`, `glass` or `rubber` (tyres). All but metal go to the Burner; metal to the Recycler, which shreds it for the Smelter. The furniture is a dining table, a chair, a bed, a double bed, a low table, a sofa, an armchair, a toilet, a sink, a shower, a wardrobe, a dressing, a chest of drawers, two kitchen counters, a bookshelf, a shoe rack, a toy box, a TV cabinet, a desk, a bedside table, a workbench, a tool cabinet and four fitted kitchen units (base, drawers, sink, tall cupboard); wall cupboards are part of the house frame (`hung_cupboards.gd`). The toilet, basins
   and shower tray are ceramic.
-- A first visit finds the street: a furnished Family house and a road. Only the layout is saved. Salvage resets each session.
+- A new game opens on Sol's contract sheet (`agreement_sheet.gd`). The signed name (`PlayerName`) is in the save and on
+  the ID badge (`id_badge.gd`) beside the wheel. Then the street: a furnished Family house and a road.
+- The driver's seat (`wheel_seat.gd`, `sitting.gd`) holds the truck's screen (`truck_screen.gd`): the travel page and the
+  places in `data/contracts.tres`. In the depot's loading bay (`data/maps/depot.tres`, `market`) the same screen sells, buys
+  and takes payments with the booth's own pages, and once a job is finished the game opens there. The old Sol yard still works.
+- The Sol save (`sol_save.gd`) holds credits, debt, tools, the name and what is kept in the truck (`kept_stock.gd`): ingots
+  and components stay on the racks until sold, and a job asks only for as many components as still fit. The layout is saved
+  apart. What stands in a place resets each session.
 
 ## Rules
 
