@@ -148,9 +148,9 @@ func _everything() -> void:
 
 func _sale() -> void:
 	var said := travel_says()
-	check(not travel_open("One house") and "Room for 34 more ingots, this job needs 45. Sell first." in said,
+	check(not travel_open("One house") and "Room for 34 more ingots, this job needs 47. Sell first." in said,
 		"The job is dark and says why: %s" % [said])
-	check("Pays at least 450 credits   /   Sol keeps 113 for your debt" in said,
+	check("Pays at least 470 credits   /   Sol keeps 118 for your debt" in said,
 		"The travel page shows the full payment and Sol's share")
 	_shop()
 	var list := _page()

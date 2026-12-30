@@ -53,6 +53,7 @@ func run() -> void:
 	await _round_the_truck()
 	_fenced()
 	await _walk_out()
+	await _stuck()
 	await _scenery()
 	check(not FileAccess.file_exists(sol) and not FileAccess.file_exists(slot), "Nothing is saved")
 	await _there_and_back()
@@ -257,7 +258,8 @@ func _fenced() -> void:
 					holes.append(Vector3(at.x, height, at.y))
 	check(holes.is_empty(), "No gap in the fence or the gate: %s" % [holes.slice(0, 4)])
 
-# Sprint and jump at every fence, the gate, from the steps and from on top of the truck.
+# Sprint and press Space, to jump or pull up, at every fence, the gate, from the steps and from on top of
+# the truck.
 func _walk_out() -> void:
 	var x0 := bounds.position.x
 	var x1 := bounds.end.x
@@ -285,13 +287,33 @@ func _walk_out() -> void:
 		player.rotation.y = 0
 		for i in 240:
 			await physics_frame
-			if player.is_on_floor() and i % 30 == 20:
-				player.velocity.y = player.jump_speed
+			if i % 30 == 20:
+				_space()
 			player.step(way[1].normalized(), player.sprint_speed, STEP)
 		var at := player.global_position
 		if not bounds.has_point(Vector2(at.x, at.z)) or at.y < -0.1:
 			out_of.append([way, at])
-	check(out_of.is_empty(), "Sprinting and jumping never leads out: %s" % [out_of.slice(0, 3)])
+	check(out_of.is_empty(), "Sprinting, jumping and climbing never lead out: %s" % [out_of.slice(0, 3)])
+
+func _space() -> void:
+	var key := InputEventKey.new()
+	key.physical_keycode = KEY_SPACE
+	key.pressed = true
+	player.handle_control(key)
+
+# "I'm stuck" in the menu, from the far corner of the work floor.
+func _stuck() -> void:
+	player.global_position = Vector3(bounds.position.x + 1.2, 0.05, bounds.position.y + 1.2)
+	player.velocity = Vector3.ZERO
+	game.set_paused(true)
+	check(game.hud.stuck_button.is_visible_in_tree(), "The menu offers I'm stuck")
+	game.hud.stuck_button.pressed.emit()
+	for i in 30:
+		await physics_frame
+		player.step(Vector3.ZERO, player.walk_speed, STEP)
+	var local := crawler.to_local(player.global_position)
+	check(absf(local.x) < 2.6 and local.z > 0.5 and local.z < 7.4 and local.y > -0.05 and local.y < 1.4
+		and player.is_on_floor() and not paused, "and it puts the player in the truck: %s" % local)
 
 func _scenery() -> void:
 	var works := game.get_node("SiteManager/Scenery") as Node3D
@@ -404,7 +426,7 @@ func _finish_and_drive() -> bool:
 	game.contract_screen.confirm.pressed.emit()
 	await physics_frame
 	check(current_scene == game and line.contract == null and tool.stowed(), "FINISH closes the job on the street")
-	check("45 iron melted" in game.hud.message and "0 above" in game.hud.message, "The result is said: " + game.hud.message)
+	check("47 iron melted" in game.hud.message and "0 above" in game.hud.message, "The result is said: " + game.hud.message)
 	var old := game.get_instance_id()
 	return await drive("Depot") and await _adopt(old)
 
@@ -412,12 +434,12 @@ func _only_the_kept() -> void:
 	check(line.catalog.size() == 37 and line.racked_parts.size() == 37 and parts.size() == 37
 		and line.catalog.values().all(func(spec: Dictionary) -> bool: return spec.kept),
 		"Only the kept components are there, on the rack")
-	check(state.refined.metal == 45 and line.racked_iron == 45 and line.melted == 0, "The ingots come along")
+	check(state.refined.metal == 47 and line.racked_iron == 47 and line.melted == 0, "The ingots come along")
 
 func _travel_text() -> void:
 	var said := travel_says()
-	var expected := ["ONE HOUSE", "Room for 9 more ingots, this job needs 45. Sell first.", "Bring all components and 45 iron",
-		"Pays at least 450 credits   /   Sol keeps 113 for your debt", "Found there: 37 components, 91 iron",
+	var expected := ["ONE HOUSE", "Room for 7 more ingots, this job needs 47. Sell first.", "Bring all components and 47 iron",
+		"Pays at least 470 credits   /   Sol keeps 118 for your debt", "Found there: 37 components, 94 iron",
 		"12 motherboards", "6 heating elements", "4 electric motors", "3 pumps", "3 battery packs", "2 compressors",
 		"1 transformer", "1 magnetron", "1 gas burner", "1 charger", "1 drive unit", "1 cooling fan",
 		"1 driving computer", "DEPOT", "You are here"]

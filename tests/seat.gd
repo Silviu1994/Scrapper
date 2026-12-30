@@ -178,7 +178,7 @@ func _during_the_job() -> void:
 	var said := page.said()
 	check(page.buttons.values().all(func(button: Button) -> bool: return button.disabled),
 		"During a job every place is dark")
-	check(said[0] == "Finish this job first: 37 components and 45 iron to go."
+	check(said[0] == "Finish this job first: 37 components and 47 iron to go."
 		and "Bring all components and %d iron" % line.job.minimum_iron in said
 		and "Found there: %d components, %d iron" % [line.job.components, line.job.iron] in said,
 		"It says what is missing, with the job's own numbers: " + said[0])
@@ -201,7 +201,7 @@ func _during_the_job() -> void:
 	check(line.melt_fraction > melted or line.melted > 0, "The ingot goes on melting while the player sits")
 	check(game.radio.powered and game.radio.speaker.playing and game.radio.can_process(), "The radio plays on")
 	line.advance(60.0)
-	check(page.said()[0].ends_with("44 iron to go."), "The screen follows what comes out of the smelter: " + page.said()[0])
+	check(page.said()[0].ends_with("46 iron to go."), "The screen follows what comes out of the smelter: " + page.said()[0])
 	_key(KEY_E)
 
 func _finish_and_drive() -> void:

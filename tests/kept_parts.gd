@@ -575,18 +575,18 @@ func _take_job() -> bool:
 func _room_for_iron() -> void:
 	_stocked(54, {})
 	await _reopen()
-	check(_refuses("No room for more ingots, this job needs 45. Sell first."),
+	check(_refuses("No room for more ingots, this job needs 47. Sell first."),
 		"A full rack of ingots says so: %s" % [travel_says()])
-	_stocked(10, {})
+	_stocked(8, {})
 	await _reopen()
-	check(_refuses("Room for 44 more ingots, this job needs 45. Sell first."),
-		"Ten ingots leave no room: %s" % [travel_says()])
+	check(_refuses("Room for 46 more ingots, this job needs 47. Sell first."),
+		"Eight ingots leave no room: %s" % [travel_says()])
 	check(not await drive("One house"), "and the job is not taken")
-	_stocked(9, {})
+	_stocked(7, {})
 	await _reopen()
-	check(travel_open("One house"), "With nine there is just room")
-	check(await _take_job() and line.contract != null and line.racked_iron == 9, "The job is taken")
-	for i in 45:
+	check(travel_open("One house"), "With seven there is just room")
+	check(await _take_job() and line.contract != null and line.racked_iron == 7, "The job is taken")
+	for i in 47:
 		if line.ready_iron:
 			line.take_iron(false)
 			line.put_iron(true)
