@@ -3,6 +3,7 @@ extends Node3D
 # Where the game opens: the truck in the desert, with Play, Settings and Quit. The game itself is built after Play.
 const Settings := preload("res://scripts/systems/settings.gd")
 const SettingsPage := preload("res://scripts/ui/settings_page.gd")
+const FrameCounter := preload("res://scripts/ui/frame_counter.gd")
 const Desert := preload("res://scripts/sites/desert.gd")
 const GAME := "res://scenes/plot.tscn"
 const LOGO := preload("res://data/materials/colony_salvage.png")
@@ -66,6 +67,11 @@ func _build_menu() -> void:
 	settings.setup(font, heavy)
 	settings.closed.connect(_close_settings)
 	settings.sound_requested.connect(_choose_sound)
+	settings.changed.connect(_dress)
+	_dress()
+	var counter := FrameCounter.new()
+	screen.add_child(counter)
+	counter.setup(heavy)
 
 # The word is on the screen before the building starts.
 func _play() -> void:
@@ -83,6 +89,9 @@ func _open_settings() -> void:
 func _close_settings() -> void:
 	settings.hide()
 	menu.show()
+
+func _dress() -> void:
+	Settings.shade($Sun)
 
 func _choose_sound(on: bool) -> void:
 	GameState.sound_choice = on

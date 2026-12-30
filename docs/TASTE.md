@@ -216,4 +216,5 @@ in [ROUNDS](ROUNDS.md).
 - When unsure about size, go bigger.
 - Prefers seeing a whole set at once (five outdoor pieces, eight small ones) over one piece per round.
 - Expects new things to be placed in the house already. "I can't find the TV."
+- **Weak computers.** "this game should work on a potato". For Low graphics: "remove everything even shadows". (30 Dec)
 - Cares about looks and dismantling more than numbers. Iron amounts and prices rarely come up.

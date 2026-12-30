@@ -17,6 +17,7 @@ const Travel := preload("res://scripts/factory/travel.gd")
 const MobileFactory := preload("res://scripts/factory/mobile_factory.gd")
 const MechanicManual := preload("res://scripts/ui/mechanic_manual.gd")
 const Settings := preload("res://scripts/systems/settings.gd")
+const FrameCounter := preload("res://scripts/ui/frame_counter.gd")
 const TESTING_STAGE_PATH := "res://tests/testing_stage.gd"
 const SCREEN_DELAY := 0.6 # From arriving at the wheel to the screen coming on.
 const TEST_YARD_FINISHES := ["clean", "weathered"]
@@ -59,6 +60,7 @@ var test_yard_finish := ""
 var _test_yard := false
 var _job_announced := false
 
+var frame_counter := FrameCounter.new()
 @onready var player: FirstPersonController = $Player
 @onready var sites: SiteManager = $SiteManager
 @onready var hud: SalvageHUD = $HUD
@@ -74,7 +76,7 @@ func _ready() -> void:
 	if interactive and DisplayServer.get_name() != "headless":
 		Settings.start(Settings.PATH)
 		state.sound_enabled = GameState.sound_choice
-	Settings.dress($World.environment)
+	Settings.dress($World.environment, $Sun)
 	add_child(sounds)
 	sounds.playback_enabled = interactive and DisplayServer.get_name() != "headless"
 	add_child(town)
@@ -244,7 +246,10 @@ func _ready() -> void:
 	hud.place = map
 	hud.test_yard = _test_yard
 	hud.initialize(player.tool, player)
-	hud.settings.changed.connect(Settings.dress.bind($World.environment))
+	hud.settings.changed.connect(Settings.dress.bind($World.environment, $Sun))
+	# Beside the HUD, which is hidden at the wheel.
+	frame_counter.setup(hud.heavy)
+	hud.get_parent().add_child(frame_counter)
 	manual = MechanicManual.new()
 	add_child(manual)
 	manual.setup(hud.font, hud.heavy)
