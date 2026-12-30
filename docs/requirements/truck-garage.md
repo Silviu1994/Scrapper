@@ -40,7 +40,7 @@ Nothing has to be answered before A1.
 | # | Choice | Suggested default |
 | --- | --- | --- |
 | 3 | Something is in the way of the lift | It doesn't move, and says what: "Step out from under the truck", "The ladder is in the way" |
-| 4 | High work while the truck is up | Fasteners more than 2.2 m above the player's feet are too high, as on a house. Lower the truck or take the ladder. Without this rule the lift would hardly matter |
+| 4 | High work while the truck is up | The height rule was removed on 30 Dec: whatever the tool reaches can be undone, with the truck up too |
 | 5 | Where the last piece rests | The lift's arms carry the truck, never its wheels. So it can go up and down at every stage, also without wheels |
 | 6 | Can the lift be taken apart | No. It stays, like the frame |
 | 7 | The frame when the player owns the cutter | No cut marks in this hall, so it can't be cut. On the street it can be: see [conflicts](#conflicts) |
@@ -139,7 +139,7 @@ Written into the library with the piece, so that the generated jobs can use it.
 
 - **Today's steel frame is 3 m high** (`HEIGHT` in `building_modules.gd`), and a raised truck needs 4.1. So the tall hall is a real new piece. 4.2 is the limit for today's
   ladder: it leans up to 3.7, and a player steps onto a roof at most 0.8 above the feet.
-- **Vehicles have no height rule.** `reach.gd` only limits houses, so today everything on a raised truck could be undone from the floor. Choice 4 changes that for big vehicles.
+- **No height rule.** It was removed on 30 Dec: whatever the tool reaches can be undone, on houses and on a raised truck too.
 - **A fixed object can already move in one step:** `relocate` in `device_carry.gd` shifts an object with all its parts and keeps their owners and progress.
 - **`Folding` already does what the lift needs:** a button, a check of the whole way, stopping when something gets in, and saying why.
 - **A place is data** (since A6): its map lists what stands there (`buildings`, `ground`, `lifts` in `data/maps`), and `plot_layout.gd` lays that out.
@@ -217,7 +217,7 @@ closed block.
 
 1. A check takes off every part in two different orders, each fastener reached by a standing player or from the ladder, and the scrap matches the table.
 2. A tyre goes to the Burner and pays nothing. A component can't be burned or shredded.
-3. With the truck up, the cab roof says "Too high", and the ladder or the button solves it.
+3. With the truck up, a cab roof bolt within the tool's reach comes out from the floor (height rule removed on 30 Dec).
 4. Pictures from outside, in the cab and half taken apart have been looked at. The draw calls are reported.
 
 **Playtest:** does it look like something that worked in a mine? Was the wheel satisfying?
@@ -348,7 +348,7 @@ Everything else belongs to one track. Whoever is second takes the newest master 
 | `scripts/factory/scrap_line.gd` | A2: rubber for the Burner | B1: the counts of a job |
 | `tests/affected.ps1`, `tests/affected_check.ps1`, `tests/verify.ps1` | Lines for new pieces | Lines for the seat and the depot |
 
-- `data/contracts.tres` and `scripts/factory/contract_terms.gd` are track B's until J1. `plot_layout.gd`, `device_catalog.gd`, `reach.gd`, the building and vehicle files are track A's.
+- `data/contracts.tres` and `scripts/factory/contract_terms.gd` are track B's until J1. `plot_layout.gd`, `device_catalog.gd`, the building and vehicle files are track A's.
 - A6 comes after a round of track B has been joined, never while B5 or B6 is open: both change how a scene is put together.
 - The steel fence stays when B6 removes the yard. The garage and the depot's bay both use it.
 - `docs/ROUNDS.md` is changed by the manager only.

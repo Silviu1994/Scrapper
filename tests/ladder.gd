@@ -101,34 +101,41 @@ func _from_ground(id: String, bolt: int) -> bool:
 			return true
 	return false
 
+# Whatever the tool reaches can be undone, however high it is or far along from the ladder.
 func _high_work() -> void:
 	var id := "plot_000_siding_rear_0"
 	var top := _screw(id)
-	var low := _screw(id, false)
 	ladder.go_home()
-	check(_from_ground(id, top) and tool.too_far == "Too high   /   Needs the ladder", "A top screw is too high from the ground: '%s'" % tool.too_far)
-	check(tool._lit == null, "It does not glow")
+	var head: Node3D = parts[id].bolts[top]
+	var far_off := head.global_position + head.global_basis.z.slide(Vector3.UP).normalized() * (tool.reach + 0.4)
+	far_off.y = game.plot.Platform.height_at(game.plot, far_off) + 0.01
+	player.global_position = far_off
+	look(head.global_position)
 	turn_bolt(3.0)
 	await process_frame
-	check(line.progress(id, top) == 0.0, "And does not turn")
-	check(_from_ground(id, low) and tool.too_far.is_empty() and tool._lit != null, "A low screw is in reach")
+	check(tool.bolt_index < 0 and line.progress(id, top) == 0.0, "Farther than the tool reaches, it can't be worked")
+	check(_from_ground(id, top) and tool._lit != null and head.global_position.y - player.global_position.y > 2.2,
+		"A top screw glows from the ground: %.2f up" % (head.global_position.y - player.global_position.y))
 	turn_bolt(3.0)
-	check(line.progress(id, low) == 1.0, "It comes out from the ground")
-	check(ladder_sight(id, top) and tool._lit != null, "From the ladder the top screw glows")
+	check(line.progress(id, top) == 1.0 and not ladder.in_use(), "And comes out with no ladder")
+	# The ladder stands well to the side of the next screw: further than one stride from the rung.
+	var other := "plot_000_siding_rear_3"
+	var next := _screw(other)
+	var point: Vector3 = parts[other].bolts[next].global_position
+	var out: Vector3 = parts[other].bolts[next].global_basis.z.slide(Vector3.UP).normalized()
+	var reached := false
+	for aside: float in [2.0, -2.0, 1.8, -1.8]:
+		var beside := point + out.cross(Vector3.UP) * aside
+		var foot := beside + out * 1.8
+		foot.y = game.plot.Platform.height_at(game.plot, foot) + 0.01
+		reached = place_ladder(foot, Vector3(beside.x, foot.y + 0.6, beside.z)) and mount_ladder() and climb_to(other, next)
+		if reached:
+			break
+	var along := absf((point - player.global_position).dot(ladder.global_basis.x))
+	check(reached and along > 1.55, "From the ladder a screw far along the wall is aimed at: %.2f" % along)
 	turn_bolt(3.0)
-	check(line.progress(id, top) == 1.0 and ladder.in_use(), "The screwdriver works from the rung")
-	# The roof sheet over it: the same eave, a metre and a half to the side.
+	check(line.progress(other, next) == 1.0 and ladder.in_use(), "And it comes out")
 	var from := player.global_position
-	var side := ladder.global_basis.x
-	var level: float = parts[id].bolts[top].global_position.y
-	var face: float = (parts[id].bolts[top].global_position - ladder.global_position).dot(ladder.global_basis.z)
-	var spot := func(aside: float) -> Vector3:
-		var point := ladder.global_position + side * aside + ladder.global_basis.z * face
-		point.y = level
-		return point
-	check(Reach.problem(player, spot.call(1.45), parts.values()[0]).is_empty() and Reach.problem(player, spot.call(-1.45), parts.values()[0]).is_empty(),
-		"One spot reaches about 3 m of wall")
-	check(Reach.problem(player, spot.call(2.0), parts.values()[0]).begins_with("Too far"), "Further along needs the ladder moved")
 	check(not ladder.take() and ladder.in_use(), "It can't be taken while someone stands on it")
 	press_e()
 	check(player.global_position == from, "E on a rung works as on the ground")
@@ -334,7 +341,7 @@ func _strip_by_hand(id: String, missed: Array) -> void:
 	for bolt in part.bolts.size():
 		if line.progress(id, bolt) == 1.0:
 			continue
-		if not (_from_ground(id, bolt) and tool.too_far.is_empty()) and not ladder_sight(id, bolt):
+		if not _from_ground(id, bolt) and not ladder_sight(id, bolt):
 			missed.append([id, bolt])
 			continue
 		turn_bolt(10.0)

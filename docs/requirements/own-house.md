@@ -92,7 +92,7 @@ Siding would add 8.
 
 - **Work:** 59 pieces and about 160 fasteners: 4 minutes of turning with hand tools, under 1.5 with electric ones. Carrying and
   the ladder come on top. The room may take 20 to 40 minutes (estimate, to be timed).
-- **Ladder:** the top bolts and top screws are out of reach from the floor. One ladder spot covers about 3 m of wall. A roof
+- **Ladder:** the height rule was removed on 30 Dec: whatever the tool reaches can be done, the top bolts and screws included. A roof
   plate can't be carried up a ladder, so it is put in from the ground and bolted from above.
 - **Money:** a contract of 20 ingots pays 200 credits and Sol keeps 50, so 150 are left for the house and tools. The bill is 750. The land costs nothing.
 
@@ -165,7 +165,7 @@ as one rule for any part of a building.
 1. A check builds the wall and takes it down twice: same 14 pieces, each with one owner, nothing paid.
 2. Wrong order, place and size are refused with a reason, and the piece stays in the hands.
 3. Any plain sheet fits any plain place.
-4. Every fastener is in reach, the top ones from the ladder.
+4. Every fastener is in reach.
 5. Screenshots of each layer, inside and outside, have been looked at. Taking the family house apart works as before.
 
 **Playtest:** did you want to build the second wall? What dragged: carrying, screwing or the ladder?

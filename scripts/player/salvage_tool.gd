@@ -6,7 +6,6 @@ signal focus_changed(target: Node3D)
 signal notice(message: String)
 signal station_used(station: Station)
 
-const Reach := preload("res://scripts/player/reach.gd")
 const HandWrench := preload("res://scripts/player/wrench.gd")
 const HandScrewdriver := preload("res://scripts/player/screwdriver.gd")
 const ElectricWrench := preload("res://scripts/player/electric_wrench.gd")
@@ -27,7 +26,6 @@ var shelf_hint: String:
 var mode := "auto"
 var active_tool := "wrench"
 var on_connection := false
-var too_far := "" # Why the aimed fastener is out of reach, or nothing.
 var target: Node3D
 var bolt_index := -1
 var release_contact := Vector3.INF
@@ -153,8 +151,7 @@ func _equip() -> void:
 	cutter.visible = hands_free and active_tool in ["powered", "plasma"]
 	var plasma := active_tool == "plasma"
 	var fits: bool = (hands_free and on_connection and target is ScrapComponent and bolt_index >= 0
-		and not town.line.detached(target.id) and active_tool in Connections.ACCEPTS.get(connection, [])
-		and not too_far)
+		and not town.line.detached(target.id) and active_tool in Connections.ACCEPTS.get(connection, []))
 	_light(target.bolts[bolt_index] if fits else null, connection)
 	if plasma_coil.visible != plasma:
 		plasma_coil.visible = plasma
@@ -233,7 +230,6 @@ func scan(delta: float) -> void:
 		if not exterior_only or next.to_local(origin).z > next.data.size.z * 0.5:
 			index = next.bolt_at(hit.position)
 	on_connection = index >= 0
-	too_far = Reach.problem(town.player, next.bolts[index].global_position, next) if on_connection and town else ""
 	if next != target or index != bolt_index:
 		target = next
 		bolt_index = index
@@ -244,7 +240,7 @@ func scan(delta: float) -> void:
 		turning = _quick_turn_pending
 		if delta > 0:
 			_quick_turn_pending = false
-	var working := turning and on_connection and not too_far and not _carrying() and not stowed() and delta > 0
+	var working := turning and on_connection and not _carrying() and not stowed() and delta > 0
 	var cutting := false
 	wrenching = false
 	if working and target is ScrapComponent and bolt_index >= 0 and not active_tool.is_empty():

@@ -1,5 +1,4 @@
 extends SceneTree
-const Reach := preload("res://scripts/player/reach.gd")
 
 const PlotLayout := preload("res://scripts/salvage/plot_layout.gd")
 const Devices := preload("res://scripts/salvage/device_catalog.gd")
@@ -138,9 +137,6 @@ func strip(id: String) -> bool:
 	var part: ScrapComponent = parts[id]
 	if not line.detached(id):
 		for i in part.bolts.size():
-			# A screw over the head is not turned from the ground.
-			if line.progress(id, i) < 1.0 and high(id, i) and not ladder_sight(id, i):
-				return false
 			if not game.town.turn(part, i, 10):
 				return false
 	put_ladder_back()
@@ -180,8 +176,6 @@ func look(point: Vector3) -> void:
 # Only accept a real camera hit from a standing position clear of colliders.
 func sight(id: String, bolt := -1) -> bool:
 	var part: ScrapComponent = parts[id]
-	if bolt >= 0 and high(id, bolt):
-		return ladder_sight(id, bolt)
 	put_ladder_back()
 	var point := part.global_position if bolt < 0 else part.bolts[bolt].global_position
 	var direction: Vector3 = line.catalog[id].approach
@@ -205,13 +199,8 @@ func sight(id: String, bolt := -1) -> bool:
 				look(point)
 				if tool.target == part and (bolt < 0 or tool.bolt_index == bolt):
 					return true
-	return false
-
-# Is this screw of the house over the head of someone standing under it?
-func high(id: String, bolt: int) -> bool:
-	var part: ScrapComponent = parts[id]
-	var point: Vector3 = part.bolts[bolt].global_position
-	return (part.data.has("footprint") or part.data.get("high_work", false)) and point.y - game.plot.Platform.height_at(game.plot, point) > Reach.HIGH
+	# A house and a vehicle have places only the ladder gets to.
+	return bolt >= 0 and (part.data.has("footprint") or part.data.get("fixed", false)) and game.town.ladder and ladder_sight(id, bolt)
 
 # Off the ladder and the ladder away, so it stands in nobody's way.
 func put_ladder_back() -> void:
@@ -230,7 +219,7 @@ func roof_sight(id: String, bolt: int) -> bool:
 	for aside: Vector3 in [Vector3.RIGHT, Vector3.LEFT, Vector3.BACK, Vector3.FORWARD]:
 		player.global_position = point + aside * 0.7 + Vector3.UP * 0.05
 		look(point)
-		if tool.target == parts[id] and tool.bolt_index == bolt and tool.too_far.is_empty():
+		if tool.target == parts[id] and tool.bolt_index == bolt:
 			return true
 	return false
 
@@ -254,13 +243,13 @@ func mount_ladder() -> bool:
 	player.step(Vector3.FORWARD, player.walk_speed, STEP)
 	return ladder.in_use()
 
-# Climb until the screw is under the crosshair and within reach.
+# Climb until the screw is under the crosshair.
 func climb_to(id: String, bolt: int) -> bool:
 	var ladder: Ladder = game.town.ladder
 	var point: Vector3 = parts[id].bolts[bolt].global_position
 	for i in 80:
 		look(point)
-		if tool.target == parts[id] and tool.bolt_index == bolt and not tool.too_far:
+		if tool.target == parts[id] and tool.bolt_index == bolt:
 			return true
 		var before := ladder.climb
 		if before > ladder.top_climb() - 0.001:

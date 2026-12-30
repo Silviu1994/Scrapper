@@ -318,11 +318,11 @@ func _fittings(game: Node) -> void:
 		for i in 2:
 			await _aim(player, part.bolts[i].global_position)
 			player.tool.scan(0)
-			if front and player.tool.too_far:
+			if front and (player.tool.target != part or player.tool.bolt_index != i):
 				var stand := player.global_position
 				_check(await _on_ladder(player, stand, frame * Vector3(1, 0.6, 3)) and await _climb_to(player, part, i),
 					"reach the top hinge from the ladder")
-			if player.tool.target == part and player.tool.bolt_index == i and player.tool.too_far.is_empty():
+			if player.tool.target == part and player.tool.bolt_index == i:
 				var glows := func() -> bool:
 					return part.bolts[i].find_children("*", "GeometryInstance3D", true, false).any(
 						func(mesh: GeometryInstance3D) -> bool: return mesh.material_overlay != null)
@@ -403,11 +403,11 @@ func _double_door(game: Node, frame: Transform3D) -> void:
 	for i in 2:
 		await _aim(player, a.bolts[i].global_position)
 		player.tool.scan(0)
-		if player.tool.too_far:
+		if player.tool.target != a or player.tool.bolt_index != i:
 			var stand := player.global_position
 			_check(await _on_ladder(player, stand, a.global_position - Vector3.UP * 0.6) and await _climb_to(player, a, i),
 				"reach the double door's top hinge from the ladder")
-		if player.tool.target == a and player.tool.bolt_index == i and player.tool.too_far.is_empty():
+		if player.tool.target == a and player.tool.bolt_index == i:
 			game.town.turn(a, i, 5.0)
 		_leave_ladder(player)
 	_check(game.state.line.detached(a.id) and not game.state.line.detached(b.id) and b.door_open, "independent double door salvage")

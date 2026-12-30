@@ -279,7 +279,7 @@ func _seen_crouching() -> Array[String]:
 	player.eyes.position.y = tall
 	return found
 
-# With the truck up, the cab is over head height; a ladder or the button solves it.
+# With the truck up, the cab is over head height, and still the tool's reach is all that counts.
 func _high_work() -> void:
 	lift.snap(true)
 	await physics_frame
@@ -290,18 +290,9 @@ func _high_work() -> void:
 	var side := signf(point.x - HOME.x)
 	player.global_position = Vector3(point.x + side * 1.0, 0.01, point.z)
 	look(point)
-	check(tool.target == roof and tool.too_far == "Too high   /   Needs the ladder",
-		"Raised, the cab roof is too high: '%s'" % tool.too_far)
-	var climbed := ladder_sight(id, 0)
-	check(climbed and tool.too_far.is_empty(), "From the ladder it is in reach: %s '%s' from %s at %s" % [
-		climbed, tool.too_far, player.global_position - HOME, point - HOME])
-	put_ladder_back()
-	lift.snap(false)
-	await physics_frame
-	await physics_frame
-	check(sight(id, 0) and tool.too_far.is_empty(), "Lowered, from the ground")
-	lift.snap(true)
-	await physics_frame
+	check(tool.target == roof and tool.bolt_index == 0 and point.y > 2.2, "Raised, aim at the cab roof %.2f up" % point.y)
+	turn_bolt(10)
+	check(line.progress(id, 0) == 1.0, "Its bolt comes out from the floor")
 	var walked := true
 	for x: float in [0.0, 0.9, -0.9]:
 		player.global_position = HOME + Vector3(x, 0.01, 4.6)
@@ -336,7 +327,7 @@ func _reach(id: String, bolt := -1) -> bool:
 					continue
 				player.global_position = spot
 				look(point)
-				if tool.target == part and (bolt < 0 or tool.bolt_index == bolt) and tool.too_far.is_empty():
+				if tool.target == part and (bolt < 0 or tool.bolt_index == bolt):
 					return true
 	return false
 

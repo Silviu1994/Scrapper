@@ -139,13 +139,12 @@ function Get-Suites([string] $File) {
         '^scripts/cart/cart_stand\.gd$' { 'cart', 'depot'; break }
         '^scripts/cart/' { 'cart'; break }
 
-        # The ladder, and how far the player reaches from it.
+        # The ladder.
         '^scripts/ladder/' { 'ladder'; break }
         # What the ladder and the worktable share, then the worktable's own.
         '^scripts/gear/gear_stand\.gd$' { 'ladder', 'bench', 'radio', 'depot'; break }
         '^scripts/gear/' { 'ladder', 'bench', 'radio'; break }
         '^scripts/worktable/' { 'bench'; break }
-        '^scripts/player/reach\.gd$' { 'ladder', 'mechanic_view'; break }
         '^scripts/player/mechanic_view\.gd$' { 'mechanic_view'; break }
 
         # Frames, rooms, houses and the ground.

@@ -871,7 +871,7 @@ func _jump_sight(part: ScrapComponent, bolt: int) -> bool:
 					break
 				player.step(Vector3.ZERO, 0.0, STEP)
 				look(point)
-				if tool.target == part and (bolt < 0 or (tool.bolt_index == bolt and tool.too_far.is_empty())):
+				if tool.target == part and (bolt < 0 or tool.bolt_index == bolt):
 					return true
 	return false
 
@@ -903,7 +903,7 @@ func _search(id: String, bolt: int, distances: Array) -> bool:
 					continue
 				player.global_position = spot
 				look(point)
-				if tool.target == part and (bolt < 0 or tool.bolt_index == bolt) and tool.too_far.is_empty():
+				if tool.target == part and (bolt < 0 or tool.bolt_index == bolt):
 					return true
 	return false
 
@@ -2413,6 +2413,8 @@ func _show_room(entry: Dictionary) -> void:
 	if entry.name == "house:family_house":
 		await _house_doors("plot_%03d_" % entry.item)
 		await _house_roof("plot_%03d_" % entry.item, pose)
+	if entry.bare:
+		await _top_screw(entry.name, own)
 	if not pictures:
 		return
 	var middle := pose.origin + Vector3.UP * 1.2
@@ -2437,6 +2439,35 @@ func _show_room(entry: Dictionary) -> void:
 	await _view(entry.name + "_plan", pose * Vector3(0, maxf(size.x, size.y) * 2.2, 2.0), pose.origin)
 	for id: String in lid:
 		parts[id].show()
+
+# A screw over the head comes out from the floor beside the wall, with no ladder.
+func _top_screw(name: String, own: Array) -> void:
+	select_key(KEY_1)
+	for id: String in own:
+		if line.catalog[id].kind != "siding":
+			continue
+		for bolt in parts[id].bolts.size():
+			var head: Node3D = parts[id].bolts[bolt]
+			var stand := head.global_position + head.global_basis.z.slide(Vector3.UP).normalized() * 1.3
+			stand.y = game.plot.Platform.height_at(game.plot, stand) + 0.01
+			var up := head.global_position.y - stand.y
+			if up <= 2.4 or line.connection(id, bolt) != "screw" or not line.blocker(id, bolt, tool.mode).is_empty():
+				continue
+			player.global_position = stand
+			await physics_frame
+			look(head.global_position)
+			if tool.target != parts[id] or tool.bolt_index != bolt:
+				continue
+			if pictures:
+				select_key(KEY_V)
+				tool.mechanic.refresh()
+				game.hud.show()
+				await _capture(name + "_top_screw")
+				select_key(KEY_V)
+			turn_bolt(10)
+			check(line.progress(id, bolt) == 1.0, "%s: a screw %.2f up comes out from the floor" % [name, up])
+			return
+	check(false, name + ": no screw over the head found to try")
 
 # The roofs come off from the top: caps before iron, iron before timber.
 func _house_roof(prefix: String, pose: Transform3D) -> void:

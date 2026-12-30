@@ -535,8 +535,6 @@ func _component_card(mid: Vector2, part: ScrapComponent) -> void:
 			var access := tool.town.access_blocker(part.id)
 			if access:
 				reason = access
-		if not reason and index >= 0:
-			reason = tool.too_far
 		var removed := 0
 		for i in part.bolts.size():
 			removed += int(line.progress(part.id, i) == 1.0)

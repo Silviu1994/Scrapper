@@ -228,7 +228,7 @@ func _strip_part(id: String, phases: Dictionary) -> bool:
 	for i in part.bolts.size():
 		var fixing: String = part.data.connections[i]
 		fixture.select_key(KEY_1 if fixing == "screw" else KEY_2)
-		if not fixture._reach(id, i) or not fixture.tool.too_far.is_empty():
+		if not fixture._reach(id, i):
 			printerr("Unreachable fastener: ", id, " ", i + 1)
 			return false
 		used_ladder = used_ladder or game.town.ladder.in_use()

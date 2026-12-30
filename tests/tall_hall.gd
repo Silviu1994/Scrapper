@@ -234,7 +234,7 @@ func _roof_bolt(id: String, bolt: int) -> bool:
 				continue
 			player.global_position = at
 			look(point)
-			if tool.target == parts[id] and tool.bolt_index == bolt and tool.too_far.is_empty():
+			if tool.target == parts[id] and tool.bolt_index == bolt:
 				return true
 	return false
 

@@ -267,9 +267,6 @@ func _clear_away(ids: Array, gone := {}) -> Dictionary:
 func _from_yard(id: String, bolt: int) -> bool:
 	var point: Vector3 = parts[id].bolts[bolt].global_position
 	var out: Vector3 = line.catalog[id].approach.slide(Vector3.UP).normalized()
-	# A screw over the head is worked from the ladder.
-	if not line.detached(id) and high(id, bolt):
-		return ladder_sight(id, bolt)
 	put_ladder_back()
 	for away: float in [1.0, 1.4, 2.0]:
 		var stand := point + out * away
@@ -278,7 +275,8 @@ func _from_yard(id: String, bolt: int) -> bool:
 		look(point)
 		if tool.target == parts[id] and tool.bolt_index == bolt:
 			return true
-	return false
+	# What the ground does not reach is worked from the ladder.
+	return not line.detached(id) and ladder_sight(id, bolt)
 
 # Draw a part afresh and find how far its lowest point is above the house floor.
 func _lowest(id: String) -> float:
@@ -912,7 +910,7 @@ func _on_iron(id: String, screw: int) -> bool:
 				continue
 			player.global_position = pos
 			look(point)
-			if tool.target == parts[id] and tool.bolt_index == screw and tool.too_far.is_empty():
+			if tool.target == parts[id] and tool.bolt_index == screw:
 				return true
 	return false
 
@@ -951,7 +949,7 @@ func _from_roof(id: String, screw: int) -> bool:
 			continue
 		player.global_position = pos
 		look(point)
-		if tool.target == parts[id] and tool.bolt_index == screw and tool.too_far.is_empty():
+		if tool.target == parts[id] and tool.bolt_index == screw:
 			return true
 	return false
 

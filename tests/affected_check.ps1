@@ -101,7 +101,7 @@ $cases = @(
     @('empty_plot depot street testing:truck_garage', 'data/maps/street.tres', 'scripts/sites/plot_yard.gd'),
     @('shredder_feed contract', 'scripts/factory/push_button.gd'),
     @('ladder', 'scripts/ladder/ladder.gd', 'tests/ladder.gd'),
-    @('ladder mechanic_view', 'scripts/player/reach.gd'),
+    @('mechanic_view', 'scripts/player/mechanic_view.gd'),
     @('mechanic_view', 'scripts/player/mechanic_view.gd', 'tests/mechanic_view.gd'),
     @('testing:mechanic_manual', 'scripts/ui/mechanic_manual.gd', 'scripts/ui/manual_book.gd', 'scripts/ui/manual_catalog.gd',
         'scripts/ui/manual_illustration.gd', 'tests/manual_check.gd'),

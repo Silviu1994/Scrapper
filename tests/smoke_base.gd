@@ -96,12 +96,12 @@ func _on_ladder(player: FirstPersonController, stand: Vector3, aim: Vector3) -> 
 	player.step(Vector3.FORWARD, player.walk_speed, 1.0 / 60.0)
 	return ladder.in_use()
 
-# Climb until the aimed screw is within reach.
+# Climb until the screw is under the crosshair.
 func _climb_to(player: FirstPersonController, part: ScrapComponent, i: int) -> bool:
 	for step in 40:
 		await _aim(player, part.bolts[i].global_position)
 		player.tool.scan(0)
-		if player.tool.target == part and player.tool.bolt_index == i and player.tool.too_far.is_empty():
+		if player.tool.target == part and player.tool.bolt_index == i:
 			return true
 		if not player.ladder:
 			break

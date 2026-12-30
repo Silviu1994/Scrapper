@@ -149,29 +149,16 @@ func _test_yard_house() -> void:
 	check(line.blocker(YARD_DOOR, 1).is_empty() and line.blocker(YARD_DOOR + "_right", 1).is_empty()
 		and line.blocker(light, 0).is_empty(),
 		"Both front leaves and the light over them are free with the porch up")
-	# Work from the ground first. Move the ladder in if the upper hinge needs it.
 	var ground := Vector3.ZERO
 	for index in [1, 0, 2]:
-		var hinge := door.bolts[index].global_position
-		var reached := sight(YARD_DOOR, index) and tool.too_far.is_empty()
+		var reached := sight(YARD_DOOR, index)
 		if index == 1:
 			ground = player.global_position
-		elif not reached:
-			# Put the feet on flat ground beside the doorstep, clear of the stair slope.
-			var stand: Vector3 = hinge + door.global_basis.z * 3.2 + door.global_basis.x * 1.2
-			stand.y = 0.02
-			var aim: Vector3 = hinge + door.global_basis.x * 0.85
-			aim.y = 0.75
-			if place_ladder(stand, aim):
-				await physics_frame
-				reached = mount_ladder() and climb_to(YARD_DOOR, index)
-			if not reached:
-				reached = ladder_sight(YARD_DOOR, index)
 		if reached:
 			turn_bolt(STEP)
 		check(reached and line.progress(YARD_DOOR, index) == 1.0,
-			"Remove house hinge %d (reached %s, target %s, joint %d, reach '%s', blocker '%s')" %
-			[index + 1, reached, tool.target, tool.bolt_index, tool.too_far, line.blocker(YARD_DOOR, index, tool.mode)])
+			"Remove house hinge %d (reached %s, target %s, joint %d, blocker '%s')" %
+			[index + 1, reached, tool.target, tool.bolt_index, line.blocker(YARD_DOOR, index, tool.mode)])
 	put_ladder_back()
 	await physics_frame
 	var ready := YARD_DOOR in line.ready

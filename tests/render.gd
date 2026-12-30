@@ -1268,7 +1268,7 @@ func _ladder() -> void:
 	var reach := func(part: ScrapComponent, screw: int) -> bool:
 		for i in 60:
 			await look.call(part.bolts[screw].global_position)
-			if tool.target == part and tool.bolt_index == screw and tool.too_far.is_empty():
+			if tool.target == part and tool.bolt_index == screw:
 				return true
 			ladder.climb_move(Vector3.FORWARD, 1.0 / 15.0)
 		return false

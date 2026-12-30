@@ -62,16 +62,14 @@ func _honest(label: String) -> void:
 	for key: Array in view.marked:
 		var part: ScrapComponent = parts[key[0]]
 		var held: String = line.blocker(key[0], key[1], tool.mode) + game.town.access_blocker(key[0])
-		var high_up := Reach.problem(player, _head(key).global_position, part)
 		var ok := false
 		match view.marked[key]:
-			Look.BRIGHT: ok = held.is_empty() and high_up.is_empty()
+			Look.BRIGHT: ok = held.is_empty()
 			Look.DIM: ok = not held.is_empty()
-			Look.HIGH: ok = held.is_empty() and not high_up.is_empty()
 		if (not ok or _tint_of(key) == null or line.connection(key[0], key[1]) not in _takes(tool.active_tool)
 				or line.progress(key[0], key[1]) >= 1.0
 				or player.eyes.global_position.distance_to(_head(key).global_position) > 6.0):
-			wrong.append([key, view.marked[key], held, high_up])
+			wrong.append([key, view.marked[key], held])
 	check(wrong.is_empty(), "%s: all %d marks agree with the game: %s" % [label, view.marked.size(), wrong.slice(0, 3)])
 
 func _takes(name: String) -> Array:
@@ -234,20 +232,11 @@ func _behind_a_panel() -> void:
 func _high() -> void:
 	tool.select_mode("screwdriver")
 	await _indoors()
-	var key := _find(Look.HIGH)
-	check(not key.is_empty(), "A free screw too high from the floor has the third look")
-	var high_tint := _tint_of(key)
-	check(high_tint != null and high_tint.albedo_color.b > high_tint.albedo_color.r, "High screws are blue")
-	check(ladder_sight(key[0], key[1]), "The ladder gets to it")
-	await physics_frame
-	view.refresh()
-	var ready_tint := _tint_of(key)
-	check(view.look_of(key[0], key[1]) == Look.BRIGHT and ready_tint != null
-			and ready_tint.albedo_color.r > ready_tint.albedo_color.b, "Gold from the ladder")
-	_honest("On the ladder")
-	put_ladder_back()
-	await _indoors()
-	check(view.look_of(key[0], key[1]) == Look.HIGH, "And out of reach again without it")
+	var floor_y := player.global_position.y
+	var key := _find(Look.BRIGHT, func(mark: Array) -> bool: return _head(mark).global_position.y - floor_y > 2.2)
+	check(not key.is_empty(), "A free screw over the head is ready from the floor")
+	var tint := _tint_of(key)
+	check(tint != null and tint.albedo_color.r > tint.albedo_color.b, "And gold like the rest")
 
 # Fastener held by another part: take that off and it turns bright.
 func _blocked_part() -> void:

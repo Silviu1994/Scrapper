@@ -89,7 +89,6 @@ In `data/vehicles/mining_truck.tres`:
 
 | Field | What it says |
 | --- | --- |
-| `high_work` | A fastener more than 2.2 m above the player's feet is too high, as on a house |
 | `word`, `belly` | "truck", and 0.6 m: a lift raises it 1.45 m |
 | `lift_points` | The four points under the chassis rails where the arms carry it, in the truck's own axes |
 | `lift` in each row | Whether that load is reached with the truck up, down or either. Only the checks read it |

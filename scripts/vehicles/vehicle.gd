@@ -10,8 +10,6 @@ const Parts := preload("res://data/vehicles/vehicle_parts.tres")
 @export var belly := 0.0
 ## Where a lift's arms carry it, at the underside: two on the left (+X), two on the right.
 @export var lift_points := PackedVector3Array()
-## Too big to work on everywhere from the ground: a fastener high over the player's feet is out of reach.
-@export var high_work := false
 
 func _library() -> Resource:
 	return Parts
@@ -28,7 +26,6 @@ func mount(catalog: Dictionary, instance_id: String, origin: Vector3, yaw: float
 	for entry: Dictionary in parts:
 		var spec: Dictionary = catalog[_prefix(instance_id) + entry.key]
 		spec.fixed = true
-		spec.high_work = high_work
 		# What a lift's arms hold.
 		spec.carried = entry.get("carried", false)
 		# What the aim card says, where its usual line would be wrong.

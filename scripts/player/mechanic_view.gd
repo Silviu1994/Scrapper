@@ -2,13 +2,11 @@ extends Node3D
 
 # Mechanic view: tint fasteners that fit the tool in hand within one room of the eyes.
 # The parts nearby come from the physics space; the whole plot is never gone through.
-const Reach := preload("res://scripts/player/reach.gd")
 const RADIUS := 6.0
-enum Look { NONE, BRIGHT, DIM, HIGH } # Ready now, held by something, or out of reach.
+enum Look { NONE, BRIGHT, DIM } # Ready now, or held by something.
 const TINTS := {
 	Look.BRIGHT: Color(1.0, 0.69, 0.15),
 	Look.DIM: Color(0.55, 0.42, 0.28),
-	Look.HIGH: Color(0.37, 0.74, 1.0),
 }
 const LIFT := 0.02 # Beyond the head, where the sight line ends.
 const EVERY := 0.25 # Seconds between looks while nothing has changed.
@@ -31,7 +29,6 @@ var _from := Vector3.INF
 var _queue: Array = [] # Parts still to be asked in the look under way.
 var _found := {}
 var _laden := {}
-var _floor := 0.0
 var _sight: PhysicsRayQueryParameters3D
 
 func setup(tool: SalvageTool) -> void:
@@ -134,7 +131,6 @@ func _begin() -> void:
 	for shelf: String in town.shelf_loads.values():
 		if town.parts.has(shelf):
 			_laden[town.parts[shelf].data.object_id] = true
-	_floor = Reach.floor_under(town.player)
 	_found = {}
 	_queue = parts.keys()
 	if _queue.is_empty():
@@ -174,8 +170,6 @@ func _mark(part: ScrapComponent, space: PhysicsDirectSpaceState3D) -> void:
 		if blocked == null:
 			blocked = _blocked(part)
 		var look := Look.DIM if blocked else Look.BRIGHT
-		if look == Look.BRIGHT and Reach.problem(_tool.town.player, head.global_position, part, _floor):
-			look = Look.HIGH
 		_found[[part.id, i]] = {"look": look, "head": head, "joint": part.data.connections[i]}
 
 # Held by another part or a load. The same answer as ScrapLine.blocker, without its search of the

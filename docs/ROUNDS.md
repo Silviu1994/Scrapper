@@ -105,9 +105,8 @@ is kept, move it to Done as one line.
 - **Yard and driveway.** Packed dirt, a fence around the plot, and a driveway beside a house set back from the street.
 - **A car in the driveway.** The Sol hatchback, the first piece of the [vehicle library](VEHICLE_LIBRARY.md). It stays
   where it is and is taken apart there; its parts are carried.
-- **Ladders.** Work above reach needs one. They hang at the workshop, are carried and set up by hand.
-- **Mechanic view.** V lights the fasteners that fit the tool in hand within 6 m: bright is ready, faint is blocked, blue
-  arrows are out of reach. In Auto the last tool's marks stay lit. Not played by hand or measured for speed yet.
+- **Ladders.** For getting closer to what the tool can't reach. They hang at the workshop, are carried and set up by hand.
+- **Mechanic view.** V lights the fasteners that fit the tool in hand within 6 m: bright is ready, faint is blocked. In Auto the last tool's marks stay lit. Not played by hand or measured for speed yet.
 - **The first contract.** Melting 20 ingots lights a FINISH button on the back of the workshop. The player may leave or stay.
   A short result follows, then the same map again until selling and the second map exist.
 - **The bill.** The player owes Sol 750 credits for the workshop, ladder, radio and two tools. Sol keeps a quarter of every
@@ -179,6 +178,7 @@ is kept, move it to Done as one line.
 - **The old Sol yard is gone** (B6). Its booth too. The travel page shows the family house and the Depot.
 - **A shorter drive** (L1). The street appears after 8 s instead of 15 on the laptop, the first time after 17 instead of 28.
 - **The truck garage** (A6). A complete job in its own [preview](<../tools/Truck garage.cmd>) with a mining truck on a lift, a hall and two pieces of furniture. Rack 10 components and melt 23 iron to finish.
+- **No height rule** (30 December). Whatever the tool reaches can be undone; the ladder is only for getting closer.
 
 ## Next
 
