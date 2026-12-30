@@ -181,6 +181,7 @@ is kept, move it to Done as one line.
 - **The demo job** (S2). A new game starts in the Depot's bay with a porch bench and a fridge: one ingot, two components, FINISH, first sale, then the
   family house. "Skip the start" is in the Esc menu. [Open it](<../tools/Game start.cmd>).
 - **The old Sol yard is gone** (B6). Its booth too. The travel page shows the family house and the Depot.
+- **The wheel only drives** (B6). A Sol kiosk behind the ramp hands in jobs, gives the next one, sells, buys and takes payments, also for the demo job. No FINISH at a job; the wheel lists the Depot and the taken job. This replaces FINISH and selling at the wheel in the lines above.
 - **A shorter drive** (L1). The street appears after 8 s instead of 15 on the laptop, the first time after 17 instead of 28.
 - **The truck garage** (A6). A complete job in its own [preview](<../tools/Truck garage.cmd>) with a mining truck on a lift, a hall and two pieces of furniture. Rack 10 components and melt 23 iron to finish.
 - **No height rule** (30 December). Whatever the tool reaches can be undone; the ladder is only for getting closer.
