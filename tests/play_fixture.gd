@@ -346,3 +346,37 @@ func use_machine(title: String) -> bool:
 		return false
 	press_e()
 	return true
+
+# The driver's seat of this truck.
+func wheel() -> WheelSeat:
+	return game.town.crawler.find_child("Wheel", true, false)
+
+# Sit at the wheel and pick a place on the truck's screen. False: it is dark there. On true the next
+# scene is up, for the test to take over.
+func drive(title: String) -> bool:
+	game.use_station(wheel())
+	var button: Button = game.truck_screen.travel.buttons[title]
+	if button.disabled:
+		game._stand_up()
+		return false
+	var old := game.get_instance_id()
+	button.pressed.emit()
+	for i in 120:
+		await physics_frame
+		if current_scene != null and current_scene.get_instance_id() != old:
+			return true
+	return false
+
+# Everything the travel page says, as a player reads it, then up again.
+func travel_says() -> Array:
+	game.use_station(wheel())
+	var said := Array(game.truck_screen.travel.said())
+	game._stand_up()
+	return said
+
+# Whether a place can be picked there now.
+func travel_open(title: String) -> bool:
+	game.use_station(wheel())
+	var open: bool = not game.truck_screen.travel.buttons[title].disabled
+	game._stand_up()
+	return open

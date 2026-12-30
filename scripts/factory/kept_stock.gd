@@ -143,6 +143,19 @@ static func components(line: ScrapLine, save: SolSave) -> Array[Dictionary]:
 			kept.append(_entry(line.catalog[line.held], place))
 	return kept
 
+# A component in the hands that comes along goes to the place the save gave it, so the line and the save agree
+# while the truck still stands there.
+static func rack_held(line: ScrapLine, town: ScrapTown) -> void:
+	var id := line.held
+	if not id or not line.is_valuable(id):
+		return
+	var place := _free_place(line.racked_parts, line.catalog, Slots.size_of(line.catalog[id]))
+	if place.is_empty():
+		return
+	line.racked_parts[id] = place
+	line.held = ""
+	town.place_on_rack(town.parts[id])
+
 # The title of a component in the hands that the rack has no room left for, or nothing.
 static func left_in_hand(line: ScrapLine) -> String:
 	if not line.held or not line.is_valuable(line.held):

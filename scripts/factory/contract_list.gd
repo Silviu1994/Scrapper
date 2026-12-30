@@ -3,5 +3,5 @@ extends Resource
 
 ## The contract a game opens in.
 @export var opening: ContractTerms
-## The contracts of the board, which shows the first.
-@export var contracts: Array[ContractTerms] = []
+## The places of the truck's travel page, jobs among them, in the order listed.
+@export var places: Array[TravelPlace] = []

@@ -42,6 +42,7 @@ func setup(normal: Font, bold: Font) -> void:
 	pages.custom_minimum_size.y = PAGE_HEIGHT
 	column.add_child(pages)
 	pages.add_child(sell_page)
+	sell_page.empty_hint = "   /   Go to the wheel"
 	sell_page.setup(normal, bold)
 	sell_page.sell_requested.connect(sell_requested.emit)
 	sell_page.sell_all_requested.connect(sell_all_requested.emit)

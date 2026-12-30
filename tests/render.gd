@@ -1477,12 +1477,6 @@ func _sol_yard() -> void:
 	game.hud.notify("Contract complete   /   27 iron melted, 7 above", 60.0)
 	await _yard_shot(game, "yard_arrival")
 	game.hud.notify("")
-	var board: Node3D = game.get_node("ContractBoard")
-	pilot.global_position = board.to_global(Vector3(0, 0.02, 1.9))
-	await physics_frame
-	await physics_frame
-	_aim(pilot, board.global_position + Vector3.UP * 1.45)
-	await _yard_shot(game, "yard_board_dark")
 	var booth: Node3D = game.booth
 	pilot.global_position = booth.to_global(Vector3(0, 0.02, 2.6))
 	await physics_frame
@@ -1502,18 +1496,11 @@ func _sol_yard() -> void:
 		page.plus.button_up.emit()
 	await _yard_shot(game, "bill_paying")
 	game.booth_screen.close.pressed.emit()
-	pilot.global_position = board.to_global(Vector3(0, 0.02, 1.9))
-	await physics_frame
-	await physics_frame
-	_aim(pilot, board.global_position + Vector3.UP * 1.45)
-	await _yard_shot(game, "yard_board")
 	var camera := Camera3D.new()
 	game.add_child(camera)
 	camera.fov = 75.0
 	camera.make_current()
 	game.hud.hide()
-	camera.look_at_from_position(board.to_global(Vector3(1.0, 1.7, -2.3)), board.to_global(Vector3(0, 1.3, 0)))
-	await _yard_shot(game, "yard_board_back")
 	for shot: Array in [["yard_far_corner", Vector3(-6, 1.7, -95.5), Vector3(7, 2.0, -86)],
 			["yard_other_corner", Vector3(5.5, 1.7, -81), Vector3(-3, 1.5, -93)],
 			["yard_up_the_ramp", Vector3(-3, 1.65, -90), Vector3(12, 1.9, -90)],
@@ -1527,7 +1514,7 @@ func _sol_yard() -> void:
 			["yard_overhead", Vector3(-8, 21, -69), Vector3(7, 0, -90)]]:
 		camera.look_at_from_position(shot[1], shot[2])
 		await _yard_shot(game, shot[0])
-	# The last payment, then the bill and the board with nothing owed.
+	# The last payment, then the bill with nothing owed.
 	game.hud.show()
 	pilot.eyes.make_current()
 	game.save.credits = 1000
@@ -1539,11 +1526,6 @@ func _sol_yard() -> void:
 	page.pay.pressed.emit()
 	await _yard_shot(game, "bill_paid")
 	game.booth_screen.close.pressed.emit()
-	pilot.global_position = board.to_global(Vector3(0, 0.02, 1.9))
-	await physics_frame
-	await physics_frame
-	_aim(pilot, board.global_position + Vector3.UP * 1.45)
-	await _yard_shot(game, "yard_board_paid")
 	game.set_paused(true)
 	await capture("yard_paused")
 	paused = false

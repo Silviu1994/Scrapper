@@ -13,6 +13,7 @@ const FrameTool := preload("res://scripts/player/frame_tool.gd")
 const CONTRACTS := preload("res://data/contracts.tres")
 const SOL_YARD := preload("res://data/maps/sol_yard.tres")
 const KeptStock := preload("res://scripts/factory/kept_stock.gd")
+const Travel := preload("res://scripts/factory/travel.gd")
 const MobileFactory := preload("res://scripts/factory/mobile_factory.gd")
 const TESTING_STAGE_PATH := "res://tests/testing_stage.gd"
 const TEST_YARD_FINISHES := ["clean", "weathered"]
@@ -26,7 +27,8 @@ const GAME := "res://scenes/plot.tscn"
 @export var preview_credits := 0
 # The map and the running contract, or null, of the next fresh scene. It reads them once.
 static var _next: Array = []
-static var _report := "" # How the last contract went, said on arriving.
+static var _report := "" # What to say on arriving.
+static var _by_road := false # The next scene is driven to, and comes out of the dark.
 var map: MapPlan
 var _leaving := false
 var plot: PlotLayout
@@ -34,9 +36,12 @@ var editor: PlotEditor
 var fitter: FrameTool
 var contract_screen: ContractScreen
 var booth_screen: BoothScreen
-var board: ContractBoard
 var booth: SolBooth
 var save: SolSave
+var sitting := Sitting.new()
+var truck_screen := TruckScreen.new()
+var shade := RoadShade.new()
+var _places_read := {} # A job to the parts of its place, read again each time the player sits down.
 ## Tools a preview or a test starts with, on top of the bought ones.
 var spare_tools: Array[String] = []
 var plot_path := ""
@@ -44,7 +49,6 @@ var save_path := ""
 var test_yard_finish := ""
 var _test_yard := false
 var _job_announced := false
-var _offered := {} # The parts of the place the board offers, as it stands now.
 
 @onready var player: FirstPersonController = $Player
 @onready var sites: SiteManager = $SiteManager
@@ -144,14 +148,6 @@ func _ready() -> void:
 	else:
 		player.position = map.arrival
 		player.rotation.y = deg_to_rad(map.arrival_yaw)
-	if map.board != Vector3.ZERO:
-		board = ContractBoard.new()
-		add_child(board)
-		board.position = map.board
-		board.rotation.y = deg_to_rad(map.board_yaw)
-		var offered := CONTRACTS.contracts[0]
-		var job := _job_at(offered)
-		board.setup(offered, job, KeptStock.refusal(save, job, _offered), _board_share(job))
 	if map.booth != Vector3.ZERO:
 		booth = SolBooth.new()
 		add_child(booth)
@@ -168,11 +164,12 @@ func _ready() -> void:
 	scrapper.held_up.connect(hud.notify)
 	# The ramp closes the back. In the Sol yard it has no buttons and stays down.
 	$Crawler.ramp.held_up.connect(hud.notify)
+	$Crawler.name_place(Travel.name_of(map))
 	# The cab's side doors stay locked without the kit, as that cab stands outside the fence.
 	for door: SideDoor in $Crawler.side_doors:
 		door.held_up.connect(hud.notify)
 		if not map.kit:
-			door.locked = "Locked in the Sol yard"
+			door.locked = "Locked in the %s" % map.title
 	if map.kit:
 		$Crawler.ramp.add_buttons($World)
 	var smelter := Smelter.new()
@@ -239,6 +236,13 @@ func _ready() -> void:
 	booth_screen.sell_all_requested.connect(_sell_all)
 	booth_screen.pay_requested.connect(_pay)
 	booth_screen.buy_requested.connect(_buy)
+	add_child(sitting)
+	sitting.setup(player)
+	add_child(truck_screen)
+	truck_screen.setup(hud.font, hud.heavy)
+	truck_screen.stand_requested.connect(_stand_up)
+	truck_screen.travel_requested.connect(_drive)
+	state.inventory_changed.connect(_show_travel)
 	if map.keeps_layout:
 		fitter = FrameTool.new()
 		fitter.process_mode = Node.PROCESS_MODE_PAUSABLE
@@ -247,6 +251,10 @@ func _ready() -> void:
 		fitter.ground_changed.connect(_rebuild_floors)
 	town.notice.connect(hud.notify)
 	town.cue.connect(sounds.cue)
+	add_child(shade)
+	if _by_road:
+		_by_road = false
+		shade.lift()
 	if map.kit:
 		sounds.attach_line(scrapper, smelter)
 	set_paused(false)
@@ -256,6 +264,9 @@ func _ready() -> void:
 		else:
 			hud.notify("Could not place " + ", ".join(stage_errors), 10.0)
 		return
+	if booth and save.iron > 0:
+		_report += ("   /   " if _report else "") + "Sell your iron at the %s" % booth.title
+	_point_the_way()
 	if save.read_error:
 		_report = save.read_error
 	if _report:
@@ -276,13 +287,60 @@ func _test_yard_map(arrival: Vector3) -> MapPlan:
 	yard.arrival_yaw = 180.0
 	return yard
 
-# What stands in a contract's place now: for a kept layout, what is saved of it.
+# What a job's place asks of the truck as it is now, and why it can't be taken.
 func _job_at(terms: ContractTerms) -> Dictionary:
-	var there := PlotLayout.new()
-	if terms.map.keeps_layout and not there.read(plot_path):
-		_report = there.read_error
-	_offered = there.catalog()
-	return KeptStock.asked_job(save, _offered, terms.iron_share)
+	if terms not in _places_read:
+		var there := PlotLayout.new()
+		if terms.map.keeps_layout and not there.read(plot_path):
+			_report = there.read_error
+		_places_read[terms] = there.catalog()
+	var job := KeptStock.asked_job(save, _places_read[terms], terms.iron_share)
+	return job.merged({"refusal": KeptStock.refusal(save, job, _places_read[terms])})
+
+func _sit_down(seat: WheelSeat) -> void:
+	if state.line.hands_full():
+		hud.notify(hud.seat_prompt())
+		return
+	if player.tool.mechanic.on:
+		player.tool.mechanic.toggle()
+	player.tool.stop()
+	sounds.cutter.stop()
+	sounds.cue("open")
+	sitting.sit(seat)
+	hud.hide()
+	_places_read.clear()
+	truck_screen.open(Travel.seller(map))
+	_show_travel()
+	if interactive:
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+func _stand_up() -> void:
+	if not sitting.seat or _leaving or shade.falling:
+		return
+	sitting.stand()
+	truck_screen.hide()
+	hud.show()
+	set_paused(false)
+
+# Again whenever an ingot comes out of the smelter while the player sits.
+func _show_travel() -> void:
+	if not sitting.seat:
+		return
+	var running := state.line.contract
+	var count := func(terms: ContractTerms) -> Dictionary:
+		return state.line.job if terms == running else _job_at(terms)
+	truck_screen.travel.show_entries(Travel.entries(CONTRACTS.places, map, running, save, count),
+			state.line.still_missing() if running else {})
+
+# A short dark moment, then the truck is there.
+func _drive(place: TravelPlace) -> void:
+	if _test_yard or _leaving or shade.falling or not sitting.seat or state.line.contract:
+		return
+	if Travel.blocker(place, map, save, _job_at(place.contract) if place.contract else {}):
+		return
+	await shade.fall()
+	_by_road = true
+	_leave(place.destination(), place.contract)
 
 func _rebuild_floors() -> void:
 	var old := $RoomFloors
@@ -389,14 +447,8 @@ func _booth_done(error: String) -> void:
 	if error.is_empty():
 		sounds.cue("upgrade", false, true)
 		_apply_upgrades()
-		if board:
-			# A sale can also free a place for something kept that Sol has no price for.
-			var job := KeptStock.asked_job(save, _offered, board.terms.iron_share)
-			board.update(job, KeptStock.refusal(save, job, _offered), _board_share(job))
+		_point_the_way()
 	booth_screen.refresh(save, error)
-
-func _board_share(job: Dictionary) -> int:
-	return save.share_of(job.minimum_iron * SolSave.PRICES.iron)
 
 func _end_contract() -> void:
 	if _test_yard or not contract_screen.visible or _leaving:
@@ -410,9 +462,44 @@ func _end_contract() -> void:
 		_close_screen()
 		hud.notify(error + "   The contract is still open.", 8.0)
 		return
-	contract_screen.hide()
-	_report = "Contract complete   /   %d iron melted, %d above" % [melted, melted - line.job.minimum_iron]
-	_leave(SOL_YARD, null)
+	KeptStock.rack_held(state.line, town)
+	var report := "Contract complete   /   %d iron melted, %d above" % [melted, melted - line.job.minimum_iron]
+	_close_screen()
+	_close_job()
+	_point_the_way()
+	hud.notify(report, 8.0)
+
+# With no job running: sell what is unsold, where that can be done, and then take the wheel.
+func _point_the_way() -> void:
+	if state.line.contract or _test_yard:
+		hud.way = ""
+	elif booth and save.iron > 0:
+		hud.way = "Sell your iron at the %s" % booth.title
+	else:
+		hud.way = "Contract finished   /   Go to the wheel"
+
+# The job is over where the truck stands: the tools are put away and the workshop's own things go
+# back to it. The player leaves from the seat.
+func _close_job() -> void:
+	if fitter and fitter.active:
+		fitter.set_active(false)
+	if player.tool.mechanic.on:
+		player.tool.mechanic.toggle()
+	player.tool.stop()
+	sounds.cutter.stop()
+	if town.cart:
+		town.cart.let_go()
+	# It was counted with the rest. The rack takes it, or else a tray. It never stays in the hands.
+	if state.line.held_iron and not state.line.put_iron(true) and not state.line.put_iron(false):
+		state.line.held_iron = 0
+	for gear: Gear in [town.ladder, town.worktable, town.radio, town.picture]:
+		if gear:
+			gear.fetch()
+	for gear: StandingGear in [town.radio, town.picture]:
+		gear.portable = false
+	state.line.contract = null
+	player.tool._equip()
+	state.inventory_changed.emit()
 
 # A fresh scene holds nothing of this one. The saved layout is only read.
 func _leave(to: MapPlan, contract: ContractTerms) -> void:
@@ -426,12 +513,20 @@ func _leave(to: MapPlan, contract: ContractTerms) -> void:
 
 func _reload() -> void:
 	if get_tree().reload_current_scene() != OK:
-		_leaving = false
-		_next = []
-		_report = ""
-		hud.show()
-		set_paused(false)
-		hud.notify("Could not load the map. Reopen the game.", 8.0)
+		_load_failed()
+
+func _load_failed() -> void:
+	_leaving = false
+	_next = []
+	_report = ""
+	# Out of the dark and off the seat, so the message is seen.
+	if _by_road:
+		_by_road = false
+		shade.lift()
+	_stand_up()
+	hud.show()
+	set_paused(false)
+	hud.notify("Could not load the map. Reopen the game.", 8.0)
 
 # What is owned goes into the hands and onto the tool wall.
 func _apply_upgrades() -> void:
@@ -450,20 +545,17 @@ func _press_fold(fold: Folding) -> void:
 		sounds.cue("open")
 
 func use_station(station: Station) -> void:
-	if station is ContractBoard:
-		if station.open:
-			_leave(station.terms.map, station.terms)
-		else:
-			hud.notify(station.prompt())
-		return
 	if station is SolBooth:
 		_open_booth()
 		return
 	if station is SideDoor:
 		_press_fold(station)
 		return
-	# A vehicle lift is no machine of the line: it answers with or without a contract.
-	if station is FoldButton and station.fold is VehicleLift:
+	if station is WheelSeat:
+		_sit_down(station)
+		return
+	# A vehicle lift is no machine of the line, and the ramp is the way back in: both answer also with the job closed.
+	if station is FoldButton and (station.fold is VehicleLift or station.fold == $Crawler.ramp):
 		_press_fold(station.fold)
 		return
 	# With no contract running the machines stand idle. The radio always plays.
@@ -496,7 +588,7 @@ func use_station(station: Station) -> void:
 		town.use_machine(station.title, (station as SmelterTray).slot if station is SmelterTray else -1)
 
 func _input(event: InputEvent) -> void:
-	if _leaving:
+	if _leaving or shade.falling:
 		return
 	if editor and editor.visible:
 		if event.is_action_pressed("ui_cancel"):
@@ -509,7 +601,12 @@ func _input(event: InputEvent) -> void:
 			_close_screen()
 			get_viewport().set_input_as_handled()
 		return
-	if map.keeps_layout and not get_tree().paused:
+	if sitting.seat:
+		if event.is_action_pressed("ui_cancel") or _pressed_e(event) or _pressed_walk(event):
+			_stand_up()
+			get_viewport().set_input_as_handled()
+		return
+	if map.keeps_layout and state.line.contract and not get_tree().paused:
 		if event.is_action_pressed("edit_plot"):
 			if fitter.active:
 				fitter.set_active(false)
@@ -530,11 +627,15 @@ func _input(event: InputEvent) -> void:
 func _pressed_e(event: InputEvent) -> bool:
 	return event is InputEventKey and event.physical_keycode == KEY_E and event.pressed and not event.echo
 
+func _pressed_walk(event: InputEvent) -> bool:
+	return (event is InputEventKey and event.physical_keycode in [KEY_W, KEY_A, KEY_S, KEY_D]
+			and event.pressed and not event.echo)
+
 func _notification(what: int) -> void:
 	if not is_node_ready():
 		return
 	if (interactive and what == NOTIFICATION_APPLICATION_FOCUS_OUT and not (editor and editor.visible)
-			and not _screen_open()):
+			and not _screen_open() and not sitting.seat):
 		set_paused(true)
 
 func _quit() -> void:

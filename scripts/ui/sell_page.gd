@@ -17,6 +17,8 @@ const COLUMN := 400.0
 const LIST_HEIGHT := 450.0
 const BUTTON := Vector2(280, 52)
 
+## Said after "Nothing to sell", by a screen that has somewhere to send the player.
+var empty_hint := ""
 var last_job := Label.new()
 var scroll := ScrollContainer.new()
 var columns := HBoxContainer.new()
@@ -99,7 +101,7 @@ func refresh(save: SolSave, error := "") -> void:
 		row.all.text = "Sell all %d" % count if count else "Sold"
 	var sale := save.quote(goods)
 	total.text = ("Everything: %d credits   /   Sol keeps %d   /   You get %d" % [sale.total, sale.share,
-			sale.total - sale.share] if goods else "Nothing to sell")
+			sale.total - sale.share] if goods else "Nothing to sell" + empty_hint)
 	account.text = "%s   /   Your credits: %d" % [
 			"Still owed: %d credits" % save.owed() if save.owed() else "Debt paid", save.credits]
 	last_job.visible = save.last.melted > 0

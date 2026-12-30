@@ -30,6 +30,7 @@ func ask(job: Dictionary, lacking: Dictionary, melted: int, spare := 0, no_room 
 		body.text += "\nThe rack is full: the %s in your hands stays behind." % no_room.to_lower()
 	if shredding:
 		body.text += "\nThe load in the Recycler stays behind."
+	body.text += "\nThen drive on from the wheel."
 	if spare > 0:
 		body.text += "\nScrap for %d more ingot%s stays in the tank." % [spare, "" if spare == 1 else "s"]
 	show()

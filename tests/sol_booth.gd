@@ -1,7 +1,7 @@
 extends "res://tests/play_fixture.gd"
 
 # The booth: FINISH keeps every ingot, the booth pays each ingot and component once less Sol's share of
-# the debt, one, a row or everything, the bill takes extra payments, the board waits while the truck is
+# the debt, one, a row or everything, the bill takes extra payments, the next job waits while the truck is
 # too full, and the Sol save holds it all through a restart. Only the test's own files are used.
 const YARD := preload("res://data/maps/sol_yard.tres")
 const STREET := preload("res://data/maps/street.tres")
@@ -68,6 +68,8 @@ func _finish() -> bool:
 	var old := game.get_instance_id()
 	game.contract_screen.confirm.pressed.emit()
 	game.contract_screen.confirm.pressed.emit()
+	if line.contract or not await drive("Sol yard"):
+		return false
 	return await _arrived(old)
 
 func _arrived(old: int) -> bool:
@@ -130,15 +132,11 @@ func _everything() -> void:
 	_page().confirm.pressed.emit()
 
 func _sale() -> void:
-	var board: ContractBoard = game.board
-	await _aim_at(board, 2.0)
-	var old := game.get_instance_id()
-	check(tool.target == board and not board.open
-		and board.prompt() == "Room for 34 more ingots, this job needs 45. Sell first.",
-		"The board is dark and says why: " + board.prompt())
-	press_e()
-	check(not await _arrived(old) and game.hud.message == board.prompt(), "E on the dark board starts nothing")
-
+	var said := travel_says()
+	check(not travel_open("One house") and "Room for 34 more ingots, this job needs 45. Sell first." in said,
+		"The job is dark and says why: %s" % [said])
+	check("Pays at least 450 credits   /   Sol keeps 113 for your debt" in said,
+		"The travel page shows the full payment and Sol's share")
 	await _aim_at(game.booth, 2.6)
 	check(tool.target == game.booth and game.booth.prompt() == "[ E ]   Sell from the truck", "The booth is aimed at")
 	var screen: BoothScreen = game.booth_screen
@@ -150,8 +148,6 @@ func _sale() -> void:
 	check(list.total.text == "Everything: 200 credits   /   Sol keeps 50   /   You get 150"
 		and list.account.text == "Still owed: 750 credits   /   Your credits: 0",
 		"with Sol's share, what is kept and what is owed: " + list.total.text)
-	check("Sol keeps 113 for your debt" in _board_says() and "Minimum payment 450 credits" in _board_says(),
-		"The board shows the full payment and Sol's share: %s" % [_board_says()])
 	screen.see_bill.pressed.emit()
 	var page := screen.bill_page
 	check(page.is_visible_in_tree() and not screen.sell_page.visible and page.made_out.text.ends_with("Contractor")
@@ -191,18 +187,18 @@ func _sale() -> void:
 		and list.account.text == "Still owed: 700 credits   /   Your credits: 150",
 		"The screen shows what was taken and what is left: " + list.status.text)
 	check(_row().all.disabled and _row().one.disabled and _row().all.text == "Sold" and list.everything.disabled
-		and list.total.text == "Nothing to sell" and line.racked_iron == 0 and state.refined.metal == 0,
+		and list.total.text == "Nothing to sell   /   Go to the wheel" and line.racked_iron == 0 and state.refined.metal == 0,
 		"The row is spent and the rack is empty")
 	check(_stored().get("money") == {"credits": 150.0, "paid": 50.0, "iron_sold": 20.0, "earned": 200.0}
 		and _stored().get("iron") == 0.0, "One write holds the credits, the debt and the sold iron")
-	check(board.open and board.prompt() == "[ E ]   Start the contract", "The board lights")
 	screen.close.pressed.emit()
+	check(travel_open("One house"), "The job lights")
 
 	await _reopen()
 	check(game.map == YARD and game.save.credits == 150 and game.save.owed() == 700 and game.save.iron == 0
-		and game.board.open, "Closed after selling, the credits and the debt are still there")
+		and travel_open("One house"), "Closed after selling, the credits and the debt are still there")
 	game.use_station(game.booth)
-	check(_page().rows.is_empty() and _page().total.text == "Nothing to sell" and _page().everything.disabled
+	check(_page().rows.is_empty() and _page().total.text == "Nothing to sell   /   Go to the wheel" and _page().everything.disabled
 		and game.booth.prompt() == "[ E ]   Open", "Nothing left to sell")
 	game.booth_screen.close.pressed.emit()
 
@@ -213,16 +209,13 @@ func _key(code: Key) -> void:
 	key.pressed = true
 	root.push_input(key)
 
-func _board_start() -> bool:
-	var board: ContractBoard = game.board
-	await _aim_at(board, 2.0)
+func _job_start() -> bool:
 	var old := game.get_instance_id()
-	press_e()
-	return await _arrived(old)
+	return await drive("One house") and await _arrived(old)
 
 # Rack, hands and a melt still going.
 func _second_contract() -> void:
-	check(await _board_start(), "The lit board starts a contract")
+	check(await _job_start(), "The lit job starts from the seat")
 	check(game.map == STREET and line.racked_iron == 0 and state.refined.metal == 0 and line.melted == 0,
 		"The next contract starts with what was not sold, here nothing")
 	var before := FileAccess.get_file_as_bytes(sol)
@@ -230,7 +223,7 @@ func _second_contract() -> void:
 	await _reopen()
 	check(game.map == YARD and game.save.credits == 150 and game.save.iron == 0
 		and FileAccess.get_file_as_bytes(sol) == before, "Quitting during a contract loses only its own iron")
-	check(await _board_start(), "Start it again")
+	check(await _job_start(), "Start it again")
 	_melt_to_rack(20)
 	line.take_iron(true)
 	_cast(0.1)
@@ -246,7 +239,7 @@ func _second_contract() -> void:
 
 # A folder where the temporary file goes makes every write fail.
 func _failed_saves() -> void:
-	check(await _board_start(), "Start a third contract")
+	check(await _job_start(), "Start a third contract")
 	_melt_to_rack(20)
 	var before := FileAccess.get_file_as_bytes(sol)
 	DirAccess.make_dir_absolute(sol + ".tmp")
@@ -261,16 +254,17 @@ func _failed_saves() -> void:
 	_row().one.pressed.emit()
 	_row().all.pressed.emit()
 	_everything()
-	check(game.save.credits == 307 and game.save.paid == 103 and game.save.iron == 20 and not game.board.open
+	check(game.save.credits == 307 and game.save.paid == 103 and game.save.iron == 20
 		and "Could not save" in _page().status.text and not _row().all.disabled and line.racked_iron == 20
 		and FileAccess.get_file_as_bytes(sol) == before, "A failed sale changes nothing and says so")
 	DirAccess.remove_absolute(sol + ".tmp")
 	_row().all.pressed.emit()
 	_row().all.pressed.emit()
-	check(game.save.credits == 457 and game.save.paid == 153 and game.save.iron == 0 and game.board.open,
+	check(game.save.credits == 457 and game.save.paid == 153 and game.save.iron == 0,
 		"and sells once it can, once")
 	_adds_up(610)
 	game.booth_screen.close.pressed.emit()
+	check(travel_open("One house"), "with the job open again")
 
 # The credits kept and the debt paid off are together what all the iron was worth.
 func _adds_up(worth: int) -> void:
@@ -279,8 +273,12 @@ func _adds_up(worth: int) -> void:
 		and stored.get("credits") == float(game.save.credits) and stored.get("paid") == float(game.save.paid),
 		"Credits and paid debt make %d: %d + %d" % [worth, game.save.credits, game.save.paid])
 
-func _board_says() -> Array:
-	return get_nodes_in_group("board_text").map(func(label: Label3D) -> String: return label.text)
+# The line of the travel page that says what the job pays.
+func _pays() -> String:
+	for text: String in travel_says():
+		if text.begins_with("Pays at least"):
+			return text
+	return ""
 
 func _bill() -> BillPage:
 	game.use_station(game.booth)
@@ -354,9 +352,9 @@ func _last_of_the_debt() -> void:
 	check(game.save.credits == 0 and game.save.owed() == 643 and page.plus.disabled and page.pay.disabled,
 		"They go to the last one, and then nothing is left to pay with")
 	game.booth_screen.close.pressed.emit()
-	# Fewer than ten owed, many credits. The board is lit, so it redraws on a payment.
+	# Fewer than ten owed, many credits.
 	await _set_up(1000, 743)
-	check("Sol keeps 7 for your debt" in _board_says(), "The board says the real share: %s" % [_board_says()])
+	check("Sol keeps 7 for your debt" in _pays(), "The travel page says the real share: " + _pays())
 	page = _bill()
 	for i in 3:
 		_tap(page.plus)
@@ -365,19 +363,19 @@ func _last_of_the_debt() -> void:
 	check(game.save.credits == 993 and game.save.owed() == 0 and game.save.paid == 750
 		and page.rows["Still owed"].text == "PAID" and not page.controls.visible and "nothing more" in page.terms.text,
 		"and the bill says paid")
-	check(game.board.open and not "Sol keeps" in " ".join(_board_says()), "The board drops the line")
 	check(game.save.pay(10).is_empty() and game.save.paid == 750 and game.save.credits == 993, "Nothing more is taken")
 	game.booth_screen.close.pressed.emit()
+	check(not "Sol keeps" in _pays() and travel_open("One house"), "The travel page drops the share")
 	# A sale with less owed than the share.
 	await _set_up(5, 720, 20)
-	check("Sol keeps 30 for your debt" in _board_says(), "With 30 owed Sol keeps 30")
+	check("Sol keeps 30 for your debt" in _pays(), "With 30 owed Sol keeps 30")
 	game.use_station(game.booth)
 	check("Sol keeps 30 /" in _page().total.text.replace("   /", " /"), "and the sale says so: " + _page().total.text)
 	_everything()
 	check(game.save.credits == 175 and game.save.paid == 750 and game.save.owed() == 0
-		and _page().account.text.begins_with("Debt paid")
-		and not "Sol keeps" in " ".join(_board_says()), "That sale takes 30 and ends the debt")
+		and _page().account.text.begins_with("Debt paid"), "That sale takes 30 and ends the debt")
 	game.booth_screen.close.pressed.emit()
+	check(not "Sol keeps" in _pays(), "and the travel page says no share")
 	await _reopen()
 	check(game.save.credits == 175 and game.save.owed() == 0, "and it stays ended")
 	await _set_up(5, 750, 20)

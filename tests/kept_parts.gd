@@ -81,7 +81,7 @@ func _adopt(old: int) -> bool:
 	await physics_frame
 	return true
 
-# On to the street, whether or not the board would let the job be taken.
+# On to the street, whether or not the seat would let the job be taken.
 func _job() -> void:
 	var old := game.get_instance_id()
 	game._leave(STREET, CONTRACTS.opening)
@@ -89,9 +89,10 @@ func _job() -> void:
 
 func _finish() -> bool:
 	game.use_station(game.get_node("Crawler/ContractButton"))
-	var old := game.get_instance_id()
 	game.contract_screen.confirm.pressed.emit()
-	return await _adopt(old)
+	await physics_frame
+	var old := game.get_instance_id()
+	return line.contract == null and await drive("Sol yard") and await _adopt(old)
 
 # Kind and place of everything on the parts rack, in one order.
 func _on_rack() -> Array:
@@ -487,7 +488,7 @@ func _small_first(catalog: Dictionary, ids: Array) -> int:
 			taken[id] = place
 	return ids.size() - taken.size()
 
-# A capped job from the board to FINISH, with kept parts Sol has no price for aboard: rack just what is
+# A capped job from the seat to FINISH, with kept parts Sol has no price for aboard: rack just what is
 # asked and leave the rest standing.
 func _capped_job() -> void:
 	var prices: Dictionary = SolSave.PRICES.components
@@ -496,15 +497,14 @@ func _capped_job() -> void:
 	check(_street_with(["water_pump"]).save(slot).is_empty(), "A street with a water pump")
 	_stocked(0, {"compressor": 2})
 	await _reopen()
-	var shown := _board().job.duplicate(true)
-	var words := get_nodes_in_group("board_text").map(func(label: Label3D) -> String: return label.text)
-	check(_board().open and shown.components < shown.found
+	var shown: Dictionary = game._job_at(CONTRACTS.opening)
+	var words := travel_says()
+	check(travel_open("One house") and shown.components < shown.found
 		and "Bring %d of %d components and %d iron" % [shown.components, shown.found, shown.minimum_iron] in words
-		and "BRING THESE (THERE: %d COMPONENTS, %d IRON)" % [shown.found, shown.iron] in words,
-		"With 2 unsellable parts aboard the board asks for %d of %d" % [shown.components, shown.found])
+		and "Bring these (there: %d components, %d iron)" % [shown.found, shown.iron] in words,
+		"With 2 unsellable parts aboard the travel page asks for %d of %d" % [shown.components, shown.found])
 	var old := game.get_instance_id()
-	game.use_station(_board())
-	check(await _adopt(old) and line.job.kinds == shown.kinds and line.job.components == shown.components
+	check(await drive("One house") and await _adopt(old) and line.job.kinds == shown.kinds and line.job.components == shown.components
 		and line.job.found == shown.found, "The job there asks for the same")
 	var chosen: Array = line.job.parts
 	# One at a time, in the order they were counted in.
@@ -532,29 +532,31 @@ func _capped_job() -> void:
 func _nothing_to_sell() -> void:
 	var save := SolSave.new("")
 	var huge := {"components": 0, "parts": [], "minimum_iron": 2 * ScrapLine.SETTINGS.iron_capacity}
-	check(Kept.refusal(save, huge, {}).is_empty(), "With no ingot kept the board never asks to sell iron")
+	check(Kept.refusal(save, huge, {}).is_empty(), "With no ingot kept no job asks to sell iron")
 	save.components = [{"kind": "traction_motor", "place": []}]
 	var catalog := _street_with([]).catalog()
 	check(Kept.refusal(save, Kept.asked_job(save, catalog, 0.5), catalog).is_empty(),
 		"nor to sell what Sol has no price for")
 
-func _board() -> ContractBoard:
-	return game.board
+# Whether the travel page keeps the street's job dark, and says why.
+func _refuses(why: String) -> bool:
+	return not travel_open("One house") and why in travel_says()
+
+# Takes the street's job from the seat.
+func _take_job() -> bool:
+	var old := game.get_instance_id()
+	return await drive("One house") and await _adopt(old)
 
 func _room_for_iron() -> void:
 	_stocked(10, {})
 	await _reopen()
-	check(not _board().open and _board().prompt() == "Room for 44 more ingots, this job needs 45. Sell first.",
-		"Ten ingots leave no room: " + _board().prompt())
-	var old := game.get_instance_id()
-	game.use_station(_board())
-	check(not await _adopt(old), "and the job is not taken")
+	check(_refuses("Room for 44 more ingots, this job needs 45. Sell first."),
+		"Ten ingots leave no room: %s" % [travel_says()])
+	check(not await drive("One house"), "and the job is not taken")
 	_stocked(9, {})
 	await _reopen()
-	check(_board().open, "With nine there is just room")
-	old = game.get_instance_id()
-	game.use_station(_board())
-	check(await _adopt(old) and line.contract != null and line.racked_iron == 9, "The job is taken")
+	check(travel_open("One house"), "With nine there is just room")
+	check(await _take_job() and line.contract != null and line.racked_iron == 9, "The job is taken")
 	for i in 45:
 		if line.ready_iron:
 			line.take_iron(false)
@@ -579,14 +581,12 @@ func _room_for_components() -> void:
 	check(fits > 0 and fits < 199, "%d kept compressors leave room for the street, one more does not" % fits)
 	_stocked(0, {"compressor": fits + 1})
 	await _reopen()
-	check(not _board().open and _board().prompt() == "No room on the rack for this job's 37 components. Sell first.",
-		"The board refuses it: " + _board().prompt())
+	check(_refuses("No room on the rack for this job's 37 components. Sell first."),
+		"The travel page refuses it: %s" % [travel_says()])
 	_stocked(0, {"compressor": fits})
 	await _reopen()
-	check(_board().open, "With one compressor less it is offered")
-	var old := game.get_instance_id()
-	game.use_station(_board())
-	check(await _adopt(old) and rack_components() and line.still_missing().components == 0,
+	check(travel_open("One house"), "With one compressor less it is offered")
+	check(await _take_job() and rack_components() and line.still_missing().components == 0,
 		"and all 37 fit beside the kept ones")
 	for i in line.job.minimum_iron:
 		if line.ready_iron:

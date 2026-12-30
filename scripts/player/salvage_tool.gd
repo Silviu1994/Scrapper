@@ -1,6 +1,7 @@
 class_name SalvageTool
 extends Node3D
 
+const Travel := preload("res://scripts/factory/travel.gd")
 signal focus_changed(target: Node3D)
 signal notice(message: String)
 signal station_used(station: Station)
@@ -111,7 +112,7 @@ func select_mode(value: String) -> bool:
 	stop()
 	if not Connections.owned(value, state):
 		# Only the cutter can be missing.
-		notice.emit("The cutter is sold at the Sol booth")
+		notice.emit("The cutter is sold at the %s" % Travel.market())
 		return false
 	mode = value
 	_equip()
@@ -221,7 +222,7 @@ func scan(delta: float) -> void:
 		turning = _quick_turn_pending
 		if delta > 0:
 			_quick_turn_pending = false
-	var working := turning and on_connection and not too_far and not _carrying() and delta > 0
+	var working := turning and on_connection and not too_far and not _carrying() and not stowed() and delta > 0
 	var cutting := false
 	wrenching = false
 	if working and target is ScrapComponent and bolt_index >= 0:
@@ -266,7 +267,12 @@ func _pushing() -> bool:
 	return town != null and town.cart != null and town.cart.pushed
 
 func interact() -> void:
-	if town.cart and town.cart.interact(target):
+	# With the job closed nothing more is picked up or worked. A load can still be set down.
+	if stowed() and not _carrying() and (target is ScrapComponent and target.data.kind != "door"
+			and not target.data.get("inner_door", false) or target is GearStand
+			or target is Gear and not target.worked):
+		return
+	if not stowed() and town.cart and town.cart.interact(target):
 		_equip()
 		return
 	var gear := town.held_gear()
@@ -294,6 +300,8 @@ func interact() -> void:
 		notice.emit("Aim at a free shelf space")
 	elif _carrying():
 		drop()
+	elif stowed() and target is ScrapComponent and target.data.kind != "door" and not target.data.get("inner_door", false):
+		return
 	elif target is ScrapComponent and (town.line.detached(target.id) and town.line.mount_blocker(target.id).is_empty()
 			or target.data.get("freestanding", false) and town.line.blocker(target.id).is_empty()):
 		if town.pick_up(target):
@@ -344,7 +352,7 @@ func throw_held() -> void:
 
 func drop() -> bool:
 	# G takes the one that E works.
-	if can_process() and not _carrying() and target is Gear and target.worked:
+	if can_process() and not stowed() and not _carrying() and target is Gear and target.worked:
 		var taken: bool = target.take()
 		if taken:
 			clear_focus()
