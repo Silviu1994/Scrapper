@@ -1,7 +1,7 @@
 # Run from any directory. With no arguments, run every suite.
 # -Changed runs only the suites that the uncommitted files need (see affected.ps1), never all of them.
 param(
-    [ValidatePattern('^(audio|empty_plot|furniture|stacking|lids|bench|family_house|pipes|street|plot_smoke|appliance_smoke|crafting_smoke|panel_library|countertop_clearance|shredder_feed|car|ladder|contract|mechanic_view|selling|tool_shop|key_bar|smelter|truck|ramp|radio|cart|throwing|lift|mining_truck|tall_hall|kept_parts|seat|depot|game_start|round_trip|climbing)$')]
+    [ValidatePattern('^(audio|empty_plot|furniture|stacking|lids|bench|family_house|pipes|street|plot_smoke|appliance_smoke|crafting_smoke|panel_library|countertop_clearance|shredder_feed|car|ladder|contract|mechanic_view|selling|tool_shop|key_bar|smelter|truck|ramp|radio|cart|throwing|lift|mining_truck|tall_hall|truck_garage|kept_parts|seat|depot|game_start|round_trip|climbing)$')]
     [string[]] $Suite,
     [switch] $Changed
 )
@@ -26,6 +26,10 @@ if ($Changed) {
     } else { Write-Host 'No changed file needs a suite.' }
 } elseif (-not $Suite) {
     $Suite = 'audio', 'empty_plot', 'furniture', 'stacking', 'lids', 'bench', 'family_house', 'pipes', 'street', 'plot_smoke', 'appliance_smoke', 'crafting_smoke', 'panel_library', 'countertop_clearance', 'shredder_feed', 'car', 'ladder', 'contract', 'mechanic_view', 'selling', 'tool_shop', 'key_bar', 'smelter', 'truck', 'ramp', 'radio', 'cart', 'throwing', 'lift', 'mining_truck', 'tall_hall', 'kept_parts', 'seat', 'depot', 'game_start', 'round_trip', 'climbing'
+    $pieces += 'truck_garage'
+} elseif ($Suite -contains 'truck_garage') {
+    $pieces += 'truck_garage'
+    $Suite = @($Suite -ne 'truck_garage')
 }
 $engine = $env:GODOT4
 if (-not $engine) {
@@ -67,8 +71,19 @@ Invoke-SalvagerCheck 'Import' @('--import')
 Invoke-SalvagerCheck 'Startup' @('--quit-after', '10')
 $total = 0
 if ($pieces) {
-    $options = '--fixed-fps', '60', '--script', 'res://tests/testing_mode.gd', '--', '--pieces', ($pieces -join ',')
-    $total += Invoke-SalvagerCheck "testing $($pieces -join ', ')" $options -ExpectChecks
+    # The full map and the large house each need their own yard.
+    $sets = @()
+    foreach ($whole in @('truck_garage', 'house_doors')) {
+        if ($pieces -contains $whole) {
+            $sets += $whole
+            $pieces = @($pieces -ne $whole)
+        }
+    }
+    if ($pieces) { $sets += ($pieces -join ',') }
+    foreach ($set in $sets) {
+        $options = '--fixed-fps', '60', '--script', 'res://tests/testing_mode.gd', '--', '--pieces', $set
+        $total += Invoke-SalvagerCheck "testing $set" $options -ExpectChecks
+    }
 }
 foreach ($name in ($Suite | Select-Object -Unique | Where-Object { $_ })) {
     $options = if ($name -eq 'audio') { '--audio-driver', 'Dummy' } else { '--fixed-fps', '60' }

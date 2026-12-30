@@ -21,7 +21,7 @@ const SCREEN_DELAY := 0.6 # From arriving at the wheel to the screen coming on.
 const TEST_YARD_FINISHES := ["clean", "weathered"]
 ## The game itself. The previews in tools/ are scenes built on it.
 const GAME := "res://scenes/plot.tscn"
-## A preview opens this map, with no contract running. Empty opens the game's first contract.
+## A preview opens this map. A place with its own job opens with that job running.
 @export var opens_on: MapPlan
 ## A preview of a new game: it asks for the name, and keeps to files of its own.
 @export var new_game := false
@@ -47,6 +47,7 @@ var plot_path := ""
 var save_path := ""
 var test_yard_finish := ""
 var _test_yard := false
+var _preview_job := false
 var _job_announced := false
 
 @onready var player: FirstPersonController = $Player
@@ -74,6 +75,7 @@ func _ready() -> void:
 	if interactive and scene_file_path == GAME:
 		test_yard_finish = requested_test_yard(OS.get_cmdline_user_args())
 	_test_yard = test_yard_finish in TEST_YARD_FINISHES
+	_preview_job = opens_on != null and not opens_on.job_title.is_empty()
 	var stage: Variant
 	if _test_yard:
 		plot_path = ""
@@ -87,6 +89,9 @@ func _ready() -> void:
 		stage = stage_script.new()
 		if interactive and DisplayServer.get_name() != "headless":
 			get_window().title = "Colony Salvage / Test Yard / " + test_yard_finish.capitalize()
+	elif _preview_job:
+		plot_path = ""
+		save_path = ""
 	# Fixtures only save when given an isolated path.
 	elif interactive and DisplayServer.get_name() != "headless":
 		get_window().title = "Colony Salvage"
@@ -111,7 +116,13 @@ func _ready() -> void:
 	save.read()
 	if here.is_empty():
 		if opens_on:
-			here = [opens_on, null]
+			var job: ContractTerms
+			if _preview_job:
+				job = ContractTerms.new()
+				job.title = opens_on.job_title
+				job.map = opens_on
+				job.iron_share = opens_on.job_iron_share
+			here = [opens_on, job]
 		# Once a job is finished, the game opens in the depot's loading bay.
 		elif scene_file_path == GAME and not save.jobs.is_empty():
 			here = [DEPOT, null]
@@ -126,9 +137,12 @@ func _ready() -> void:
 		stage_errors = stage.set_out_manual()
 		plot = stage.layout
 	else:
-		plot = PlotLayout.new()
-		if map.keeps_layout and not plot.read(plot_path):
-			hud.notify(plot.read_error)
+		plot = PlotLayout.new(map)
+		if map.keeps_layout:
+			if not plot.read(plot_path):
+				hud.notify(plot.read_error)
+		else:
+			plot.build_default()
 	state.line.catalog = plot.catalog()
 	if clean:
 		stage.clean_finish(state.line.catalog)
@@ -138,7 +152,7 @@ func _ready() -> void:
 		_job_announced = state.line.job_met()
 	KeptStock.restore(state.line, save)
 	# The previews of single things own every tool, so that everything comes apart there.
-	if _test_yard or (scene_file_path != GAME and not new_game):
+	if _test_yard or (scene_file_path != GAME and not new_game and not _preview_job):
 		spare_tools = GameState.sold_tools()
 	for id: String in save.upgrades + spare_tools:
 		if id not in state.purchased:
@@ -148,8 +162,9 @@ func _ready() -> void:
 			if Connections.owned(slot, state):
 				state.stored_tools.append(slot)
 	sites.prepare(map)
-	if map.keeps_layout:
+	if map.keeps_layout or map.road_strip.has_area():
 		Asphalt.build(self, plot)
+	if map.keeps_layout:
 		Driveway.build(self, plot)
 		FrontYard.build(self, plot)
 		Grass.build(self, plot)
@@ -197,7 +212,11 @@ func _ready() -> void:
 	player.tool.town = town
 	player.tool.quick_removal = _test_yard
 	player.tool.throwing.yard = map.boards()
-	town.setup(state.line, $Crawler, player.tool, scrapper if map.kit else null, map.kit)
+	town.setup(state.line, $Crawler, player.tool, scrapper if map.kit else null, map.kit, map.burner_offset)
+	for entry in map.lifts:
+		var lift := VehicleLift.new()
+		town.add_child(lift)
+		lift.setup(town, entry.key, entry.id)
 	if stage:
 		stage.finish(self, clean)
 	if town.ladder:
@@ -295,9 +314,8 @@ static func requested_test_yard(arguments: PackedStringArray) -> String:
 	return ""
 
 func _test_yard_map(arrival: Vector3) -> MapPlan:
-	var yard := PlotLayout.STREET.duplicate() as MapPlan
+	var yard := PlotLayout.STREET.bare_yard()
 	yard.title = "Test Yard / " + test_yard_finish.capitalize()
-	yard.keeps_layout = false
 	yard.arrival = arrival
 	yard.arrival_yaw = 180.0
 	return yard
@@ -305,9 +323,12 @@ func _test_yard_map(arrival: Vector3) -> MapPlan:
 # What a job's place asks of the truck as it is now, and why it can't be taken.
 func _job_at(terms: ContractTerms) -> Dictionary:
 	if terms not in _places_read:
-		var there := PlotLayout.new()
-		if terms.map.keeps_layout and not there.read(plot_path):
-			_report = there.read_error
+		var there := PlotLayout.new(terms.map)
+		if terms.map.keeps_layout:
+			if not there.read(plot_path):
+				_report = there.read_error
+		else:
+			there.build_default()
 		_places_read[terms] = there.catalog()
 	var job := KeptStock.asked_job(save, _places_read[terms], terms.iron_share)
 	return job.merged({"refusal": KeptStock.refusal(save, job, _places_read[terms])})
@@ -346,6 +367,8 @@ func _show_screen() -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 func _sit_down(seat: WheelSeat) -> void:
+	if _preview_job:
+		return
 	if state.line.hands_full():
 		hud.notify(hud.seat_prompt())
 		return
@@ -380,7 +403,7 @@ func _show_travel() -> void:
 
 # A short dark moment, then the truck is there.
 func _drive(place: TravelPlace) -> void:
-	if _test_yard or _leaving or shade.falling or not sitting.seat or state.line.contract:
+	if _test_yard or _preview_job or _leaving or shade.falling or not sitting.seat or state.line.contract:
 		return
 	if Travel.blocker(place, map, save, _job_at(place.contract) if place.contract else {}):
 		return
@@ -541,12 +564,13 @@ func _end_contract() -> void:
 	var line := state.line
 	# The ingots still melting were paid for in scrap, so they count too.
 	var melted := line.melted + line.melting_count
-	var error := save.finish(line.contract.title, line.iron_to_sell(), KeptStock.components(line, save), melted,
-			line.job.minimum_iron)
-	if error:
-		_close_screen()
-		hud.notify(error + "   The contract is still open.", 8.0)
-		return
+	if not _preview_job:
+		var error := save.finish(line.contract.title, line.iron_to_sell(), KeptStock.components(line, save), melted,
+				line.job.minimum_iron)
+		if error:
+			_close_screen()
+			hud.notify(error + "   The contract is still open.", 8.0)
+			return
 	KeptStock.rack_held(state.line, town)
 	var report := "Contract complete   /   %d iron melted, %d above" % [melted, melted - line.job.minimum_iron]
 	_close_screen()
@@ -557,7 +581,7 @@ func _end_contract() -> void:
 # With no job running, take the wheel. The depot's truck deals from its own seat, so nothing there needs
 # pointing out.
 func _point_the_way() -> void:
-	hud.way = ("" if state.line.contract or _test_yard or map.market
+	hud.way = ("" if state.line.contract or _test_yard or _preview_job or map.market
 			else "Contract finished   /   Go to the wheel")
 
 # The job is over where the truck stands: the tools are put away and the workshop's own things go

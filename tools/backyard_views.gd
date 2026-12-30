@@ -1,7 +1,7 @@
 extends "res://tests/testing_mode.gd"
 
 # Photograph the furnished yard before setting out the five pieces for teardown.
-# Coordinates follow Street.YARD, relative to the centre of the Family house.
+# Coordinates follow the street map's yard devices, relative to the centre of the Family house.
 const HOUSE := Vector3(-18.5, 0, -85.5)
 
 func run() -> void:

@@ -12,7 +12,7 @@ This page is the order of work and what was learned while the nine pieces were j
 
 | # | Round | What the player gets | Needs first | Yes? |
 | --- | --- | --- | --- | --- |
-| 3 | [A6](#a6-the-garage-as-a-place) | The garage as a whole place, in a preview | S2 closed | Yes |
+| 3 | [A6](#a6-the-garage-as-a-place) | The garage as a whole place, in a preview | Done and kept | Yes |
 | 4 | [J1](#j1-the-garage-on-the-travel-menu) | The garage as the second job | A6 | Yes |
 | 5 | [S2](#s2-to-s6-the-start-of-the-game) | The demo job in the bay: bench and fridge, first ingot, first sale | Nothing | Being built |
 | 6 | [S3](#s2-to-s6-the-start-of-the-game) | Moving in: their things into the cab | S2 | Yes, main choices picked |
@@ -24,7 +24,7 @@ This page is the order of work and what was learned while the nine pieces were j
 
 - The order is a suggestion. J1 and S2 can swap: the garage gives a second job to play, the demo job gives a new player a start.
 - **Done and kept on 30 December: B6** (the old yard) **and L1** (the drive, 14.8 to 8.0 s; the first one 27.8 to 17.0 s).
-- S2 to S6, A6, J1 and L4 all change `scripts/main.gd`. Only one of them is open at a time.
+- S2 to S6, J1 and L4 all change `scripts/main.gd`. Only one of them is open at a time.
 - After row 9 comes the stop of the [development plan](../ROUNDS.md#next): play it all, then tune prices, times and the debt.
 
 ## The rounds

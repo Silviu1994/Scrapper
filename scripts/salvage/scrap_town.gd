@@ -31,7 +31,7 @@ var feed_load: Node3D
 
 # "kit" is the Burner and the use of what hangs on the workshop. "station" is the Recycler
 # that folds out of its side, or null.
-func setup(model: ScrapLine, base: Node3D, tool: Node3D, station: Scrapper, kit: bool) -> void:
+func setup(model: ScrapLine, base: Node3D, tool: Node3D, station: Scrapper, kit: bool, burner_offset: float) -> void:
 	line = model
 	crawler = base
 	player = tool.get_parent().get_parent() as FirstPersonController
@@ -44,7 +44,7 @@ func setup(model: ScrapLine, base: Node3D, tool: Node3D, station: Scrapper, kit:
 	iron_rack.position.z = crawler.stand("iron")
 	scrapper = station
 	inlet = station.inlet if station else null
-	_add_fittings(kit)
+	_add_fittings(kit, burner_offset)
 	# The truck and its fittings are clean before any salvaged cargo is restored.
 	Geo.clean_salvage_finish(crawler)
 	for id: String in line.catalog:
@@ -60,7 +60,7 @@ func setup(model: ScrapLine, base: Node3D, tool: Node3D, station: Scrapper, kit:
 
 # The hooks of the ladder and the worktable and the brackets of the cart are part of the workshop.
 # Without the kit they are only seen.
-func _add_fittings(kit: bool) -> void:
+func _add_fittings(kit: bool, burner_offset: float) -> void:
 	var ladder_hooks := LadderStand.new()
 	crawler.add_child(ladder_hooks)
 	var table_hooks := WorktableStand.new()
@@ -72,7 +72,7 @@ func _add_fittings(kit: bool) -> void:
 		table_hooks.decorate()
 		cart_brackets.decorate(line.workshop)
 		return
-	_add_waste_station("Burner", -4.4, 0.54)
+	_add_waste_station("Burner", burner_offset, 0.54)
 	ladder = Ladder.new()
 	_add_gear(ladder, ladder_hooks)
 	worktable = Worktable.new()

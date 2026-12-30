@@ -5,6 +5,7 @@ $affected = Join-Path $PSScriptRoot 'affected.ps1'
 $appliance = 'appliance_smoke crafting_smoke panel_library countertop_clearance lids'
 $testing = 'testing:toy_box testing:mirror testing:kettle testing:washer testing:dryer testing:dishwasher testing:oven testing:countertop_oven testing:microwave testing:fridge testing:chest_freezer testing:air_conditioner testing:television testing:indoor_ac testing:water_heater testing:boiler testing:vehicle_lift testing:id_badge testing:home_battery testing:home_battery_2 testing:home_battery_3 testing:air_compressor testing:distribution_cabinet testing:water_pump testing:house_doors'
 $cases = @(
+    @('testing:truck_garage', 'data/maps/truck_garage.tres', 'tools/truck_garage_preview.tscn', 'tools/Truck garage.cmd', 'tests/truck_garage.gd'),
     @('mining_truck', 'data/vehicles/mining_truck.tres', 'data/vehicles/parts/mine_tyre.tres',
         'scripts/vehicles/mining_truck_art.gd', 'tests/mining_truck.gd'),
     @('', 'docs/ROUNDS.md', 'CLAUDE.md', '.claude/skills/look/SKILL.md'),
@@ -87,13 +88,13 @@ $cases = @(
     @('lids', 'tests/lids.gd'),
     @('contract selling depot seat', 'data/contracts.tres', 'scripts/ui/contract_screen.gd', 'scripts/factory/contract_button.gd', 'tests/contract.gd'),
     @('selling', 'tests/selling.gd'),
-    @('depot', 'scripts/salvage/map_plan.gd', 'scripts/sites/yard_gate.gd', 'scripts/sites/steel_fence.gd'),
+    @('depot testing:truck_garage', 'scripts/salvage/map_plan.gd', 'scripts/sites/yard_gate.gd', 'scripts/sites/steel_fence.gd'),
     @('depot', 'data/maps/depot.tres', 'data/materials/concrete.gdshader', 'scripts/sites/concrete_floor.gd', 'scripts/sites/crane.gd', 'tests/depot.gd'),
     @('seat depot round_trip', 'scripts/factory/wheel_seat.gd', 'scripts/factory/travel.gd', 'scripts/factory/travel_place.gd', 'scripts/player/sitting.gd', 'scripts/ui/truck_screen.gd', 'scripts/ui/travel_page.gd', 'scripts/ui/road_shade.gd', 'tests/seat.gd'),
     @('kept_parts selling', 'scripts/factory/kept_stock.gd', 'scripts/factory/sol_prices.gd', 'scripts/ui/sell_page.gd',
         'scripts/systems/sol_save.gd', 'data/prices.tres'),
     @('selling', 'scripts/factory/sol_bill.gd', 'scripts/ui/bill_page.gd', 'data/sol_bill.tres'),
-    @('empty_plot depot', 'data/maps/street.tres', 'scripts/sites/plot_yard.gd'),
+    @('empty_plot depot street testing:truck_garage', 'data/maps/street.tres', 'scripts/sites/plot_yard.gd'),
     @('shredder_feed contract', 'scripts/factory/push_button.gd'),
     @('ladder', 'scripts/ladder/ladder.gd', 'tests/ladder.gd'),
     @('ladder mechanic_view', 'scripts/player/reach.gd'),
