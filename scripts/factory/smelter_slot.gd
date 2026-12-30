@@ -33,7 +33,10 @@ func setup(source: ScrapLine, of_slot: int, usable: bool) -> void:
 	_door()
 	_tray()
 	if not usable:
-		tray_ingot.hide()
+		# What is kept in the tray is only seen.
+		var show_kept := func(): tray_ingot.visible = line.slots[index].ingot
+		line.state.inventory_changed.connect(show_kept)
+		show_kept.call()
 		gauge.hide()
 		firelight.hide()
 		set_process(false)

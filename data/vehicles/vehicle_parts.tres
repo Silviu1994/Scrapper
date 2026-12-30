@@ -1,4 +1,4 @@
-[gd_resource type="Resource" load_steps=25 format=3]
+[gd_resource type="Resource" load_steps=56 format=3]
 
 [ext_resource type="Script" path="res://scripts/salvage/component_library.gd" id="script"]
 [ext_resource type="Resource" path="res://data/vehicles/parts/battery_pack.tres" id="battery_pack"]
@@ -24,6 +24,37 @@
 [ext_resource type="Resource" path="res://data/vehicles/parts/rear_bench.tres" id="rear_bench"]
 [ext_resource type="Resource" path="res://data/vehicles/parts/carpet.tres" id="carpet"]
 [ext_resource type="Resource" path="res://data/vehicles/parts/dash_cover.tres" id="dash_cover"]
+[ext_resource type="Resource" path="res://data/vehicles/parts/mine_axle.tres" id="mine_axle"]
+[ext_resource type="Resource" path="res://data/vehicles/parts/mine_back.tres" id="mine_back"]
+[ext_resource type="Resource" path="res://data/vehicles/parts/mine_bed_side.tres" id="mine_bed_side"]
+[ext_resource type="Resource" path="res://data/vehicles/parts/mine_belly_front.tres" id="mine_belly_front"]
+[ext_resource type="Resource" path="res://data/vehicles/parts/mine_belly_rear.tres" id="mine_belly_rear"]
+[ext_resource type="Resource" path="res://data/vehicles/parts/mine_cover.tres" id="mine_cover"]
+[ext_resource type="Resource" path="res://data/vehicles/parts/mine_cross.tres" id="mine_cross"]
+[ext_resource type="Resource" path="res://data/vehicles/parts/mine_cylinder.tres" id="mine_cylinder"]
+[ext_resource type="Resource" path="res://data/vehicles/parts/mine_dash.tres" id="mine_dash"]
+[ext_resource type="Resource" path="res://data/vehicles/parts/mine_door_left.tres" id="mine_door_left"]
+[ext_resource type="Resource" path="res://data/vehicles/parts/mine_door_right.tres" id="mine_door_right"]
+[ext_resource type="Resource" path="res://data/vehicles/parts/mine_floor.tres" id="mine_floor"]
+[ext_resource type="Resource" path="res://data/vehicles/parts/mine_floor_rear.tres" id="mine_floor_rear"]
+[ext_resource type="Resource" path="res://data/vehicles/parts/mine_guard.tres" id="mine_guard"]
+[ext_resource type="Resource" path="res://data/vehicles/parts/mine_headboard.tres" id="mine_headboard"]
+[ext_resource type="Resource" path="res://data/vehicles/parts/mine_motor.tres" id="mine_motor"]
+[ext_resource type="Resource" path="res://data/vehicles/parts/mine_nose.tres" id="mine_nose"]
+[ext_resource type="Resource" path="res://data/vehicles/parts/mine_cab_frame.tres" id="mine_cab_frame"]
+[ext_resource type="Resource" path="res://data/vehicles/parts/mine_rail_front.tres" id="mine_rail_front"]
+[ext_resource type="Resource" path="res://data/vehicles/parts/mine_rail_last.tres" id="mine_rail_last"]
+[ext_resource type="Resource" path="res://data/vehicles/parts/mine_rail_rear.tres" id="mine_rail_rear"]
+[ext_resource type="Resource" path="res://data/vehicles/parts/mine_rim.tres" id="mine_rim"]
+[ext_resource type="Resource" path="res://data/vehicles/parts/mine_roof.tres" id="mine_roof"]
+[ext_resource type="Resource" path="res://data/vehicles/parts/mine_seat.tres" id="mine_seat"]
+[ext_resource type="Resource" path="res://data/vehicles/parts/mine_side_left.tres" id="mine_side_left"]
+[ext_resource type="Resource" path="res://data/vehicles/parts/mine_side_right.tres" id="mine_side_right"]
+[ext_resource type="Resource" path="res://data/vehicles/parts/mine_tailgate.tres" id="mine_tailgate"]
+[ext_resource type="Resource" path="res://data/vehicles/parts/mine_tray.tres" id="mine_tray"]
+[ext_resource type="Resource" path="res://data/vehicles/parts/mine_tyre.tres" id="mine_tyre"]
+[ext_resource type="Resource" path="res://data/vehicles/parts/mine_windscreen.tres" id="mine_windscreen"]
+[ext_resource type="Resource" path="res://data/objects/components/generic_pump.tres" id="generic_pump"]
 
 [resource]
 script = ExtResource("script")
@@ -54,5 +85,36 @@ components = {
 "front_seat": ExtResource("front_seat"),
 "rear_bench": ExtResource("rear_bench"),
 "carpet": ExtResource("carpet"),
-"dash_cover": ExtResource("dash_cover")
+"dash_cover": ExtResource("dash_cover"),
+"mine_axle": ExtResource("mine_axle"),
+"mine_back": ExtResource("mine_back"),
+"mine_bed_side": ExtResource("mine_bed_side"),
+"mine_belly_front": ExtResource("mine_belly_front"),
+"mine_belly_rear": ExtResource("mine_belly_rear"),
+"mine_cover": ExtResource("mine_cover"),
+"mine_cross": ExtResource("mine_cross"),
+"mine_cylinder": ExtResource("mine_cylinder"),
+"mine_dash": ExtResource("mine_dash"),
+"mine_door_left": ExtResource("mine_door_left"),
+"mine_door_right": ExtResource("mine_door_right"),
+"mine_floor": ExtResource("mine_floor"),
+"mine_floor_rear": ExtResource("mine_floor_rear"),
+"mine_guard": ExtResource("mine_guard"),
+"mine_headboard": ExtResource("mine_headboard"),
+"mine_motor": ExtResource("mine_motor"),
+"mine_nose": ExtResource("mine_nose"),
+"mine_cab_frame": ExtResource("mine_cab_frame"),
+"mine_rail_front": ExtResource("mine_rail_front"),
+"mine_rail_last": ExtResource("mine_rail_last"),
+"mine_rail_rear": ExtResource("mine_rail_rear"),
+"mine_rim": ExtResource("mine_rim"),
+"mine_roof": ExtResource("mine_roof"),
+"mine_seat": ExtResource("mine_seat"),
+"mine_side_left": ExtResource("mine_side_left"),
+"mine_side_right": ExtResource("mine_side_right"),
+"mine_tailgate": ExtResource("mine_tailgate"),
+"mine_tray": ExtResource("mine_tray"),
+"mine_tyre": ExtResource("mine_tyre"),
+"mine_windscreen": ExtResource("mine_windscreen"),
+"generic_pump": ExtResource("generic_pump")
 }

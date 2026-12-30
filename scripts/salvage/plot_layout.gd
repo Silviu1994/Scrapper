@@ -316,7 +316,10 @@ func mount(parts: Dictionary, index: int) -> void:
 	var recipe: Resource = recipes[item.key].source
 	if not recipe:
 		return
-	if item.key == "frame":
+	if item.has("plan"):
+		# A hall standing as a frame of its own size. It is put up by a place, never saved.
+		recipe = item.plan
+	elif item.key == "frame":
 		var plan: BuildingBlueprint = recipe.duplicate()
 		plan.width = item.size.x
 		plan.depth = item.size.y

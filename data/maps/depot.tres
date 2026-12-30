@@ -1,0 +1,42 @@
+[gd_resource type="Resource" script_class="MapPlan" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/salvage/map_plan.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Depot"
+grid = Vector2i(9, 3)
+center = Vector2(4, -80)
+workshop = Rect2i(0, 0, 5, 3)
+boards_x = PackedFloat32Array(8, 8, 8, 8.5)
+boards_z = PackedFloat32Array(3, 8, 3)
+fence = "steel"
+kit = false
+market = true
+gate = 1
+gate_shut = true
+east = 0.5
+paving = "concrete"
+wall = 9.0
+arrival = Vector3(-9.5, 0.02, -76.5)
+arrival_yaw = -76.0
+scenery = [
+["hall", Vector3(4, 0, -96), 0.0, Vector3(30, 11, 10), true],
+["hall", Vector3(4, 0, -64), 180.0, Vector3(30, 10, 10), false],
+["hall", Vector3(49, 0, -80), -90.0, Vector3(26, 12, 10), true],
+["hall", Vector3(-29, 0, -80), 90.0, Vector3(22, 9, 10), false],
+["crane", Vector3(34, 0, -93), 14.0, 0.0],
+["lamp", Vector3(-8, 0, -88.4), 8.0, 0.0],
+["lamp", Vector3(8, 0, -88.4), 8.0, 0.0],
+["lamp", Vector3(-8, 0, -71.6), 8.0, 180.0],
+["lamp", Vector3(8, 0, -71.6), 8.0, 180.0],
+["lamp", Vector3(23, 0, -86.5), 9.0, -90.0],
+["lamp", Vector3(23, 0, -73.5), 9.0, -90.0],
+["tower", Vector3(-22, 0, -101), 17.0],
+["conveyor", Vector3(-22, 14, -101), Vector3(-10, 9, -98)],
+["tower", Vector3(30, 0, -63), 15.0],
+["tanks", Vector3(-8, 0, -110)],
+["tanks", Vector3(24, 0, -52)],
+["stacks", Vector3(-36, 0, -62)],
+["stacks", Vector3(58, 0, -108)]
+]

@@ -230,9 +230,9 @@ func _the_rest() -> void:
 	press_e()
 	check(game.contract_screen.visible, "FINISH asks")
 	game.contract_screen.confirmed.emit()
-	for i in 20:
-		await process_frame
-	check(current_scene != null and current_scene.map.title == SOL_YARD.title, "And leaves")
+	await process_frame
+	check(current_scene == game and game.state.line.contract == null, "And closes the job where the truck stands")
+	check(await drive("Sol yard") and current_scene.map.title == SOL_YARD.title, "The seat leaves")
 	if current_scene:
 		current_scene.queue_free()
 		current_scene = null

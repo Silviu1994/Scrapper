@@ -50,17 +50,26 @@ func decorate(workshop: WorkshopSize) -> void:
 	var holder := Geo.group(self, Vector3.ZERO, "HungCart")
 	holder.transform = hung(workshop)
 	Art.build(holder, workshop).handle.rotation.x = Art.FOLDED
+	var body := StaticBody3D.new()
+	body.name = "Block"
+	add_child(body)
+	body.position = Vector3(0, LIFT, OUT * 0.5 + 0.02)
+	Geo.hitbox(body, _room(workshop))
 
 # The room the hanging cart takes can be aimed at only while it hangs there.
 func show_hung(value: bool, workshop: WorkshopSize) -> void:
 	if not _hung:
 		var box := BoxShape3D.new()
-		box.size = Vector3(-Art.front(workshop), workshop.cart_deck.x + 0.1, OUT - 0.04)
+		box.size = _room(workshop)
 		_hung = CollisionShape3D.new()
 		_hung.shape = box
 		_hung.position = Vector3(0, LIFT, OUT * 0.5 + 0.02)
 		add_child(_hung)
 	_hung.disabled = not value
+
+# The room the hanging cart takes, from the brackets.
+func _room(workshop: WorkshopSize) -> Vector3:
+	return Vector3(-Art.front(workshop), workshop.cart_deck.x + 0.1, OUT - 0.04)
 
 # Drawn and made solid in one go, so what is seen can be aimed at.
 func _part(art: Node3D, size: Vector3, at: Vector3, color: String) -> void:

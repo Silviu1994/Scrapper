@@ -49,9 +49,9 @@ func check(ok: bool, label: String) -> void:
 		printerr("FAIL: ", label)
 
 # Every component of the place not on the parts rack yet goes there, as if taken off and stored, the
-# largest first, as a player packs them. False: one of them found no room.
-func rack_components() -> bool:
-	var waiting := line.catalog.keys().filter(func(id: String) -> bool:
+# largest first, as a player packs them. False: one of them found no room. With "only", just those.
+func rack_components(only: Array = []) -> bool:
+	var waiting := (only if only else line.catalog.keys()).filter(func(id: String) -> bool:
 		return line.is_valuable(id) and id not in line.racked_parts)
 	waiting.sort_custom(func(a: String, b: String) -> bool: return _bulk(a) > _bulk(b))
 	for id: String in waiting:
@@ -81,7 +81,7 @@ func _bulk(id: String) -> float:
 
 # A job of a suite's own, that asks for iron and no components, whatever stands in the place.
 func iron_job(minimum: int) -> void:
-	line.job = {"kinds": {}, "components": 0, "iron": 2 * minimum, "minimum_iron": minimum}
+	line.job = {"kinds": {}, "components": 0, "found": 0, "iron": 2 * minimum, "minimum_iron": minimum}
 	line.state.inventory_changed.emit()
 
 func press_e() -> void:
@@ -211,7 +211,7 @@ func sight(id: String, bolt := -1) -> bool:
 func high(id: String, bolt: int) -> bool:
 	var part: ScrapComponent = parts[id]
 	var point: Vector3 = part.bolts[bolt].global_position
-	return part.data.has("footprint") and point.y - game.plot.Platform.height_at(game.plot, point) > Reach.HIGH
+	return (part.data.has("footprint") or part.data.get("high_work", false)) and point.y - game.plot.Platform.height_at(game.plot, point) > Reach.HIGH
 
 # Off the ladder and the ladder away, so it stands in nobody's way.
 func put_ladder_back() -> void:
@@ -346,3 +346,63 @@ func use_machine(title: String) -> bool:
 		return false
 	press_e()
 	return true
+
+# The driver's seat of this truck.
+func wheel() -> WheelSeat:
+	return game.town.crawler.find_child("Wheel", true, false)
+
+# Sit at the wheel and pick a place on the truck's screen. False: it is dark there. On true the next
+# scene is up, for the test to take over.
+func drive(title: String) -> bool:
+	_at_wheel()
+	var button: Button = game.truck_screen.travel.buttons[title]
+	if button.disabled:
+		game._stand_up()
+		return false
+	var old := game.get_instance_id()
+	button.pressed.emit()
+	for i in 120:
+		await physics_frame
+		if current_scene != null and current_scene.get_instance_id() != old:
+			return true
+	return false
+
+# Once a job is finished a saved game opens in the depot. The old yard and its booth are a drive away.
+func to_yard() -> void:
+	if not game.map.market:
+		return
+	if not await drive("Sol yard"):
+		check(false, "The seat drives from the depot to the Sol yard")
+		return
+	for i in 6:
+		await physics_frame
+	game = current_scene
+	player = game.player
+	tool = player.tool
+	state = game.state
+	line = state.line
+	parts = game.town.parts
+	player.set_physics_process(false)
+	tool.set_physics_process(false)
+	await physics_frame
+	await physics_frame
+
+# Sits down with the screen on. A player who has just arrived in the depot sits already.
+func _at_wheel() -> void:
+	if not game.sitting.seat:
+		game.use_station(wheel())
+	game._show_screen()
+
+# Everything the travel page says, as a player reads it, then up again.
+func travel_says() -> Array:
+	_at_wheel()
+	var said := Array(game.truck_screen.travel.said())
+	game._stand_up()
+	return said
+
+# Whether a place can be picked there now.
+func travel_open(title: String) -> bool:
+	_at_wheel()
+	var open: bool = not game.truck_screen.travel.buttons[title].disabled
+	game._stand_up()
+	return open

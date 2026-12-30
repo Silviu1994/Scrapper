@@ -1,0 +1,7 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/salvage/component_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+definition = {"title": "Dashboard cover", "kind": "part", "recovery": "scrap", "size": Vector3(2.6, 0.25, 0.18), "connection": "screw", "points": PackedVector2Array(-1, -0.045, 1, -0.045), "material": "fabric"}

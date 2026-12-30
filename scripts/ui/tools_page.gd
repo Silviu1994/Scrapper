@@ -9,6 +9,8 @@ const MUTED := Color("bdd2d8")
 const TEAL := Color("7fdfce")
 const SHORT := Color("ff9c46")
 
+## Laid out for the truck's screen.
+var narrow := false
 var credits := Label.new()
 var status := Label.new()
 var buttons: Dictionary[String, Button] = {}
@@ -17,7 +19,7 @@ func setup(normal: Font, bold: Font) -> void:
 	add_theme_constant_override("separation", 12)
 	var title := Label.new()
 	title.text = "Tools"
-	ContractScreen.add_line(self, title, bold, 44, WHITE)
+	ContractScreen.add_line(self, title, bold, 32 if narrow else 44, WHITE)
 	ContractScreen.add_line(self, credits, bold, 24, WHITE)
 	for id: String in GameState.booth_tools():
 		_row(id, normal, bold)
@@ -50,7 +52,8 @@ func _row(id: String, normal: Font, bold: Font) -> void:
 	card.add_child(row)
 	var words := VBoxContainer.new()
 	words.add_theme_constant_override("separation", 2)
-	words.custom_minimum_size.x = 390
+	words.custom_minimum_size.x = 300 if narrow else 390
+	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(words)
 	for line: Array in [[tool.title, bold, 26, WHITE], [tool.description, normal, 20, MUTED],
 			["%d credits" % tool.price, bold, 22, TEAL]]:
@@ -58,8 +61,9 @@ func _row(id: String, normal: Font, bold: Font) -> void:
 		label.text = line[0]
 		ContractScreen.add_line(words, label, line[1], line[2], line[3])
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if narrow else TextServer.AUTOWRAP_OFF
 	var button := Button.new()
 	ContractScreen.add_button(row, button, "Buy", bold, "ff9c46", "132431", buy_requested.emit.bind(id))
-	button.custom_minimum_size.x = 220
+	button.custom_minimum_size.x = 170 if narrow else 220
 	button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	buttons[id] = button

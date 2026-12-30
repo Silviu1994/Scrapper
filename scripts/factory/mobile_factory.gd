@@ -31,7 +31,7 @@ func _ready() -> void:
 	_long = Layout.length(_panels)
 	_deck()
 	for side: int in [-1, 1]:
-		var x: float = side * 2.87
+		var x: float = side * (Layout.TRAILER_WIDTH - 0.13)
 		if side < 0 and Layout.panel_of(sections, "smelter") >= 0:
 			_wall_with_mouth(x)
 		else:
@@ -95,6 +95,10 @@ func front() -> float:
 func stand(thing: String) -> float:
 	return Layout.middle(maxi(0, Layout.panel_of(sections, thing)))
 
+# The dash's screen names where the truck stands.
+func name_place(title: String) -> void:
+	(find_child(Cabin.PLACE_LABEL, true, false) as Label3D).text = title.to_upper()
+
 # Where the radio's shelf is, on the cab's house side.
 func radio_spot() -> Vector3:
 	return Vector3(0, 0, Layout.cab_start(_panels)) + Cabin.RADIO
@@ -130,7 +134,7 @@ func _add_tool_wall() -> void:
 func _deck() -> void:
 	Geo.solid(self, Vector3(6, 0.64, _long), Vector3(0, -0.32, _long * 0.5))
 	Geo.box(self, Vector3(5.5, 0.3, _long), Vector3(0, -0.15, _long * 0.5), Geo.STEEL)
-	Geo.box(self, Vector3(6.25, 0.28, _long + 0.35), Vector3(0, 3.35, _long * 0.5), Geo.DARK, true)
+	Geo.box(self, Vector3(6.25, 0.28, _long + 0.35), Vector3(0, Layout.TRAILER_CEILING, _long * 0.5), Geo.DARK, true)
 	for i in ceili(_long):
 		var deep := minf(1.0, _long - i)
 		for side in [-1, 1]:

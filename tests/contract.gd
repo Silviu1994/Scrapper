@@ -257,7 +257,7 @@ func _confirm_and_cancel() -> void:
 	var next: int
 	var screen: ContractScreen = game.contract_screen
 	check(screen.visible and paused and not game.hud.visible
-		and "Your ingots come with you. Everything else stays behind." in screen.body.text, "Pressing with the job met asks before ending")
+		and "in your hands come with you. Everything else stays behind." in screen.body.text, "Pressing with the job met asks before ending")
 	press_escape()
 	check(not screen.visible and not paused and game.hud.visible and button.lit and line.melted == 46,
 		"Esc keeps the contract going")
@@ -318,22 +318,20 @@ func _end_and_restart() -> void:
 	var ended := screen.confirm.get_global_rect().get_center()
 	await _click(screen.confirm)
 	await _click_at(ended)
-	check(await _arrive(old), "End contract leads to another map")
-	check(not paused and line.contract == null and not game.contract_screen.visible and not button.lit,
-		"A double-click ends the contract once, in the Sol yard, with none running")
-	check("46 iron melted" in game.hud.message and "1 above" in game.hud.message,
-		"The yard says how it went: " + game.hud.message)
+	await physics_frame
+	check(current_scene == game and not paused and line.contract == null and not game.contract_screen.visible
+		and not button.lit, "A double-click ends the contract once, where the truck stands, with none running")
+	check("46 iron melted" in game.hud.message and "1 above" in game.hud.message, "It says how it went: " + game.hud.message)
+	old = game.get_instance_id()
+	check(await drive("Sol yard") and await _arrive(old), "The seat leads to the Sol yard")
 	game.use_station(game.booth)
-	game.booth_screen.sell.pressed.emit()
+	check(game.save.components.size() == 37 and line.racked_parts.size() == 37 and state.refined.metal == 46,
+		"The 37 components and 46 ingots are kept")
+	game.booth_screen.sell_page.everything.pressed.emit()
+	game.booth_screen.sell_page.confirm.pressed.emit()
 	game.booth_screen.close.pressed.emit()
 	old = game.get_instance_id()
-	var board := game.get_node("ContractBoard") as ContractBoard
-	player.global_position = board.to_global(Vector3(0, 0.02, 2.0))
-	await physics_frame
-	await physics_frame
-	look(board.global_position + Vector3.UP * 1.4)
-	press_e()
-	check(await _arrive(old), "The board starts the contract")
+	check(await drive("One house") and await _arrive(old), "The seat starts the contract again")
 	check(line.contract != null and line.melted == 0 and state.refined.metal == 0 and line.racked_iron == 0
 		and line.held_iron == 0 and line.scrap == 0 and not line.melting and line.bolts.is_empty()
 		and line.racked_parts.is_empty() and line.dropped.is_empty() and line.held.is_empty() and not button.lit

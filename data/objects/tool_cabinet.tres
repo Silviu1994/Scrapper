@@ -1,0 +1,21 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/salvage/appliance.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/salvage/tool_cabinet_art.gd" id="2"]
+
+[resource]
+script = ExtResource("1")
+title = "Tool cabinet"
+map_symbol = "furniture"
+art = ExtResource("2")
+assembly = Array[Dictionary]([
+{"key":"left_door", "panel":"tall_sheet", "title":"Left cabinet door", "center":Vector3(-0.251,1.33,0.232), "size":Vector3(0.498,0.86,0.02), "points":PackedVector2Array(-0.232,0.3,-0.232,-0.3), "scrap_yield":10},
+{"key":"right_door", "panel":"tall_sheet", "title":"Right cabinet door", "center":Vector3(0.251,1.33,0.232), "size":Vector3(0.498,0.86,0.02), "points":PackedVector2Array(0.232,0.3,0.232,-0.3), "scrap_yield":10},
+{"key":"shelf", "module":"steel_shelf", "title":"Cabinet shelf", "center":Vector3(0,1.34,-0.01), "size":Vector3(0.93,0.025,0.4), "scrap_yield":5, "requires":["left_door","right_door"]},
+{"key":"top_drawer", "module":"tool_drawer", "title":"Top drawer", "center":Vector3(0,0.76,0.005), "size":Vector3(0.92,0.2,0.47)},
+{"key":"middle_drawer", "module":"tool_drawer", "title":"Middle drawer", "center":Vector3(0,0.545,0.005), "size":Vector3(0.92,0.2,0.47)},
+{"key":"bottom_drawer", "module":"tool_drawer", "title":"Bottom drawer", "center":Vector3(0,0.33,0.005), "size":Vector3(0.92,0.2,0.47)},
+{"key":"back", "panel":"full_sheet", "title":"Cabinet back", "center":Vector3(0,0.99,-0.235), "size":Vector3(0.99,1.58,0.012), "rotation":Vector3(0,180,0), "points":PackedVector2Array(-0.48,0.75,0.48,0.75,0.48,-0.75,-0.48,-0.75), "hint":"Four screws at the back", "scrap_yield":15},
+{"key":"box", "module":"cabinet_box", "title":"Cabinet box", "center":Vector3(0,0.9,0), "size":Vector3(1,1.8,0.5), "scrap_yield":25}
+])
+metadata/stands = {"back_to_wall": true, "front_free": 1.0}

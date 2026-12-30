@@ -4,6 +4,7 @@ extends Node3D
 # per finish. A second layout places a tank farm on the skyline. A map lays
 # the same shapes out by name, in Sol's own paint.
 const Sol := preload("res://scripts/salvage/washer_casing.gd")
+const Crane := preload("res://scripts/sites/crane.gd")
 
 # Rusted, as the abandoned works on the desert skyline.
 var frame := "493f36"
@@ -30,7 +31,8 @@ func build(tank_farm: bool) -> void:
 	_settle()
 
 # The company's own works, from a map's rows: ["hall", place, degrees, size, lettered],
-# ["tower", place, height], ["conveyor", from, to], ["tanks", place] and ["stacks", place].
+# ["tower", place, height], ["conveyor", from, to], ["tanks", place], ["stacks", place],
+# ["crane", place, height, degrees] and ["lamp", place, height, degrees].
 func lay(rows: Array) -> void:
 	frame = "8d8a80"
 	iron = "55544f"
@@ -44,6 +46,8 @@ func lay(rows: Array) -> void:
 			"conveyor": _conveyor(row[1], row[2])
 			"tanks": _tanks(row[1])
 			"stacks": _stacks(row[1])
+			"crane": _crane(row[1], row[2], row[3])
+			"lamp": _lamp(row[1], row[2], row[3])
 	_settle()
 
 func _settle() -> void:
@@ -86,6 +90,27 @@ func _hall(base: Vector3, degrees: float, size: Vector3, lettered: bool) -> void
 	sign.rotation = turn.get_euler()
 	Sol.badge(sign, Vector3.ZERO, 1.5 * letters)
 	Geo.label(self, "SOL CORPORATION", base + turn * Vector3(0.9 * letters, h - 1.55, front + 0.37), letters, Sol.INK, degrees)
+
+func _crane(base: Vector3, height: float, degrees: float) -> void:
+	var crane := Crane.new()
+	crane.name = "Crane"
+	add_child(crane)
+	crane.position = base
+	crane.build(height, degrees, frame, iron, rust)
+
+# A yard light: a mast with three floodlights on a bar, turned to face local +Z.
+func _lamp(base: Vector3, height: float, degrees: float) -> void:
+	var turn := Basis(Vector3.UP, deg_to_rad(degrees))
+	var yaw := Vector3(0, degrees, 0)
+	var put := func(box: Vector3, at: Vector3, color: String, lit := false) -> void:
+		Geo.box(self, box, base + turn * at, color, false, yaw, lit)
+	put.call(Vector3(0.7, 0.4, 0.7), Vector3(0, 0.2, 0), iron)
+	put.call(Vector3(0.22, height, 0.22), Vector3(0, height * 0.5, 0), frame)
+	put.call(Vector3(0.26, 0.3, 0.26), Vector3(0, 1.2, 0), rust)
+	put.call(Vector3(2.2, 0.14, 0.14), Vector3(0, height, 0.1), iron)
+	for x: float in [-0.8, 0.0, 0.8]:
+		put.call(Vector3(0.56, 0.4, 0.3), Vector3(x, height - 0.05, 0.3), iron)
+		put.call(Vector3(0.46, 0.3, 0.06), Vector3(x, height - 0.05, 0.46), "fff2ce", true)
 
 func _beam(a: Vector3, b: Vector3, width: float, color := "") -> void:
 	var beam := Geo.box(self, Vector3(width,width,a.distance_to(b)), (a+b)*0.5, color if color else frame)

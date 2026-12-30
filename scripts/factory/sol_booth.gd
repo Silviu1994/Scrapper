@@ -10,13 +10,14 @@ const WIDTH := 2.4
 const DEPTH := 1.6
 const HEIGHT := 2.66
 const COUNTER := 0.32 # How far it stands out from the front.
+const TITLE := "Sol booth"
 
 var save: SolSave
 
 func setup(source: SolSave) -> void:
 	save = source
 	name = "SolBooth"
-	title = "Sol booth"
+	title = TITLE
 	var frame := Geo.group(self, Vector3.ZERO, "Frame")
 	_cabin(frame)
 	_front(frame)
@@ -36,7 +37,7 @@ func setup(source: SolSave) -> void:
 	add_child(collider)
 
 func prompt() -> String:
-	return "[ E ]   Sell your iron" if save.unsold() else "[ E ]   Open"
+	return "[ E ]   Sell from the truck" if save.has_stock() else "[ E ]   Open"
 
 func _cabin(frame: Node3D) -> void:
 	Finish.plate(frame, Vector3(WIDTH, 0.16, DEPTH), Vector3(0, 0.08, 0), Finish.IRON, 0.02)

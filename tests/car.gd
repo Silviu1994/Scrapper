@@ -3,7 +3,6 @@ extends "res://tests/play_fixture.gd"
 # The car: its own library, three ways in, every fastener reachable and nothing left over.
 const CarArt := preload("res://scripts/vehicles/car_art.gd")
 const VehicleParts := preload("res://data/vehicles/vehicle_parts.tres")
-const Slots := preload("res://scripts/factory/workshop_slots.gd")
 const CAR := "device_1"
 const HOME := Vector3(0, 0, -70)
 const WHEELS := ["wheel_fl", "wheel_rl", "wheel_fr", "wheel_rr"]

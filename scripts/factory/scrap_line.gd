@@ -5,7 +5,7 @@ signal shredded(id: String)
 
 const SETTINGS: LineSettings = preload("res://data/line.tres")
 const Slots := preload("res://scripts/factory/workshop_slots.gd")
-const WASTE_STATIONS := {"Burner": ["wood", "fabric", "ceramic", "glass"]}
+const WASTE_STATIONS := {"Burner": ["wood", "fabric", "ceramic", "glass", "rubber"]}
 static var SCRAP_PER_INGOT: int:
 	get: return SETTINGS.scrap_per_ingot
 
@@ -141,6 +141,31 @@ static func scrap_for(spec: Dictionary) -> int:
 func hands_full() -> bool:
 	return held != "" or held_device != "" or held_iron > 0 or held_gear != ""
 
+# Ingots already owned: on the rack, and in the trays where it holds no more.
+func set_iron(count: int) -> void:
+	state.refined.metal = count
+	racked_iron = mini(count, SETTINGS.iron_capacity)
+	for i in slots.size():
+		slots[i].ingot = count - racked_iron > i
+	state.inventory_changed.emit()
+
+# A loose part with every fastener out that already lies at this place on the parts rack.
+func own_loose(id: String, place: Array) -> void:
+	var work := []
+	work.resize(catalog[id].bolts)
+	work.fill(1.0)
+	bolts[id] = work
+	dropped[id] = [0.0, 0.0, 0.0]
+	racked_parts[id] = place
+
+# A part that leaves the game, sold off the rack.
+func forget(id: String) -> void:
+	catalog.erase(id)
+	bolts.erase(id)
+	dropped.erase(id)
+	racked_parts.erase(id)
+	state.inventory_changed.emit()
+
 # With no tray named, the first that has one.
 func take_iron(from_rack: bool, tray := -1) -> bool:
 	if hands_full():
@@ -184,9 +209,9 @@ func return_blocker(tray := -1) -> String:
 		return "Melting"
 	return "The tray is taken" if slots[tray].ingot else ""
 
-# Counts the place once, as the contract starts there. The numbers then stay.
-func start_job() -> void:
-	job = JobRule.tally(catalog, contract.iron_share)
+# Takes what the contract asks for as it starts there, from KeptStock.asked_job. The numbers then stay.
+func start_job(asked: Dictionary) -> void:
+	job = asked
 
 # Components not yet on the rack and iron not yet melted. See JobRule.missing.
 func still_missing() -> Dictionary:
@@ -338,6 +363,8 @@ func will_release(id: String, index: int, delta: float, mode: String) -> bool:
 func blocker(id: String, index := -1, mode := "auto") -> String:
 	if not catalog.has(id) or detached(id):
 		return "Already removed"
+	if catalog[id].get("stays", false):
+		return "The frame stays"
 	if held_gear:
 		return "Set the %s down first" % held_gear
 	if held_iron > 0:

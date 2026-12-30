@@ -176,7 +176,7 @@ static func _windscreen(cab: Node3D) -> void:
 static func _roof(cab: Node3D) -> void:
 	var front := nose(HEAD)
 	# The ceiling and the roof's rounded shell.
-	Geo.box(cab, Vector3(IW * 2.0, 0.1, front - 0.2), Vector3(0, 2.7, (front - 0.2) * 0.5), Finish.IRON, true)
+	Geo.box(cab, Vector3(IW * 2.0, 0.1, front - 0.2), Vector3(0, Layout.CAB_CEILING, (front - 0.2) * 0.5), Finish.IRON, true)
 	Finish.plate(cab, Vector3(W * 2.0 + 0.06, 0.24, front + 0.02), Vector3(0, 2.95, (front + 0.02) * 0.5), Finish.CREAM, 0.1)
 	# The wind deflector, rising to the height of the trailer's roof.
 	var rise := PackedVector2Array([Vector2(0.02, 3.04), Vector2(front - 0.45, 3.04), Vector2(0.85, 3.5), Vector2(0.02, 3.5)])

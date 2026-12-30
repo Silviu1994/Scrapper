@@ -39,5 +39,9 @@ func _ready() -> void:
 func _word() -> String:
 	return "Worktable"
 
+func _bulk() -> AABB:
+	var wide := Art.SIZE.x + 0.02
+	return AABB(Vector3(-wide * 0.5, -0.05, 0), Vector3(wide, HEIGHT + 0.1, HANG.z + Art.THICK + 0.05))
+
 func _draw_hung(parent: Node3D) -> void:
 	Art.folded(parent, null)

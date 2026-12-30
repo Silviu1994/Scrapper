@@ -1,6 +1,7 @@
 extends RefCounted
 
-# A bare yard: packed dirt and a fence around it, sized by the map.
+# A bare yard: packed dirt or concrete and a fence around it, sized by the map.
+const Concrete := preload("res://scripts/sites/concrete_floor.gd")
 const Gate := preload("res://scripts/sites/yard_gate.gd")
 const Steel := preload("res://scripts/sites/steel_fence.gd")
 # World bounds of the street, where the player's layout stands.
@@ -11,7 +12,10 @@ const POST := "5c4b3b"
 
 static func build(yard: Node3D, home_pose: Vector4, map: MapPlan) -> void:
 	yard.position = Vector3(0, 0, map.center.y)
-	_ground(yard, home_pose, map.boards())
+	if map.paving == "concrete":
+		Concrete.build(yard, home_pose, map)
+	else:
+		_ground(yard, home_pose, map.boards())
 	_fence(yard, map)
 
 static func _ground(yard: Node3D, home_pose: Vector4, bounds: Rect2) -> void:
@@ -58,17 +62,24 @@ static func _fence(yard: Node3D, map: MapPlan) -> void:
 		var width := map.boards_z[i]
 		_span(yard, 2 * across + i, Vector3(bounds.position.x, 0, z + width * 0.5), width, 90, map.wall, steel)
 		_span(yard, 2 * across + down + i, Vector3(bounds.end.x, 0, z + width * 0.5), width, -90, map.wall, steel,
-				i == map.gate)
+				i == map.gate, map.gate_shut)
 		z += width
 	if steel:
 		Geo.batch_static(steel)
 
 static func _span(yard: Node3D, i: int, pos: Vector3, width: float, yaw: float, high: float, steel: Node3D,
-		gate := false) -> void:
-	if gate:
+		gate := false, shut := false) -> void:
+	if gate and not shut:
 		_gate(yard, pos, width, yaw, high)
 		return
 	var wall := Geo.solid(yard, Vector3(width, high, 0.16), pos + Vector3.UP * high * 0.5, Vector3(0, yaw, 0))
+	if gate:
+		# A shut gate is one wall under its leaves.
+		wall.name = "GateBlock"
+		var art := Geo.group(yard, pos, "GateSpan")
+		art.rotation.y = deg_to_rad(yaw)
+		Gate.build(art, width, true)
+		return
 	if steel:
 		var half := Basis(Vector3.UP, deg_to_rad(yaw)) * Vector3(width * 0.5, 0, 0)
 		# Each span leaves its far end to the next one, which also closes the corners.

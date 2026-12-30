@@ -25,9 +25,16 @@ const CORNER := BuildingModules.LINING_INSET - BuildingModules.BOARD * 0.5
 @export var paint := "c9ac89" # Sol appliance enamel; individual blueprints may override it.
 @export var modules: BuildingModules = preload("res://data/objects/building_modules.tres")
 @export var fittings: Dictionary = {}
+## The frame's "web", "flange" and "band" colours, plain or from Geo.rust, and "patches" for blotches
+## of rust in any of them. Empty keeps steel_art's own.
+@export var frame_finish: Dictionary = {}
 ## Appliances and furniture that are placed with a ready-made room. x and z are
 ## in tenths of a metre from the middle of the frame.
 @export var devices: Array[Dictionary] = []
+
+# How high the posts stand and the top beams lie. A hall's frame is taller than a house's.
+func frame_height() -> float:
+	return BuildingModules.HEIGHT
 
 func dimensions() -> Vector3:
 	return Vector3(width * SPACING, BuildingModules.HEIGHT, depth * SPACING)
@@ -104,6 +111,11 @@ func validation_error() -> String:
 			return "Keep the stairs clear of swinging doors."
 	return ""
 
+func _finished(part: Dictionary) -> Dictionary:
+	if not frame_finish.is_empty() and part.kind in ["rail", "beam"]:
+		part.finish = frame_finish
+	return part
+
 func _junction(x: float, z: float) -> Vector3:
 	return Vector3(x - width * 0.5, 0, z - depth * 0.5) * SPACING
 
@@ -125,7 +137,7 @@ func _frame(joints: Dictionary) -> Dictionary:
 					var midpoint := (_junction(a.x, a.y) + _junction(b.x, b.y)) * 0.5
 					var along_z := step == Vector2i.DOWN
 					spans[edge] = [modules.span(a, along_z, 0, midpoint, SPACING),
-						modules.span(a, along_z, 1, midpoint, SPACING)]
+						modules.span(a, along_z, 1, midpoint, SPACING, frame_height())]
 	return spans
 
 # A panel bridges exactly two adjacent joints. A roof strip rests on
@@ -210,6 +222,8 @@ func expand() -> ModularBuilding:
 	recipe.parts.append_array(middle.values())
 	_attach_frame(recipe, spans, joints)
 	_add_columns(recipe, joints)
+	for part: Dictionary in recipe.parts:
+		_finished(part)
 	return recipe
 
 func _roof(recipe: ModularBuilding, slot: String, index: int, row: int, spans: Dictionary, middle: Dictionary, over: Dictionary) -> void:
@@ -354,7 +368,7 @@ func _add_columns(recipe: ModularBuilding, joints: Dictionary) -> void:
 			label = "%s post %d" % ["Left" if joint.x == 0 else "Right", joint.y]
 		elif joint.y != depth:
 			label = "Interior post"
-		recipe.parts.append(modules.support(joint, label, _junction(joint.x, joint.y), angle, joints[joint]))
+		recipe.parts.append(modules.support(joint, label, _junction(joint.x, joint.y), angle, joints[joint], frame_height()))
 
 func mount(catalog: Dictionary, instance_id: String, origin: Vector3, yaw: float) -> void:
 	var recipe := expand()

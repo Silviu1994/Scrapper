@@ -1,7 +1,9 @@
 extends RefCounted
 
-# The truck from outside and in, for looking at: `render.gd -- --truck-only`.
+# The truck from outside and in, for looking at: `render.gd -- --truck-only`. With `--depot` as well,
+# only the loading bay.
 const PREVIEW := preload("res://tools/sol_base_preview.tscn")
+const DEPOT := preload("res://tools/sol_depot_preview.tscn")
 const Layout := preload("res://scripts/factory/truck_layout.gd")
 
 # A graphics card out of room floods the log and hangs the window: end at the first such error.
@@ -20,8 +22,11 @@ var crawler: Node3D
 func run(render: SceneTree) -> void:
 	tree = render
 	OS.add_logger(Stop.new())
-	# `--lengths` draws only the longer trailers, `--yard` only the Sol yard.
+	# `--lengths` draws only the longer trailers, `--yard` only the Sol yard, `--depot` only the loading bay.
 	var only := OS.get_cmdline_user_args()
+	if "--depot" in only:
+		await _depot()
+		return
 	if "--lengths" not in only and "--yard" not in only:
 		await _outside_and_in()
 	if "--yard" not in only:
@@ -106,6 +111,58 @@ func _yard() -> void:
 			["yard_cab_door", 60.0, Vector3(9.0, 1.2, 9.0), Vector3(2.6, 0.7, 11.8)],
 			["yard_cab_inside", 80.0, Vector3(0, 1.65, 9.6), Vector3(2.0, 0.9, 12.3)]]:
 		await _shot(row[0], row[1], row[2], row[3])
+	DirAccess.remove_absolute(path + ".sol")
+	game.free()
+	await tree.process_frame
+
+# The loading bay with the whole truck in it, from where the player will see it, and the frame rate.
+func _depot() -> void:
+	var path := "user://render-%d.json" % Time.get_ticks_usec()
+	game = DEPOT.instantiate()
+	game.interactive = false
+	game.plot_path = path
+	game.save_path = path + ".sol"
+	tree.root.add_child(game)
+	await _look_from_here()
+	var cab := Layout.cab_start(3)
+	var door := cab + (Layout.SIDE_DOOR_FROM + Layout.SIDE_DOOR_TO) * 0.5
+	var wheel := Vector3(0.74, 1.62, cab + 3.1)
+	for row: Array in [
+			["seat", 75.0, wheel, Vector3(0.6, 1.4, cab + 10)],
+			["seat_window_house", 75.0, wheel + Vector3(-0.3, 0, 0), Vector3(-6, 1.3, cab + 4)],
+			["seat_window_far", 75.0, wheel, Vector3(6, 1.3, cab + 4)],
+			["ramp_foot", 75.0, Vector3(0.6, 0.55, -7.2), Vector3(0, 1.0, 2)],
+			["beside", 75.0, Vector3(-6.0, 0.55, -3.0), Vector3(-1.5, 0.6, 7)],
+			["beside_far", 75.0, Vector3(5.6, 0.55, 16.0), Vector3(2.0, 0.6, 5)],
+			["from_gate", 70.0, Vector3(-2.5, 0.55, 21.0), Vector3(0.5, 0.9, 6)],
+			["gate_near", 75.0, Vector3(3.5, 0.55, 14.5), Vector3(-1.0, 0.6, 23)],
+			["work_floor", 75.0, Vector3(4.5, 0.55, -4.0), Vector3(-5, -0.5, -9)],
+			["overview", 55.0, Vector3(-24, 19, -16), Vector3(1, -1, 8)],
+			["from_roof", 75.0, Vector3(0, 5.2, 4), Vector3(-10, 3, -8)]]:
+		await _shot(row[0], row[1], row[2], row[3])
+	for side_door: SideDoor in crawler.side_doors:
+		side_door.snap(true)
+	await _shot("door_open", 70.0, Vector3(-6.2, 0.55, door - 4.0), Vector3(-2.6, 0.3, door))
+	# The frame rate as the player sees it, standing and then seated.
+	game.player.show()
+	game.hud.show()
+	for row: Array in [["on arrival", null], ["at the wheel", wheel]]:
+		if row[1] == null:
+			camera.global_transform = game.player.eyes.global_transform
+			camera.fov = game.player.eyes.fov
+		else:
+			camera.fov = 75.0
+			camera.look_at_from_position(crawler.to_global(wheel), crawler.to_global(Vector3(0.6, 1.4, cab + 10)))
+		for i in 30:
+			await tree.process_frame
+		if row[1] == null:
+			await tree.capture("truck_arrival")
+		var from := Time.get_ticks_usec()
+		var frames := 0
+		while Time.get_ticks_usec() - from < 4000000:
+			await tree.process_frame
+			frames += 1
+		print("FPS %s at %s: %.0f" % [row[0], tree.root.size, frames / ((Time.get_ticks_usec() - from) / 1000000.0)])
 	DirAccess.remove_absolute(path + ".sol")
 	game.free()
 	await tree.process_frame

@@ -10,12 +10,16 @@ const Radiators := preload("res://scripts/salvage/radiators.gd")
 const Hung := preload("res://scripts/salvage/hung_cupboards.gd")
 const Kitchenware := preload("res://scripts/salvage/kitchenware.gd")
 const RoomFloor := preload("res://scripts/sites/room_floor.gd")
+const VehicleLiftScript := preload("res://scripts/vehicles/vehicle_lift.gd")
 const COMPONENT := preload("res://scenes/salvage/scrap_component.tscn")
 const MODULES := preload("res://data/objects/building_modules.tres")
 const Pieces := preload("res://tests/testing_pieces.gd")
+const TRUCK_AT := Vector3(-14.0, 0.0, -82.0) # Room around a truck on its lift.
 const SUPPORT := "kitchen_base"
+const LIFT_AT := Vector3(-12, 0, -64) # Behind the row, which keeps its whole length for what is taken apart.
 const ROW := Vector2(-19.0, -79.0) # West end of the row. The pieces face the ramp.
 const OVERFLOW_ROW := Vector2(-6.0, -68.0) # East of the Family house and south of the utility row.
+const BADGE_HEIGHT := 1.2
 const UTILITY_ROW_Z := -73.0 # Leave the battery fronts and their approach clear of the lot fence.
 const TV_CABINET_OFFSET := 3.2
 # Leave room for a standing player to back away from low screws on both sides.
@@ -83,10 +87,24 @@ func add(found: Dictionary) -> String:
 	match entry.kind:
 		"object", "ware":
 			return _floor(entry)
+		"lifted":
+			# It is mounted on its lift, after the plot is loaded.
+			entry.id = "testing_" + entry.name
+			pieces.append(entry)
 		"hung", "loose":
 			_built(entry)
 		"room":
 			return _room(entry)
+		"lift":
+			entry.id = "lift_car"
+			entry.at = LIFT_AT
+			pieces.append(entry)
+		"hall":
+			entry.plan = load(entry.path)
+			pieces.append(entry)
+		"badge":
+			entry.origin = Vector3(ROW.x, BADGE_HEIGHT, ROW.y)
+			pieces.append(entry)
 		"road":
 			for x in ROAD_LENGTH:
 				if not layout.place({"key": "road", "cell": ROAD_CELL + Vector2i(x, 0), "turn": 0,
@@ -268,14 +286,30 @@ static func _strip(size: Vector2i, at: Vector2i) -> Dictionary:
 # After the plot is loaded: the built things, and each room's own floor.
 func finish(game: Node, clean := false) -> void:
 	for entry: Dictionary in pieces:
+		# A hall is put up in the running game, as no layout saves one.
+		if entry.kind == "hall":
+			entry.item = game.plot.items.size()
+			entry.id = entry.plan.stand(game, ROOM_CELL, 0)
+			entry.ids = _ids(game, entry.id + "_")
+			entry.holder = ""
 		if not _manual and entry.name in Devices.HOME_BATTERIES:
 			_utility_wall(game, entry)
-		if entry.kind in ["hung", "loose"]:
+		if entry.kind == "badge": # A thing of the workshop, not salvage: it only hangs there.
+			entry.badge = IdBadge.hang(game, entry.origin, 180.0)
+		elif entry.kind in ["hung", "loose"]:
 			var mounted := {}
 			entry.recipe.mount(mounted, entry.id, entry.origin, PI)
 			if clean:
 				clean_finish(mounted)
 			game.town.sync_frame(entry.id, mounted)
+		elif entry.kind == "lift":
+			entry.lift = VehicleLiftScript.stand(game.town, "car", entry.id, entry.at, 0.0)
+			entry.ids = _ids(game, entry.id + "/")
+			entry.holder = ""
+		elif entry.kind == "lifted":
+			entry.lift = VehicleLiftScript.stand(game.town, entry.name, entry.id, TRUCK_AT, PI)
+			entry.ids = _ids(game, entry.id + "/")
+			entry.holder = ""
 	if rooms:
 		for entry: Dictionary in rooms:
 			game.plot.recipes["testing_" + entry.name] = {"source": entry.plan}
