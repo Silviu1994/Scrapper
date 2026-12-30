@@ -12,6 +12,10 @@ const PlotEditor := preload("res://scripts/ui/plot_editor.gd")
 const FrameTool := preload("res://scripts/player/frame_tool.gd")
 const CONTRACTS := preload("res://data/contracts.tres")
 const DEPOT := preload("res://data/maps/depot.tres")
+const FirstDay := preload("res://scripts/factory/first_day.gd")
+const PlaceThings := preload("res://scripts/salvage/place_things.gd")
+const SkipStart := preload("res://scripts/ui/skip_start.gd")
+const TO_THE_WHEEL := "Contract finished   /   Go to the wheel"
 const KeptStock := preload("res://scripts/factory/kept_stock.gd")
 const Travel := preload("res://scripts/factory/travel.gd")
 const MobileFactory := preload("res://scripts/factory/mobile_factory.gd")
@@ -37,6 +41,7 @@ var fitter: FrameTool
 var contract_screen: ContractScreen
 var manual: MechanicManual
 var sheet: AgreementSheet
+var skip_question: SkipStart
 var badge: IdBadge
 var save: SolSave
 var seat_pages := {} # Where Sol deals, the pages of the truck's screen that do the dealing.
@@ -101,6 +106,8 @@ func _ready() -> void:
 				DirAccess.remove_absolute(save_path)
 	# The one place that says where a scene opens and whether a contract runs there.
 	var here: Array
+	# A game that somebody plays, not a preview of single things nor a test that opens the street.
+	var played := new_game or interactive and scene_file_path == GAME
 	if _test_yard:
 		here = [_test_yard_map(stage.ARRIVAL), CONTRACTS.opening]
 	else:
@@ -112,13 +119,14 @@ func _ready() -> void:
 	if here.is_empty():
 		if opens_on:
 			here = [opens_on, null]
-		# Once a job is finished, the game opens in the depot's loading bay.
-		elif scene_file_path == GAME and not save.jobs.is_empty():
-			here = [DEPOT, null]
-		else:
+		elif scene_file_path == GAME or new_game:
+			here = FirstDay.opens(save, played)
+		if here.is_empty():
 			here = [CONTRACTS.opening.map, CONTRACTS.opening]
 	map = here[0]
 	state.line.contract = here[1]
+	var job := state.line.contract
+	var kit: bool = map.kit or job != null and job.machines
 	$Crawler.transform = map.workshop_pose()
 	var stage_errors := PackedStringArray()
 	var clean := test_yard_finish == "clean"
@@ -130,6 +138,8 @@ func _ready() -> void:
 		if map.keeps_layout and not plot.read(plot_path):
 			hud.notify(plot.read_error)
 	state.line.catalog = plot.catalog()
+	if job:
+		PlaceThings.mount(state.line.catalog, job.standing)
 	if clean:
 		stage.clean_finish(state.line.catalog)
 	if state.line.contract:
@@ -156,38 +166,39 @@ func _ready() -> void:
 		Fence.build(self, plot)
 		RoomFloor.build(self, plot)
 	else:
-		player.position = map.arrival
-		player.rotation.y = deg_to_rad(map.arrival_yaw)
+		var own := job != null and job.arrival != Vector3.ZERO
+		player.position = job.arrival if own else map.arrival
+		player.rotation.y = deg_to_rad(job.arrival_yaw if own else map.arrival_yaw)
 	# The Recycler folds out of the side that faces the house, the smelter it feeds stands
 	# inside against the same wall. Without the kit both are only seen.
 	var scrapper := Scrapper.new()
 	$Crawler.add_child(scrapper)
 	scrapper.position = Vector3(-MobileFactory.WALL, 0.22, MobileFactory.MIDDLE_BAY)
 	scrapper.rotation.y = PI
-	scrapper.setup(state.line, map.kit)
+	scrapper.setup(state.line, kit)
 	scrapper.held_up.connect(hud.notify)
 	# The ramp closes the back. Without the kit it has no buttons and stays down.
 	$Crawler.ramp.held_up.connect(hud.notify)
 	$Crawler.name_place(Travel.name_of(map))
 	for door: SideDoor in $Crawler.side_doors:
 		door.held_up.connect(hud.notify)
-	if map.kit:
+	if kit:
 		$Crawler.ramp.add_buttons($World)
 	var smelter := Smelter.new()
 	$Crawler.add_child(smelter)
 	smelter.position = Vector3(-2.65, 0, MobileFactory.MIDDLE_BAY)
 	smelter.rotation.y = PI / 2
-	smelter.setup(state.line, map.kit)
+	smelter.setup(state.line, kit)
 	# The tank that feeds it stands beside it, towards the ramp.
 	var tank := ScrapTank.new()
 	$Crawler.add_child(tank)
 	tank.position = smelter.position + smelter.basis.x * ScrapTank.BESIDE
 	tank.rotation.y = smelter.rotation.y
-	tank.setup(state.line, smelter.inlet - Vector3.RIGHT * ScrapTank.BESIDE, map.kit)
+	tank.setup(state.line, smelter.inlet - Vector3.RIGHT * ScrapTank.BESIDE, kit)
 	# Previews assembled after startup use a zero-target job to keep their tools available.
 	var empty_preview: bool = (scene_file_path != GAME and not state.line.job.get("components", 0)
 		and not state.line.job.get("minimum_iron", 0))
-	if not _test_yard and not map.market and not empty_preview:
+	if not _test_yard and (job or not map.market) and not empty_preview:
 		var finish := ContractButton.new()
 		$Crawler.add_child(finish)
 		# On the rear wall beside the ramp, on the Burner's side, away from the CAST button.
@@ -197,7 +208,7 @@ func _ready() -> void:
 	player.tool.town = town
 	player.tool.quick_removal = _test_yard
 	player.tool.throwing.yard = map.boards()
-	town.setup(state.line, $Crawler, player.tool, scrapper if map.kit else null, map.kit)
+	town.setup(state.line, $Crawler, player.tool, scrapper if kit else null, kit)
 	if stage:
 		stage.finish(self, clean)
 	if town.ladder:
@@ -208,8 +219,8 @@ func _ready() -> void:
 	sounds.setup(state, player.tool)
 	radio = WorkshopRadio.new()
 	radio.sounds = sounds
-	town.add_radio(radio, map.kit)
-	town.add_picture(map.kit)
+	town.add_radio(radio, kit)
+	town.add_picture(kit)
 	_apply_upgrades()
 	player.tool.station_used.connect(use_station)
 	player.tool.focus_changed.connect(hud.focus)
@@ -218,6 +229,7 @@ func _ready() -> void:
 	hud.quit_requested.connect(_quit)
 	hud.sound_requested.connect(_toggle_sound)
 	hud.stuck_requested.connect(_unstick)
+	hud.skip_requested.connect(_ask_skip)
 	hud.place = map
 	hud.test_yard = _test_yard
 	hud.initialize(player.tool, player)
@@ -250,6 +262,11 @@ func _ready() -> void:
 	add_child(sheet)
 	sheet.setup(hud.font, hud.heavy)
 	sheet.signed.connect(_signed)
+	skip_question = SkipStart.new()
+	add_child(skip_question)
+	skip_question.setup(hud.font, hud.heavy)
+	skip_question.cancelled.connect(_keep_start)
+	skip_question.confirmed.connect(_skip_start)
 	badge = $Crawler.find_child("IdBadge", true, false)
 	badge.show_name()
 	# The name can only be changed between jobs, when nothing is lost by saving.
@@ -267,7 +284,7 @@ func _ready() -> void:
 	if _by_road:
 		_by_road = false
 		shade.lift()
-	if map.kit:
+	if kit:
 		sounds.attach_line(scrapper, smelter)
 	set_paused(false)
 	if _test_yard:
@@ -282,10 +299,11 @@ func _ready() -> void:
 	if _report:
 		hud.notify(_report, 8.0)
 		_report = ""
-	if map.market:
+	# For a job in the bay the player stands behind the truck, not at the wheel.
+	if map.market and not job:
 		_arrive_at_the_wheel()
 	# Last, over everything: a game that nobody has signed for yet.
-	if (new_game or interactive and scene_file_path == GAME) and not PlayerName.signed():
+	if played and not PlayerName.signed():
 		_ask_name()
 
 static func requested_test_yard(arguments: PackedStringArray) -> String:
@@ -308,7 +326,9 @@ func _job_at(terms: ContractTerms) -> Dictionary:
 		var there := PlotLayout.new()
 		if terms.map.keeps_layout and not there.read(plot_path):
 			_report = there.read_error
-		_places_read[terms] = there.catalog()
+		var catalog := there.catalog()
+		PlaceThings.mount(catalog, terms.standing)
+		_places_read[terms] = catalog
 	var job := KeptStock.asked_job(save, _places_read[terms], terms.iron_share)
 	return job.merged({"refusal": KeptStock.refusal(save, job, _places_read[terms])})
 
@@ -446,7 +466,12 @@ func _ask_name() -> void:
 	sheet.open(PlayerName.current() if PlayerName.signed() else "")
 
 func _signed(typed: String) -> void:
-	var error := PlayerName.sign_as(typed)
+	var error := ""
+	# The start is written down first, so that a signed save never lacks it.
+	if state.line.contract and state.line.contract.first and not PlayerName.signed():
+		error = save.set_start_state({"signed": true, "fridge": "open"})
+	if not error:
+		error = PlayerName.sign_as(typed)
 	if error:
 		sheet.show_error(error)
 		return
@@ -462,6 +487,31 @@ func _resume() -> void:
 	hud.hide()
 	sheet.show()
 	sheet.write()
+
+# Only the job that starts a signed game can be skipped.
+func _can_skip() -> bool:
+	return state.line.contract != null and state.line.contract.first and PlayerName.signed()
+
+func _ask_skip() -> void:
+	_hold_for_screen()
+	skip_question.show()
+
+# Back to the menu it was asked from.
+func _keep_start() -> void:
+	skip_question.hide()
+	hud.show()
+	set_paused(true)
+
+# One write, then the truck's wheel, with nothing paid and the racks empty.
+func _skip_start() -> void:
+	if not skip_question.visible or _leaving:
+		return
+	var error := save.set_start_state({"fridge": "skipped"})
+	_close_screen()
+	if error:
+		hud.notify(error, 8.0)
+		return
+	_leave(DEPOT, null)
 
 # "I'm stuck", from the menu: onto the truck's floor, from wherever they are.
 func _unstick() -> void:
@@ -481,11 +531,12 @@ func _hold_for_screen() -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 func _screen_open() -> bool:
-	return ((contract_screen and contract_screen.visible)
+	return ((contract_screen and contract_screen.visible) or (skip_question and skip_question.visible)
 			or (sheet and sheet.visible) or (manual and manual.visible))
 
 func _close_screen() -> void:
 	contract_screen.hide()
+	skip_question.hide()
 	sheet.close()
 	manual.search.release_focus()
 	manual.hide()
@@ -542,23 +593,26 @@ func _end_contract() -> void:
 	# The ingots still melting were paid for in scrap, so they count too.
 	var melted := line.melted + line.melting_count
 	var error := save.finish(line.contract.title, line.iron_to_sell(), KeptStock.components(line, save), melted,
-			line.job.minimum_iron)
+			line.job.minimum_iron, line.contract.first)
 	if error:
 		_close_screen()
 		hud.notify(error + "   The contract is still open.", 8.0)
 		return
 	KeptStock.rack_held(state.line, town)
+	var first := line.contract.first
 	var report := "Contract complete   /   %d iron melted, %d above" % [melted, melted - line.job.minimum_iron]
 	_close_screen()
 	_close_job()
 	_point_the_way()
+	# The start ends where the truck deals, and the player has never been to its wheel.
+	if first:
+		hud.way = TO_THE_WHEEL
 	hud.notify(report, 8.0)
 
 # With no job running, take the wheel. The depot's truck deals from its own seat, so nothing there needs
 # pointing out.
 func _point_the_way() -> void:
-	hud.way = ("" if state.line.contract or _test_yard or map.market
-			else "Contract finished   /   Go to the wheel")
+	hud.way = "" if state.line.contract or _test_yard or map.market else TO_THE_WHEEL
 
 # The job is over where the truck stands: the tools are put away and the workshop's own things go
 # back to it. The player leaves from the seat.
@@ -765,6 +819,7 @@ func set_paused(value: bool) -> void:
 	get_tree().paused = value
 	# Nobody is anywhere yet while the sheet waits for a name.
 	hud.stuck_button.visible = not (sheet and sheet.waiting)
+	hud.offer_skip(value and _can_skip())
 	hud.show_pause(value)
 	if interactive:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if value else Input.MOUSE_MODE_CAPTURED

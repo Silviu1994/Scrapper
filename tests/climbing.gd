@@ -248,7 +248,7 @@ func _stuck() -> void:
 	await process_frame
 	var buttons: VBoxContainer = game.hud.buttons
 	var mid: Vector2 = game.hud.size / 2
-	check(buttons.get_child_count() == 4 and buttons.get_global_rect().end.y < mid.y + 205
+	check(buttons.get_children().filter(func(one: Control): return one.visible).size() == 4 and buttons.get_global_rect().end.y < mid.y + 205
 		and buttons.get_global_rect().position.y > mid.y - 80, "Four buttons fit between the heading and the text: %s" % buttons.get_global_rect())
 	game.set_paused(false)
 	# From the roof space, with a part in the hands.
