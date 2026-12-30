@@ -1,6 +1,6 @@
 # The start of the game
 
-**Status:** draft, 29 December. The course of the start, everything under Agreed, has the developer's yes ("Yes, write it"). The contract text and the other [choices](#choices) are open. Nothing is built.
+**Status:** draft, 29 December. The course of the start, everything under Agreed, has the developer's yes ("Yes, write it"). The contract text and the other [choices](#choices) are open. S1 is built and kept (30 December).
 Waits for [the depot](depot.md): its new save (B2) for the first round, its loading bay (B5) for the rest.
 
 **Goal:** the player signs on with Sol, learns the work on one fridge, and watches their own truck arrive.

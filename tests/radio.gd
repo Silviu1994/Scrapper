@@ -432,6 +432,10 @@ func _finished() -> void:
 	var old := game.get_instance_id()
 	_jump(1, 20.0)
 	game.contract_screen.confirm.pressed.emit()
+	await physics_frame
+	check(game.radio.at_home() and game.radio.powered and not game.radio.portable and line.contract == null,
+		"FINISH sends the radio back to its shelf, still on")
+	await drive("Sol yard")
 	for i in 6:
 		await physics_frame
 	game = current_scene

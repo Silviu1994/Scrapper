@@ -8,6 +8,8 @@ const Siding := preload("res://scripts/salvage/siding.gd")
 const Platform := preload("res://scripts/sites/platform.gd")
 const Grass := preload("res://scripts/sites/grass.gd")
 const FrontYard := preload("res://scripts/sites/front_yard.gd")
+# The street has about 3,100 meshes of its own. A graphics card holds only so many.
+const MOST_MESHES := 4000
 
 # Pieces built after the street are not placed in its rooms yet.
 const FURNISHED := ["microwave", "washer", "fridge", "dryer", "dishwasher", "oven", "countertop_oven", "dining_table",
@@ -18,6 +20,7 @@ const FURNISHED := ["microwave", "washer", "fridge", "dryer", "dishwasher", "ove
 # A first visit finds the street. It is an ordinary layout that can be changed and saved.
 func run() -> void:
 	await restore(true)
+	_meshes()
 	_street()
 	_fences()
 	await _front_yard()
@@ -30,6 +33,11 @@ func run() -> void:
 	await _rear_door()
 	await _car()
 	finish()
+
+# Counted as the first map is built, so these are the street's alone.
+func _meshes() -> void:
+	var made := Geo._boxes.size() + Geo._drums.size() + Geo._rounded_meshes.size()
+	check(made < MOST_MESHES, "Equal things share their meshes: %d separate ones" % made)
 
 func _street() -> void:
 	var plot: PlotLayout = game.plot

@@ -732,7 +732,7 @@ func _key_bar() -> void:
 	strip.call(WASHER + "/board")
 	await shot.call("part", yard, Vector3(0, 0, -63))
 	var inside := func(z: float) -> Vector3: return crawler.to_global(Vector3(0, 0.02, z))
-	game.hud.notify("Contract complete   /   27 iron melted, 7 above   /   Sell your iron at the Sol booth", 60.0)
+	game.hud.notify("Contract complete   /   27 iron melted, 7 above", 60.0)
 	var rack: Node3D = town.component_rack
 	await shot.call("card_hint_message", inside.call(rack.position.z - 0.85), rack.to_global(Vector3(0.2, 1.3, 0.4)))
 	var smelter: Node3D = crawler.get_node("Smelter")
@@ -755,7 +755,7 @@ func _key_bar() -> void:
 	await shot.call("worktable", yard, Vector3(0, 0, -63))
 	town.worktable.go_home()
 	tool._equip()
-	game.hud.notify("Contract complete   /   27 iron melted, 7 above   /   Sell your iron at the Sol booth", 60.0)
+	game.hud.notify("Contract complete   /   27 iron melted, 7 above", 60.0)
 	await shot.call("radio_message", crawler.to_global(Vector3(0.8, 0.02, crawler.radio_spot().z)), game.radio.global_position)
 	game.hud.notify("")
 	var scrapper: Scrapper = town.scrapper
@@ -777,7 +777,7 @@ func _key_bar() -> void:
 	for i in 8:
 		await process_frame
 	await capture("bar_sol_yard_%d" % DisplayServer.window_get_size().y)
-	game.hud.notify("Contract complete   /   27 iron melted, 7 above   /   Sell your iron at the Sol booth", 60.0)
+	game.hud.notify("Contract complete   /   27 iron melted, 7 above", 60.0)
 	var booth: Node3D = game.booth
 	game.player.global_position = booth.to_global(Vector3(0, 0.02, 2.6))
 	await physics_frame
@@ -1543,15 +1543,9 @@ func _sol_yard() -> void:
 	root.add_child(game)
 	var pilot: FirstPersonController = game.player
 	pilot.set_physics_process(false)
-	game.hud.notify("Contract complete   /   27 iron melted, 7 above   /   Sell your iron at the Sol booth", 60.0)
+	game.hud.notify("Contract complete   /   27 iron melted, 7 above", 60.0)
 	await _yard_shot(game, "yard_arrival")
 	game.hud.notify("")
-	var board: Node3D = game.get_node("ContractBoard")
-	pilot.global_position = board.to_global(Vector3(0, 0.02, 1.9))
-	await physics_frame
-	await physics_frame
-	_aim(pilot, board.global_position + Vector3.UP * 1.45)
-	await _yard_shot(game, "yard_board_dark")
 	var booth: Node3D = game.booth
 	pilot.global_position = booth.to_global(Vector3(0, 0.02, 2.6))
 	await physics_frame
@@ -1560,7 +1554,8 @@ func _sol_yard() -> void:
 	await _yard_shot(game, "yard_booth_close")
 	game.use_station(booth)
 	await _yard_shot(game, "booth_screen_before")
-	game.booth_screen.sell.pressed.emit()
+	game.booth_screen.sell_page.everything.pressed.emit()
+	game.booth_screen.sell_page.confirm.pressed.emit()
 	await _yard_shot(game, "booth_screen_after")
 	game.booth_screen.see_bill.pressed.emit()
 	await _yard_shot(game, "bill")
@@ -1570,18 +1565,11 @@ func _sol_yard() -> void:
 		page.plus.button_up.emit()
 	await _yard_shot(game, "bill_paying")
 	game.booth_screen.close.pressed.emit()
-	pilot.global_position = board.to_global(Vector3(0, 0.02, 1.9))
-	await physics_frame
-	await physics_frame
-	_aim(pilot, board.global_position + Vector3.UP * 1.45)
-	await _yard_shot(game, "yard_board")
 	var camera := Camera3D.new()
 	game.add_child(camera)
 	camera.fov = 75.0
 	camera.make_current()
 	game.hud.hide()
-	camera.look_at_from_position(board.to_global(Vector3(1.0, 1.7, -2.3)), board.to_global(Vector3(0, 1.3, 0)))
-	await _yard_shot(game, "yard_board_back")
 	for shot: Array in [["yard_far_corner", Vector3(-6, 1.7, -95.5), Vector3(7, 2.0, -86)],
 			["yard_other_corner", Vector3(5.5, 1.7, -81), Vector3(-3, 1.5, -93)],
 			["yard_up_the_ramp", Vector3(-3, 1.65, -90), Vector3(12, 1.9, -90)],
@@ -1595,7 +1583,7 @@ func _sol_yard() -> void:
 			["yard_overhead", Vector3(-8, 21, -69), Vector3(7, 0, -90)]]:
 		camera.look_at_from_position(shot[1], shot[2])
 		await _yard_shot(game, shot[0])
-	# The last payment, then the bill and the board with nothing owed.
+	# The last payment, then the bill with nothing owed.
 	game.hud.show()
 	pilot.eyes.make_current()
 	game.save.credits = 1000
@@ -1607,11 +1595,6 @@ func _sol_yard() -> void:
 	page.pay.pressed.emit()
 	await _yard_shot(game, "bill_paid")
 	game.booth_screen.close.pressed.emit()
-	pilot.global_position = board.to_global(Vector3(0, 0.02, 1.9))
-	await physics_frame
-	await physics_frame
-	_aim(pilot, board.global_position + Vector3.UP * 1.45)
-	await _yard_shot(game, "yard_board_paid")
 	game.set_paused(true)
 	await capture("yard_paused")
 	paused = false

@@ -2,6 +2,7 @@ class_name Connections
 extends RefCounted
 
 # The number keys. 4 is left empty.
+const Travel := preload("res://scripts/factory/travel.gd")
 const SLOTS := {KEY_0: "auto", KEY_1: "screwdriver", KEY_2: "wrench", KEY_3: "powered", KEY_5: "plasma"}
 const LABEL := {
 	"auto": "Auto", "wrench": "Manual wrench", "powered": "Powered cutter", "screwdriver": "Screwdriver",
@@ -17,7 +18,10 @@ const ACCEPTS := {
 	"weld": ["powered"],
 	"steel": ["plasma"]
 }
-const CUTTER_BLOCKER := "Requires the cutter   /   Sold at the Sol booth"
+# Asked for each time: the place's name is data, which can't be loaded while this script is.
+static var CUTTER_BLOCKER: String:
+	get:
+		return "Requires the cutter   /   Sold at the %s" % Travel.market()
 
 static func _has_tool(mode: String, purchased: Array) -> bool:
 	match mode:

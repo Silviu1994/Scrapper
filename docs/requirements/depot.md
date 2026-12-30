@@ -1,6 +1,6 @@
 # The depot, and the seat at the wheel
 
-**Status:** agreed on 29 December ("Yes, build both"). Choices that are not marked as picked are still open. Being built.
+**Status:** agreed on 29 December ("Yes, build both"). Choices that are not marked as picked are still open. B1 to B5 are built and kept (30 December). B6 is next.
 
 **Goal:** the player lives in the truck: they sit down at the wheel to choose where to go, and to sell and buy while the truck stands in Sol's loading bay.
 
@@ -158,7 +158,7 @@ Version 4. **Every section has a default when it is missing**, and a section the
 The player may not leave an unfinished job, so a job must never be impossible.
 
 - **Iron:** the rack holds 54. A job can be taken only if its needed iron still fits beside the unsold ingots.
-- **Components:** the menu tries all of the place's components on the rack beside the kept ones. If they don't fit, the job can't be taken.
+- **Components:** the menu tries all of the place's components on the rack beside the kept ones. A place never asks for more than an empty rack holds; the rest is extra (30 December). If what it asks for doesn't fit beside the kept ones, sell first.
 - The button is then dark and says why: "Room for 9 more ingots, this job needs 45. Sell first."
 - **What this means:** after the starting street the player has 45 ingots, so nearly every next job sends them to the depot first. "Contract one after another" works only after small jobs. A bigger iron
   rack, perhaps with the bigger trucks, would change that. Not decided.

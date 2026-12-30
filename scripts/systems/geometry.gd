@@ -378,6 +378,13 @@ static func drum(parent: Node3D, radius: float, length: float, pos: Vector3, col
 		_drums[key] = mesh
 	return mesh_node(parent, mesh, pos, color, rot, false)
 
+# For many equal things that differ only in size, such as blades of grass: all of them share one unit
+# drum and the node's scale is the size. batch_static draws them as instances of it.
+static func sized_drum(parent: Node3D, radius: float, length: float, pos: Vector3, color: String, rot := Vector3.ZERO, sides := 20, taper := 1.0) -> MeshInstance3D:
+	var node := drum(parent, 1.0, 1.0, pos, color, rot, sides, taper)
+	node.scale = Vector3(radius, length, radius)
+	return node
+
 static func label(parent: Node3D, caption: String, pos: Vector3, height: float, color := "ffffff", yaw := 0.0) -> Label3D:
 	var node := Label3D.new()
 	node.text = caption

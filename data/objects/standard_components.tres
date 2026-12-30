@@ -1,4 +1,4 @@
-[gd_resource type="Resource" load_steps=32 format=3]
+[gd_resource type="Resource" load_steps=38 format=3]
 
 [ext_resource type="Script" path="res://scripts/salvage/component_library.gd" id="1"]
 [ext_resource type="Resource" path="res://data/objects/components/motherboard.tres" id="2"]
@@ -31,6 +31,12 @@
 [ext_resource type="Resource" path="res://data/objects/components/piston_compressor_head.tres" id="piston"]
 [ext_resource type="Resource" path="res://data/objects/components/breaker_bank.tres" id="breaker_bank"]
 [ext_resource type="Resource" path="res://data/objects/components/centrifugal_pump.tres" id="centrifugal_pump"]
+[ext_resource type="Resource" path="res://data/objects/components/vise.tres" id="vise"]
+[ext_resource type="Resource" path="res://data/objects/components/bench_frame.tres" id="bench_frame"]
+[ext_resource type="Resource" path="res://data/objects/components/drawer_unit.tres" id="drawer_unit"]
+[ext_resource type="Resource" path="res://data/objects/components/hook_panel.tres" id="hook_panel"]
+[ext_resource type="Resource" path="res://data/objects/components/steel_shelf.tres" id="steel_shelf"]
+[ext_resource type="Resource" path="res://data/objects/components/tool_drawer.tres" id="tool_drawer"]
 
 [resource]
 script = ExtResource("1")
@@ -68,5 +74,6 @@ components = {
 "wire_grate": ExtResource("wire_grate"),
 "piston_compressor_head": ExtResource("piston"),
 "breaker_bank": ExtResource("breaker_bank"),
-"centrifugal_pump": ExtResource("centrifugal_pump")
+"centrifugal_pump": ExtResource("centrifugal_pump"),
+"vise": ExtResource("vise"), "bench_frame": ExtResource("bench_frame"), "drawer_unit": ExtResource("drawer_unit"), "hook_panel": ExtResource("hook_panel"), "steel_shelf": ExtResource("steel_shelf"), "tool_drawer": ExtResource("tool_drawer")
 }

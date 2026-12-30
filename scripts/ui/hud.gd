@@ -1,6 +1,7 @@
 class_name SalvageHUD
 extends Control
 
+const Travel := preload("res://scripts/factory/travel.gd")
 signal resume_requested
 signal quit_requested
 signal sound_requested
@@ -12,6 +13,8 @@ const MUTED := Color("bdd2d8")
 const TEAL := Color("7fdfce")
 const MESSAGE_WIDTH := 840.0 # A longer message with commas takes more lines,
 const MESSAGE_LINE := 26.0 # this far apart.
+## The screens' own letters, also on the ID badge.
+const FONTS: Array[String] = ["Bahnschrift", "Arial"]
 const Devices := preload("res://scripts/salvage/device_catalog.gd")
 const KeyBar := preload("res://scripts/ui/key_bar.gd")
 const ToolWall := preload("res://scripts/factory/tool_wall.gd")
@@ -27,6 +30,8 @@ var player: FirstPersonController
 var state: GameState
 var place: MapPlan # The map of this scene.
 var test_yard := false
+var frame_height: float = BuildingModules.HEIGHT # A yard with a taller hall says its own.
+var way := "" # With no job running, what to do next. Stays up until it is done.
 var target: Node3D
 var message := ""
 var timer := 0.0
@@ -46,7 +51,7 @@ func initialize(cutter: SalvageTool, pilot: FirstPersonController) -> void:
 	player = pilot
 	state = tool.state
 	state.inventory_changed.connect(_inventory_changed)
-	font.font_names = PackedStringArray(["Bahnschrift", "Arial"])
+	font.font_names = FONTS
 	heavy.font_names = font.font_names
 	heavy.font_weight = 700
 	add_child(buttons)
@@ -122,10 +127,10 @@ func _draw() -> void:
 		draw_rect(Rect2(Vector2.ZERO, size), Color("09151ddc"))
 		draw_rect(Rect2(mid - Vector2(206, 164), Vector2(412, 333)), Color("10232e"))
 		draw_rect(Rect2(mid - Vector2(206, 164), Vector2(412, 4)), ACCENT)
-		_text(mid - Vector2(300, 118), "COLONY SALVAGE   /   " + place.title.to_upper(), 18, ACCENT, true, 600)
+		_text(mid - Vector2(300, 118), "COLONY SALVAGE   /   " + Travel.name_of(place).to_upper(), 18, ACCENT, true, 600)
 		_text(mid - Vector2(300, 64), "Paused", 44, WHITE, true, 600)
-		var kept := ("Your credits are kept. Quitting now loses this contract's ingots." if state.line.contract
-				else "Your credits and your iron are kept.")
+		var kept := ("Your credits are kept. Quitting now brings the truck back as this job began." if state.line.contract
+				else "Your credits, iron and components are kept.")
 		if test_yard:
 			kept = "The yard resets each time you open it."
 		_text(mid + Vector2(-325, 201), kept, 19, MUTED, true, 650)
@@ -153,13 +158,15 @@ func _draw() -> void:
 	# A yard with a contract of its own has no layout to edit.
 	var show_device_key := place.keeps_layout and fit_mode.is_empty() and not carrying_device
 	_panel(Rect2(36, 34, 349, 112 if show_device_key else 83))
-	_text(Vector2(56, 64), place.title.to_upper(), 17, ACCENT, true)
+	_text(Vector2(56, 64), Travel.name_of(place).to_upper(), 17, ACCENT, true)
 	if test_yard:
 		_text(Vector2(56, 98), "Esc   Controls", 21, WHITE, true)
 	else:
-		_contract_count()
+		# A preview's yard is bare when its job starts, so that job asks for nothing and nothing is counted.
+		if state.line.job.components or state.line.job.minimum_iron:
+			_contract_count()
 		var span := BuildingModules.FRAME_CELL
-		_text(Vector2(215, 64), "%d × %d × %d m cells" % [span, span, BuildingModules.HEIGHT], 17, TEAL, true)
+		_text(Vector2(215, 64), "%d × %d × %s m cells" % [span, span, String.num(frame_height).trim_suffix(".0")], 17, TEAL, true)
 	if fit_mode in FIT_OPTIONS:
 		_text(Vector2(56, 98), "Fitting   /   " + FIT_OPTIONS[fit_mode], 24, WHITE, true)
 		_draw_fitting(mid)
@@ -198,8 +205,6 @@ func _draw() -> void:
 		_text(pos + Vector2(17, 58), rack.prompt(), 18, WHITE)
 	elif not carrying_device and target is FurnaceButton:
 		_furnace_card(mid, target.slot)
-	elif target is ContractBoard:
-		_board_card(mid, target)
 	elif target is SolBooth:
 		_booth_card(mid, target)
 	elif not carrying_device and target is FoldButton:
@@ -207,6 +212,8 @@ func _draw() -> void:
 	elif target is SideDoor:
 		if not carrying_device:
 			_door_card(mid, target)
+	elif target is WheelSeat:
+		_seat_card(mid, target)
 	elif not carrying_device and target is ContractButton:
 		_contract_card(mid)
 	elif target is Station and (target is Scrapper or not carrying_device):
@@ -219,20 +226,29 @@ func mechanic_key() -> String:
 
 # With no contract running: nothing is counted, held or worked, so only what still answers is shown.
 func _draw_idle(mid: Vector2) -> void:
-	var hint := "" if timer > 0 and not state.line.held_gear else _line_hint()
+	# A message that already says where to go stands alone.
+	var said := timer > 0 and not state.line.held_gear and (way.is_empty() or way in message)
+	var hint := "" if said else _line_hint()
+	var full := state.line.hands_full()
+	# With an appliance in the hands E sets it down, so no door or button offers it.
+	var device := not state.line.held_device.is_empty()
 	_stack_messages(hint)
-	if target is WorkshopRadio:
+	if target is WorkshopRadio and not full:
 		_radio_card(mid, target)
-	elif target is Gear or target is GearStand:
+	elif not full and (target is StandingGear or target is GearStand and target.gear is StandingGear):
 		_gear_card(mid, target if target is Gear else target.gear)
-	elif target is ToolWall.Slot and not state.line.hands_full():
+	elif target is ToolWall.Slot and not full:
 		_tool_rack_card(mid, target)
-	elif target is ContractBoard:
-		_board_card(mid, target)
+	elif target is WheelSeat:
+		_seat_card(mid, target)
+	elif target is FoldButton and not device:
+		_fold_card(mid, target.fold)
 	elif target is SolBooth:
 		_booth_card(mid, target)
-	elif target is SideDoor:
+	elif target is SideDoor and not device:
 		_door_card(mid, target)
+	elif target is IdBadge:
+		_badge_card(mid, target)
 	_draw_messages(mid, hint)
 
 # From the bottom up: the key bar, the hint, the message, then any card that sits low.
@@ -329,16 +345,6 @@ func _contract_count() -> void:
 			21, WHITE if lacking.components else TEAL, true)
 	_text(pos + Vector2(19, 60), "Iron %d / %d" % [line.melted, job.minimum_iron], 21, WHITE if lacking.iron else TEAL, true)
 
-func _board_card(mid: Vector2, board: ContractBoard) -> void:
-	var terms := board.terms
-	var pos := Vector2(mid.x - 204, minf(size.y - 208, _top - 76))
-	_panel(Rect2(pos, Vector2(408, 76)))
-	_text(pos + Vector2(17, 30), terms.title, 21, WHITE, true)
-	_text(pos + Vector2(203, 30), "all components, %d iron" % board.job.minimum_iron, 17, TEAL, false, 190)
-	var held := state.line.held_gear
-	_text(pos + Vector2(17, 58), "Put the %s down first" % held if held else board.prompt(), 18,
-			ACCENT if held or not board.open else WHITE)
-
 func _booth_card(mid: Vector2, booth: SolBooth) -> void:
 	var pos := Vector2(mid.x - 204, minf(size.y - 208, _top - 76))
 	var text := booth_prompt(booth)
@@ -349,6 +355,18 @@ func _booth_card(mid: Vector2, booth: SolBooth) -> void:
 
 func booth_prompt(booth: SolBooth) -> String:
 	return _offer(booth.prompt())
+
+func _seat_card(mid: Vector2, seat: WheelSeat) -> void:
+	var pos := Vector2(mid.x - 204, minf(size.y - 204, _top - 76))
+	_panel(Rect2(pos, Vector2(408, 76)))
+	_text(pos + Vector2(17, 30), seat.title, 21, WHITE, true)
+	_text(pos + Vector2(17, 58), seat_prompt(), 18, ACCENT if state.line.hands_full() else WHITE)
+
+func seat_prompt() -> String:
+	if not state.line.hands_full():
+		return "[ E ]   Sit down"
+	var held := state.line.held_gear
+	return "Put the %s down first" % held if held else "Put it down first"
 
 func _contract_card(mid: Vector2) -> void:
 	var line := state.line
@@ -414,6 +432,13 @@ func _line_hint() -> String:
 	var line := state.line
 	if line.held_gear == Cart.ID:
 		return ""
+	# With the job closed nothing is to be taken anywhere: a load can only be set down.
+	if not line.contract and not line.held_gear and not player.ladder:
+		if not line.hands_full():
+			return way
+		var load_title: String = (tool.town.carried_title() if line.held_device
+				else line.catalog[line.held].title)
+		return "%s   /   [ G ]   Set it down" % load_title
 	if line.held_gear:
 		var issue: String = tool.town.held_gear().spot.get("problem", "")
 		return issue if issue else line.held_gear.capitalize()
@@ -454,7 +479,7 @@ func _line_hint() -> String:
 				return line.load_blocker(loaded)
 			return "[ E ] Carry " + target.data.object_title.to_lower()
 		if "steel" in target.data.connections and not Connections.owned("plasma", state):
-			return "The cutter is sold at the Sol booth"
+			return "The cutter is sold at the %s" % Travel.market()
 		return ""
 	if line.shredding:
 		return "Shredding %s   /   %d%%" % [line.shredding_title(), floori(100 * line.shred_fraction)]
@@ -510,7 +535,10 @@ func _component_card(mid: Vector2, part: ScrapComponent) -> void:
 		label = "%d/%d %s  ·  %s" % [removed, part.bolts.size(), "ends cut" if steel else noun,
 			"Intact" if valuable else label]
 		prompt = "Aim at a fastener"
-		if part.bolts.is_empty():
+		if part.data.get("stays", false):
+			label = "Steel"
+			prompt = "Nothing to undo"
+		elif part.bolts.is_empty():
 			label = String(part.data.material).capitalize() if not waste.is_empty() else "%d scrap" % ScrapLine.scrap_for(part.data)
 			prompt = "[ E ]   Lift it off"
 		if part.data.get("key") in ["wardrobe_doors", "left_doors", "right_doors"]:
@@ -533,7 +561,8 @@ func _component_card(mid: Vector2, part: ScrapComponent) -> void:
 				"door":
 					prompt = "E   Close door" if part.door_open else "E   Open door   /   Two exterior hinge bolts"
 				"roof":
-					prompt = "Bolts on top   /   Climb up with the ladder" if player.eyes.global_position.y < part.global_position.y else "Two bolts on top, one over each beam"
+					prompt = "Bolts on top   /   Climb up with the ladder" if player.eyes.global_position.y < part.global_position.y else ("Four bolts on top, two over each beam" if part.bolts.size() == 4
+							else "Two bolts on top, one over each beam")
 				"stair_treads", "stair_landing":
 					prompt = "Two bolts on the outside of the stairs"
 		var salvage_input := "Click LMB" if test_yard else "Hold LMB"
@@ -697,6 +726,12 @@ func fold_prompt(fold: Folding) -> String:
 func _door_card(mid: Vector2, door: SideDoor) -> void:
 	if fold_prompt(door):
 		_fold_card(mid, door)
+
+func _badge_card(mid: Vector2, badge: IdBadge) -> void:
+	var pos := Vector2(mid.x - 204, _top - 76) # Low, so the whole badge stays in sight.
+	_panel(Rect2(pos, Vector2(408, 76)))
+	_text(pos + Vector2(17, 30), badge.title, 21, WHITE, true)
+	_text(pos + Vector2(17, 58), badge.prompt(), 18, WHITE)
 
 func _fold_card(mid: Vector2, fold: Folding) -> void:
 	var pos := mid + Vector2(-204, -144)

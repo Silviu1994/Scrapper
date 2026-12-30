@@ -31,6 +31,11 @@ const DOOR_HARDWARE := {"diameter": 0.021, "height": 0.009, "target": 0.036}
 @export var frame_plate: Dictionary
 @export var frame_steps: Dictionary
 @export var frame_landing: Dictionary
+# The tall hall's own, 2 m wide: a lower sheet, the strip above it and a roof sheet.
+@export var wide_sheet: Dictionary
+@export var wall_strip: Dictionary
+@export var wide_plate: Dictionary
+@export var door_post: Dictionary # Holds the hinges of a wide door where no post of the frame stands.
 
 # Frame slots run in world metres along the unrotated footprint, even on
 # the rear and right sides where the panel's own X axis runs backwards.
@@ -145,7 +150,7 @@ func roof_plate(x: int, row: int, center: Vector3) -> Dictionary:
 	part.center = center + Vector3.UP * (HEIGHT + part.size.z * 0.5)
 	return part
 
-func span(start: Vector2i, along_z: bool, level: int, center: Vector3, spacing: float) -> Dictionary:
+func span(start: Vector2i, along_z: bool, level: int, center: Vector3, spacing: float, height := HEIGHT) -> Dictionary:
 	var part := rail.duplicate(true)
 	var axis := "z" if along_z else "x"
 	part.key = "rail_%s_%d_%d_%d" % [axis, start.x, level, start.y]
@@ -153,7 +158,7 @@ func span(start: Vector2i, along_z: bool, level: int, center: Vector3, spacing: 
 	part.title = "%s beam %s%d-%d" % ["Ground" if part.ground else "Top", axis.to_upper(), start.x + 1, start.y + 1]
 	# The yard's paving extends slightly above the physics floor. Expose
 	# the upper flange just above it. Overhead cuts face down instead.
-	var surface := 0.018 if part.ground else HEIGHT * level
+	var surface := 0.018 if part.ground else height * level
 	part.center = center + Vector3.UP * (surface - RAIL_HEIGHT * 0.5)
 	part.size = Vector3(spacing - POST, POST, RAIL_HEIGHT)
 	part.rotation = Vector3(-90 if part.ground else 90, -90 if along_z else 0, 0)
@@ -162,14 +167,15 @@ func span(start: Vector2i, along_z: bool, level: int, center: Vector3, spacing: 
 	part.requires = []
 	return part
 
-func support(joint: Vector2i, label: String, center: Vector3, angle: int, loads: Array) -> Dictionary:
+func support(joint: Vector2i, label: String, center: Vector3, angle: int, loads: Array,
+		height := HEIGHT) -> Dictionary:
 	var part := post.duplicate(true)
 	part.key = "post_%d_%d" % [joint.x, joint.y]
 	part.title = label
-	part.center = center + Vector3.UP * HEIGHT * 0.5
-	part.size = Vector3(POST, HEIGHT, POST)
+	part.center = center + Vector3.UP * height * 0.5
+	part.size = Vector3(POST, height, POST)
 	part.connection = rail.connection
-	var cut := Vector2.UP * (HEIGHT * 0.5 - CUT_INSET)
+	var cut := Vector2.UP * (height * 0.5 - CUT_INSET)
 	part.points = PackedVector2Array([cut, -cut])
 	part.rotation = Vector3(0, angle, 0)
 	part.requires = loads

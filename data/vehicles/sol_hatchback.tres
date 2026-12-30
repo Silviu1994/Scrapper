@@ -8,6 +8,8 @@ script = ExtResource("1")
 title = "Sol hatchback"
 map_symbol = "vehicle"
 art = ExtResource("2")
+belly = 0.2
+lift_points = PackedVector3Array(0.68, 0.2, 0.6, 0.68, 0.2, -0.55, -0.68, 0.2, 0.6, -0.68, 0.2, -0.55)
 assembly = Array[Dictionary]([
 {"key": "wheel_fl", "module": "wheel", "center": Vector3(0.77, 0.31, 1.32), "rotation": Vector3(0, 90, 0)},
 {"key": "wheel_rl", "module": "wheel", "center": Vector3(0.77, 0.31, -1.32), "rotation": Vector3(0, 90, 0)},

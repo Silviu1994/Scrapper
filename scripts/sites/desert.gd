@@ -1,5 +1,7 @@
 extends Node3D
 
+const Layout := preload("res://scripts/factory/truck_layout.gd")
+
 var rng := RandomNumberGenerator.new()
 var rock_materials := {}
 var soil := ShaderMaterial.new()
@@ -58,7 +60,20 @@ func track_crawler(crawler: Node3D) -> Vector4:
 	var pose := Vector4(center.x, center.z, crawler.global_basis.z.x, crawler.global_basis.z.z)
 	soil.set_shader_parameter("home_pose", pose)
 	drift.position = Vector3(center.x - 7, 0.6, center.z - 10)
+	_keep_dust_out(crawler)
 	return pose
+
+# The dust shader leaves the inside of the truck clear, however long it is and wherever it stands.
+func _keep_dust_out(crawler: Node3D) -> void:
+	var from := PackedVector3Array()
+	var to := PackedVector3Array()
+	for room: AABB in Layout.inside(crawler.sections.size()):
+		from.append(room.position)
+		to.append(room.end)
+	var haze := (drift.mesh as QuadMesh).material as ShaderMaterial
+	haze.set_shader_parameter("to_truck", crawler.global_transform.affine_inverse())
+	haze.set_shader_parameter("inside_from", from)
+	haze.set_shader_parameter("inside_to", to)
 
 func _rock(pos: Vector3, r: float, h: float, color: String, rot: Vector3) -> void:
 	if not rock_materials.has(color):

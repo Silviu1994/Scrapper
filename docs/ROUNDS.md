@@ -157,22 +157,26 @@ is kept, move it to Done as one line.
 - **Throwing.** Left click throws the loose part in the hands: a sheet 3 m, a small part 5 m. Aimed at the open rollers or the Burner, it goes in.
   Thrown outward from the roof, it slides down the slope and falls into the yard.
 
+- **The minimum of a job.** A job asks for every component and half of the iron found there, and only for as many components as fit the rack.
+- **Your parts stay yours** (B2, B3). Ingots and the components on the rack come along after FINISH, are saved, and are sold from a list. Old saves are set aside.
+- **Sit down at the wheel** (B4). The seat's screen has Travel, Sell, Buy and Bill. It replaces the contract board.
+- **The Sol depot** (B5). A loading bay with the truck inside, where the game opens once a job is finished. The old Sol yard is still there too.
+- **Sign the Sol contract** (S1). A new game starts with a sheet to sign; the name goes on the badge.
+- **A vehicle lift, a mining truck and a tall hall** (A1, A2, A3, A5). Only in previews so far: [truck](<../tools/Mining truck.cmd>),
+  [lift](<../tools/Vehicle lift.cmd>), [hall](<../tools/Mine hall.cmd>). The truck gives 56 loads and 1080 scrap.
+- **A workbench and a tool cabinet** (A4). [Preview](<../tools/Garage furniture.cmd>). The drawer unit turns to face the player when taken.
+- **No dust in the truck, and no crash between the maps.** The game now runs on Direct3D 12.
+
 ## Next
 
-**First: the truck garage and the depot** (29 December, both agreed on 29 December ("Yes, build both") and being built). Two tracks that can be built side by side.
-
-- **Track A,** [the truck garage](requirements/truck-garage.md): A1 the lift, A2 the mining truck from outside, A3 from below, A4 workbench and tool cabinet, A5 the tall hall, A6 the garage as a place.
-- **Track B,** [the depot](requirements/depot.md): B1 the [job minimum](requirements/job-minimum.md) (agreed), B2 your parts stay yours, B3 sell your components, B4 sit down at the wheel,
-  B5 the loading bay, B6 the old yard goes.
-- **Joining:** [J1](requirements/truck-garage.md#j1-the-garage-on-the-travel-menu), the garage on the travel menu.
-- **Then [the start of the game](requirements/game-start.md)** (draft; its course is agreed, the contract text and the choices are open): S1 sign the Sol contract and get the badge, S2 the fridge job
-  in the depot's bay, S3 the truck backs in, S4 the first sale and off to the family house. It takes the place of steps 6, 7 and 8.
+**First: [what is left](requirements/what-is-left.md)** of the truck garage, the depot and the start: the order, what was learned while joining, small repairs and the questions still open.
+In short: a shorter drive (suggested), B6 the old yard goes, A6 the garage as a place, J1 the garage on the travel menu, then S2 to S4, the start of the game. S2 to S4 take the place of steps 6, 7 and 8.
 
 **The development plan for the demo,** in order. Goal: [a neighborhood](requirements/neighborhood.md).
 
 **Part 1, the loop**
 
-1. **Sol yard and contract board:** done. To be remade as [the depot](requirements/depot.md): track B below.
+1. **Sol yard and contract board:** done. Remade as [the depot](requirements/depot.md); B6 takes the old one away.
 2. **The booth buys iron:** done.
 3. **The bill:** done.
 4. **Slow hand tools and the tool shop:** done.
@@ -184,7 +188,7 @@ is kept, move it to Done as one line.
 5. **Recycler upgrades at the booth:** replaced by the [truck workshop](requirements/truck-workshop.md).
 6. **The fridge job, a tutorial:** now round S2 of [the start of the game](requirements/game-start.md#s2-the-fridge-job).
 7. **The workshop drives in:** now round [S3](requirements/game-start.md#s3-your-truck-arrives).
-8. **The ID badge:** now round [S1](requirements/game-start.md#s1-sign-here).
+8. **The ID badge:** done, round [S1](requirements/game-start.md#s1-sign-here).
 
 **Stop:** the developer plays the loop and the tutorial; prices, speeds, scrap values and the debt are tuned.
 
@@ -192,7 +196,7 @@ is kept, move it to Done as one line.
 
 9. **Components storage** (agreed, planned by another session): racks flat on the wall, parts placed freely.
    [Requirements](requirements/components-storage.md)
-10. **Keep parts and sell them:** now rounds B2 and B3 of [the depot](requirements/depot.md).
+10. **Keep parts and sell them:** done, rounds B2 and B3 of [the depot](requirements/depot.md).
 11. **The first small contract** (draft): a car or a small house, with what can be found there on the travel page. The truck garage is a job besides these.
     [Requirements](requirements/sol-base.md#11-the-first-small-contract)
 12. **Ranks open places** (draft). [Requirements](requirements/sol-base.md#12-ranks-open-places)

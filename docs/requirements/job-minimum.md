@@ -1,6 +1,6 @@
 # The job minimum
 
-**Status:** agreed on 29 December ("Yes, build it"). Nothing is built. Starts as soon as the cab doors are done.
+**Status:** agreed on 29 December ("Yes, build it"). Built and kept (30 December).
 
 **Goal:** the player knows what a place holds, and may leave once enough of it is in the truck.
 

@@ -5,8 +5,10 @@ extends "res://tests/play_fixture.gd"
 #   -- --pieces toy_box,mirror,kettle      -- --changed      add --check-only to skip the pictures
 # Add --compare-finishes for matching assembled fronts in place of the usual teardown pictures.
 # Add --compressor-pictures-only to capture the compressor without playing its teardown.
+const Fixings := preload("res://tests/fixings.gd")
 const Pieces := preload("res://tests/testing_pieces.gd")
 const Stage := preload("res://tests/testing_stage.gd")
+const CarArt := preload("res://scripts/vehicles/car_art.gd")
 const SharedBattery := preload("res://data/vehicles/parts/battery_pack.tres")
 const PICTURES := "user://testing_mode"
 const FOV := 35.0
@@ -101,6 +103,9 @@ func run() -> void:
 		match entry.kind:
 			"road": await _road(entry)
 			"room": await _show_room(entry)
+			"lift": await _show_lift(entry)
+			"hall": await _show_hall(entry)
+			"badge": await _show_badge(entry)
 			_: await _take_apart(entry)
 		pictures = had_pictures
 	finish()
@@ -195,6 +200,15 @@ func _take_apart(entry: Dictionary) -> void:
 	else:
 		await _whole(entry, "front", false)
 		await _whole(entry, "back", true)
+	var lifts := {}
+	if entry.kind == "lifted":
+		for row: Dictionary in Devices.recipe(name).assembly:
+			lifts[entry.id + "/" + row.key] = row.lift
+		await _lifted_views(entry)
+		var loose := Fixings.loose_bolts(line, parts, entry.id)
+		var unheld := Fixings.unheld(line, entry.id)
+		check(loose.is_empty() and unheld.is_empty(), "%s: in any order, bolts into nothing %s, parts on nothing %s"
+				% [name, loose, unheld])
 	if name in ["washer", "dryer"]:
 		_laundry_alignment(entry)
 	if name == "dryer":
@@ -227,6 +241,7 @@ func _take_apart(entry: Dictionary) -> void:
 		for id: String in open:
 			if not seen.has(id):
 				seen[id] = true
+				await _lift_for(entry, lifts.get(id, ""))
 				await _check_reach(entry, id, left)
 				_check_uncovered(name, id)
 				var floating := _floating(left, id)
@@ -242,6 +257,7 @@ func _take_apart(entry: Dictionary) -> void:
 			expected_total += _recycle_pump_skid(part)
 			left.erase(id)
 			continue
+		await _lift_for(entry, lifts.get(id, ""))
 		if pictures and name == "chest_freezer" and part.data.key == "compressor":
 			var low := 0
 			for i in part.bolts.size():
@@ -251,7 +267,7 @@ func _take_apart(entry: Dictionary) -> void:
 				await _tool_shot(entry, id, low, "chest_freezer_low_bolt")
 		for i in part.bolts.size():
 			if _reach(id, i):
-				if pictures and not tool_shot and not battery \
+				if pictures and not tool_shot and not battery and entry.kind != "lifted" \
 						and name not in ["air_conditioner", "television", "indoor_ac", "boiler"]:
 					tool_shot = true
 					await _tool_shot(entry, id, i)
@@ -265,6 +281,9 @@ func _take_apart(entry: Dictionary) -> void:
 		expected_total += _dispose(entry, id)
 		left.erase(id)
 		await physics_frame
+		if entry.kind == "lifted":
+			await _lifted_step(entry, left)
+			continue
 		if name == "dryer" and part.data.key == "motor" and entry.id + "/drum" in left:
 			var drum := parts[entry.id + "/drum"] as ScrapComponent
 			check(not (drum.shell.get_node("DriveBelt") as Node3D).visible
@@ -674,16 +693,23 @@ func _floating(left: Array, gone: String) -> Array[String]:
 		if id == gone or id not in left and (line.detached(id) or line.held == id):
 			continue
 		# An appliance frame carries posts and brackets all through its cabinet.
-		boxes[id] = (_bounds(line.catalog.keys().filter(func(other: String) -> bool:
-				return line.catalog[other].object_id == spec.object_id)) if spec.has("brackets")
-				else _bounds([id])).grow(0.02)
+		if spec.has("brackets"):
+			boxes[id] = [_bounds(line.catalog.keys().filter(func(other: String) -> bool:
+					return line.catalog[other].object_id == spec.object_id)).grow(0.02)]
+		elif spec.has("carried"):
+			# A big vehicle's parts are far from box shaped, so their real pieces are what touch.
+			boxes[id] = CarArt.part_sections(spec).map(func(box: AABB) -> AABB:
+					return (Transform3D(spec.basis, spec.center) * box).grow(0.02))
+		else:
+			boxes[id] = [_bounds([id]).grow(0.02)]
 	var held := boxes.keys().filter(func(id: String) -> bool:
-		return boxes[id].position.y < 0.03 or not id in left)
+		return (not id in left or parts[id].data.get("carried", false)
+				or boxes[id].any(func(box: AABB) -> bool: return box.position.y < 0.03)))
 	var more := true
 	while more:
 		more = false
 		for id: String in boxes:
-			if id not in held and held.any(func(other: String) -> bool: return boxes[id].intersects(boxes[other])):
+			if id not in held and held.any(func(other: String) -> bool: return _touch(boxes[id], boxes[other])):
 				held.append(id)
 				more = true
 	var result: Array[String] = []
@@ -691,6 +717,9 @@ func _floating(left: Array, gone: String) -> Array[String]:
 		if boxes.has(id) and id not in held:
 			result.append(parts[id].data.key)
 	return result
+
+func _touch(ours: Array, theirs: Array) -> bool:
+	return ours.any(func(a: AABB) -> bool: return theirs.any(func(b: AABB) -> bool: return a.intersects(b)))
 
 # A cover has to be locked in front of what it covers, not just drawn over it.
 func _check_uncovered(name: String, id: String) -> void:
@@ -790,7 +819,7 @@ func _search(id: String, bolt: int, distances: Array) -> bool:
 					continue
 				player.global_position = spot
 				look(point)
-				if tool.target == part and (bolt < 0 or tool.bolt_index == bolt):
+				if tool.target == part and (bolt < 0 or tool.bolt_index == bolt) and tool.too_far.is_empty():
 					return true
 	return false
 
@@ -2154,6 +2183,36 @@ func _tool_shot(entry: Dictionary, id: String, bolt: int, label := "") -> void:
 	tool.scan(0)
 	_reach(id, bolt)
 
+# ---- A vehicle that stands on the lift ----
+
+# Raised for the parts that are reached from underneath, down for the rest.
+func _lift_for(entry: Dictionary, where: String) -> void:
+	if entry.kind == "lifted":
+		entry.lift.snap(where == "up")
+		await physics_frame
+
+func _lifted_views(entry: Dictionary) -> void:
+	if not pictures:
+		return
+	var at: Vector3 = Stage.TRUCK_AT
+	# Its front looks towards -Z and its left, the driver's side, towards -X.
+	await _view("mtruck_front", at + Vector3(-3.6, 2.2, -9.0), at + Vector3(0, 1.1, 0))
+	await _view("mtruck_side", at + Vector3(-11.0, 1.6, 0), at + Vector3(0, 1.2, 0))
+	await _view("mtruck_back", at + Vector3(3.6, 2.4, 9.0), at + Vector3(0, 1.1, 0))
+	await _view("mtruck_cab", at + Vector3(-2.9, 2.0, -2.5), at + Vector3(-0.4, 1.6, -2.5))
+	await _lift_for(entry, "up")
+	await _view("mtruck_below", at + Vector3(-1.2, 0.5, -2.2), at + Vector3(0.1, 2.1, 0.2))
+	await _view("mtruck_raised", at + Vector3(-6.0, 1.6, -7.0), at + Vector3(0, 2.0, 0))
+	await _lift_for(entry, "down")
+
+# Half way, and with little more than the chassis left.
+func _lifted_step(entry: Dictionary, left: Array) -> void:
+	var label := {27: "half", 8: "nearly_done"}
+	if pictures and label.has(left.size()):
+		await _lift_for(entry, "down")
+		var at: Vector3 = Stage.TRUCK_AT
+		await _view("mtruck_" + label[left.size()], at + Vector3(-5.5, 4.2, -7.0), at + Vector3(0, 0.9, 0))
+
 # ---- Places that are not pieces ----
 
 func _road(entry: Dictionary) -> void:
@@ -2169,6 +2228,95 @@ func _road(entry: Dictionary) -> void:
 	var to: float = from + tiles.size() * PlotLayout.CELL
 	await _view(entry.name + "_along", Vector3(from - 1.5, 1.7, z), Vector3(to, 0.3, z))
 	await _view(entry.name + "_above", Vector3((from + to) * 0.5, 12, z - 7), Vector3((from + to) * 0.5, 0, z))
+
+# The lift is not taken apart. It is raised and lowered with its own button, and walked under.
+func _show_lift(entry: Dictionary) -> void:
+	var lift: VehicleLift = entry.lift
+	var at: Vector3 = entry.at
+	var where := func() -> Array:
+		return entry.ids.map(func(id: String) -> Vector3: return parts[id].global_position)
+	var down: Array = where.call()
+	await _lift_view(entry, "down")
+	_press_lift(entry, "raises")
+	for i in 600:
+		if lift.progress >= 0.5:
+			break
+		await physics_frame
+	await _lift_view(entry, "halfway")
+	await _lift_rest(lift)
+	var high: Array = where.call()
+	check(lift.progress == 1.0 and range(down.size()).all(func(i: int) -> bool:
+			return high[i].is_equal_approx(down[i] + Vector3.UP * lift.rise)),
+			"vehicle_lift: every part of the car is up %.2f m" % lift.rise)
+	await _lift_view(entry, "up")
+	player.global_position = at + Vector3(3, 0.01, 0.7)
+	check(await walk_to(Vector2(at.x - 3, at.z + 0.7)) and player.global_position.y < 0.05 and not player.is_crouching,
+			"vehicle_lift: walked under upright")
+	_press_lift(entry, "lowers")
+	await _lift_rest(lift)
+	check(lift.progress == 0.0 and where.call() == down, "vehicle_lift: every part is back in its place")
+
+func _press_lift(entry: Dictionary, what: String) -> void:
+	var button: FoldButton = entry.lift.buttons[0]
+	player.global_position = entry.at + Vector3(3.3, 0.01, 0)
+	look(button.global_position + Vector3(0.05, 0, 0))
+	var aimed := tool.target == button
+	press_e()
+	check(aimed and entry.lift.moving(), "vehicle_lift: its button is aimed at and %s the car" % what)
+
+func _lift_rest(lift: VehicleLift) -> void:
+	for i in 600:
+		if not lift.moving():
+			return
+		await physics_frame
+
+func _lift_view(entry: Dictionary, label: String) -> void:
+	if pictures:
+		await _view("vehicle_lift_" + label, entry.at + Vector3(7.5, 2.6, 8.0), entry.at + Vector3(0, 1.6, 0))
+
+# A hall is looked at whole, half stripped and bare. The tall_hall suite takes it apart.
+func _show_hall(entry: Dictionary) -> void:
+	var frame: Array = entry.ids.filter(func(id: String) -> bool: return line.catalog[id].get("stays", false))
+	check(not frame.is_empty() and entry.ids.size() > frame.size(),
+			"%s stands: %d loads on a frame of %d" % [entry.name, entry.ids.size() - frame.size(), frame.size()])
+	if not pictures:
+		return
+	var pose: Transform3D = game.plot.pose(entry.item)
+	var at := func(x: float, y: float, z: float) -> Vector3: return pose * Vector3(x, y, z)
+	await _view("hall_outside", at.call(-13.0, 4.5, 17.0), at.call(0.0, 2.0, 0.0))
+	await _view("hall_outside_back", at.call(12.0, 7.5, -15.0), at.call(0.0, 1.8, 0.0))
+	await _view("hall_inside_door", at.call(-4.6, 1.65, -5.0), at.call(2.2, 1.7, 6.0))
+	await _view("hall_inside_back", at.call(4.6, 1.65, 5.0), at.call(-2.5, 1.7, -6.0))
+	var sheets: Array = entry.ids.filter(func(id: String) -> bool: return not id in frame)
+	for i in sheets.size():
+		if i % 2 == 0:
+			_hide_part(sheets[i])
+	await _view("hall_half", at.call(-13.0, 6.5, 16.0), at.call(0.0, 2.0, 0.0))
+	for id: String in sheets:
+		if line.catalog[id].kind != "roof":
+			_hide_part(id)
+		else:
+			parts[id].show()
+	await _view("hall_from_roof", at.call(-5.0, 5.9, 5.0), at.call(2.0, 4.2, -2.0))
+	for id: String in sheets:
+		_hide_part(id)
+	await _view("hall_bare_frame", at.call(-13.0, 6.5, 16.0), at.call(0.0, 2.0, 0.0))
+
+func _hide_part(id: String) -> void:
+	parts[id].hide()
+
+# The ID badge is only seen: the longest name stays on the card.
+func _show_badge(entry: Dictionary) -> void:
+	var badge: IdBadge = entry.badge
+	for row: Array in [["name", "Ionuț Gîrjă"], ["longest", "Alexandru-Ștefan Ţîţ"]]:
+		PlayerName.sign_as(row[1])
+		badge.show_name()
+		var wide := badge.font.get_string_size(row[1], HORIZONTAL_ALIGNMENT_LEFT, -1, IdBadge.PIXELS).x
+		check(badge.name_label.text == row[1] and wide * badge.name_label.pixel_size <= IdBadge.SIZE.x,
+				"The badge shows %s on the card" % row[1])
+		if pictures:
+			await _view("%s_%s" % [entry.name, row[0]], entry.origin + Vector3(-0.1, 0.05, -0.55), entry.origin)
+	PlayerName.forget()
 
 # A wall, floor or roof change is looked at, not taken apart: the house suites do that.
 func _show_room(entry: Dictionary) -> void:

@@ -1,7 +1,7 @@
 extends "res://tests/play_fixture.gd"
 
 # A cleared plot has nothing on it, and My Plot offers only what is built from the component library.
-const CATALOG := ["frame", "family_house", "kitchen", "bathroom", "washer", "dryer", "dishwasher", "oven", "countertop_oven", "fridge", "microwave", "television", "water_heater", "boiler", "air_conditioner", "chest_freezer", "home_battery", "home_battery_2", "home_battery_3", "air_compressor", "distribution_cabinet", "water_pump", "dining_table", "chair", "bed", "double_bed", "low_table", "sofa", "armchair", "toilet", "sink", "shower", "wardrobe", "dressing", "chest_of_drawers", "counter", "sink_counter", "bookshelf", "shoe_rack", "desk", "bedside_table", "tv_cabinet", "kitchen_base", "kitchen_drawers", "kitchen_sink", "kitchen_tall", "washing_line", "garden_table", "garden_chair", "grill", "porch_bench", "toy_box", "car", "road", "driveway"]
+const CATALOG := ["frame", "family_house", "kitchen", "bathroom", "washer", "dryer", "dishwasher", "oven", "countertop_oven", "fridge", "microwave", "television", "water_heater", "boiler", "air_conditioner", "chest_freezer", "home_battery", "home_battery_2", "home_battery_3", "air_compressor", "distribution_cabinet", "water_pump", "dining_table", "chair", "bed", "double_bed", "low_table", "sofa", "armchair", "toilet", "sink", "shower", "wardrobe", "dressing", "chest_of_drawers", "counter", "sink_counter", "bookshelf", "shoe_rack", "desk", "bedside_table", "tv_cabinet", "kitchen_base", "kitchen_drawers", "kitchen_sink", "kitchen_tall", "washing_line", "garden_table", "garden_chair", "grill", "porch_bench", "toy_box", "workbench", "tool_cabinet", "car", "road", "driveway"]
 const PANEL := "plot_000_wall_front_2"
 const PLATE := "plot_000_roof_3_1"
 const YARD_DOOR := "plot_000_door_front_2"
@@ -38,7 +38,7 @@ func _test_yard() -> void:
 	var sol_path := folder + "/sol.json"
 	var story := SolSave.new(sol_path)
 	story.credits = 47
-	check(story.finish(7, 7, 5, 10).is_empty(), "Save a separate Sol contract for the isolation check")
+	check(story.finish("One house", 7, [], 7, 5).is_empty(), "Save a separate Sol contract for the isolation check")
 	var plot_before := FileAccess.get_file_as_string(slot)
 	var sol_before := FileAccess.get_file_as_string(sol_path)
 	var clean := Main.requested_test_yard(PackedStringArray(["--test-yard=clean"]))
@@ -54,15 +54,15 @@ func _test_yard() -> void:
 		if line.catalog[id].object_id == plant:
 			plant_id = id
 			break
-	check(game.hud.test_yard and game.editor == null and game.fitter == null and game.board == null and game.booth == null,
+	check(game.hud.test_yard and game.editor == null and game.fitter == null and game.booth == null,
 		"The yard has no layout or Sol interactions")
 	check(game.town.ladder != null and game.town.worktable != null and game.town.scrapper != null
 		and state.purchased == GameState.booth_tools() and not tool.stowed(),
 		"The player can use the workshop, ladder and every tool")
 	check(game.plot_path.is_empty() and game.save.path.is_empty() and game.save.credits == 0 and not game.save.found
-		and not game.plot.save(game.plot_path).is_empty() and not game.save.finish(1, 1, 1, 1).is_empty(),
+		and not game.plot.save(game.plot_path).is_empty() and not game.save.finish("One house", 1, [] as Array[Dictionary], 1, 1).is_empty(),
 		"Both save paths are disconnected from disk")
-	game._leave(game.SOL_YARD, null)
+	game._leave(load("res://data/maps/sol_yard.tres"), null)
 	check(not game._leaving, "The yard cannot leave for Sol")
 	check(line.catalog.values().all(func(spec: Dictionary) -> bool: return not spec.weathered),
 		"Clean finish applies to actual salvage parts, including the wall fixtures")
@@ -302,8 +302,9 @@ func _menu() -> void:
 
 func _catalog() -> void:
 	var layout := PlotLayout.new()
-	var current := ["microwave", "washer", "fridge", "dryer", "dishwasher", "oven", "countertop_oven", "dining_table", "chair", "bed", "double_bed", "low_table", "sofa", "armchair", "toilet", "sink", "television", "shower", "wardrobe", "dressing", "chest_of_drawers", "counter", "sink_counter", "bookshelf", "shoe_rack", "desk", "bedside_table", "water_heater", "boiler", "air_conditioner", "chest_freezer", "tv_cabinet", "kitchen_base", "kitchen_drawers", "kitchen_sink", "kitchen_tall", "washing_line", "garden_table", "garden_chair", "grill", "porch_bench", "toy_box", "car", "home_battery", "home_battery_2", "home_battery_3", "air_compressor", "distribution_cabinet", "water_pump"]
-	check(layout.Devices.KEYS == current and layout.Devices.FLOOR.size() == current.size()
+	var current := ["microwave", "washer", "fridge", "dryer", "dishwasher", "oven", "countertop_oven", "dining_table", "chair", "bed", "double_bed", "low_table", "sofa", "armchair", "toilet", "sink", "television", "shower", "wardrobe", "dressing", "chest_of_drawers", "counter", "sink_counter", "bookshelf", "shoe_rack", "desk", "bedside_table", "water_heater", "boiler", "air_conditioner", "chest_freezer", "tv_cabinet", "kitchen_base", "kitchen_drawers", "kitchen_sink", "kitchen_tall", "washing_line", "garden_table", "garden_chair", "grill", "porch_bench", "toy_box", "workbench", "tool_cabinet", "car", "home_battery", "home_battery_2", "home_battery_3", "air_compressor", "distribution_cabinet", "water_pump"]
+	check(layout.Devices.KEYS == current and layout.Devices.LIFTED == ["mining_truck"]
+		and layout.Devices.FLOOR.size() == current.size() + 1 and layout.Devices.FLOOR.has("mining_truck")
 		and layout.Devices.FLOOR.has_all(current), "F6 offers only the appliances, the furniture and the car")
 	check(layout.recipes.has_all(current), "B editor offers the same objects")
 

@@ -9,6 +9,10 @@ const SHELL := "365555"
 const POCKET := "b99f7c"
 const WIDTH := 0.5
 const LEAN := -8.0
+# The base, the seat and the back, each a box close around it.
+const SOLID := [AABB(Vector3(-0.17, 0, -0.17), Vector3(0.34, 0.37, 0.34)),
+	AABB(Vector3(-0.25, 0.37, -0.23), Vector3(WIDTH, 0.15, 0.47)),
+	AABB(Vector3(-0.25, 0.52, -0.34), Vector3(WIDTH, 0.74, 0.14))]
 static var _finish: ShaderMaterial
 
 static func place(parent: Node3D, at: Vector3, turned: float) -> StaticBody3D:
@@ -17,12 +21,8 @@ static func place(parent: Node3D, at: Vector3, turned: float) -> StaticBody3D:
 	parent.add_child(seat)
 	seat.position = at
 	seat.rotation_degrees.y = turned
-	_base(seat)
-	_cushions(seat)
-	# The base, the seat and the back, each a box close around it.
-	for box: AABB in [AABB(Vector3(-0.17, 0, -0.17), Vector3(0.34, 0.37, 0.34)),
-			AABB(Vector3(-0.25, 0.37, -0.23), Vector3(WIDTH, 0.15, 0.47)),
-			AABB(Vector3(-0.25, 0.52, -0.34), Vector3(WIDTH, 0.74, 0.14))]:
+	draw(seat)
+	for box: AABB in SOLID:
 		var shape := BoxShape3D.new()
 		shape.size = box.size
 		var collider := CollisionShape3D.new()
@@ -30,6 +30,12 @@ static func place(parent: Node3D, at: Vector3, turned: float) -> StaticBody3D:
 		collider.position = box.get_center()
 		seat.add_child(collider)
 	return seat
+
+# Only the drawing. A seat that is taken out sits on a box of its vehicle instead of on the sprung base.
+static func draw(seat: Node3D, based := true) -> void:
+	if based:
+		_base(seat)
+	_cushions(seat)
 
 # A bolted floor plate, the spring under its rubber gaiter, and the pan with its adjuster.
 static func _base(seat: Node3D) -> void:

@@ -8,6 +8,7 @@ const Art := preload("res://scripts/ladder/ladder_art.gd")
 const Spot := preload("res://scripts/ladder/ladder_spot.gd")
 const STEP_CLIMB := 1.4 # High enough for a gable screw from level ground.
 const SPEED := 1.4
+const STEP_UP := 0.8 # A roof this far above the feet is still stepped onto.
 const BIG := 1.0 # A load longer than this needs both hands.
 
 var plot: RefCounted
@@ -175,7 +176,7 @@ func step_off() -> bool:
 		for aside: float in [0.0, -0.4, 0.4]:
 			var over := to_global(Vector3(aside, rise + 1.0, -run - inward))
 			var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(over, over + Vector3.DOWN * 1.7, 3, exclude))
-			if hit.is_empty() or hit.normal.y < 0.75 or hit.position.y < feet.y - 0.45 or hit.position.y > feet.y + 0.8:
+			if hit.is_empty() or hit.normal.y < 0.75 or hit.position.y < feet.y - 0.45 or hit.position.y > feet.y + STEP_UP:
 				continue
 			var landing: Vector3 = hit.position + Vector3.UP * 0.04
 			var sight := PhysicsRayQueryParameters3D.create(feet + Vector3.UP * 1.4, landing + Vector3.UP * 1.4, 3, exclude)

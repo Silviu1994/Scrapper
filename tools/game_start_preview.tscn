@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/plot.tscn" id="1_plot"]
+
+[node name="MyPlot" instance=ExtResource("1_plot")]
+new_game = true

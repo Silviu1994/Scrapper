@@ -47,6 +47,14 @@ The washer is a **1 × 1 × 1 appliance-unit cube**, with each side measuring 1 
 | Steel shell | Grill lid and bowl | Set by each recipe | Bolts through a hinge leaf or through tabs | 5 scrap | Grill |
 | Wire grate | Charcoal grate | Set by each recipe | None, lifts out by hand | 5 scrap | Grill |
 | Tube frame | Holds a chair, bed, sofa, sink or bookshelf together | Set by each recipe | None, free once everything on it is off | 10 or 15 scrap, set by the recipe | Shared by furniture |
+| Vise | Bolted through the top; workbench | Set by each recipe | 4 bolts down through its foot | 10 scrap | Workbench |
+| Bench frame | Legs and rails under a plank top; workbench | Set by each recipe | 4 screws from below, through corner plates | 15 scrap | Workbench |
+| Drawer unit | Two drawers hung at one end; workbench | Set by each recipe | 2 bolts through the end rail | 10 scrap | Workbench |
+| Hook panel | Pegboard with bare hooks on two uprights; workbench | Set by each recipe | 4 bolts from behind | 15 scrap | Workbench |
+| Steel shelf | Loose shelf of the workbench and tool cabinet | Set by each recipe | None, lifts out by hand | Set by the recipe | Workbench, tool cabinet |
+| Tool drawer | Steel drawer; tool cabinet | Set by each recipe | None, lifts out by hand | 5 scrap | Tool cabinet |
+
+The workbench and tool cabinet say where a generated place may stand them, in the `stands` metadata of their recipes: back against a wall, with `front_free` metres clear in front. Neither may stand before a door or in the way of a lift.
 
 Spacing is in appliance units between fastener centres on the service face. See the [device standard](DEVICE_STANDARD.md#mounting-points) for mounting patterns and hardware. Dimensions, mounting and recovery should remain consistent when a component is reused; the appliance determines where it sits and which cover protects it.
 

@@ -9,7 +9,7 @@ const ALIASES := {
 	"coat_rack": "coats", "curtains": "curtain", "pictures": "picture", "radiators": "radiator",
 	"cupboards": "cupboard", "hung_cupboard": "cupboard", "hung_cupboards": "cupboard",
 	"cooking_pot": "pot", "plate_stack": "plates", "books": "bookshelf", "ground": "road",
-	"house_doors": "house:family_house",
+	"house_doors": "house:family_house", "badge": "id_badge",
 }
 const HUNG := ["curtain", "picture", "mirror", "towel_rail", "coats", "clock", "calendar", "radiator", "cupboard", "indoor_ac"]
 const LOOSE := ["rug", "lamp", "plant"]
@@ -33,7 +33,7 @@ static func piece(written: String) -> Dictionary:
 			if Devices.FLOOR[key].resource_path.get_file().get_basename() == name:
 				name = key
 	if Devices.FLOOR.has(name):
-		return {"name": name, "kind": "object"}
+		return {"name": name, "kind": "lifted" if name in Devices.LIFTED else "object"}
 	if name in HUNG:
 		return {"name": name, "kind": "hung"}
 	if name in LOOSE:
@@ -42,11 +42,17 @@ static func piece(written: String) -> Dictionary:
 		return {"name": name, "kind": "ware"}
 	if name == "road":
 		return {"name": name, "kind": "road"}
+	if name == "vehicle_lift":
+		return {"name": name, "kind": "lift"}
+	if name == "id_badge":
+		return {"name": name, "kind": "badge"}
 	var parts := name.split(":")
 	if parts.size() == 2:
-		var folder: String = {"room": "rooms", "walls": "rooms", "house": "houses"}.get(parts[0], "")
+		var folder: String = {"room": "rooms", "walls": "rooms", "house": "houses", "hall": "halls"}.get(parts[0], "")
 		var path := "res://data/%s/%s.tres" % [folder, parts[1]]
 		if folder and ResourceLoader.exists(path):
+			if folder == "halls":
+				return {"name": name, "kind": "hall", "path": path}
 			return {"name": name, "kind": "room", "path": path, "bare": parts[0] == "walls"}
 	return {}
 
@@ -91,6 +97,10 @@ static func names_for(files: Array) -> Array:
 			rooms["room:" + base] = true
 		elif path.begins_with("data/houses/"):
 			rooms["house:" + base] = true
+		elif path.begins_with("data/halls/"):
+			rooms["hall:" + base] = true
+		elif base in ["hall_plan", "hall_art"]:
+			rooms["hall:tall_hall"] = true
 		elif base == "wall_pipes":
 			rooms["room:" + ROOM] = true
 		elif path == "data/objects/building_modules.tres" or base in ["building_blueprint", "building_modules",
@@ -110,6 +120,10 @@ static func names_for(files: Array) -> Array:
 static func _pieces_of(path: String, base: String) -> Array:
 	if base in ["battery_pack", "car_parts_art"]:
 		return Devices.VEHICLES + Devices.HOME_BATTERIES
+	if base in ["vehicle_lift", "lift_art"]:
+		return ["vehicle_lift"]
+	if base.begins_with("mine_") or base in ["mining_truck", "mining_truck_art"]:
+		return Devices.LIFTED
 	if path.begins_with("data/vehicles/") or path.begins_with("scripts/vehicles/") or base == "vehicle_paint":
 		return Devices.VEHICLES
 	match base:
@@ -124,6 +138,7 @@ static func _pieces_of(path: String, base: String) -> Array:
 		"radiators", "radiator_art": return ["radiator"]
 		"indoor_ac", "indoor_ac_art": return ["indoor_ac"]
 		"hung_cupboards": return ["cupboard"]
+		"id_badge": return ["id_badge"]
 		"kitchenware", "kitchenware_art": return Kitchenware.PIECES.keys()
 	if path.begins_with("data/objects/") and path.ends_with(".tres"):
 		if path.begins_with("data/objects/components/"):

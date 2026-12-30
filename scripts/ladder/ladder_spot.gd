@@ -97,7 +97,9 @@ static func _outer_face(plot: RefCounted, point: Vector3) -> Dictionary:
 		var limit := (half.x if across else half.y) - Art.HALF
 		var at := Vector3(clampf(along, -limit, limit), 0, out.z * half.y) if across \
 				else Vector3(out.x * half.x, 0, clampf(along, -limit, limit))
-		best = {"base": pose * at, "out": pose.basis * out, "away": away, "height": point.y}
+		# A hall says how high its roof is, so that the ladder can reach on up to it.
+		best = {"base": pose * at, "out": pose.basis * out, "away": away, "height": point.y,
+				"roof": item.plan.height if item.has("plan") else 0.0}
 	return best
 
 # Lay a straight ladder against whatever sticks out furthest for its height.
@@ -110,22 +112,13 @@ static func _lean(ladder: Ladder, face: Dictionary) -> Dictionary:
 	# Seen from where the player stands, so a porch beam behind them is not what it leans on.
 	var near := clampf((ladder.player.global_position - face.base).dot(out), 1.2, 4.0)
 	for attempt in 2:
-		var best := 0.0
-		var rise := 0.0
-		var reached := 0.0
-		for i in int(TALLEST / SAMPLE):
-			var height := (i + 1) * SAMPLE
-			for x: float in [-Art.HALF, 0.0, Art.HALF]:
-				var from: Vector3 = face.base + side * x + out * near
-				from.y = floor_y + height
-				var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(from, from - out * (near + 0.8), 3, exclude))
-				if hit.is_empty() or not _building(hit.collider):
-					continue
-				var sticks: float = (hit.position - face.base).dot(out)
-				if sticks + height * LEAN > best:
-					best = sticks + height * LEAN
-					rise = height
-					reached = sticks
+		var contact := _contact(space, face, near, floor_y, TALLEST, exclude)
+		# A tall hall with its upper sheets off offers only the middle beam: the ladder goes on to the top one.
+		if face.roof > 0.0 and contact.y < face.roof - Ladder.STEP_UP:
+			contact = _contact(space, face, near, floor_y, face.roof, exclude)
+		var best := contact.x
+		var rise := contact.y
+		var reached := contact.z
 		if rise < LOWEST:
 			return {}
 		var foot: Vector3 = face.base + out * best
@@ -138,6 +131,26 @@ static func _lean(ladder: Ladder, face: Dictionary) -> Dictionary:
 					"run": best - reached, "rise": rise, "away": best}
 		floor_y = under.y
 	return {}
+
+# The contact that holds a ladder farthest out, up to `limit`: how far out the foot is, how high
+# the contact is and how far it sticks out of the frame.
+static func _contact(space: PhysicsDirectSpaceState3D, face: Dictionary, near: float, floor_y: float,
+		limit: float, exclude: Array[RID]) -> Vector3:
+	var out: Vector3 = face.out
+	var side := Vector3.UP.cross(out)
+	var contact := Vector3.ZERO
+	for i in int(limit / SAMPLE):
+		var height := (i + 1) * SAMPLE
+		for x: float in [-Art.HALF, 0.0, Art.HALF]:
+			var from: Vector3 = face.base + side * x + out * near
+			from.y = floor_y + height
+			var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(from, from - out * (near + 0.8), 3, exclude))
+			if hit.is_empty() or not _building(hit.collider):
+				continue
+			var sticks: float = (hit.position - face.base).dot(out)
+			if sticks + height * LEAN > contact.x:
+				contact = Vector3(sticks + height * LEAN, height, sticks)
+	return contact
 
 static func _covered(space: PhysicsDirectSpaceState3D, point: Vector3) -> bool:
 	var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(point + Vector3.UP * 0.1,
