@@ -11,11 +11,12 @@ const Fence := preload("res://scripts/sites/fence.gd")
 const PlotEditor := preload("res://scripts/ui/plot_editor.gd")
 const FrameTool := preload("res://scripts/player/frame_tool.gd")
 const CONTRACTS := preload("res://data/contracts.tres")
-const SOL_YARD := preload("res://data/maps/sol_yard.tres")
+const DEPOT := preload("res://data/maps/depot.tres")
 const KeptStock := preload("res://scripts/factory/kept_stock.gd")
 const Travel := preload("res://scripts/factory/travel.gd")
 const MobileFactory := preload("res://scripts/factory/mobile_factory.gd")
 const TESTING_STAGE_PATH := "res://tests/testing_stage.gd"
+const SCREEN_DELAY := 0.6 # From arriving at the wheel to the screen coming on.
 const TEST_YARD_FINISHES := ["clean", "weathered"]
 ## The game itself. The previews in tools/ are scenes built on it.
 const GAME := "res://scenes/plot.tscn"
@@ -25,6 +26,8 @@ const GAME := "res://scenes/plot.tscn"
 @export var preview_iron := 0
 ## Made-up credits it starts with, to try the booth's tools.
 @export var preview_credits := 0
+## A preview of a new game: it asks for the name, and keeps to files of its own.
+@export var new_game := false
 # The map and the running contract, or null, of the next fresh scene. It reads them once.
 static var _next: Array = []
 static var _report := "" # What to say on arriving.
@@ -36,11 +39,14 @@ var editor: PlotEditor
 var fitter: FrameTool
 var contract_screen: ContractScreen
 var booth_screen: BoothScreen
+var sheet: AgreementSheet
+var badge: IdBadge
 var booth: SolBooth
 var save: SolSave
 var sitting := Sitting.new()
 var truck_screen := TruckScreen.new()
 var shade := RoadShade.new()
+var seat_pages := {} # Where Sol deals, the pages the truck's screen shares with the booth.
 var _places_read := {} # A job to the parts of its place, read again each time the player sits down.
 ## Tools a preview or a test starts with, on top of the bought ones.
 var spare_tools: Array[String] = []
@@ -89,6 +95,13 @@ func _ready() -> void:
 		get_window().title = "Colony Salvage"
 		plot_path = PlotLayout.PATH
 		save_path = SolSave.PATH if scene_file_path == GAME else SolSave.PREVIEW_PATH
+		if new_game:
+			plot_path = "user://new_game_plot.json"
+			save_path = "user://new_game_sol.json"
+			# Every launch starts over. The reloads after signing keep what was saved.
+			if not PlayerName.signed():
+				DirAccess.remove_absolute(plot_path)
+				DirAccess.remove_absolute(save_path)
 	# The one place that says where a scene opens and whether a contract runs there.
 	var here: Array
 	if _test_yard:
@@ -97,6 +110,7 @@ func _ready() -> void:
 		here = _next
 		_next = []
 	save = SolSave.new(save_path)
+	PlayerName.use(save)
 	if here.is_empty() and preview_iron:
 		# Every launch of the preview starts over.
 		save.credits = preview_credits
@@ -107,8 +121,9 @@ func _ready() -> void:
 	if here.is_empty():
 		if opens_on:
 			here = [opens_on, null]
-		elif save.found and scene_file_path == GAME:
-			here = [SOL_YARD, null]
+		# Once a job is finished, the game opens in the depot's loading bay.
+		elif scene_file_path == GAME and not save.jobs.is_empty():
+			here = [DEPOT, null]
 		else:
 			here = [CONTRACTS.opening.map, CONTRACTS.opening]
 	map = here[0]
@@ -132,7 +147,7 @@ func _ready() -> void:
 		_job_announced = state.line.job_met()
 	KeptStock.restore(state.line, save)
 	# The previews of single things own every tool, so that everything comes apart there.
-	if _test_yard or (scene_file_path != GAME and not preview_iron):
+	if _test_yard or (scene_file_path != GAME and not preview_iron and not new_game):
 		spare_tools = GameState.booth_tools()
 	for id: String in save.upgrades + spare_tools:
 		if id not in state.purchased:
@@ -183,7 +198,8 @@ func _ready() -> void:
 	tank.position = smelter.position + smelter.basis.x * ScrapTank.BESIDE
 	tank.rotation.y = smelter.rotation.y
 	tank.setup(state.line, smelter.inlet - Vector3.RIGHT * ScrapTank.BESIDE, map.kit)
-	if not _test_yard:
+	# No job is ever worked in the depot, so it has no FINISH.
+	if not _test_yard and not map.market:
 		var finish := ContractButton.new()
 		$Crawler.add_child(finish)
 		# On the rear wall beside the ramp, on the Burner's side, away from the CAST button.
@@ -210,7 +226,7 @@ func _ready() -> void:
 	player.tool.station_used.connect(use_station)
 	player.tool.focus_changed.connect(hud.focus)
 	player.tool.notice.connect(hud.notify)
-	hud.resume_requested.connect(set_paused.bind(false))
+	hud.resume_requested.connect(_resume)
 	hud.quit_requested.connect(_quit)
 	hud.sound_requested.connect(_toggle_sound)
 	hud.place = map
@@ -243,6 +259,17 @@ func _ready() -> void:
 	truck_screen.stand_requested.connect(_stand_up)
 	truck_screen.travel_requested.connect(_drive)
 	state.inventory_changed.connect(_show_travel)
+	if map.market:
+		_add_seat_pages()
+	sheet = AgreementSheet.new()
+	add_child(sheet)
+	sheet.setup(hud.font, hud.heavy)
+	sheet.signed.connect(_signed)
+	badge = $Crawler.find_child("IdBadge", true, false)
+	badge.show_name()
+	# The name can only be changed between jobs, when nothing is lost by saving.
+	if not state.line.contract:
+		badge.make_renamable()
 	if map.keeps_layout:
 		fitter = FrameTool.new()
 		fitter.process_mode = Node.PROCESS_MODE_PAUSABLE
@@ -272,6 +299,11 @@ func _ready() -> void:
 	if _report:
 		hud.notify(_report, 8.0)
 		_report = ""
+	if map.market:
+		_arrive_at_the_wheel()
+	# Last, over everything: a game that nobody has signed for yet.
+	if (new_game or interactive and scene_file_path == GAME) and not PlayerName.signed():
+		_ask_name()
 
 static func requested_test_yard(arguments: PackedStringArray) -> String:
 	for finish_name: String in TEST_YARD_FINISHES:
@@ -297,6 +329,40 @@ func _job_at(terms: ContractTerms) -> Dictionary:
 	var job := KeptStock.asked_job(save, _places_read[terms], terms.iron_share)
 	return job.merged({"refusal": KeptStock.refusal(save, job, _places_read[terms])})
 
+# The truck's screen deals here as Sol's booth does, with the same pages and the same calls.
+func _add_seat_pages() -> void:
+	seat_pages = {"sell": SellPage.new(), "buy": ToolsPage.new(), "bill": BillPage.new()}
+	for id: String in seat_pages:
+		var page: Control = seat_pages[id]
+		page.narrow = true
+		page.setup(hud.font, hud.heavy)
+		truck_screen.add_page(id, id.to_upper(), page)
+	seat_pages.sell.sell_requested.connect(_sell)
+	seat_pages.sell.sell_all_requested.connect(_sell_all)
+	seat_pages.buy.buy_requested.connect(_buy)
+	seat_pages.bill.pay_requested.connect(_pay)
+
+# The truck has just come: the player is already at the wheel, and the screen comes on a moment later.
+func _arrive_at_the_wheel() -> void:
+	sitting.sit($Crawler.find_child("Wheel", true, false) as WheelSeat, true)
+	hud.hide()
+	var wait := create_tween()
+	wait.tween_interval(SCREEN_DELAY)
+	wait.tween_callback(_show_screen)
+
+func _show_screen() -> void:
+	if not sitting.seat or truck_screen.visible:
+		return
+	_places_read.clear()
+	truck_screen.open(Travel.market())
+	_show_travel()
+	if seat_pages:
+		seat_pages.sell.open(save)
+		seat_pages.buy.refresh(save)
+		seat_pages.bill.refresh(save)
+	if interactive:
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
 func _sit_down(seat: WheelSeat) -> void:
 	if state.line.hands_full():
 		hud.notify(hud.seat_prompt())
@@ -308,11 +374,7 @@ func _sit_down(seat: WheelSeat) -> void:
 	sounds.cue("open")
 	sitting.sit(seat)
 	hud.hide()
-	_places_read.clear()
-	truck_screen.open(Travel.seller(map))
-	_show_travel()
-	if interactive:
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	_show_screen()
 
 func _stand_up() -> void:
 	if not sitting.seat or _leaving or shade.falling:
@@ -399,6 +461,28 @@ func _open_booth() -> void:
 	_hold_for_screen()
 	booth_screen.open(save)
 
+func _ask_name() -> void:
+	_hold_for_screen()
+	sheet.open(PlayerName.current() if PlayerName.signed() else "")
+
+func _signed(typed: String) -> void:
+	var error := PlayerName.sign_as(typed)
+	if error:
+		sheet.show_error(error)
+		return
+	badge.show_name()
+	_close_screen()
+
+# Back from the menu: to the sheet, if it still waits for a name.
+func _resume() -> void:
+	if not sheet.waiting:
+		set_paused(false)
+		return
+	hud.show_pause(false)
+	hud.hide()
+	sheet.show()
+	sheet.write()
+
 # A screen of its own pauses the game and frees the mouse.
 func _hold_for_screen() -> void:
 	player.tool.stop()
@@ -410,20 +494,28 @@ func _hold_for_screen() -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 func _screen_open() -> bool:
-	return (contract_screen and contract_screen.visible) or (booth_screen and booth_screen.visible)
+	return ((contract_screen and contract_screen.visible) or (booth_screen and booth_screen.visible)
+			or (sheet and sheet.visible))
 
 func _close_screen() -> void:
 	contract_screen.hide()
 	booth_screen.hide()
-	hud.show()
+	sheet.close()
+	hud.visible = not sitting.seat
 	set_paused(false)
+	if sitting.seat and interactive:
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+# At the booth, or on the screen at the seat where that deals.
+func _trading() -> bool:
+	return booth_screen.visible or truck_screen.visible and not seat_pages.is_empty()
 
 func _sell(kind: String, count: int) -> void:
-	if booth_screen.visible:
+	if _trading():
 		_sold(save.sell(kind, count))
 
 func _sell_all() -> void:
-	if booth_screen.visible:
+	if _trading():
 		_sold(save.sell_all())
 
 # What was paid for leaves the racks at once.
@@ -432,14 +524,14 @@ func _sold(error: String) -> void:
 		KeptStock.sold(state.line, town, save)
 		_booth_done("")
 	else:
-		booth_screen.refresh(save, error)
+		_refresh_shop(error)
 
 func _pay(amount: int) -> void:
-	if booth_screen.visible:
+	if _trading():
 		_booth_done(save.pay(amount))
 
 func _buy(id: String) -> void:
-	if booth_screen.visible:
+	if _trading():
 		_booth_done(save.buy(id))
 
 # After a sale, a payment or a purchase, or why it did not happen.
@@ -448,7 +540,13 @@ func _booth_done(error: String) -> void:
 		sounds.cue("upgrade", false, true)
 		_apply_upgrades()
 		_point_the_way()
+	_refresh_shop(error)
+
+# The booth's screen and the seat's pages show the same save.
+func _refresh_shop(error: String) -> void:
 	booth_screen.refresh(save, error)
+	for page: Control in seat_pages.values():
+		page.refresh(save, error)
 
 func _end_contract() -> void:
 	if _test_yard or not contract_screen.visible or _leaving:
@@ -498,6 +596,7 @@ func _close_job() -> void:
 	for gear: StandingGear in [town.radio, town.picture]:
 		gear.portable = false
 	state.line.contract = null
+	badge.make_renamable()
 	player.tool._equip()
 	state.inventory_changed.emit()
 
@@ -548,6 +647,9 @@ func use_station(station: Station) -> void:
 	if station is SolBooth:
 		_open_booth()
 		return
+	if station is IdBadge:
+		_ask_name()
+		return
 	if station is SideDoor:
 		_press_fold(station)
 		return
@@ -593,6 +695,20 @@ func _input(event: InputEvent) -> void:
 	if editor and editor.visible:
 		if event.is_action_pressed("ui_cancel"):
 			_cancel_edit()
+			get_viewport().set_input_as_handled()
+		return
+	# While the sheet waits, keys only type. Esc opens the menu and closes it, and never signs.
+	# Once signed, Esc leaves the name as it was.
+	if sheet and sheet.waiting:
+		if event.is_action_pressed("ui_cancel"):
+			if PlayerName.signed():
+				_close_screen()
+			elif sheet.visible:
+				sheet.hide()
+				hud.show()
+				set_paused(true)
+			else:
+				_resume()
 			get_viewport().set_input_as_handled()
 		return
 	if _screen_open():

@@ -64,7 +64,12 @@ static func missing(job: Dictionary, catalog: Dictionary, racked: Dictionary, me
 
 # "12 motherboards", "1 pump".
 static func counted(title: String, count: int) -> String:
-	return "%d %s%s" % [count, title.to_lower(), "" if count == 1 else "s"]
+	var name := title.to_lower()
+	if count != 1:
+		# "body" is "bodies", "tray" is "trays".
+		name = (name.left(-1) + "ies" if name.ends_with("y") and name.right(2).left(1) not in "aeiou"
+				else name + "s")
+	return "%d %s" % [count, name]
 
 # What FINISH says when pressed too early.
 static func still_to_bring(lacking: Dictionary) -> String:

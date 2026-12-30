@@ -354,7 +354,7 @@ func wheel() -> WheelSeat:
 # Sit at the wheel and pick a place on the truck's screen. False: it is dark there. On true the next
 # scene is up, for the test to take over.
 func drive(title: String) -> bool:
-	game.use_station(wheel())
+	_at_wheel()
 	var button: Button = game.truck_screen.travel.buttons[title]
 	if button.disabled:
 		game._stand_up()
@@ -367,16 +367,42 @@ func drive(title: String) -> bool:
 			return true
 	return false
 
+# Once a job is finished a saved game opens in the depot. The old yard and its booth are a drive away.
+func to_yard() -> void:
+	if not game.map.market:
+		return
+	if not await drive("Sol yard"):
+		check(false, "The seat drives from the depot to the Sol yard")
+		return
+	for i in 6:
+		await physics_frame
+	game = current_scene
+	player = game.player
+	tool = player.tool
+	state = game.state
+	line = state.line
+	parts = game.town.parts
+	player.set_physics_process(false)
+	tool.set_physics_process(false)
+	await physics_frame
+	await physics_frame
+
+# Sits down with the screen on. A player who has just arrived in the depot sits already.
+func _at_wheel() -> void:
+	if not game.sitting.seat:
+		game.use_station(wheel())
+	game._show_screen()
+
 # Everything the travel page says, as a player reads it, then up again.
 func travel_says() -> Array:
-	game.use_station(wheel())
+	_at_wheel()
 	var said := Array(game.truck_screen.travel.said())
 	game._stand_up()
 	return said
 
 # Whether a place can be picked there now.
 func travel_open(title: String) -> bool:
-	game.use_station(wheel())
+	_at_wheel()
 	var open: bool = not game.truck_screen.travel.buttons[title].disabled
 	game._stand_up()
 	return open

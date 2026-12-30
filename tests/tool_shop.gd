@@ -42,6 +42,7 @@ func _reopen() -> void:
 	paused = false
 	await restore()
 	current_scene = game
+	await to_yard()
 
 func _times() -> void:
 	var expected := [["screwdriver", 1.5, 0.5], ["wrench", 1.5, 0.5]]
@@ -83,7 +84,7 @@ func _new_game() -> void:
 		"Without the cutter a steel joint refuses and says where it is sold")
 	game.hud.notify("")
 	select_key(KEY_5)
-	check(tool.mode == "auto" and "sold at the Sol yard" in game.hud.message, "Key 5 says the same: " + game.hud.message)
+	check(tool.mode == "auto" and "sold at the Depot" in game.hud.message, "Key 5 says the same: " + game.hud.message)
 	select_key(KEY_4)
 	check(tool.mode == "auto", "Key 4 is empty")
 

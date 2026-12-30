@@ -12,6 +12,7 @@ boards_x = PackedFloat32Array(8, 8, 8, 8.5)
 boards_z = PackedFloat32Array(3, 8, 3)
 fence = "steel"
 kit = false
+market = true
 gate = 1
 gate_shut = true
 east = 0.5

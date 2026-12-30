@@ -3,7 +3,7 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $affected = Join-Path $PSScriptRoot 'affected.ps1'
 $appliance = 'appliance_smoke crafting_smoke panel_library countertop_clearance lids'
-$testing = 'testing:toy_box testing:mirror testing:kettle testing:washer testing:dryer testing:dishwasher testing:oven testing:countertop_oven testing:microwave testing:fridge testing:chest_freezer testing:air_conditioner testing:television testing:indoor_ac testing:water_heater testing:boiler testing:vehicle_lift testing:home_battery testing:home_battery_2 testing:home_battery_3 testing:air_compressor testing:distribution_cabinet testing:water_pump testing:house_doors'
+$testing = 'testing:toy_box testing:mirror testing:kettle testing:washer testing:dryer testing:dishwasher testing:oven testing:countertop_oven testing:microwave testing:fridge testing:chest_freezer testing:air_conditioner testing:television testing:indoor_ac testing:water_heater testing:boiler testing:vehicle_lift testing:id_badge testing:home_battery testing:home_battery_2 testing:home_battery_3 testing:air_compressor testing:distribution_cabinet testing:water_pump testing:house_doors'
 $cases = @(
     @('mining_truck', 'data/vehicles/mining_truck.tres', 'data/vehicles/parts/mine_tyre.tres',
         'scripts/vehicles/mining_truck_art.gd', 'tests/mining_truck.gd'),
@@ -85,7 +85,7 @@ $cases = @(
     @('sol_yard sol_booth', 'data/maps/sol_yard.tres', 'tests/sol_yard.gd'),
     @('sol_yard sol_booth depot', 'scripts/salvage/map_plan.gd', 'scripts/sites/yard_gate.gd', 'scripts/sites/steel_fence.gd'),
     @('depot', 'data/maps/depot.tres', 'data/materials/concrete.gdshader', 'scripts/sites/concrete_floor.gd', 'scripts/sites/crane.gd', 'tests/depot.gd'),
-    @('seat sol_yard', 'scripts/factory/wheel_seat.gd', 'scripts/factory/travel.gd', 'scripts/factory/travel_place.gd', 'scripts/player/sitting.gd', 'scripts/ui/truck_screen.gd', 'scripts/ui/travel_page.gd', 'scripts/ui/road_shade.gd', 'tests/seat.gd'),
+    @('seat sol_yard round_trip', 'scripts/factory/wheel_seat.gd', 'scripts/factory/travel.gd', 'scripts/factory/travel_place.gd', 'scripts/player/sitting.gd', 'scripts/ui/truck_screen.gd', 'scripts/ui/travel_page.gd', 'scripts/ui/road_shade.gd', 'tests/seat.gd'),
     @('sol_booth sol_yard', 'scripts/factory/sol_booth.gd', 'scripts/ui/booth_screen.gd', 'tests/sol_booth.gd'),
     @('kept_parts sol_booth sol_yard', 'scripts/factory/kept_stock.gd', 'scripts/factory/sol_prices.gd', 'scripts/ui/sell_page.gd',
         'scripts/systems/sol_save.gd', 'data/prices.tres'),

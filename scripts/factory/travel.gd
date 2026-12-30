@@ -10,16 +10,12 @@ static func name_of(map: MapPlan) -> String:
 			return place.title()
 	return map.title
 
-# The name of the place where Sol buys and sells.
+# The name of the place where Sol buys and sells on the truck's screen.
 static func market() -> String:
 	for place: TravelPlace in _places():
-		if place.destination().booth != Vector3.ZERO:
+		if place.destination().market:
 			return place.title()
 	return ""
-
-# What a player standing on this map is told to sell at: the booth where one stands, else its place.
-static func seller(here: MapPlan) -> String:
-	return SolBooth.TITLE if here.booth != Vector3.ZERO else market()
 
 # Loaded when asked: the places' maps and jobs lead back to scripts that ask for these names.
 static func _places() -> Array:

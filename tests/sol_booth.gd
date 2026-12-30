@@ -44,6 +44,7 @@ func _reopen() -> void:
 	paused = false
 	await restore(true)
 	current_scene = game
+	await to_yard()
 
 # Melt as the player does, racking each ingot before the next.
 func _melt_to_rack(count: int) -> void:

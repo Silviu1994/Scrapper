@@ -30,6 +30,7 @@ func run() -> void:
 	tool.set_physics_process(false)
 	await physics_frame
 	await physics_frame
+	_seated()
 	_arrival()
 	_gate()
 	_free_floor()
@@ -59,6 +60,17 @@ func _data() -> void:
 	for panels: int in [3, 5, 7]:
 		var nose := ramp_top + Layout.front(panels)
 		check(nose < bounds.end.x - 0.2, "A truck of %d panels stands inside, %.1f m short of the gate" % [panels, bounds.end.x - nose])
+
+# The player is found at the wheel, the screen on and Sol's pages lit, and gets up.
+func _seated() -> void:
+	game._show_screen()
+	check(game.sitting.seat != null and game.truck_screen.visible and ["travel", "sell", "buy", "bill"].all(
+			func(tab: String) -> bool: return not game.truck_screen.pages[tab].tab.disabled),
+			"The player arrives at the wheel, with selling, buying and the bill on the screen")
+	game._stand_up()
+	check(game.sitting.seat == null and game.hud.visible and not paused, "and can get up")
+	player.global_position = DEPOT.arrival
+	player.rotation.y = deg_to_rad(DEPOT.arrival_yaw)
 
 func _arrival() -> void:
 	check(game.map == DEPOT and line.contract == null and not paused and game.hud.place.title == "Depot",

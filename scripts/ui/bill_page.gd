@@ -24,13 +24,17 @@ var chosen := Label.new()
 var plus := Button.new()
 var pay := Button.new()
 var status := Label.new()
+## Laid out for the truck's screen: the sheet a little closer set, so paying stays in sight.
+var narrow := false
 var amount := 0
 var _save: SolSave
+var _normal: Font
 var _held := 0 # -1 or 1 while minus or plus is down.
 var _wait := 0.0
 
 func setup(normal: Font, bold: Font) -> void:
-	add_theme_constant_override("separation", 14)
+	_normal = normal
+	add_theme_constant_override("separation", 8 if narrow else 14)
 	_sheet(normal, bold)
 	ContractScreen.add_line(self, credits, bold, 24, Color("f5f5ec"))
 	controls.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -52,7 +56,12 @@ func refresh(save: SolSave, error := "") -> void:
 		amount = 0
 	var bill := SolSave.BILL
 	var owed := save.owed()
-	made_out.text = "Made out to:  " + bill.customer
+	made_out.text = "Made out to:  " + PlayerName.current()
+	# A long name is written smaller, so the sheet keeps its width.
+	var px := 22
+	while px > 12 and _normal.get_string_size(made_out.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > WIDTH - 48:
+		px -= 1
+	made_out.add_theme_font_size_override("font_size", px)
 	rows["Total"].text = str(bill.total())
 	rows["Paid so far"].text = str(bill.total() - owed)
 	rows["Still owed"].text = "%d credits" % owed if owed else "PAID"
@@ -68,11 +77,11 @@ func _sheet(normal: Font, bold: Font) -> void:
 	var sheet := PanelContainer.new()
 	var style := StyleBoxFlat.new()
 	style.bg_color = PAPER
-	style.set_content_margin_all(24)
+	style.set_content_margin_all(14 if narrow else 24)
 	sheet.add_theme_stylebox_override("panel", style)
 	add_child(sheet)
 	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 4)
+	column.add_theme_constant_override("separation", 0 if narrow else 4)
 	sheet.add_child(column)
 	var seller := Label.new()
 	seller.text = SolSave.BILL.seller.to_upper()

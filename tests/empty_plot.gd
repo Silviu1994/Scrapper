@@ -62,7 +62,7 @@ func _test_yard() -> void:
 	check(game.plot_path.is_empty() and game.save.path.is_empty() and game.save.credits == 0 and not game.save.found
 		and not game.plot.save(game.plot_path).is_empty() and not game.save.finish("One house", 1, [] as Array[Dictionary], 1, 1).is_empty(),
 		"Both save paths are disconnected from disk")
-	game._leave(game.SOL_YARD, null)
+	game._leave(load("res://data/maps/sol_yard.tres"), null)
 	check(not game._leaving, "The yard cannot leave for Sol")
 	check(line.catalog.values().all(func(spec: Dictionary) -> bool: return not spec.weathered),
 		"Clean finish applies to actual salvage parts, including the wall fixtures")

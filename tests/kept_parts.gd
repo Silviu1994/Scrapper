@@ -63,6 +63,7 @@ func _reopen() -> void:
 	paused = false
 	await restore()
 	current_scene = game
+	await to_yard()
 
 func _adopt(old: int) -> bool:
 	for i in 6:

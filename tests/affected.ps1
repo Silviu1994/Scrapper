@@ -51,10 +51,10 @@ function Get-Suites([string] $File) {
         '^(docs|\.claude|\.codex|\.agents|output|tools)/|\.md$|^\.git|^Play\.cmd$|^export_presets\.cfg$' { , @(); break }
         '^tests/(verify|affected|affected_check)\.ps1$|^tests/(render|render_car|render_cart|render_truck|profile|grid_render)\.gd$' { , @(); break }
         '^Test Yard\.cmd$' { 'empty_plot'; break }
-        '^tests/testing_(mode|stage|pieces)\.gd$' { 'testing:toy_box', 'testing:mirror', 'testing:kettle', 'testing:washer', 'testing:dryer', 'testing:dishwasher', 'testing:oven', 'testing:countertop_oven', 'testing:microwave', 'testing:fridge', 'testing:chest_freezer', 'testing:air_conditioner', 'testing:television', 'testing:indoor_ac', 'testing:water_heater', 'testing:boiler', 'testing:vehicle_lift'; $homeBattery; $industrial; 'testing:house_doors'; if ($path -ne 'tests/testing_mode.gd') { 'empty_plot' }; break }
+        '^tests/testing_(mode|stage|pieces)\.gd$' { 'testing:toy_box', 'testing:mirror', 'testing:kettle', 'testing:washer', 'testing:dryer', 'testing:dishwasher', 'testing:oven', 'testing:countertop_oven', 'testing:microwave', 'testing:fridge', 'testing:chest_freezer', 'testing:air_conditioner', 'testing:television', 'testing:indoor_ac', 'testing:water_heater', 'testing:boiler', 'testing:vehicle_lift', 'testing:id_badge'; $homeBattery; $industrial; 'testing:house_doors'; if ($path -ne 'tests/testing_mode.gd') { 'empty_plot' }; break }
         '^tests/play_fixture\.gd$' { $shared; break }
         '^tests/smoke_base\.gd$' { 'plot_smoke', 'appliance_smoke'; break }
-        '^tests/(audio|empty_plot|furniture|stacking|lids|bench|family_house|pipes|street|plot_smoke|appliance_smoke|crafting_smoke|panel_library|countertop_clearance|shredder_feed|car|ladder|contract|mechanic_view|sol_yard|sol_booth|tool_shop|key_bar|smelter|truck|ramp|radio|cart|throwing|mining_truck|tall_hall|kept_parts|seat|depot)\.gd$' { $Matches[1]; break }
+        '^tests/(audio|empty_plot|furniture|stacking|lids|bench|family_house|pipes|street|plot_smoke|appliance_smoke|crafting_smoke|panel_library|countertop_clearance|shredder_feed|car|ladder|contract|mechanic_view|sol_yard|sol_booth|tool_shop|key_bar|smelter|truck|ramp|radio|cart|throwing|mining_truck|tall_hall|kept_parts|seat|depot|game_start|round_trip)\.gd$' { $Matches[1]; break }
         '^project\.godot$' { 'empty_plot'; break }
 
         # Recipes and the component library.
@@ -167,8 +167,12 @@ function Get-Suites([string] $File) {
         # The plot, its editor and the workshop.
         '^scripts/salvage/plot_layout\.gd$|^scripts/ui/plot_editor\.gd$' { 'plot_smoke', 'empty_plot'; break }
         '^scripts/systems/safe_file\.gd$' { 'plot_smoke', 'empty_plot', 'sol_booth'; break }
-        '^scripts/main\.gd$' { 'empty_plot', 'contract', 'sol_yard', 'sol_booth', 'seat', 'depot'; break }
+        '^scripts/main\.gd$' { 'empty_plot', 'contract', 'sol_yard', 'sol_booth', 'seat', 'depot', 'game_start', 'round_trip'; break }
         '^scenes/plot\.tscn$|^scripts/factory/waste_station\.gd$' { 'empty_plot'; break }
+
+        # The start of a game: the sheet, the name signed on it and the ID badge.
+        '^scripts/(systems/player_name|ui/agreement_sheet)\.gd$' { 'game_start'; break }
+        '^scripts/factory/id_badge\.gd$' { 'game_start', 'testing:id_badge'; break }
 
         # The booth, its screen, the bill and what it saves.
         '^scripts/factory/(sol_booth|sol_bill)\.gd$|^scripts/ui/(booth_screen|bill_page)\.gd$|^data/sol_bill\.tres$' { 'sol_booth', 'sol_yard'; break }
@@ -179,7 +183,7 @@ function Get-Suites([string] $File) {
         '^scripts/player/(cordless_tool|cutter_art|electric_screwdriver|electric_wrench)\.gd$|^data/upgrades/(electric_screwdriver|electric_wrench|powered)\.tres$' { 'tool_shop'; break }
 
         # The driver's seat, the truck's screen and the places it drives to.
-        '^scripts/factory/(wheel_seat|travel|travel_place|contract_list)\.gd$|^scripts/player/sitting\.gd$|^scripts/ui/(truck_screen|travel_page|road_shade)\.gd$' { 'seat', 'sol_yard'; break }
+        '^scripts/factory/(wheel_seat|travel|travel_place|contract_list)\.gd$|^scripts/player/sitting\.gd$|^scripts/ui/(truck_screen|travel_page|road_shade)\.gd$' { 'seat', 'sol_yard', 'round_trip'; break }
 
         # The Sol yard: maps as data, the gate and the way there and back.
         '^data/maps/street\.tres$' { 'empty_plot', 'sol_yard'; break }

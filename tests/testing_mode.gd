@@ -105,6 +105,7 @@ func run() -> void:
 			"room": await _show_room(entry)
 			"lift": await _show_lift(entry)
 			"hall": await _show_hall(entry)
+			"badge": await _show_badge(entry)
 			_: await _take_apart(entry)
 		pictures = had_pictures
 	finish()
@@ -2277,6 +2278,19 @@ func _show_hall(entry: Dictionary) -> void:
 
 func _hide_part(id: String) -> void:
 	parts[id].hide()
+
+# The ID badge is only seen: the longest name stays on the card.
+func _show_badge(entry: Dictionary) -> void:
+	var badge: IdBadge = entry.badge
+	for row: Array in [["name", "Ionuț Gîrjă"], ["longest", "Alexandru-Ștefan Ţîţ"]]:
+		PlayerName.sign_as(row[1])
+		badge.show_name()
+		var wide := badge.font.get_string_size(row[1], HORIZONTAL_ALIGNMENT_LEFT, -1, IdBadge.PIXELS).x
+		check(badge.name_label.text == row[1] and wide * badge.name_label.pixel_size <= IdBadge.SIZE.x,
+				"The badge shows %s on the card" % row[1])
+		if pictures:
+			await _view("%s_%s" % [entry.name, row[0]], entry.origin + Vector3(-0.1, 0.05, -0.55), entry.origin)
+	PlayerName.forget()
 
 # A wall, floor or roof change is looked at, not taken apart: the house suites do that.
 func _show_room(entry: Dictionary) -> void:

@@ -16,7 +16,8 @@ func setup(sitter: FirstPersonController) -> void:
 	player = sitter
 	add_child(camera)
 
-func sit(on: WheelSeat) -> void:
+# "at_once" is for a player who is found sitting, as on arriving: no move to the view.
+func sit(on: WheelSeat, at_once := false) -> void:
 	seat = on
 	seat.show_dash_screen(false)
 	_left = player.global_position
@@ -26,8 +27,10 @@ func sit(on: WheelSeat) -> void:
 	player.tool.hide()
 	player.process_mode = Node.PROCESS_MODE_DISABLED
 	camera.fov = player.eyes.fov
-	camera.global_transform = _from
+	camera.global_transform = seat.view() if at_once else _from
 	camera.make_current()
+	if at_once:
+		return
 	_move = create_tween().set_trans(Tween.TRANS_SINE)
 	_move.tween_method(func(done: float): camera.global_transform = _from.interpolate_with(seat.view(), done),
 			0.0, 1.0, SETTLE)
@@ -35,7 +38,8 @@ func sit(on: WheelSeat) -> void:
 func stand() -> void:
 	if not seat:
 		return
-	_move.kill()
+	if _move:
+		_move.kill()
 	var capsule := (player.collider.shape as CapsuleShape3D).duplicate() as CapsuleShape3D
 	var feet := seat.room_to_stand(capsule, player.collision_mask, [player.get_rid()])
 	player.global_position = feet if feet.is_finite() else _left

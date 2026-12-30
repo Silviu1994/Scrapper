@@ -183,7 +183,7 @@ func _during_the_job() -> void:
 		"It says what is missing, with the job's own numbers: " + said[0])
 	for id: String in game.truck_screen.pages:
 		var tab: Button = game.truck_screen.pages[id].tab
-		check(tab.disabled == (id != "travel") and ("At the Sol yard" in tab.text) == (id != "travel"),
+		check(tab.disabled == (id != "travel") and ("At the Depot" in tab.text) == (id != "travel"),
 			"Only the travel page is open: " + tab.text.replace("\n", " "))
 	page.buttons["Sol yard"].pressed.emit()
 	await physics_frame
@@ -246,8 +246,8 @@ func _finish_and_drive() -> void:
 	said = travel_says()
 	var tabs: Array = ["sell", "buy", "bill"].map(func(tab: String) -> String:
 		return game.truck_screen.pages[tab].tab.text)
-	check(tabs == ["SELL\nAt the Sol booth", "BUY\nAt the Sol booth", "BILL\nAt the Sol booth"],
-		"In the yard the seat names the booth: %s %s" % [tabs, said])
+	check(tabs == ["SELL\nAt the Depot", "BUY\nAt the Depot", "BILL\nAt the Depot"],
+		"In the yard the seat's pages are dark and name the depot: %s %s" % [tabs, said])
 	said = travel_says()
 	check("You are here" in said and not travel_open("Sol yard") and travel_open("One house"),
 		"In the yard it says where the truck stands: %s" % [said])
@@ -263,7 +263,8 @@ func _back_to_the_job() -> void:
 	await restore()
 	current_scene = game
 	await _adopt()
-	check(game.map == YARD, "The saved game opens in the yard")
+	check(game.map.market and game.sitting.seat != null, "The saved game opens in the depot, at the wheel")
+	await to_yard()
 	_way("Contract finished   /   Go to the wheel", "Opened there with nothing to sell")
 	check(await drive("One house"), "Sold, the seat drives to the job")
 	await _adopt()

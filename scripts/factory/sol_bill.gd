@@ -3,7 +3,7 @@ extends Resource
 
 # What the player owes Sol, and how much of every sale goes to paying it. The debt is the sum of the lines.
 @export var seller := ""
-## Who it is made out to until the player can type a name.
+## Who it is made out to when the player signs with no name.
 @export var customer := ""
 ## [what, price in credits] for each thing on the bill.
 @export var lines: Array = []

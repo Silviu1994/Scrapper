@@ -31,6 +31,8 @@ const ROOF := 4.5 # World height up to which its roof closes the gate.
 ## The gate's leaves are closed and the workshop stands inside, on its cells. Otherwise the gate is open
 ## with the workshop reversed into it: the rear wall and ramp inside, the body outside.
 @export var gate_shut := false
+## Sol deals on the truck's screen here, and the player arrives at the wheel.
+@export var market := false
 ## Metres of ground inside the fence past the margin, on the east.
 @export var east := 0.0
 ## What the ground inside the fence is paved with.

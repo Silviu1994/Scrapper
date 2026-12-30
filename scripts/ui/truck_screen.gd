@@ -18,9 +18,11 @@ var travel := TravelPage.new()
 var pages := {} # The id of a page to its button and, when it is here, its control.
 var _tabs := HBoxContainer.new()
 var _scroll := ScrollContainer.new()
+var _sheets := VBoxContainer.new() # The pages, one shown at a time.
+var _turned := ""
 var _font: Font
 var _bold: Font
-var _seller := "" # Who the dark tabs send to, as said where the truck stands.
+var _seller := "" # Where the dark tabs send to.
 
 func setup(normal: Font, bold: Font) -> void:
 	_font = normal
@@ -51,6 +53,9 @@ func setup(normal: Font, bold: Font) -> void:
 	column.add_child(glass)
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	glass.add_child(_scroll)
+	_sheets.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_sheets.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_scroll.add_child(_sheets)
 	travel.setup(normal, bold)
 	travel.travel_requested.connect(travel_requested.emit)
 	add_page("travel", "TRAVEL", travel)
@@ -77,7 +82,8 @@ func add_page(id: String, caption: String, page: Control = null) -> void:
 	_label(id)
 	if page:
 		page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		_scroll.add_child(page)
+		page.visible = false
+		_sheets.add_child(page)
 
 # A tab with no page stays dark and says where it is.
 func _label(id: String) -> void:
@@ -95,10 +101,28 @@ func open(seller: String) -> void:
 	show()
 
 func turn_to(id: String) -> void:
+	_turned = id
+	for other: String in pages:
+		_mark(pages[other].tab, other == id)
 	for other: String in pages:
 		if pages[other].page:
 			pages[other].page.visible = other == id
 	_scroll.scroll_vertical = 0
+
+# The open page's tab is the colour of the glass under it, with an orange line along its top.
+func _mark(tab: Button, open_now: bool) -> void:
+	var ink := CREAM if open_now else Color("132431")
+	for mode: String in ["normal", "hover", "pressed"]:
+		var style := _box(GLASS, ORANGE, 0, 4, 4) if open_now else _box(ORANGE, EDGE, 0, 4, 4)
+		if open_now:
+			style.border_width_top = 6
+			style.border_width_left = 2
+			style.border_width_right = 2
+		elif mode != "normal":
+			style.bg_color = ORANGE.lightened(0.2)
+		tab.add_theme_stylebox_override(mode, style)
+	for key: String in ["font_color", "font_hover_color", "font_pressed_color"]:
+		tab.add_theme_color_override(key, ink)
 
 # The maker's plate over the pages.
 func _plate(column: VBoxContainer) -> void:

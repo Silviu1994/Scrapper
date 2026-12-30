@@ -19,6 +19,7 @@ const SUPPORT := "kitchen_base"
 const LIFT_AT := Vector3(-12, 0, -64) # Behind the row, which keeps its whole length for what is taken apart.
 const ROW := Vector2(-19.0, -79.0) # West end of the row. The pieces face the ramp.
 const OVERFLOW_ROW := Vector2(-6.0, -68.0) # East of the Family house and south of the utility row.
+const BADGE_HEIGHT := 1.2
 const UTILITY_ROW_Z := -73.0 # Leave the battery fronts and their approach clear of the lot fence.
 const TV_CABINET_OFFSET := 3.2
 # Leave room for a standing player to back away from low screws on both sides.
@@ -100,6 +101,9 @@ func add(found: Dictionary) -> String:
 			pieces.append(entry)
 		"hall":
 			entry.plan = load(entry.path)
+			pieces.append(entry)
+		"badge":
+			entry.origin = Vector3(ROW.x, BADGE_HEIGHT, ROW.y)
 			pieces.append(entry)
 		"road":
 			for x in ROAD_LENGTH:
@@ -290,7 +294,9 @@ func finish(game: Node, clean := false) -> void:
 			entry.holder = ""
 		if not _manual and entry.name in Devices.HOME_BATTERIES:
 			_utility_wall(game, entry)
-		if entry.kind in ["hung", "loose"]:
+		if entry.kind == "badge": # A thing of the workshop, not salvage: it only hangs there.
+			entry.badge = IdBadge.hang(game, entry.origin, 180.0)
+		elif entry.kind in ["hung", "loose"]:
 			var mounted := {}
 			entry.recipe.mount(mounted, entry.id, entry.origin, PI)
 			if clean:

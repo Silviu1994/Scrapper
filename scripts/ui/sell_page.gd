@@ -19,6 +19,8 @@ const BUTTON := Vector2(280, 52)
 
 ## Said after "Nothing to sell", by a screen that has somewhere to send the player.
 var empty_hint := ""
+## Laid out for the truck's screen: one column, and a list that takes the height there is.
+var narrow := false
 var last_job := Label.new()
 var scroll := ScrollContainer.new()
 var columns := HBoxContainer.new()
@@ -45,12 +47,15 @@ func setup(normal: Font, bold: Font) -> void:
 	ContractScreen.add_line(self, last_job, normal, 18, MUTED)
 	columns.add_theme_constant_override("separation", 28)
 	columns.alignment = BoxContainer.ALIGNMENT_CENTER
-	columns.custom_minimum_size = Vector2(COLUMN * 2 + 28, 0)
+	columns.custom_minimum_size = Vector2(0 if narrow else COLUMN * 2 + 28, 0)
 	columns.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	columns.minimum_size_changed.connect(_fit_list)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.add_child(columns)
 	add_child(scroll)
+	if narrow:
+		size_flags_vertical = Control.SIZE_EXPAND_FILL
+		scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var rule := ColorRect.new()
 	rule.color = Color("314852")
 	rule.custom_minimum_size = Vector2(0, 2)
@@ -64,6 +69,11 @@ func setup(normal: Font, bold: Font) -> void:
 	ContractScreen.add_line(figures, account, normal, 20, MUTED)
 	ContractScreen.add_line(figures, status, bold, 20, TEAL)
 	ContractScreen.add_line(figures, question, bold, 22, ACCENT)
+	if narrow:
+		figures.custom_minimum_size.y = 112
+		for line: Label in [total, account, status, question]:
+			line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			line.add_theme_font_size_override("font_size", 18)
 	_footer.alignment = BoxContainer.ALIGNMENT_CENTER
 	_footer.add_theme_constant_override("separation", 12)
 	add_child(_footer)
@@ -71,6 +81,7 @@ func setup(normal: Font, bold: Font) -> void:
 	# second click on the first button can sell.
 	var aside := Control.new()
 	aside.custom_minimum_size = BUTTON
+	aside.visible = not narrow
 	_footer.add_child(aside)
 	ContractScreen.add_button(_footer, everything, "Sell everything", bold, "ff9c46", "132431", _ask.bind(true))
 	ContractScreen.add_button(_footer, keep, "Keep them", bold, "294552", "f5f5ec", _ask.bind(false))
@@ -78,6 +89,10 @@ func setup(normal: Font, bold: Font) -> void:
 	beside.custom_minimum_size = BUTTON
 	_footer.add_child(beside)
 	ContractScreen.add_button(beside, confirm, "Yes, sell everything", bold, "ff9c46", "132431", _confirmed)
+	if narrow:
+		# Two places are enough: "Keep them" takes the first, and the yes stands beside it.
+		for button: Control in [everything, keep, beside, confirm]:
+			button.custom_minimum_size = Vector2(250, 48)
 
 # Lists what is there now. A row sold out stays in its place, so no second click hits another kind.
 func open(save: SolSave) -> void:
@@ -134,7 +149,8 @@ static func _receipt(sale: Dictionary) -> String:
 func _fit_list() -> void:
 	var wanted := columns.get_combined_minimum_size()
 	# Room beside the rows for the scroll bar.
-	scroll.custom_minimum_size = Vector2(wanted.x + 16, minf(wanted.y, LIST_HEIGHT))
+	scroll.custom_minimum_size = (Vector2(0, 120) if narrow
+			else Vector2(wanted.x + 16, minf(wanted.y, LIST_HEIGHT)))
 
 # Two columns, the first filled first, so the page stays low with every kind there is.
 func _build(kinds: Array) -> void:
@@ -142,11 +158,13 @@ func _build(kinds: Array) -> void:
 		columns.remove_child(child)
 		child.queue_free()
 	rows = {}
-	var half := ceili(kinds.size() / 2.0)
-	for side in 2 if kinds.size() > 1 else kinds.size():
+	var sides := 1 if narrow else 2
+	var half := ceili(kinds.size() / float(sides))
+	for side in sides if kinds.size() > 1 else kinds.size():
 		var column := VBoxContainer.new()
 		column.add_theme_constant_override("separation", 6)
-		column.custom_minimum_size.x = COLUMN
+		column.custom_minimum_size.x = 0 if narrow else COLUMN
+		column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		columns.add_child(column)
 		for kind: String in kinds.slice(side * half, (side + 1) * half):
 			_row(column, kind)
@@ -184,6 +202,11 @@ func _row(column: Container, kind: String) -> void:
 		button.add_theme_font_size_override("font_size", 17)
 		button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	rows[kind] = {"count": count, "one": one, "all": all}
+
+# A question left open is not found again.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_VISIBILITY_CHANGED and not is_visible_in_tree() and confirm.visible:
+		_ask(false)
 
 # Whatever there is of it goes: the save counts.
 func _sell_row(kind: String) -> void:

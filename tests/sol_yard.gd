@@ -82,7 +82,7 @@ func _data() -> void:
 		and is_equal_approx(pose.origin.x + MapPlan.REAR, YARD.boards().end.x)
 		and is_equal_approx(pose.origin.z, YARD.gate_middle()), "In the yard the workshop's rear wall is in line with the fence")
 	check(CONTRACTS.opening.map == STREET and CONTRACTS.places.map(func(place: TravelPlace) -> String: return place.title())
-		== ["One house", "Sol yard"], "The game opens on the street, and the truck goes to the house and the yard")
+		== ["One house", "Sol yard", "Depot"], "The game opens on the street, and the truck goes to the house, the yard and the depot")
 
 func _adopt(old: int) -> bool:
 	for i in 6:
@@ -362,7 +362,7 @@ func _travel_text() -> void:
 		"Pays at least 450 credits   /   Sol keeps 113 for your debt", "Found there: 37 components, 91 iron",
 		"12 motherboards", "6 heating elements", "4 electric motors", "3 pumps", "3 battery packs", "2 compressors",
 		"1 transformer", "1 magnetron", "1 gas burner", "1 charger", "1 drive unit", "1 cooling fan",
-		"1 driving computer", "SOL YARD", "You are here"]
+		"1 driving computer", "SOL YARD", "You are here", "DEPOT"]
 	check(said == expected, "The travel page lists what stands on the street and what is needed: %s" % [said])
 
 # Switched on, tuned on and turned up.
