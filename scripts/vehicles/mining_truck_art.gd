@@ -492,10 +492,10 @@ static func _cross_sections() -> Array[AABB]:
 static func _cab_frame(s: float) -> Array:
 	var out := [
 		# The floor, the wheel well, the nose compartment with its walls, the A post.
-		[SLATE, _box(0.0, s * 1.0, 0.98, 1.02, 1.55, 3.24)], [SLATE, _box(s * 1.0, s * 1.36, 1.4, 1.42, 1.55, 3.15)],
+		[SLATE, _box(0.0, s * 1.0, 0.98, 1.02, 1.55, 3.24)], [SLATE, _box(s * 1.0, s * 1.36, 1.4, 1.42, 1.55, 3.238)],
 		[DARK, _box(s * 0.97, s * 1.0, 1.02, 1.41, 1.59, 3.2)], [DARK, _box(0.0, s * 1.0, 1.02, 1.42, 2.86, 2.9)],
 		[DARK, _box(0.0, s * 1.34, 1.42, 1.6, 2.86, 2.9)], [SLATE, _box(0.0, s * 1.36, 1.58, 1.62, 2.88, 3.24)],
-		[OCHRE, _box(s * 1.31, s * 1.358, 1.02, 2.12, 3.15, 3.238)],
+		[OCHRE, _box(s * 1.31, s * 1.358, 1.42, 2.12, 3.15, 3.238)],
 		# The cab frame: a header in front and behind, a rail along the top, the rear and side posts.
 		[OCHRE, _box(0.0, s * 1.31, 2.07, 2.12, 3.17, 3.224)], [OCHRE, _box(s * 1.31, s * 1.38, 2.12, 2.19, 1.57, 3.238)],
 		[OCHRE, _box(s * 1.31, s * 1.38, 1.42, 2.12, 1.57, 1.655)], [OCHRE, _box(0.0, s * 1.31, 2.07, 2.12, 1.57, 1.63)],
