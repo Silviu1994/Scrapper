@@ -464,7 +464,7 @@ func _one_by_one() -> void:
 	check(ends[0] == ends[1] and ends[0] == [37, 13, 737], "Ten one by one and ten in a row leave the same: %s" % [ends])
 
 # A real click, through the window, on whatever is at that place.
-func _click(at: Vector2) -> void:
+func _click(at: Vector2, double_click := false) -> void:
 	var move := InputEventMouseMotion.new()
 	move.position = at
 	move.global_position = at
@@ -473,6 +473,7 @@ func _click(at: Vector2) -> void:
 		var click := InputEventMouseButton.new()
 		click.button_index = MOUSE_BUTTON_LEFT
 		click.pressed = down
+		click.double_click = double_click and down
 		click.position = at
 		click.global_position = at
 		root.push_input(click, true)
@@ -534,12 +535,18 @@ func _second_clicks() -> void:
 				var had: int = game.save.count_of(kind)
 				await _click(at)
 				var sold: bool = game.save.count_of(kind) < had
-				await _click(at)
+				var after_one: int = game.save.count_of(kind)
+				await _click(at, true)
 				var left: Dictionary = game.save.stock()
 				left.erase(kind)
-				if not sold or left != others:
+				if not sold or left != others or game.save.count_of(kind) != after_one:
 					wrong.append([kind, at])
-		check(wrong.is_empty(), "A second click on 'Sell %s' never sells another kind: %s" % [button, wrong])
+		check(wrong.is_empty(), "A double click on 'Sell %s' sells only once: %s" % [button, wrong])
+	await _again(goods)
+	var one: Vector2 = list.rows.motherboard.one.get_global_rect().get_center()
+	await _click(one)
+	await _click(one)
+	check(game.save.count_of("motherboard") == 1, "Two quick separate clicks sell two motherboards")
 	game.booth_screen.close.pressed.emit()
 
 # Every kind there is, ingots and a few more to come: the ways out stay on the screen, the rest scrolls.

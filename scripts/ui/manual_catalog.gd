@@ -8,6 +8,7 @@ const FURNITURE := "Furniture"
 const SECTIONS := [APPLIANCES, FURNITURE]
 
 var entries: Dictionary[String, Dictionary] = {}
+var _ordered_keys: Array[String] = []
 
 func _init() -> void:
 	for key: String in Devices.KEYS:
@@ -19,6 +20,22 @@ func _init() -> void:
 		_add(key, recipe.title, FURNITURE if key in Devices.FURNITURE else APPLIANCES, parts)
 	_wall_entry("indoor_ac", IndoorAC.Unit.title, APPLIANCES, IndoorAC, "indoor_ac:rear:2", -IndoorAC.HEIGHT)
 	_wall_entry("cupboard", "Wall cupboard", FURNITURE, Cupboards, "hung:rear:2", -Cupboards.HEIGHT)
+	_order_pages()
+
+func _order_pages() -> void:
+	_ordered_keys.assign(entries.keys())
+	_ordered_keys.sort_custom(func(a: String, b: String) -> bool:
+		var first := entries[a]
+		var second := entries[b]
+		if first.group != second.group:
+			return SECTIONS.find(first.group) < SECTIONS.find(second.group)
+		var order: int = first.title.naturalnocasecmp_to(second.title)
+		return a < b if order == 0 else order < 0)
+	var page := 1
+	for key: String in _ordered_keys:
+		var entry := entries[key]
+		entry.opening_page = page
+		page += 1 + 2 * entry.steps.size()
 
 func _wall_entry(key: String, title: String, group: String, fitting: Script, slot: String, height: float) -> void:
 	var recipe := ModularBuilding.new()
@@ -51,13 +68,12 @@ func _add(key: String, title: String, group: String, parts: Dictionary) -> void:
 
 func search(query: String, group := "") -> Array[String]:
 	var found: Array[String] = []
-	for key: String in entries:
+	for key: String in _ordered_keys:
 		var entry := entries[key]
 		if not group.is_empty() and entry.group != group:
 			continue
 		if matches_item(key, query) or matching_part(key, query) >= 0:
 			found.append(key)
-	found.sort_custom(func(a: String, b: String) -> bool: return entries[a].title.naturalnocasecmp_to(entries[b].title) < 0)
 	return found
 
 func matches_item(key: String, query: String) -> bool:

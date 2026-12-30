@@ -14,8 +14,7 @@ float noise(vec2 p) {
 void sky() {
 	float y = max(EYEDIR.y, 0.0);
 	float sun = max(dot(EYEDIR, LIGHT0_DIRECTION), 0.0);
-	// A soft mineral haze near the yard gives way to blue at altitude.
-	vec3 horizon = vec3(0.91, 0.805, 0.685);
+	vec3 horizon = vec3(0.71, 0.79, 0.84);
 	vec3 sky_color = mix(horizon, vec3(0.435, 0.671, 0.785), smoothstep(0.015, 0.35, y));
 	sky_color = mix(sky_color, vec3(0.14, 0.345, 0.545), smoothstep(0.24, 0.95, y));
 	vec2 p = EYEDIR.xz / (0.18 + y) * vec2(1.3, 2.8) + vec2(3.2, 1.83);

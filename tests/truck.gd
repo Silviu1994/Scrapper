@@ -20,8 +20,7 @@ func run() -> void:
 	await _walk("The small truck")
 	_closed("The small truck")
 	_shared_meshes()
-	_no_dust_inside("The small truck")
-	_dust_follows_a_turned_truck()
+	_clear_air("The small truck")
 	_toys()
 	_driver_seat()
 	await _side_doors("The small truck")
@@ -63,55 +62,11 @@ func _shared_meshes() -> void:
 	check(boxes[0].mesh == boxes[1].mesh and drums[0].mesh == drums[1].mesh, "Parts of one size share one mesh")
 	holder.free()
 
-# The dust shader is handed the inside of the truck: floor to ceiling in the trailer, the passage and
-# the cab is in its boxes, and the air round it is not. What the shader does with them, per pixel, only
-# pictures can show: nothing is drawn headless.
-func _no_dust_inside(which: String) -> void:
-	var haze := ((_dust().mesh as QuadMesh).material) as ShaderMaterial
-	var to_truck: Transform3D = haze.get_shader_parameter("to_truck")
-	var from: PackedVector3Array = haze.get_shader_parameter("inside_from")
-	var to: PackedVector3Array = haze.get_shader_parameter("inside_to")
-	check(["to_truck", "inside_from[%d]" % from.size(), "inside_to[%d]" % to.size()].all(
-			func(uniform: String) -> bool: return haze.shader.code.contains(uniform)),
-			which + ": the dust shader takes what it is handed")
-	var kept := func(at: Vector3) -> bool:
-		var point: Vector3 = to_truck * crawler.to_global(at)
-		return range(from.size()).any(func(i: int) -> bool: return AABB(from[i], to[i] - from[i]).has_point(point))
-	var panels: int = crawler.sections.size()
-	var long := Layout.length(panels)
-	var cab := Layout.cab_start(panels)
-	var front := Layout.front(panels)
-	var doors := cab + (Layout.SIDE_DOOR_FROM + Layout.SIDE_DOOR_TO) * 0.5
-	var inside: Array[Vector3] = []
-	var outside: Array[Vector3] = []
-	for side: int in [-1, 1]:
-		for y: float in [0.0, 1.6, 2.6]:
-			for z: float in [0.05, long * 0.5, long - 0.3]:
-				inside.append(Vector3(side * 2.7, y, z))
-			inside.append(Vector3(side * 0.7, y * 0.9, long + Layout.GAP * 0.5))
-			for z: float in [cab + 0.3, doors, front - 0.6]:
-				inside.append(Vector3(side * 2.3, y, z))
-		inside.append(Vector3(side * 2.7, 0.01, doors)) # The plate in the side doorway.
-		outside.append_array([Vector3(side * 3.05, 1.5, long * 0.5), Vector3(side * 2.82, 1.5, cab + 1.0),
-				Vector3(side * 3.5, -0.5, doors), Vector3(side * 1.6, 1.0, long + Layout.GAP * 0.5)])
-	outside.append_array([Vector3(0, 3.6, long * 0.5), Vector3(0, -0.5, long * 0.5), Vector3(0, 1.0, -0.5),
-			Vector3(0, 3.1, cab + 2.0), Vector3(0, 1.0, front + 0.3)])
-	var dusty := inside.filter(func(at: Vector3) -> bool: return not kept.call(at))
-	check(dusty.is_empty(), which + ": no dust blows inside: %s" % [dusty.slice(0, 5)])
-	var bare := outside.filter(kept)
-	check(bare.is_empty(), which + ": and it still blows all round outside: %s" % [bare.slice(0, 5)])
-
-func _dust() -> CPUParticles3D:
-	return game.sites.find_child("WindblownDust", true, false)
-
-func _dust_follows_a_turned_truck() -> void:
-	var stood := crawler.transform
-	var desert: Node = _dust().get_parent()
-	crawler.transform = Transform3D(Basis(Vector3.UP, 1.9), Vector3(13, stood.origin.y, -7))
-	desert.track_crawler(crawler)
-	_no_dust_inside("Moved and turned")
-	crawler.transform = stood
-	desert.track_crawler(crawler)
+func _clear_air(which: String) -> void:
+	check(game.sites.find_child("WindblownDust", true, false) == null,
+		which + ": no airborne desert dust inside or out")
+	var environment: WorldEnvironment = game.get_node("World")
+	check(not environment.environment.fog_enabled, which + ": no distance haze")
 
 # A bear on the bunk and a wooden car on the dash, there to be seen and nothing else.
 func _toys() -> void:
@@ -305,7 +260,7 @@ func _longer(panels: int) -> void:
 	check(is_equal_approx(crawler.front(), Layout.front(3) + (panels - 3) * Layout.PITCH), which + ": the cab moves forward")
 	await _walk(which)
 	_closed(which)
-	_no_dust_inside(which)
+	_clear_air(which)
 	await _side_doors(which)
 
 # Both side doors: shut they stop the player, open they lead down to the ground and back.

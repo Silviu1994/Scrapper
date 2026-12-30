@@ -104,6 +104,22 @@ static func fits(size: Vector3, row: int) -> bool:
 	return (size.x <= WIDTH and size.y <= ceiling - HEIGHTS[row] + 0.0001
 		and size.z <= (BOTTOM_UNITS if row == 0 else DEPTH_UNITS) * UNIT + 0.0001)
 
+# Only called after a slot search failed. Check whether loose spacing rather
+# than actual shelf area prevents this load fitting.
+static func fragmented(slots: Dictionary, catalog: Dictionary, row: int, size: Vector3) -> bool:
+	var depth_units := BOTTOM_UNITS if row == 0 else DEPTH_UNITS
+	var available := COLUMNS * depth_units
+	var needed := span(size) * roundi(size.z / UNIT)
+	var has_smaller := false
+	for id: String in slots:
+		if slots[id][0] != row:
+			continue
+		var part := size_of(catalog[id])
+		var area := span(part) * roundi(part.z / UNIT)
+		available -= area
+		has_smaller = has_smaller or area < needed
+	return has_smaller and available >= needed
+
 static func max_depth(row: int, size: Vector3) -> int:
 	return maxi(0, (BOTTOM_UNITS if row == 0 else DEPTH_UNITS) - ceili(size.z / UNIT - 0.0001))
 

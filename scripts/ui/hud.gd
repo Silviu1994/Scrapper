@@ -160,7 +160,7 @@ func _draw() -> void:
 	var hands_free := not state.line.hands_full()
 	# A yard with a contract of its own has no layout to edit.
 	var show_device_key := place.keeps_layout and fit_mode.is_empty() and not carrying_device
-	_panel(Rect2(36, 34, 349, 112 if show_device_key else 83))
+	_panel(Rect2(36, 34, 349, 112 if show_device_key else 83 if test_yard or place.keeps_layout else 49))
 	_text(Vector2(56, 64), Travel.name_of(place).to_upper(), 17, ACCENT, true)
 	if test_yard:
 		_text(Vector2(56, 98), "Esc   Controls", 21, WHITE, true)
@@ -169,10 +169,11 @@ func _draw() -> void:
 		# A preview's yard is bare when its job starts, so that job asks for nothing and nothing is counted.
 		if state.line.job.components or state.line.job.minimum_iron:
 			_contract_count()
-		var span := BuildingModules.FRAME_CELL
-		_text(Vector2(215, 64), "%d × %d × %s m cells" % [span, span, String.num(frame_height).trim_suffix(".0")], 17, TEAL, true)
-		if not place.keeps_layout:
-			_text(Vector2(56, 98), "M   Scrapper Manual", 20, WHITE)
+		if place.keeps_layout:
+			var span := BuildingModules.FRAME_CELL
+			_text(Vector2(215, 64), "%d × %d × %s m cells" % [span, span, String.num(frame_height).trim_suffix(".0")], 17, TEAL, true)
+		else:
+			_text(Vector2(218, 64), "M   Scrapper Manual", 17, MUTED)
 	if fit_mode in FIT_OPTIONS:
 		_text(Vector2(56, 98), "Fitting   /   " + FIT_OPTIONS[fit_mode], 24, WHITE, true)
 		_draw_fitting(mid)
@@ -315,17 +316,26 @@ func _draw_fitting(mid: Vector2) -> void:
 		_text(origin + Vector2(350, -34), "Mouse wheel or Q / E   Cycle     •     R   Rotate rack", 19, WHITE, true, 550)
 		_text(origin + Vector2(10, 0), "Start with a rack or wall brackets. Fit plates between supports at 10 cm intervals.", 19, MUTED, false, 900)
 	_text(origin + Vector2(10, 35), fit_hint, 22, WHITE, true, 900)
-	var options := FIT_OPTIONS.keys()
-	for i in options.size():
-		var selected: bool = fit_mode == options[i]
-		var label := "%d   %s" % [i + 1, FIT_OPTIONS[options[i]]]
-		var pos := origin + Vector2(10 + i * 100, 54)
-		draw_rect(Rect2(pos, Vector2(96, 46)), TEAL if selected else Color("294552"))
-		_text(pos + Vector2(0, 29), label, 15, Color("10222c") if selected else WHITE, true, 96)
+	var x := 10.0
+	for option: Dictionary in fit_tabs():
+		var selected: bool = fit_mode == option.key
+		var pos := origin + Vector2(x, 54)
+		var wide: float = option.width
+		draw_rect(Rect2(pos, Vector2(wide, 46)), TEAL if selected else Color("294552"))
+		_text(pos + Vector2(0, 29), option.label, 15, Color("10222c") if selected else WHITE, true, wide)
 		if selected:
-			draw_rect(Rect2(pos + Vector2(28, 46), Vector2(40, 4)), ACCENT)
+			draw_rect(Rect2(pos + Vector2((wide - 40) * 0.5, 46), Vector2(40, 4)), ACCENT)
+		x += wide + 4
 	var action := "Place" if device else "Fit"
 	_text(origin + Vector2(0, 133), "LMB   %s       •       RMB   Remove       •       F   Back" % action, 19, MUTED, true, 920)
+
+func fit_tabs() -> Array[Dictionary]:
+	var tabs: Array[Dictionary] = []
+	for key: String in FIT_OPTIONS:
+		var label := "%d   %s" % [tabs.size() + 1, FIT_OPTIONS[key]]
+		var wide := ceilf(heavy.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x) + 22
+		tabs.append({"key": key, "label": label, "width": maxf(76, wide)})
+	return tabs
 
 func _crosshair(mid: Vector2, tint: Color) -> void:
 	draw_circle(mid, 4, PANEL)

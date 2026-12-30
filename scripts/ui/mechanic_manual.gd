@@ -218,11 +218,11 @@ func _filter() -> void:
 	var matches := catalog.search(search.text, _section)
 	index.clear()
 	for id: String in matches:
-		var title: String = catalog.entries[id].title
+		var entry := catalog.entries[id]
 		var item := index.item_count
-		index.add_item(title)
+		index.add_item("p. %03d   %s" % [entry.opening_page, entry.title])
 		index.set_item_metadata(item, id)
-		index.set_item_tooltip(item, title)
+		index.set_item_tooltip(item, "%s\nOverview · Page %03d" % [entry.title, entry.opening_page])
 	_empty.visible = matches.is_empty()
 	index.visible = not matches.is_empty()
 	var label := "Both sections" if _section.is_empty() else _section
@@ -312,7 +312,7 @@ func _show(page: String, selected: int) -> void:
 	for label: Label in [_tools, _approach, _route]:
 		label.visible = not label.text.is_empty()
 	_previous.disabled = step < 0
-	_next.disabled = step >= steps.size() - 1
+	_next.disabled = steps.is_empty() or (page == "parts" and step == steps.size() - 1)
 	_next.text = "Start" if step < 0 else "Next"
 	_select_step()
 	_folios()
@@ -325,19 +325,14 @@ func _turn_to(page: String, selected: int) -> void:
 		_show(page, selected)
 
 func _folios() -> void:
-	var folio := 1
-	for id: String in catalog.search(""):
-		if id == key:
-			break
-		var count: int = catalog.entries[id].steps.size()
-		folio += 2 + count * 4
+	var entry := catalog.entries[key]
+	var folio: int = entry.opening_page
 	if mode == "steps":
-		folio += 2 + step * 2
+		folio += 1 + step
 	elif mode == "parts":
-		var steps: Array[String] = catalog.entries[key].steps
-		folio += 2 + steps.size() * 2 + step * 2
-	_left_folio.text = "%03d   /   %s" % [folio, catalog.entries[key].group]
-	_right_folio.text = "Index" if _index_page.visible else "%03d" % (folio + 1)
+		folio += 1 + entry.steps.size() + step
+	_left_folio.text = "%03d   /   %s" % [folio, entry.group]
+	_right_folio.text = "Index" if _index_page.visible else ""
 
 func _part_steps(spec: Dictionary, steps: Array[String]) -> String:
 	var exposed := 0
@@ -382,8 +377,16 @@ func _picked_list(item: int) -> void:
 	_turn_to("parts" if mode == "parts" else "steps", data[0] if data is Array else data)
 
 func _move(change: int) -> void:
+	if (change > 0 and _next.disabled) or (change < 0 and _previous.disabled):
+		return
 	var next := step + change
-	_turn_to("overview" if next < 0 else ("parts" if mode == "parts" else "steps"), next)
+	var count: int = catalog.entries[key].steps.size()
+	if mode == "steps" and next == count:
+		_turn_to("parts", 0)
+	elif mode == "parts" and next < 0:
+		_turn_to("steps", count - 1)
+	else:
+		_turn_to("overview" if next < 0 else ("parts" if mode == "parts" else "steps"), next)
 
 func _turn_view() -> void:
 	illustration.turn_view()

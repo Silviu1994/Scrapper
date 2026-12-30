@@ -45,9 +45,6 @@ var sheet: AgreementSheet
 var badge: IdBadge
 var booth: SolBooth
 var save: SolSave
-var sitting := Sitting.new()
-var truck_screen := TruckScreen.new()
-var shade := RoadShade.new()
 var seat_pages := {} # Where Sol deals, the pages the truck's screen shares with the booth.
 var _places_read := {} # A job to the parts of its place, read again each time the player sits down.
 ## Tools a preview or a test starts with, on top of the bought ones.
@@ -62,10 +59,14 @@ var _job_announced := false
 @onready var sites: SiteManager = $SiteManager
 @onready var hud: SalvageHUD = $HUD
 @onready var state: GameState = $GameState
-var sounds := GameAudio.new()
+# Inherited previews can replace this script before entering the tree.
+@onready var sitting := Sitting.new()
+@onready var truck_screen := TruckScreen.new()
+@onready var shade := RoadShade.new()
+@onready var sounds := GameAudio.new()
+@onready var town := ScrapTown.new()
+@onready var pipes := WallPipes.new()
 var radio: WorkshopRadio
-var town := ScrapTown.new()
-var pipes := WallPipes.new()
 var interactive := true
 
 func _ready() -> void:
@@ -204,8 +205,10 @@ func _ready() -> void:
 	tank.position = smelter.position + smelter.basis.x * ScrapTank.BESIDE
 	tank.rotation.y = smelter.rotation.y
 	tank.setup(state.line, smelter.inlet - Vector3.RIGHT * ScrapTank.BESIDE, map.kit)
-	# No job is ever worked in the depot, so it has no FINISH.
-	if not _test_yard and not map.market:
+	# Previews assembled after startup use a zero-target job to keep their tools available.
+	var empty_preview: bool = (scene_file_path != GAME and not state.line.job.get("components", 0)
+		and not state.line.job.get("minimum_iron", 0))
+	if not _test_yard and not map.market and not empty_preview:
 		var finish := ContractButton.new()
 		$Crawler.add_child(finish)
 		# On the rear wall beside the ramp, on the Burner's side, away from the CAST button.

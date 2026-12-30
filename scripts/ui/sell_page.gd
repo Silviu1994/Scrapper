@@ -195,6 +195,7 @@ func _row(column: Container, kind: String) -> void:
 	count.custom_minimum_size.x = 52
 	var one := Button.new()
 	ContractScreen.add_button(row, one, "Sell 1", _bold, "294552", "f5f5ec", sell_requested.emit.bind(kind, 1))
+	one.gui_input.connect(_single_sale_click.bind(one))
 	var all := Button.new()
 	ContractScreen.add_button(row, all, "Sell all", _bold, "ff9c46", "132431", _sell_row.bind(kind))
 	for button: Button in [one, all]:
@@ -202,6 +203,10 @@ func _row(column: Container, kind: String) -> void:
 		button.add_theme_font_size_override("font_size", 17)
 		button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	rows[kind] = {"count": count, "one": one, "all": all}
+
+func _single_sale_click(event: InputEvent, button: Button) -> void:
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.double_click:
+		button.accept_event()
 
 # A question left open is not found again.
 func _notification(what: int) -> void:

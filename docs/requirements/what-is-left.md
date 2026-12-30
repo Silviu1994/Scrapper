@@ -1,7 +1,7 @@
 # What is left
 
 **Status:** written on 30 December at the developer's request ("write requirements with what was left to go"). A6, B6 and J1 are agreed. S2 to S4 are agreed in their course,
-their [choices](#questions-for-the-developer) are open. L1 to L3 are suggestions and need a yes.
+their [choices](#questions-for-the-developer) are open. L2 is accepted. L1 and L3 remain proposals.
 
 **Goal:** from the first screw of the fridge to the mining garage, everything planned for the start, the depot and the garage can be played as one game.
 
@@ -19,7 +19,7 @@ This page is the order of work and what was learned while the nine pieces were j
 | 5 | [S2](#s2-the-fridge-job) | The tutorial: a fridge in the bay | B6, choices 2 to 5 | Choices open |
 | 6 | [S3](#s3-your-truck-arrives) | The truck backs in | S2, choice 6 | Choices open |
 | 7 | [S4](#s4-the-first-sale) | First sale, then the family house | S3, choices 7 and 8 | Choices open |
-| 8 | [L2](#l2-small-repairs) | Small repairs | Nothing | No |
+| 8 | [L2](#l2-small-repairs) | Small repairs and removal of windblown dust | Nothing | Accepted |
 
 - The order is a suggestion. J1 and S2 can swap: the garage gives a second job to play, the fridge gives a new player a start.
 - B6 and A6 are never open at the same time. Both change `scripts/main.gd` and how a scene is put together.
@@ -123,6 +123,9 @@ job. That has to be clear, or the task line has to ask for the sale.
 
 ### L2. Small repairs
 
+**L2 | Accepted | Codex / Terra | master** — Six repairs and removal of windblown dust.
+The combined manual and L2 run passed 189 checks. All three L2 previews passed and exited cleanly.
+
 Each was found by the testers. None blocks playing.
 
 | What the player sees | Wanted |
@@ -133,6 +136,7 @@ Each was found by the testers. None blocks playing.
 | A double click on "Sell 1" sells two | One click, one sale. Two quick, separate clicks may still sell two |
 | Small parts put on the rack first can leave 2 to 4 big ones without a place | The message says to move small parts, not only that the rack is full |
 | The mining truck's tyres look solid black in the hall | The tread can be seen |
+| Windblown dust drifts across the yard | Remove airborne dust while retaining surface dirt and rust |
 
 **Done when:** each has been seen working once, and what can be checked by a test has one.
 

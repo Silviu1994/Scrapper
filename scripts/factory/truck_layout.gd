@@ -58,28 +58,3 @@ static func axles(panels: int) -> Array[float]:
 		places.append(long - 2.7)
 	places.append(long - 1.4)
 	return places
-
-# The air inside, which nothing from outside blows into: the trailer, the passage and the cab. Each box
-# ends within the floor, walls and roof round it, so their outer faces stay outside.
-static func inside(panels: int) -> Array[AABB]:
-	const UNDER_FLOOR := 0.1 # How far below the floor the boxes reach, so the floor itself is inside.
-	const TRAILER_SKIN := 0.1 # Short of the trailer's outer side faces.
-	const CANVAS_SKIN := 0.1 # Past the passage's doorway, into its canvas walls and roof.
-	const CAB_SKIN := 0.02 # Short of the cab's outer side and rear faces, and the trailer's front one.
-	const UNDER_ROOF := 0.05 # From the middle of a ceiling slab to the box's top, inside the slab.
-	const NOSE := 0.05 # Short of the cab's front.
-	var long := length(panels)
-	var cab := cab_start(panels)
-	var trailer := TRAILER_WIDTH - TRAILER_SKIN
-	var passage := DOOR_WIDTH * 0.5 + CANVAS_SKIN
-	var sleeper := CAB_WIDTH - CAB_SKIN
-	return [
-		_box(Vector3(-trailer, -UNDER_FLOOR, -UNDER_FLOOR),
-				Vector3(trailer, TRAILER_CEILING - UNDER_ROOF, long - CAB_SKIN)),
-		_box(Vector3(-passage, -UNDER_FLOOR, long - WALL_END),
-				Vector3(passage, DOOR_HEIGHT + CANVAS_SKIN, cab + WALL_END)),
-		_box(Vector3(-sleeper, -UNDER_FLOOR, cab + CAB_SKIN),
-				Vector3(sleeper, CAB_CEILING + UNDER_ROOF, front(panels) - NOSE))]
-
-static func _box(from: Vector3, to: Vector3) -> AABB:
-	return AABB(from, to - from)
