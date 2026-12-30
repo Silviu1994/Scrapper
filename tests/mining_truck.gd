@@ -3,6 +3,7 @@ extends "res://tests/play_fixture.gd"
 # The mining truck: its own parts, both heights of the lift, two ways through it and nothing left over.
 const Stand := preload("res://tests/mining_stand.gd")
 const CarArt := preload("res://scripts/vehicles/car_art.gd")
+const MiningArt := preload("res://scripts/vehicles/mining_truck_art.gd")
 const VehicleParts := preload("res://data/vehicles/vehicle_parts.tres")
 const Slots := preload("res://scripts/factory/workshop_slots.gd")
 const Fixings := preload("res://tests/fixings.gd")
@@ -18,22 +19,24 @@ const METAL := {"roof": 40, "door_l": 15, "door_r": 15, "back": 25, "side_l": 10
 	"floor_rear": 40, "guard_fl": 10, "guard_fr": 10, "guard_rl": 10, "guard_rr": 10, "rim_fl": 25, "rim_fr": 25,
 	"rim_rl": 25, "rim_rr": 25, "belly_front": 30, "belly_rear": 30, "tray": 40, "cover_front": 20, "cover_rear": 20,
 	"axle_front": 60, "axle_rear": 60, "cylinder_l": 15, "cylinder_r": 15, "cross_front": 20, "cross_mid": 20,
-	"cross_rear": 20, "rail_fl": 50, "rail_fr": 50, "rail_rl": 50, "rail_rr": 50}
+	"cross_rear": 20, "cab_frame": 40, "rail_fl": 30, "rail_fr": 30, "rail_rl": 50, "rail_rr": 50}
 # The cab and bed first, then the belly from below, then the chassis.
 const TOP_FIRST := ["roof", "windscreen", "door_l", "door_r", "back", "side_l", "side_r", "dash", "computer", "seat",
 	"nose", "charger", "fan", "tailgate", "bed_side_l", "bed_side_r", "headboard", "floor_front", "floor_mid",
 	"floor_rear", "guard_fl", "guard_fr", "guard_rl", "guard_rr", "tyre_fl", "rim_fl", "tyre_fr", "rim_fr", "tyre_rl",
 	"rim_rl", "tyre_rr", "rim_rr", "belly_front", "belly_rear", "battery_1", "battery_2", "battery_3", "battery_4",
 	"tray", "cover_front", "motor_front", "axle_front", "cover_rear", "motor_rear", "axle_rear", "pump",
-	"cylinder_l", "cylinder_r", "cross_front", "cross_mid", "cross_rear", "rail_fl", "rail_fr", "rail_rl", "rail_rr"]
+	"cylinder_l", "cylinder_r", "cross_front", "cross_mid", "cross_rear", "cab_frame", "rail_fl", "rail_fr", "rail_rl", "rail_rr"]
 # Wheels off, everything under the belly while the cab is still on, then the top.
 const BELLY_FIRST := ["tyre_rr", "rim_rr", "tyre_rl", "rim_rl", "tyre_fr", "rim_fr", "tyre_fl", "rim_fl",
 	"belly_rear", "belly_front", "pump", "cylinder_r", "cylinder_l", "battery_4", "battery_3", "battery_2",
 	"battery_1", "tray", "cover_rear", "motor_rear", "axle_rear", "cover_front", "motor_front", "axle_front",
 	"guard_rr", "guard_rl", "guard_fr", "guard_fl", "tailgate", "bed_side_r", "bed_side_l", "headboard", "floor_rear",
 	"floor_mid", "floor_front", "nose", "fan", "charger", "door_r", "door_l", "seat", "dash", "computer", "roof",
-	"back", "side_r", "side_l", "windscreen", "cross_rear", "cross_mid", "cross_front", "rail_rr", "rail_rl",
+	"back", "side_r", "side_l", "windscreen", "cross_rear", "cross_mid", "cross_front", "cab_frame", "rail_rr", "rail_rl",
 	"rail_fr", "rail_fl"]
+
+const FRONT_RAILS := ["rail_fl", "rail_fr"]
 
 var stand: Node3D
 var lifts := {} # Part key to "up", "down" or "either".
@@ -75,9 +78,12 @@ func _library() -> void:
 		lifts[entry.key] = entry.lift
 	var outside: Array = recipe.assembly.filter(func(entry: Dictionary) -> bool:
 		return not VehicleParts.components.has(entry.module))
-	check(recipe.assembly.size() == 55 and outside.is_empty(), "55 loads, all from the vehicle library")
+	check(recipe.assembly.size() == 56 and outside.is_empty(), "56 loads, all from the vehicle library")
 	check(recipe.lift_arms.size() == 4 and is_equal_approx(recipe.lift_height, 1.45), "The data says how a lift carries it")
 	check(not Devices.KEYS.has("mining_truck"), "No list offers it for the bare ground")
+	var tall: Array = MiningArt.sections("mine_rail_front", Vector3(0.59, 0, 0)).filter(
+		func(box: AABB) -> bool: return box.end.y > 1.13 or box.size.y > 0.3)
+	check(tall.is_empty(), "A front rail carries nothing of the cab")
 
 # In any order the recipe allows, so with the wheels, the bed or the cab off in whatever turn.
 func _fixings() -> void:
@@ -285,6 +291,8 @@ func _take_apart(label: String, order: Array) -> void:
 		stand.set_height(stand.lift_height if lifts[key] == "up" else 0.0)
 		await physics_frame
 		var part: ScrapComponent = parts[id]
+		var held := key == "cab_frame" and FRONT_RAILS.all(func(rail: String) -> bool:
+			return not line.blocker(TRUCK + "/" + rail).is_empty())
 		for i in part.bolts.size():
 			if _reach(id, i):
 				turn_bolt(10)
@@ -330,6 +338,10 @@ func _take_apart(label: String, order: Array) -> void:
 		for loose: String in Fixings.unheld(line, TRUCK, false):
 			if not adrift.has(loose):
 				adrift[loose] = key
+		if key == "cab_frame":
+			check(held and FRONT_RAILS.all(func(rail: String) -> bool:
+				return not line.detached(TRUCK + "/" + rail) and line.blocker(TRUCK + "/" + rail).is_empty()),
+				"The cab frame comes off alone and frees the bare rails, %s" % label)
 		# The truck comes down again between parts, so the next one is judged from the ground.
 		stand.set_height(0.0)
 		await physics_frame
@@ -353,5 +365,5 @@ func _take_apart(label: String, order: Array) -> void:
 			if id not in line.racked_parts:
 				game.town.drop_at(Vector3(-24 + again, 0.4, -90))
 	check(again == 10, "All ten lie on the rack together and each can be taken again: %d, %s" % [again, label])
-	check(order.size() == 55 and order.all(func(key: String) -> bool: return line.detached(TRUCK + "/" + key)),
+	check(order.size() == 56 and order.all(func(key: String) -> bool: return line.detached(TRUCK + "/" + key)),
 		"Nothing is left over, %s" % label)

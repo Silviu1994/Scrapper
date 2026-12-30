@@ -1,4 +1,4 @@
-[gd_resource type="Resource" load_steps=55 format=3]
+[gd_resource type="Resource" load_steps=56 format=3]
 
 [ext_resource type="Script" path="res://scripts/salvage/component_library.gd" id="script"]
 [ext_resource type="Resource" path="res://data/vehicles/parts/battery_pack.tres" id="battery_pack"]
@@ -41,6 +41,7 @@
 [ext_resource type="Resource" path="res://data/vehicles/parts/mine_headboard.tres" id="mine_headboard"]
 [ext_resource type="Resource" path="res://data/vehicles/parts/mine_motor.tres" id="mine_motor"]
 [ext_resource type="Resource" path="res://data/vehicles/parts/mine_nose.tres" id="mine_nose"]
+[ext_resource type="Resource" path="res://data/vehicles/parts/mine_cab_frame.tres" id="mine_cab_frame"]
 [ext_resource type="Resource" path="res://data/vehicles/parts/mine_rail_front.tres" id="mine_rail_front"]
 [ext_resource type="Resource" path="res://data/vehicles/parts/mine_rail_last.tres" id="mine_rail_last"]
 [ext_resource type="Resource" path="res://data/vehicles/parts/mine_rail_rear.tres" id="mine_rail_rear"]
@@ -102,6 +103,7 @@ components = {
 "mine_headboard": ExtResource("mine_headboard"),
 "mine_motor": ExtResource("mine_motor"),
 "mine_nose": ExtResource("mine_nose"),
+"mine_cab_frame": ExtResource("mine_cab_frame"),
 "mine_rail_front": ExtResource("mine_rail_front"),
 "mine_rail_last": ExtResource("mine_rail_last"),
 "mine_rail_rear": ExtResource("mine_rail_rear"),

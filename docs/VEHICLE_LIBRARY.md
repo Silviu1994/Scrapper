@@ -69,7 +69,7 @@ The dashboard cover counts as fabric: there is no material for padded plastic.
 
 3 m wide, 7 m long, 2.4 m high, 0.6 m free under the belly. +Z is the front, +X the left. It stands on a
 lift: it is not offered for the bare ground (`LIFTED` in `device_catalog.gd`). The order, the pay and the
-destinations of its 55 loads are in [the truck garage](requirements/truck-garage.md#the-mining-truck).
+destinations of its 56 loads are in [the truck garage](requirements/truck-garage.md#the-mining-truck).
 
 In `data/vehicles/mining_truck.tres`:
 

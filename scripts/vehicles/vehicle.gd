@@ -29,6 +29,9 @@ func mount(catalog: Dictionary, instance_id: String, origin: Vector3, yaw: float
 		spec.high_work = high_work
 		# What a lift's arms hold.
 		spec.carried = entry.get("carried", false)
+		# What the aim card says, where its usual line would be wrong.
+		if entry.has("hint"):
+			spec.hint = entry.hint
 		# A load hung from below: its bolts go through the other face.
 		if entry.has("under_seat"):
 			spec.seat_depth = entry.under_seat

@@ -9,7 +9,7 @@ const PARTS := ["mine_roof", "mine_door_left", "mine_door_right", "mine_back", "
 	"mine_nose", "mine_tailgate", "mine_bed_side", "mine_headboard", "mine_floor", "mine_floor_rear", "mine_guard",
 	"mine_tyre", "mine_rim", "mine_windscreen", "mine_seat", "mine_dash", "mine_belly_front", "mine_belly_rear",
 	"mine_tray", "mine_cover", "mine_motor", "mine_axle", "mine_cylinder", "mine_cross", "mine_rail_front",
-	"mine_rail_rear", "mine_rail_last"]
+	"mine_rail_rear", "mine_rail_last", "mine_cab_frame"]
 const OWN := ["mine_guard", "mine_tyre", "mine_rim", "mine_cover", "mine_motor", "mine_axle", "mine_cylinder",
 	"mine_cross"]
 const OCHRE := "c9973a"
@@ -57,6 +57,7 @@ static func draw(m: M, id: String, at: Vector3, space: Node3D) -> void:
 		"mine_cylinder": _cylinder(m)
 		"mine_cross": _cross(m)
 		"mine_rail_front": _rail_front(m, s)
+		"mine_cab_frame": _draw_frame(m, _cab_frame(-1.0) + _cab_frame(1.0))
 		"mine_rail_rear", "mine_rail_last": _rail_rear(m, s)
 
 static func _box(x0: float, x1: float, y0: float, y1: float, z0: float, z1: float) -> AABB:
@@ -486,8 +487,9 @@ static func _cross(m: M) -> void:
 static func _cross_sections() -> Array[AABB]:
 	return [_box(-0.5, 0.5, -0.09, 0.09, -0.09, 0.09)]
 
-# Every bracket, post and tab of the frame, drawn and solid alike: [colour, box].
-static func _front_frame(s: float) -> Array:
+# Every bracket, post and tab, drawn and solid alike: [colour, box].
+# One side of the cab's own frame, which stands on the rail and is bolted to its two outriggers.
+static func _cab_frame(s: float) -> Array:
 	var out := [
 		# The floor, the wheel well, the nose compartment with its walls, the A post.
 		[SLATE, _box(0.0, s * 1.0, 0.98, 1.02, 1.55, 3.24)], [SLATE, _box(s * 1.0, s * 1.36, 1.4, 1.42, 1.55, 3.15)],
@@ -498,8 +500,6 @@ static func _front_frame(s: float) -> Array:
 		[OCHRE, _box(0.0, s * 1.31, 2.07, 2.12, 3.17, 3.224)], [OCHRE, _box(s * 1.31, s * 1.38, 2.12, 2.19, 1.57, 3.238)],
 		[OCHRE, _box(s * 1.31, s * 1.38, 1.42, 2.12, 1.57, 1.655)], [OCHRE, _box(0.0, s * 1.31, 2.07, 2.12, 1.57, 1.63)],
 		[OCHRE, _box(s * 1.31, s * 1.358, 1.42, 2.12, 1.74, 1.82)], [OCHRE, _box(s * 1.31, s * 1.358, 1.42, 2.12, 2.23, 2.31)],
-		# The beam the front motor hangs from.
-		[STEEL, _box(0.0, s * 0.52, 0.95, 0.98, 2.13, 2.57)],
 		# Behind the lower bolts of the nose, and the brackets of the dashboard cover.
 		[STEEL, _box(s * 0.76, s * 0.84, 1.02, 1.12, 3.19, 3.238)], [STEEL, _box(s * 0.96, s * 1.04, 1.47, 1.53, 2.73, 2.86)]]
 	# The seat box under the driver.
@@ -510,6 +510,23 @@ static func _front_frame(s: float) -> Array:
 	if s < 0.0:
 		for x: float in [-0.66, -0.24]:
 			out.append([STEEL, _box(x - 0.025, x + 0.025, 1.02, 1.52, 3.046, 3.092)])
+	# The ears that hang from the floor's edge, where they are seen from standing.
+	for z: float in [1.66, 3.14]:
+		out.append([SLATE, _box(s * 0.98, s * 1.0, 0.86, 1.0, z - 0.07, z + 0.07)])
+	return out
+
+static func _cab_sections() -> Array[AABB]:
+	var out: Array[AABB] = []
+	for piece: Array in _cab_frame(-1.0) + _cab_frame(1.0):
+		out.append(piece[1])
+	return out
+
+static func _front_frame(s: float) -> Array:
+	# The beam the front motor hangs from.
+	var out := [[STEEL, _box(0.0, s * 0.52, 0.95, 0.98, 2.13, 2.57)]]
+	# The outriggers the cab is bolted to.
+	for z: float in [1.66, 3.14]:
+		out.append([STEEL, _box(s * 0.66, s * 0.98, 0.86, 0.98, z - 0.05, z + 0.05)])
 	_hangers(out, s, [0.12, 1.92], [0.95], [0.975])
 	# The splice the rear half is bolted to.
 	out.append([STEEL, _box(s * 0.48, s * 0.5, 0.74, 0.96, -0.36, 0.0)])
@@ -553,7 +570,7 @@ static func _frame_sections(beam: AABB, frame: Array) -> Array[AABB]:
 		out.append(piece[1])
 	return out
 
-# A front half of a rail, with its half of the cab floor and the frame the cab is hung on.
+# A front half of a rail, with its half of the motor beam.
 static func _rail_front(m: M, s: float) -> void:
 	_beam(m, s, 0.004, 3.25)
 	_draw_frame(m, _front_frame(s))
@@ -606,4 +623,5 @@ static func sections(id: String, at: Vector3) -> Array[AABB]:
 		"mine_cylinder": return _cylinder_sections()
 		"mine_cross": return _cross_sections()
 		"mine_rail_front": return _rail_front_sections(s)
+		"mine_cab_frame": return _cab_sections()
 	return _rail_rear_sections(s)
