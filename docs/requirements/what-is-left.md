@@ -89,7 +89,7 @@ Rules and done points: [start of the game](game-start.md#rounds). The IDs S2 to 
 
 - **Older fault, repaired in [L5](#l5-screws-that-keep-turning):** a screw on the fridge's compressor or liners can stop turning while the button is held. The head and its hit box move out as it turns
   and leave the crosshair (`scrap_component.gd`, `update_bolt`). Progress is kept, the player has to aim again.
-- **Open, a hint is suggested:** the fridge's motherboard is needed for the demo job, and its two screws face up at 1.97 m. From the floor nothing shows it and nothing says to use
+- **Being answered in [L6](#l6-a-line-that-points-to-the-ladder):** the fridge's motherboard is needed for the demo job, and its two screws face up at 1.97 m. From the floor nothing shows it and nothing says to use
   the ladder. The ladder works on every side, and no order loses the board. The game has such a line for roof bolts only (`hud.gd`, "Climb up with the ladder").
 - The Factory stock box covers the bench's legs in the first view, and nothing on screen points to the truck behind the player. For S6 to answer.
 - From the fridge to the rollers is 19.7 m, and the rollers are folded at the start.
@@ -118,6 +118,28 @@ Rules and done points: [start of the game](game-start.md#rounds). The IDs S2 to 
 3. Looking away stops the screw.
 
 **Playtest:** does unscrewing feel steady?
+
+### L6. A line that points to the ladder
+
+**Status:** agreed on 30 December ("Yes, add the line").
+
+**The player gets:** when a part lies on top of a thing, too high to see its screws from the floor, the card says so: "Motherboard on top / Climb up with the ladder".
+
+**Rules**
+
+- It shows while the player looks at the thing from below, the part is free to be taken off, and its screws face up above the player's eyes.
+- It gives way to anything more useful on the card: a fastener under the crosshair, its progress, a blocked part's reason. It is gone once the player's eyes are above the screws or the part is off.
+- It follows from the part's screws and height, for every library thing. No list of names, nothing for the fridge alone.
+- The fridge and all other things stay as they are.
+
+**Done when**
+
+1. In the demo job, with the top panel off, looking at the fridge from the floor on any side shows the line. With the panel on, or the board off, it doesn't.
+2. On the ladder the card is as today.
+3. A list of all library things says where the line appears. It appears nowhere that the screws can be turned from the floor.
+4. Nothing is cut off at 1280x720.
+
+**Playtest:** does a new player get the ladder by themselves?
 
 ### L2. Small repairs
 
