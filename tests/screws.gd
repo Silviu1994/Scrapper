@@ -213,7 +213,7 @@ func _stand_at(spot: Vector3, part: ScrapComponent, i: int, head: Vector3) -> bo
 	stand.force_update_transform()
 	player.global_position = spot
 	look(head)
-	return tool.target == part and tool.bolt_index == i and tool.too_far.is_empty()
+	return tool.target == part and tool.bolt_index == i
 
 # A spread from straight on to as slanting as the screw can still be seen.
 func _chosen(places: Array[Dictionary], most: int) -> Array[Dictionary]:
