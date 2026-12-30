@@ -113,7 +113,7 @@ func _first_contract() -> void:
 		"Twenty ingots are kept, none paid yet")
 	check(_stored().get("iron") == 20.0 and _stored().get("money", {}).get("credits") == 0.0
 		and not FileAccess.file_exists(sol + ".tmp"), "FINISH saved them, in one piece")
-	check("20 iron melted" in _report and "Sell your iron at the Sol booth" in game.hud.message and game.save.iron == 20,
+	check("20 iron melted" in _report and "Sell first at the Sol booth" in game.hud.message and game.save.iron == 20,
 		"FINISH says how it went and arriving points at the booth, selling nothing: %s / %s" % [_report, game.hud.message])
 	await _reopen()
 	check(game.map == YARD and line.contract == null and game.save.iron == 20 and line.racked_iron == 20,
@@ -187,6 +187,7 @@ func _sale() -> void:
 	check(game.save.credits == 150 and game.save.paid == 50 and game.save.iron == 0 and game.save.sell_all().is_empty()
 		and game.save.credits == 150 and game.save.paid == 50, "Twenty ingots are sold once: 150 kept, 50 to Sol")
 	_adds_up(200)
+	check(not "Contract met" in game.hud.message, "A sale with no contract running announces none: " + game.hud.message)
 	check(list.status.text == "Sold 20 x iron ingot for 200 credits. Sol kept 50."
 		and list.account.text == "Still owed: 700 credits   /   Your credits: 150",
 		"The screen shows what was taken and what is left: " + list.status.text)

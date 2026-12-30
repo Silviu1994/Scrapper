@@ -9,6 +9,8 @@ const WHITE := Color("f5f5ec")
 const MUTED := Color("bdd2d8")
 const ACCENT := Color("ff9c46")
 const TEAL := Color("7fdfce")
+# The most kinds still missing that the top line names. The job's own card lists them all.
+const NAMED := 4
 
 var buttons := {} # The title of a place to its button.
 var _font: Font
@@ -26,6 +28,9 @@ func show_entries(entries: Array[Dictionary], lacking: Dictionary) -> void:
 	buttons.clear()
 	if not lacking.is_empty():
 		var left := JobRule.listed(lacking)
+		if lacking.kinds.size() > NAMED:
+			left = "%d components%s to go." % [lacking.components,
+					" and %d iron" % lacking.iron if lacking.iron else ""]
 		_line(self, "Finish this job first: " + (left if left else "press FINISH at the back of the workshop"), _bold, 19,
 				ACCENT)
 	for entry: Dictionary in entries:

@@ -30,6 +30,7 @@ func run() -> void:
 	await _quitting()
 	await _two_jobs()
 	await _hands_full_rack()
+	await _own_left()
 	await _room_for_iron()
 	await _room_for_components()
 	await _no_place()
@@ -320,6 +321,26 @@ func _hands_full_rack() -> void:
 		"and FINISH says so: " + game.contract_screen.body.text)
 	game._close_screen()
 
+# What the player brought from an earlier job and left off the rack is named at FINISH: it stays behind.
+func _own_left() -> void:
+	_stocked(0, {"compressor": 3})
+	await _reopen()
+	await _job()
+	iron_job(0)
+	var own: Array = line.racked_parts.keys()
+	var title: String = line.catalog[own[0]].title.to_lower()
+	var said := func() -> String:
+		game.use_station(game.get_node("Crawler/ContractButton"))
+		var text: String = game.contract_screen.body.text
+		game._close_screen()
+		return text
+	check(not "your own" in said.call().to_lower(), "With all on the rack FINISH names none of them")
+	check(game.town.pick_up(parts[own[0]]) and game.town.drop_at(Vector3(20, 0.3, -52)), "One is left on the ground")
+	check("Your own %s is not on the rack and stays behind." % title in said.call(), "One is named: " + said.call())
+	check(game.town.pick_up(parts[own[1]]) and line.load_cart(), "Another is on the cart")
+	check("2 of your own components are not on the rack and stay behind." in said.call()
+		and Kept.components(line, game.save).size() == 1, "Two are counted, and only the third is kept: " + said.call())
+
 # Kept, but with no place: too many for the rack, and a kind no library has. It stays the player's through a
 # job and a sale.
 func _no_place() -> void:
@@ -550,6 +571,10 @@ func _take_job() -> bool:
 	return await drive("One house") and await _adopt(old)
 
 func _room_for_iron() -> void:
+	_stocked(54, {})
+	await _reopen()
+	check(_refuses("No room for more ingots, this job needs 45. Sell first."),
+		"A full rack of ingots says so: %s" % [travel_says()])
 	_stocked(10, {})
 	await _reopen()
 	check(_refuses("Room for 44 more ingots, this job needs 45. Sell first."),
@@ -585,9 +610,12 @@ func _room_for_components() -> void:
 	await _reopen()
 	check(_refuses("No room on the rack for this job's 37 components. Sell first."),
 		"The travel page refuses it: %s" % [travel_says()])
+	check(game.hud.way == "Sell first at the Sol booth",
+		"and with no iron, the yard still points at the booth: " + game.hud.way)
 	_stocked(0, {"compressor": fits})
 	await _reopen()
-	check(travel_open("One house"), "With one compressor less it is offered")
+	check(travel_open("One house") and game.hud.way == "Contract finished   /   Go to the wheel",
+		"With one compressor less it is offered, and the yard points to the wheel: " + game.hud.way)
 	check(await _take_job() and rack_components() and line.still_missing().components == 0,
 		"and all 37 fit beside the kept ones")
 	for i in line.job.minimum_iron:

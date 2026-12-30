@@ -148,7 +148,7 @@ func _arrival() -> void:
 	check(player.global_position.distance_to(YARD.arrival) < 0.1, "The player stands beside the ramp")
 	check(not line.hands_full() and tool.stowed() and not tool.wrench.visible and not tool.screwdriver.visible
 		and not tool.cutter.visible, "Hands are empty")
-	check("Sell your iron at the Sol booth" in game.hud.message, "Arriving points at the booth: " + game.hud.message)
+	check("Sell first at the Sol booth" in game.hud.message, "Arriving points at the booth: " + game.hud.message)
 	check(game.editor == null and game.fitter == null, "There is nothing to edit or fit with")
 	check(line.catalog.size() == 37 and line.racked_parts.size() == 37 and parts.size() == 37
 		and line.catalog.values().all(func(spec: Dictionary) -> bool: return spec.kept),

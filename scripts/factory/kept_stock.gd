@@ -163,6 +163,16 @@ static func left_in_hand(line: ScrapLine) -> String:
 	var size := Slots.size_of(line.catalog[line.held])
 	return "" if _free_place(line.racked_parts, line.catalog, size) else line.catalog[line.held].title
 
+# The components brought from earlier jobs that don't lie on the rack, nor come along in the hands: on the
+# ground, on the cart or built into something. FINISH leaves them behind. One in the hands that the rack has
+# no room for is left_in_hand's.
+static func left_behind(line: ScrapLine) -> PackedStringArray:
+	var titles := PackedStringArray()
+	for id: String in line.catalog:
+		if line.catalog[id].get("kept", false) and id != line.held and not line.racked_parts.has(id):
+			titles.append(line.catalog[id].title)
+	return titles
+
 # What a job at this place asks for: every component there, or only as many as the rack can take. Kept
 # parts Sol has no price for can't be sold, so their room is never asked for. The board and the job there
 # both get their numbers here.
@@ -181,8 +191,8 @@ static func refusal(save: SolSave, job: Dictionary, catalog: Dictionary) -> Stri
 	var capacity := ScrapLine.SETTINGS.iron_capacity
 	if job.minimum_iron > 0 and save.iron > 0 and save.iron + job.minimum_iron > capacity:
 		var room := maxi(0, capacity - save.iron)
-		return "Room for %d more ingot%s, this job needs %d. Sell first." % [room, "" if room == 1 else "s",
-			job.minimum_iron]
+		var left := "Room for %d more ingot%s" % [room, "" if room == 1 else "s"] if room else "No room for more ingots"
+		return "%s, this job needs %d. Sell first." % [left, job.minimum_iron]
 	# What has no price fits beside what is asked, so only what can be sold is ever in the way.
 	if _pack(save.components, catalog, job.parts).size() == job.parts.size():
 		return ""

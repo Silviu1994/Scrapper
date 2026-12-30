@@ -44,6 +44,10 @@ static func blocker(place: TravelPlace, here: MapPlan, save: SolSave, job: Dicti
 		return HERE
 	if place.contract:
 		# The truck is too full for it, in the words of KeptStock.refusal.
-		if job.get("refusal", ""):
-			return job.refusal
+		var refusal: String = job.get("refusal", "")
+		if refusal and not here.market and here.booth == Vector3.ZERO:
+			# Out at a job there is nowhere to sell, so it says where that is.
+			return refusal.trim_suffix(".") + " at the %s." % market()
+		if refusal:
+			return refusal
 	return place.blocker(save)

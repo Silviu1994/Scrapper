@@ -19,8 +19,10 @@ func setup(normal: Font, bold: Font) -> void:
 	hide()
 
 # "spare" is the ingots the scrap in the tank would still make. "no_room" is a component in the hands that
-# the parts rack can't take, and "shredding" a load still in the Recycler.
-func ask(job: Dictionary, lacking: Dictionary, melted: int, spare := 0, no_room := "", shredding := false) -> void:
+# the parts rack can't take, "shredding" a load still in the Recycler, and "own" the titles of the player's
+# components that are off the rack.
+func ask(job: Dictionary, lacking: Dictionary, melted: int, spare := 0, no_room := "", shredding := false,
+		own := PackedStringArray()) -> void:
 	heading.text = "End the contract?"
 	body.text = "%d / %d components on the rack.\n%d / %d iron melted.\nFull yield there: %d components, %d iron." % [
 		job.components - lacking.components, job.components, melted, job.minimum_iron, job.found, job.iron]
@@ -28,6 +30,10 @@ func ask(job: Dictionary, lacking: Dictionary, melted: int, spare := 0, no_room 
 	body.text += " Everything else stays behind."
 	if no_room:
 		body.text += "\nThe rack is full: the %s in your hands stays behind." % no_room.to_lower()
+	if own.size() == 1:
+		body.text += "\nYour own %s is not on the rack and stays behind." % own[0].to_lower()
+	elif own:
+		body.text += "\n%d of your own components are not on the rack and stay behind." % own.size()
 	if shredding:
 		body.text += "\nThe load in the Recycler stays behind."
 	body.text += "\nThen drive on from the wheel."

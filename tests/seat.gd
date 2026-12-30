@@ -177,10 +177,16 @@ func _during_the_job() -> void:
 	var said := page.said()
 	check(page.buttons.values().all(func(button: Button) -> bool: return button.disabled),
 		"During a job every place is dark")
-	check(said[0].begins_with("Finish this job first: 12 motherboards") and said[0].ends_with("45 iron")
+	check(said[0] == "Finish this job first: 37 components and 45 iron to go."
 		and "Bring all components and %d iron" % line.job.minimum_iron in said
 		and "Found there: %d components, %d iron" % [line.job.components, line.job.iron] in said,
 		"It says what is missing, with the job's own numbers: " + said[0])
+	var page_top := func(kinds: Dictionary, components: int) -> String:
+		page.show_entries([], {"kinds": kinds, "components": components, "iron": 5})
+		return page.said()[0]
+	check(page_top.call({"Pump": 2, "Motherboard": 1}, 3) == "Finish this job first: 2 pumps, 1 motherboard, 5 iron",
+		"Four kinds or fewer are named: " + page.said()[0])
+	game._show_travel()
 	for id: String in game.truck_screen.pages:
 		var tab: Button = game.truck_screen.pages[id].tab
 		check(tab.disabled == (id != "travel") and ("At the Depot" in tab.text) == (id != "travel"),
@@ -194,7 +200,7 @@ func _during_the_job() -> void:
 	check(line.melt_fraction > melted or line.melted > 0, "The ingot goes on melting while the player sits")
 	check(game.radio.powered and game.radio.speaker.playing and game.radio.can_process(), "The radio plays on")
 	line.advance(60.0)
-	check(page.said()[0].ends_with("44 iron"), "The screen follows what comes out of the smelter: " + page.said()[0])
+	check(page.said()[0].ends_with("44 iron to go."), "The screen follows what comes out of the smelter: " + page.said()[0])
 	_key(KEY_E)
 
 func _finish_and_drive() -> void:
@@ -211,14 +217,15 @@ func _finish_and_drive() -> void:
 	check(current_scene == game and line.contract == null and tool.stowed() and not tool.wrench.visible
 		and game.save.iron == 2, "FINISH closes the job where the truck stands and puts the tools away")
 	check(not game.town.cart.pushed and player.pushing == null and not line.hands_full(), "and lets go of the cart")
-	await _at_the_seat()
-	press_e()
-	check(game.sitting.seat == wheel(), "E works after it")
-	_key(KEY_E)
 	_way("Contract finished   /   Go to the wheel", "After FINISH")
 	for i in 700:
 		game.hud._process(1.0 / 60.0)
 	check(game.hud.timer <= 0.0 and game.hud._line_hint() == game.hud.way, "and it stays when the message is gone")
+	await _at_the_seat()
+	press_e()
+	check(game.sitting.seat == wheel(), "E works after it")
+	_key(KEY_E)
+	_way("", "Once the player has sat")
 	var part: ScrapComponent = parts[line.racked_parts.keys()[0]]
 	tool.target = part
 	tool.interact()
@@ -226,7 +233,8 @@ func _finish_and_drive() -> void:
 	_key(KEY_B)
 	check(not game.editor.visible and not paused, "The plot editor stays shut")
 	var said := travel_says()
-	check("No room on the rack for this job's 37 components. Sell first." in said and not travel_open("One house")
+	check("No room on the rack for this job's 37 components. Sell first at the Depot." in said
+		and not travel_open("One house")
 		and travel_open("Sol yard"),
 		"With the job finished the yard lights, and the job says what is in the way: %s" % [said])
 	await _at_the_seat()
@@ -243,7 +251,7 @@ func _finish_and_drive() -> void:
 	check(game.map == YARD and line.contract == null and not paused and player.global_position.distance_to(YARD.arrival) < 0.1,
 		"and the truck is in the Sol yard, the player beside the ramp")
 	_named("Sol yard")
-	_way("Sell your iron at the Sol booth", "In the yard with iron unsold")
+	_way("Sell first at the Sol booth", "In the yard with iron unsold")
 	said = travel_says()
 	var tabs: Array = ["sell", "buy", "bill"].map(func(tab: String) -> String:
 		return game.truck_screen.pages[tab].tab.text)
@@ -265,6 +273,8 @@ func _back_to_the_job() -> void:
 	current_scene = game
 	await _adopt()
 	check(game.map.market and game.sitting.seat != null, "The saved game opens in the depot, at the wheel")
+	_key(KEY_E)
+	_way("", "On foot in the depot")
 	await to_yard()
 	_way("Contract finished   /   Go to the wheel", "Opened there with nothing to sell")
 	check(await drive("One house"), "Sold, the seat drives to the job")

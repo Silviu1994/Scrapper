@@ -291,9 +291,9 @@ func _ready() -> void:
 		else:
 			hud.notify("Could not place " + ", ".join(stage_errors), 10.0)
 		return
-	if booth and save.iron > 0:
-		_report += ("   /   " if _report else "") + "Sell your iron at the %s" % booth.title
 	_point_the_way()
+	if booth and _must_sell():
+		_report += ("   /   " if _report else "") + hud.way
 	if save.read_error:
 		_report = save.read_error
 	if _report:
@@ -372,6 +372,9 @@ func _sit_down(seat: WheelSeat) -> void:
 	player.tool.stop()
 	sounds.cutter.stop()
 	sounds.cue("open")
+	# At the job the way to the wheel has been found. The booth's line stays, for its own place.
+	if not booth:
+		hud.way = ""
 	sitting.sit(seat)
 	hud.hide()
 	_show_screen()
@@ -443,7 +446,7 @@ func _apply_layout() -> void:
 
 func _announce_contract() -> void:
 	# Said once, however often a component leaves the rack and comes back.
-	if not _job_announced and state.line.job_met():
+	if state.line.contract and not _job_announced and state.line.job_met():
 		_job_announced = true
 		hud.notify("Contract met   /   Finish it at the workshop", 5.0)
 
@@ -455,7 +458,7 @@ func _press_contract() -> void:
 	@warning_ignore("integer_division")
 	var spare := state.line.scrap / ScrapLine.SCRAP_PER_INGOT
 	contract_screen.ask(state.line.job, state.line.still_missing(), state.line.melted, spare,
-			KeptStock.left_in_hand(state.line), not state.line.shredding.is_empty())
+			KeptStock.left_in_hand(state.line), not state.line.shredding.is_empty(), KeptStock.left_behind(state.line))
 
 func _open_booth() -> void:
 	_hold_for_screen()
@@ -567,14 +570,20 @@ func _end_contract() -> void:
 	_point_the_way()
 	hud.notify(report, 8.0)
 
-# With no job running: sell what is unsold, where that can be done, and then take the wheel.
+# With no job running: at the booth, sell what there is to sell, and then take the wheel. The depot's truck
+# deals from its own seat, so nothing there needs pointing out.
 func _point_the_way() -> void:
-	if state.line.contract or _test_yard:
+	if state.line.contract or _test_yard or map.market:
 		hud.way = ""
-	elif booth and save.iron > 0:
-		hud.way = "Sell your iron at the %s" % booth.title
+	elif booth and _must_sell():
+		hud.way = "Sell first at the %s" % booth.title
 	else:
 		hud.way = "Contract finished   /   Go to the wheel"
+
+# Iron is waiting to be sold, or what is kept stands in the way of a job.
+func _must_sell() -> bool:
+	return save.iron > 0 or CONTRACTS.places.any(func(place: TravelPlace) -> bool:
+		return place.contract != null and _job_at(place.contract).refusal != "")
 
 # The job is over where the truck stands: the tools are put away and the workshop's own things go
 # back to it. The player leaves from the seat.
