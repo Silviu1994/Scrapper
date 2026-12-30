@@ -124,13 +124,13 @@ func _placement() -> void:
 	var door := hall * Vector3(3, 0, 6)
 	var rollers := Fixture.machine_approach(game.town.scrapper)
 	var distance := lift.global_position.distance_to(rollers)
-	var burner := game.get_node("Crawler/Compactor") as Node3D
-	var burner_shape := burner.get_child(0) as CollisionShape3D
-	var burner_size := (burner_shape.shape as BoxShape3D).size
-	var burner_box := burner_shape.global_transform * AABB(-burner_size * 0.5, burner_size)
+	var compactor := game.get_node("Crawler/Compactor") as Node3D
+	var compactor_shape := compactor.get_child(0) as CollisionShape3D
+	var compactor_size := (compactor_shape.shape as BoxShape3D).size
+	var compactor_box := compactor_shape.global_transform * AABB(-compactor_size * 0.5, compactor_size)
 	fixture.check(yard.size.is_equal_approx(Vector2(51, 29)) and yard.encloses(clearance)
 			and game.map.paving == "dirt" and game.map.fence == "steel" and game.has_node("Road")
-			and burner_box.position.x >= clearance.end.x and ramp.x - RampArt.RUN.x >= clearance.end.x,
+			and compactor_box.position.x >= clearance.end.x and ramp.x - RampArt.RUN.x >= clearance.end.x,
 			"The 51 × 29 m dirt yard has its steel fence, road and three metres around the hall")
 	fixture.check(local.is_equal_approx(Vector3(3, 0, 1.2)) and truck_floor.end.y <= 4.0 + 0.7
 			and is_equal_approx(door.z, ramp.z) and door.x < ramp.x

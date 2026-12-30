@@ -110,19 +110,15 @@ is kept, move it to Done as one line.
   arrows are out of reach. In Auto the last tool's marks stay lit. Not played by hand or measured for speed yet.
 - **The first contract.** Melting 20 ingots lights a FINISH button on the back of the workshop. The player may leave or stay.
   A short result follows, then the same map again until selling and the second map exist.
-- **The Sol yard.** FINISH leads to a fenced yard at the Sol base, with the workshop backed into its gate and none of the
-  yard machines. The contract board starts the house again. [Open it directly](<../tools/Sol base.cmd>).
-- **The Sol booth.** It buys all ingots after a contract, 10 credits each. The board stays dark until they are sold. Credits
-  are kept after closing the game, which then opens in the yard.
 - **The bill.** The player owes Sol 750 credits for the workshop, ladder, radio and two tools. Sol keeps a quarter of every
-  sale, and the booth takes extra payments. Not judged yet: whether the share and the debt feel fair.
-- **Slow hand tools and the tool shop.** The hand screwdriver and wrench take 1.5 s. The booth sells the electric screwdriver
+  sale, and extra payments are taken at the Depot. Not judged yet: whether the share and the debt feel fair.
+- **Slow hand tools and the tool shop.** The hand screwdriver and wrench take 1.5 s. The Depot sells the electric screwdriver
   and wrench (0.5 s) and the cutter; bought tools stay. The ratchet is gone. About 90 ingots can be had by hand.
 - **The workshop's side.** The ladder and a folding worktable hang on hooks, are carried and set up anywhere flat. The SOL panel
   folds down as the Recycler's rollers with a button, and the Smelter stands inside behind it. Screwdriver on 1, wrench on 2.
   In the plot editor something built close to the rollers can block them.
 - **The key bar.** A small bar at the bottom shows the owned tools with their keys, and while carrying the keys that work for
-  that load. The old tool panel is gone, and hints sit above the bar. Not shown in the Sol yard, menus or the plot editor.
+  that load. The old tool panel is gone, and hints sit above the bar. Not shown in menus or the plot editor.
 - **Sol refrigerator.** Rounded cream doors, a stepped liner with two deep shelves and a shallow crisper, and visible power and logic wiring that stays supported through teardown.
 
 - **Sol washing machine.** Cream enamel, chrome and smoked glass surround a lowered, centered drum. The motor, pump and heater have fitted mounts, with accessible fasteners and the original teardown and recovery.
@@ -167,7 +163,7 @@ is kept, move it to Done as one line.
 - **The minimum of a job.** A job asks for every component and half of the iron found there, and only for as many components as fit the rack.
 - **Your parts stay yours** (B2, B3). Ingots and the components on the rack come along after FINISH, are saved, and are sold from a list. Old saves are set aside.
 - **Sit down at the wheel** (B4). The seat's screen has Travel, Sell, Buy and Bill. It replaces the contract board.
-- **The Sol depot** (B5). A loading bay with the truck inside, where the game opens once a job is finished. The old Sol yard is still there too.
+- **The Sol depot** (B5). A loading bay with the truck inside, where the game opens once a job is finished.
 - **Sign the Sol contract** (S1). A new game starts with a sheet to sign; the name goes on the badge.
 - **A vehicle lift, a mining truck and a tall hall** (A1, A2, A3, A5). Only in previews so far: [truck](<../tools/Mining truck.cmd>),
   [lift](<../tools/Vehicle lift.cmd>), [hall](<../tools/Mine hall.cmd>). The truck gives 56 loads and 1080 scrap.
@@ -178,18 +174,24 @@ is kept, move it to Done as one line.
   the leaf and its casing are white. The house gives about 300 more scrap.
 - **Never trapped.** Space pulls you up over a ledge up to about chest height, except with a big load. "I'm stuck" in the
   Esc menu puts you inside the truck. With the middle roof sheets still on, the button is the only way out of the roof space.
+- **The demo job** (S2). A new game starts in the Depot's bay with a porch bench and a fridge: one ingot, two components, FINISH, first sale, then the
+  family house. "Skip the start" is in the Esc menu. [Open it](<../tools/Game start.cmd>).
+- **The old Sol yard is gone** (B6). Its booth too. The travel page shows the family house and the Depot.
+- **A shorter drive** (L1). The street appears after 8 s instead of 15 on the laptop, the first time after 17 instead of 28.
+- **The truck garage** (A6). A complete job in its own [preview](<../tools/Truck garage.cmd>) with a mining truck on a lift, a hall and two pieces of furniture. Rack 10 components and melt 23 iron to finish.
 
 ## Next
 
 **First: [what is left](requirements/what-is-left.md)** of the truck garage, the depot and the start: the order, what was learned while joining and the questions still open.
-In short: a shorter drive (suggested), B6 the old yard goes, A6 the garage as a place, J1 the garage on the travel menu, then S2 to S4, the start of the game. S2 to S4 take the place of steps 6, 7 and 8.
+In short: S3 to S6, the [start of the game](requirements/game-start.md), J1 the garage on the travel menu, and L4, a moving picture on the drive (suggested).
+They take the place of steps 6, 7 and 8.
 
 **The development plan for the demo,** in order. Goal: [a neighborhood](requirements/neighborhood.md).
 
 **Part 1, the loop**
 
-1. **Sol yard and contract board:** done. Remade as [the depot](requirements/depot.md); B6 takes the old one away.
-2. **The booth buys iron:** done.
+1. **A place to sell, and jobs to choose:** done, [the depot](requirements/depot.md) and its seat.
+2. **Sol buys iron:** done.
 3. **The bill:** done.
 4. **Slow hand tools and the tool shop:** done.
    - **Ladder, worktable, Recycler and Smelter on the workshop:** done.
@@ -198,8 +200,8 @@ In short: a shorter drive (suggested), B6 the old yard goes, A6 the garage as a 
      Next: medium and big, bought on the depot's screen (prices open; both are too long for the street strip by 3 and 8 m). The drone bay comes with the drone.
    - **Key bar at the bottom:** done.
 5. **Recycler upgrades at the booth:** replaced by the [truck workshop](requirements/truck-workshop.md).
-6. **The fridge job, a tutorial:** now round S2 of [the start of the game](requirements/game-start.md#s2-the-fridge-job).
-7. **The workshop drives in:** now round [S3](requirements/game-start.md#s3-your-truck-arrives).
+6. **The tutorial:** the demo job is done ([S2](requirements/game-start.md#s2-the-demo-job)). Next [S3 to S6](requirements/game-start.md#rounds): moving in, tools and manual, landing, task lines.
+7. **The workshop drives in:** dropped (30 December). The truck is there from the start.
 8. **The ID badge:** done, round [S1](requirements/game-start.md#s1-sign-here).
 
 **Stop:** the developer plays the loop and the tutorial; prices, speeds, scrap values and the debt are tuned.
@@ -269,7 +271,6 @@ Build only what a requirements file asks for. If its status is still waiting or 
   (3.8 to 5.0 m), with the bunk and the radio at the back, a free strip from door to door in the middle, and the wheel, seat and dashboard in front.
   The small truck becomes 13.0 m, and the street keeps 13.5 m clear. Comes before sitting down.
   The bunk and the radio swap sides, so that the bunk's end doesn't close off the seat.
-  In today's Sol yard they are locked, because the cab stands outside the fence. In the depot's bay they open.
 - **The minimum of a job** (agreed 29 December, now round B1 under Next, [requirements](requirements/job-minimum.md)): "yes, finish the job first then leave here we need to have a minimum required to end the task", "all the components and half of the iron or something like this", "each job will tell you want the full yield is".
   Replaces the minimum of 20 iron. It is worked out from what stands in the place, so generated jobs get it too. "Half" may still change.
   Counted on the starting street, without the steel frame: 37 components and 91 iron, so the minimum would be 37 and 45. The small truck's rack holds
@@ -291,7 +292,7 @@ Build only what a requirements file asks for. If its status is still waiting or 
   Other ideas, not agreed: pump station, miners' canteen and dormitory, conveyor line, silos, mine entrance.
 - **Generated jobs** (the developer's goal for the end, 29 December, no requirements yet): "in the end i want to procedural generate each job". So every new place,
   room and object goes into its library with the rules for where it may stand, never built for one job only. Agreed, "Yes, a mix": the places that teach or tell the story stay handmade, the jobs between them are generated.
-  Suggested handmade: the fridge tutorial, Family house, truck garage, old cul-de-sac and mine entrance. It starts after four or five handmade places.
+  Suggested handmade: the demo job, Family house, truck garage, old cul-de-sac and mine entrance. It starts after four or five handmade places.
 - **Orders from Sol** (agreed 29 December as the use for kept parts, no requirements yet): Sol asks for certain components and the player delivers
   them from the truck. Suggested: an extra beside the jobs, paid above the normal price, shown on the depot's screen, never needed to finish a job.
   Whether the jobs themselves become orders is the next point, and stays undecided.

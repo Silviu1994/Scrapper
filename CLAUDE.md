@@ -81,10 +81,15 @@ Several Godot runs may go side by side, in different folders. Agents run imports
 - `material` on a part is `metal`, `wood`, `fabric`, `ceramic`, `glass` or `rubber` (tyres). All but metal go to the Compactor (`compactor.gd`: a ram presses each load and a block drops into a bin with no limit); metal to the Recycler, which shreds it for the Smelter. The furniture is a dining table, a chair, a bed, a double bed, a low table, a sofa, an armchair, a toilet, a sink, a shower, a wardrobe, a dressing, a chest of drawers, two kitchen counters, a bookshelf, a shoe rack, a toy box, a TV cabinet, a desk, a bedside table, a workbench, a tool cabinet and four fitted kitchen units (base, drawers, sink, tall cupboard); wall cupboards are part of the house frame (`hung_cupboards.gd`). The toilet, basins
   and shower tray are ceramic.
 - A new game opens on Sol's contract sheet (`agreement_sheet.gd`). The signed name (`PlayerName`) is in the save and on
-  the ID badge (`id_badge.gd`) beside the wheel. Then the street: a furnished Family house and a road.
+  the ID badge (`id_badge.gd`) beside the wheel. Then the demo job in the depot's bay: a porch bench and a fridge,
+  taken apart with the truck's own machines, then FINISH, the wheel, a sale and the drive to the street: a furnished
+  Family house and a road. What stands on a place from the start is listed in its map (`buildings`, `ground`, `lifts` in
+  `data/maps`). It is data (`start` in `data/contracts.tres`, with the things that stand there, mounted by
+  `place_things.gd`), opens only until it is finished or skipped from the Esc menu (`first_day.gd`) and doesn't count
+  as a finished job.
 - The driver's seat (`wheel_seat.gd`, `sitting.gd`) holds the truck's screen (`truck_screen.gd`): the travel page and the
   places in `data/contracts.tres`. In the depot's loading bay (`data/maps/depot.tres`, `market`) the same screen sells, buys
-  and takes payments with the booth's own pages, and once a job is finished the game opens there. The old Sol yard still works.
+  and takes payments on pages of their own, and once the demo job or a house is over, the game opens there.
 - The Sol save (`sol_save.gd`) holds credits, debt, tools, the name and what is kept in the truck (`kept_stock.gd`): ingots
   and components stay on the racks until sold, and a job asks only for as many components as still fit. The layout is saved
   apart. What stands in a place resets each session.

@@ -62,23 +62,20 @@ static func _fence(yard: Node3D, map: MapPlan) -> void:
 		var width := map.boards_z[i]
 		_span(yard, 2 * across + i, Vector3(bounds.position.x, 0, z + width * 0.5), width, 90, map.wall, steel)
 		_span(yard, 2 * across + down + i, Vector3(bounds.end.x, 0, z + width * 0.5), width, -90, map.wall, steel,
-				i == map.gate, map.gate_shut)
+				i == map.gate)
 		z += width
 	if steel:
 		Geo.batch_static(steel)
 
 static func _span(yard: Node3D, i: int, pos: Vector3, width: float, yaw: float, high: float, steel: Node3D,
-		gate := false, shut := false) -> void:
-	if gate and not shut:
-		_gate(yard, pos, width, yaw, high)
-		return
+		gate := false) -> void:
 	var wall := Geo.solid(yard, Vector3(width, high, 0.16), pos + Vector3.UP * high * 0.5, Vector3(0, yaw, 0))
 	if gate:
-		# A shut gate is one wall under its leaves.
+		# The gate is one wall under its shut leaves.
 		wall.name = "GateBlock"
 		var art := Geo.group(yard, pos, "GateSpan")
 		art.rotation.y = deg_to_rad(yaw)
-		Gate.build(art, width, true)
+		Gate.build(art, width)
 		return
 	if steel:
 		var half := Basis(Vector3.UP, deg_to_rad(yaw)) * Vector3(width * 0.5, 0, 0)
@@ -102,19 +99,3 @@ static func _span(yard: Node3D, i: int, pos: Vector3, width: float, yaw: float, 
 		Geo.box(section, Vector3(0.12, 1.62, 0.12), Vector3(x, 0.81, 0.02), POST)
 		Geo.box(section, Vector3(0.15, 0.04, 0.15), Vector3(x, 1.63, 0.02), POST)
 	Geo.batch_static(section)
-
-# The gate stands open round the workshop. Its collision closes each side up to the body and goes on
-# over the roof.
-static func _gate(yard: Node3D, pos: Vector3, width: float, yaw: float, high: float) -> void:
-	var turn := Basis(Vector3.UP, deg_to_rad(yaw))
-	var facing := Vector3(0, yaw, 0)
-	# Just inside the body's side walls, so there is no seam.
-	var inside := MapPlan.BODY - 0.25
-	var side_width := width * 0.5 - inside
-	for side: int in [-1, 1]:
-		var at := pos + turn * Vector3(side * (inside + side_width * 0.5), high * 0.5, 0)
-		Geo.solid(yard, Vector3(side_width, high, 0.16), at, facing)
-	Geo.solid(yard, Vector3(inside * 2, high - MapPlan.ROOF, 0.16), pos + Vector3.UP * (MapPlan.ROOF + high) * 0.5, facing)
-	var art := Geo.group(yard, pos, "GateSpan")
-	art.rotation.y = deg_to_rad(yaw)
-	Gate.build(art, width)

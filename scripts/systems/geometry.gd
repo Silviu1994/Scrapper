@@ -52,6 +52,13 @@ static func _batch_mesh(shape: Vector2i) -> PrimitiveMesh:
 			_batch_meshes[shape] = unit
 	return _batch_meshes[shape]
 
+# For a drawing node that was merged into another. It leaves its parent at once and is deleted at the end
+# of the frame: freeing it here would first update every drawing made since the last free, which over a
+# whole street adds up to seconds.
+static func drop(node: Node) -> void:
+	node.get_parent().remove_child(node)
+	node.queue_free()
+
 # Keep each movable part, its joints and its colliders independent. Only combine
 # anonymous static primitives that share a parent and the same drawing rules.
 static func batch_static(root: Node3D) -> void:
@@ -102,7 +109,7 @@ static func batch_static(root: Node3D) -> void:
 			if batch.use_custom_data:
 				var finish := node.material_override as ShaderMaterial
 				batch.set_instance_custom_data(i, finish.get_shader_parameter("paint"))
-			node.free()
+			drop(node)
 		var group_node := MultiMeshInstance3D.new()
 		group_node.multimesh = batch
 		group_node.material_override = key[0]

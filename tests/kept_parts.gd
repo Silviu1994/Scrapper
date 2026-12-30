@@ -1,12 +1,12 @@
 extends "res://tests/play_fixture.gd"
 
-# What is on the racks stays the player's: through jobs, the Sol yard and a restart, made straight from
+# What is on the racks stays the player's: through jobs, the depot and a restart, made straight from
 # the component libraries, never counted for the next job and only as much as the racks hold. Also the
 # save that keeps it. Only the test's own files are used.
 const Kept := preload("res://scripts/factory/kept_stock.gd")
 const JobRule := preload("res://scripts/factory/job_rule.gd")
 const CONTRACTS := preload("res://data/contracts.tres")
-const YARD := preload("res://data/maps/sol_yard.tres")
+const DEPOT := preload("res://data/maps/depot.tres")
 const STREET := preload("res://data/maps/street.tres")
 
 var sol := folder + "/sol.json"
@@ -59,12 +59,12 @@ func _stocked(iron: int, kinds: Dictionary, jobs := 1) -> void:
 		data.jobs = {"One house": jobs}
 	_write(JSON.stringify(data))
 
-# A fresh start of the game. With a finished job in the save it opens in the Sol yard.
+# A fresh start of the game. With a finished job in the save it opens in the depot, where the player gets up.
 func _reopen() -> void:
 	paused = false
 	await restore()
 	current_scene = game
-	await to_yard()
+	game._stand_up()
 
 func _adopt(old: int) -> bool:
 	for i in 6:
@@ -94,7 +94,7 @@ func _finish() -> bool:
 	game.contract_screen.confirm.pressed.emit()
 	await physics_frame
 	var old := game.get_instance_id()
-	return line.contract == null and await drive("Sol yard") and await _adopt(old)
+	return line.contract == null and await drive("Depot") and await _adopt(old)
 
 # Kind and place of everything on the parts rack, in one order.
 func _on_rack() -> Array:
@@ -198,7 +198,7 @@ func _every_component() -> void:
 	check(specs.size() > 100 and wrong.is_empty(),
 		"Every component there is has a price, a name and a rack place: %s" % [wrong.keys()])
 
-# Every kind that comes off whole can be kept, seen, taken and put back, on a job and in the yard.
+# Every kind that comes off whole can be kept, seen, taken and put back, on a job and in the depot.
 func _every_kind() -> void:
 	var kinds := _kinds()
 	_every_component()
@@ -212,15 +212,15 @@ func _every_kind() -> void:
 		each[kind] = 1
 	_stocked(3, each)
 	await _reopen()
-	check(game.map == YARD and line.racked_parts.size() == kinds.size() and line.racked_iron == 3 and _one_owner(),
-		"One of each lies on the rack in the yard, with 3 ingots")
+	check(game.map == DEPOT and line.racked_parts.size() == kinds.size() and line.racked_iron == 3 and _one_owner(),
+		"One of each lies on the rack in the depot, with 3 ingots")
 	var id: String = line.racked_parts.keys()[0]
 	player.global_position = parts[id].global_position + Vector3(-1.2, -parts[id].global_position.y + 0.02 + game.town.crawler.global_position.y, 0)
 	await physics_frame
 	look(parts[id].global_position)
 	press_e()
 	check(tool.stowed() and tool.target != parts[id] and line.held.is_empty() and line.racked_parts.has(id),
-		"In the yard nothing on the rack is aimed at or taken")
+		"In the depot nothing on the rack is aimed at or taken")
 	var before := _on_rack()
 	await _job()
 	check(_on_rack() == before and _one_owner(), "They lie where they did on the job")
@@ -257,7 +257,7 @@ func _quitting() -> void:
 	check(game.town.pick_up(parts[id]) and game.town.drop_at(Vector3(-15, 0.3, -62)) and line.take_iron(true),
 		"On a job a kept part and an ingot are moved")
 	await _reopen()
-	check(game.map == YARD and _on_rack() == before and line.racked_iron == 4 and state.refined.metal == 4
+	check(game.map == DEPOT and _on_rack() == before and line.racked_iron == 4 and state.refined.metal == 4
 		and FileAccess.get_file_as_bytes(sol) == bytes, "Closed in the middle of it, the truck is as the job began")
 
 # The same parts through two jobs and a restart.
@@ -356,16 +356,18 @@ func _no_place() -> void:
 	iron_job(0)
 	check(await _finish() and game.save.count_of("compressor") == 40 and game.save.count_of("traction_motor") == 2,
 		"FINISH keeps what had no place")
-	game.use_station(game.booth)
-	game.booth_screen.sell_page.rows["compressor"].one.pressed.emit()
+	_at_wheel()
+	game.truck_screen.turn_to("sell")
+	var page: SellPage = game.seat_pages.sell
+	page.rows["compressor"].one.pressed.emit()
 	check(game.save.count_of("compressor") == 39 and game.save.count_of("traction_motor") == 2
-		and game.booth_screen.sell_page.status.text.begins_with("Sold 1 x compressor"), "A sale still goes through")
-	game.booth_screen.sell_page.everything.pressed.emit()
-	game.booth_screen.sell_page.confirm.pressed.emit()
+		and page.status.text.begins_with("Sold 1 x compressor"), "A sale still goes through")
+	page.everything.pressed.emit()
+	page.confirm.pressed.emit()
 	check(game.save.count_of("compressor") == 0 and game.save.count_of("traction_motor") == 2
-		and line.racked_parts.is_empty() and not game.save.has_stock() and game.booth.prompt() == "[ E ]   Open",
+		and line.racked_parts.is_empty() and not game.save.has_stock(),
 		"Everything sold leaves what Sol has no price for")
-	game._close_screen()
+	game._stand_up()
 
 # A motor an appliance builds to its own size stays that size, through the save, a job and a restart. A part
 # without a place takes no other part's saved spot.
@@ -573,18 +575,18 @@ func _take_job() -> bool:
 func _room_for_iron() -> void:
 	_stocked(54, {})
 	await _reopen()
-	check(_refuses("No room for more ingots, this job needs 45. Sell first."),
+	check(_refuses("No room for more ingots, this job needs 47. Sell first."),
 		"A full rack of ingots says so: %s" % [travel_says()])
-	_stocked(10, {})
+	_stocked(8, {})
 	await _reopen()
-	check(_refuses("Room for 44 more ingots, this job needs 45. Sell first."),
-		"Ten ingots leave no room: %s" % [travel_says()])
+	check(_refuses("Room for 46 more ingots, this job needs 47. Sell first."),
+		"Eight ingots leave no room: %s" % [travel_says()])
 	check(not await drive("One house"), "and the job is not taken")
-	_stocked(9, {})
+	_stocked(7, {})
 	await _reopen()
-	check(travel_open("One house"), "With nine there is just room")
-	check(await _take_job() and line.contract != null and line.racked_iron == 9, "The job is taken")
-	for i in 45:
+	check(travel_open("One house"), "With seven there is just room")
+	check(await _take_job() and line.contract != null and line.racked_iron == 7, "The job is taken")
+	for i in 47:
 		if line.ready_iron:
 			line.take_iron(false)
 			line.put_iron(true)
@@ -610,12 +612,9 @@ func _room_for_components() -> void:
 	await _reopen()
 	check(_refuses("No room on the rack for this job's 37 components. Sell first."),
 		"The travel page refuses it: %s" % [travel_says()])
-	check(game.hud.way == "Sell first at the Sol booth",
-		"and with no iron, the yard still points at the booth: " + game.hud.way)
 	_stocked(0, {"compressor": fits})
 	await _reopen()
-	check(travel_open("One house") and game.hud.way == "Contract finished   /   Go to the wheel",
-		"With one compressor less it is offered, and the yard points to the wheel: " + game.hud.way)
+	check(travel_open("One house"), "With one compressor less it is offered")
 	check(await _take_job() and rack_components() and line.still_missing().components == 0,
 		"and all 37 fit beside the kept ones")
 	for i in line.job.minimum_iron:

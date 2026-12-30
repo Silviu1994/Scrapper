@@ -95,7 +95,7 @@ func run() -> void:
 		finish()
 		return
 	# Every tool, so that everything can be taken apart.
-	spare_tools = GameState.booth_tools()
+	spare_tools = GameState.sold_tools()
 	await restore()
 	stage.finish(game)
 	await physics_frame

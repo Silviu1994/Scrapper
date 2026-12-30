@@ -1,6 +1,6 @@
 extends CordlessTool
 
-# The booth's wrench: a fat impact housing that drives a big round socket.
+# The bought wrench: a fat impact housing that drives a big round socket.
 var _beat := 0.0
 
 func _init() -> void:

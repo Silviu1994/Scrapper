@@ -1,7 +1,7 @@
 extends "res://tests/play_fixture.gd"
 
-# The whole round, as a new player plays it: sign, do the street's job at the numbers it asks, FINISH,
-# take the wheel to the depot, sell some and buy a tool, and drive back to the street with that tool and
+# The whole round, as a new player plays it: sign, do the demo job in the bay, sell what it gave and drive
+# to the street, do its job at the numbers it asks, FINISH, take the wheel to the depot, sell some and buy a tool, and drive back to the street with that tool and
 # what was not sold on the racks. Once straight through, and once closed and reopened between the steps.
 # Only the test's own files are used.
 const STREET := preload("res://data/maps/street.tres")
@@ -41,8 +41,9 @@ func _round(reopening: bool) -> void:
 	check(not game.sheet.visible and not paused and game.save.player_name() == "Ana", "Signing is kept at once")
 	if reopening:
 		await _open()
-		check(not game.sheet.visible and game.map == STREET and line.contract != null,
-				"Signed and closed, the game opens on the street, with no second sheet")
+		check(not game.sheet.visible and game.map.market and line.contract == game.CONTRACTS.start,
+				"Signed and closed, the game opens in the bay, with no second sheet")
+	await _start()
 	var job := line.job.duplicate(true)
 	check(job.components == job.found and job.components > 0, "The first job asks for all that stands there")
 	_do_the_job()
@@ -121,6 +122,21 @@ func _at_the_next_job(kept: Array, next: Dictionary, when: String) -> void:
 	check(line.job.components == next.components and line.job.minimum_iron == next.minimum_iron
 			and line.job.kinds == next.kinds, "%s: the job's numbers are the page's" % when)
 	check(rack_components(line.job.parts) and line.still_missing().components == 0, "%s: all asked fits" % when)
+
+# The demo job at its numbers, everything it gave sold, then the first drive.
+func _start() -> void:
+	_do_the_job()
+	game.use_station(game.get_node("Crawler/ContractButton"))
+	game.contract_screen.confirm.pressed.emit()
+	await physics_frame
+	_at_wheel()
+	game.seat_pages.sell.sell_all_requested.emit()
+	game._stand_up()
+	check(line.contract == null and not game.save.has_stock() and line.racked_parts.is_empty(),
+			"The demo job is finished and what it gave is sold")
+	check(await drive("One house"), "The seat drives to the first house")
+	await _adopt()
+	check(game.map == STREET and line.contract != null and line.racked_parts.is_empty(), "Its job begins")
 
 # Every asked component on the rack and every asked ingot melted and racked.
 func _do_the_job() -> void:

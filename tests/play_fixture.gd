@@ -367,26 +367,6 @@ func drive(title: String) -> bool:
 			return true
 	return false
 
-# Once a job is finished a saved game opens in the depot. The old yard and its booth are a drive away.
-func to_yard() -> void:
-	if not game.map.market:
-		return
-	if not await drive("Sol yard"):
-		check(false, "The seat drives from the depot to the Sol yard")
-		return
-	for i in 6:
-		await physics_frame
-	game = current_scene
-	player = game.player
-	tool = player.tool
-	state = game.state
-	line = state.line
-	parts = game.town.parts
-	player.set_physics_process(false)
-	tool.set_physics_process(false)
-	await physics_frame
-	await physics_frame
-
 # Sits down with the screen on. A player who has just arrived in the depot sits already.
 func _at_wheel() -> void:
 	if not game.sitting.seat:

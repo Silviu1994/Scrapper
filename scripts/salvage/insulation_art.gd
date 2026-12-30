@@ -55,6 +55,8 @@ void fragment() {
 """
 
 static var _finish: ShaderMaterial
+# Each roll drawn so far. Working one out takes long, and the same house is put up again after a drive.
+static var _rolls: Dictionary[Array, ArrayMesh] = {}
 
 static func build(root: Node3D, spec: Dictionary) -> void:
 	var size: Vector3 = spec.size
@@ -71,7 +73,11 @@ static func build(root: Node3D, spec: Dictionary) -> void:
 		_finish = ShaderMaterial.new()
 		_finish.shader = shader
 	for span: Vector2 in spec.spans:
-		var roll := Geo.mesh_node(root, _roll(spec, span, hole, noise), Vector3.ZERO, "ffffff", Vector3.ZERO, false)
+		# Everything the drawing depends on.
+		var key := [noise.seed, size, spec.origin.y - spec.center.y, span, hole]
+		if not _rolls.has(key):
+			_rolls[key] = _roll(spec, span, hole, noise)
+		var roll := Geo.mesh_node(root, _rolls[key], Vector3.ZERO, "ffffff", Vector3.ZERO, false)
 		roll.material_override = _finish
 
 # A closed mesh: a wavy face, a flat back and a rim, open where the window is.

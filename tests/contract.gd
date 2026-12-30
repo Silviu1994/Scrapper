@@ -1,6 +1,6 @@
 extends "res://tests/play_fixture.gd"
 
-# The contract: the count of melted iron, the button that ends it and the yard it leads to.
+# The contract: the count of melted iron, the button that ends it and the depot it leads to.
 var button: ContractButton
 
 func _initialize() -> void:
@@ -21,32 +21,32 @@ func run() -> void:
 	await restore()
 	current_scene = game
 	button = game.get_node("Crawler/ContractButton")
-	check(line.job.components == 37 and line.job.kinds.size() == 13 and line.job.iron == 91 and line.job.minimum_iron == 45
+	check(line.job.components == 37 and line.job.kinds.size() == 13 and line.job.iron == 94 and line.job.minimum_iron == 47
 		and line.melted == 0 and not button.lit,
-		"The street holds 37 components of 13 kinds and 91 iron, so it asks for all 37 and 45: %s" % [line.job])
+		"The street holds 37 components of 13 kinds and 94 iron, so it asks for all 37 and 47: %s" % [line.job])
 	_nothing_lost()
 	_rack_limit()
 	_removing()
 	await _placed()
-	_melt(45)
+	_melt(47)
 	check(line.still_missing().components == 37 and not line.still_missing().iron and not button.lit,
-		"45 iron with no components leaves the button dark")
-	line.melted = 44
+		"47 iron with no components leaves the button dark")
+	line.melted = 46
 	check(rack_components() and line.still_missing().components == 0 and line.still_missing().iron == 1 and not button.lit,
-		"All 37 fit on the rack, and with 44 iron the button is still dark")
+		"All 37 fit on the rack, and with 46 iron the button is still dark")
 	_press()
 	check(not game.contract_screen.visible and not paused and game.hud.message == "Still to bring: 1 iron",
 		"Pressing then says what is missing and ends nothing: " + game.hud.message)
 	_moving()
 	game.hud.notify("")
-	line.melted = 45
+	line.melted = 47
 	state.inventory_changed.emit()
 	check(button.lit and "Contract met" in game.hud.message and game.hud.timer > 4.0,
 		"With all of it the button lights and the contract is said to be met")
 	await _off_the_rack()
 	game.hud.notify("")
 	_melt(1)
-	check(line.melted == 46 and button.lit and game.hud.message.is_empty() and not game.contract_screen.visible,
+	check(line.melted == 48 and button.lit and game.hud.message.is_empty() and not game.contract_screen.visible,
 		"Going on counts on, says nothing again and ends nothing")
 	await _scrap_left()
 	await _ladder_in_hand()
@@ -212,7 +212,7 @@ func _scrap_left() -> void:
 	await _stand()
 	line.scrap = 0
 	_press()
-	check("37 / 37 components on the rack.\n46 / 45 iron melted.\nFull yield there: 37 components, 91 iron."
+	check("37 / 37 components on the rack.\n48 / 47 iron melted.\nFull yield there: 37 components, 94 iron."
 		in game.contract_screen.body.text, "The question shows both counts and the full yield: " + game.contract_screen.body.text)
 	game._close_screen()
 	var said: Array[String] = []
@@ -259,12 +259,12 @@ func _confirm_and_cancel() -> void:
 	check(screen.visible and paused and not game.hud.visible
 		and "in your hands come with you. Everything else stays behind." in screen.body.text, "Pressing with the job met asks before ending")
 	press_escape()
-	check(not screen.visible and not paused and game.hud.visible and button.lit and line.melted == 46,
+	check(not screen.visible and not paused and game.hud.visible and button.lit and line.melted == 48,
 		"Esc keeps the contract going")
 	_press()
 	next = game.sounds.next_voice
 	await _click(screen.keep)
-	check(not screen.visible and not paused and line.melted == 46, "Keep going closes the question")
+	check(not screen.visible and not paused and line.melted == 48, "Keep going closes the question")
 	check(game.sounds.next_voice == next, "Keep going starts no sound")
 	game.sounds.silence()
 	game.sounds.playback_enabled = false
@@ -301,7 +301,7 @@ func _arrive(old: int) -> bool:
 	tool = player.tool
 	state = game.state
 	line = state.line
-	button = game.get_node("Crawler/ContractButton")
+	button = game.get_node_or_null("Crawler/ContractButton") # The depot has none.
 	return true
 
 func _end_and_restart() -> void:
@@ -321,15 +321,16 @@ func _end_and_restart() -> void:
 	await physics_frame
 	check(current_scene == game and not paused and line.contract == null and not game.contract_screen.visible
 		and not button.lit, "A double-click ends the contract once, where the truck stands, with none running")
-	check("46 iron melted" in game.hud.message and "1 above" in game.hud.message, "It says how it went: " + game.hud.message)
+	check("48 iron melted" in game.hud.message and "1 above" in game.hud.message, "It says how it went: " + game.hud.message)
 	old = game.get_instance_id()
-	check(await drive("Sol yard") and await _arrive(old), "The seat leads to the Sol yard")
-	game.use_station(game.booth)
-	check(game.save.components.size() == 37 and line.racked_parts.size() == 37 and state.refined.metal == 46,
-		"The 37 components and 46 ingots are kept")
-	game.booth_screen.sell_page.everything.pressed.emit()
-	game.booth_screen.sell_page.confirm.pressed.emit()
-	game.booth_screen.close.pressed.emit()
+	check(await drive("Depot") and await _arrive(old), "The seat leads to the depot")
+	_at_wheel()
+	game.truck_screen.turn_to("sell")
+	check(game.save.components.size() == 37 and line.racked_parts.size() == 37 and state.refined.metal == 48,
+		"The 37 components and 48 ingots are kept")
+	game.seat_pages.sell.everything.pressed.emit()
+	game.seat_pages.sell.confirm.pressed.emit()
+	game._stand_up()
 	old = game.get_instance_id()
 	check(await drive("One house") and await _arrive(old), "The seat starts the contract again")
 	check(line.contract != null and line.melted == 0 and state.refined.metal == 0 and line.racked_iron == 0

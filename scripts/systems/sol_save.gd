@@ -25,7 +25,7 @@ var credits := 0
 var paid := 0 # Paid off the bill so far. It only goes up.
 var iron_sold := 0 # Every ingot ever sold to Sol.
 var earned := 0 # What every sale was worth in all, before Sol's share.
-var upgrades: Array[String] = [] # IDs of the upgrades bought at the booth.
+var upgrades: Array[String] = [] # IDs of the upgrades bought from Sol.
 var size := 0 # The truck bought, by its place in the workshop sizes.
 var iron := 0 # Ingots kept in the truck, not sold yet.
 # {"kind": library key, "place": its place on the parts rack}, and "from": the appliance that built it to
@@ -99,12 +99,21 @@ func read() -> void:
 		_protected = true
 		read_error = "Sol save unreadable. The original file is protected."
 
-# A finished job: what stays in the truck and how it went. Why it could not be saved, or nothing.
-func finish(job: String, brought: int, kept: Array[Dictionary], melted: int, minimum: int) -> String:
-	var done := jobs.duplicate()
-	done[job] = int(done.get(job, 0)) + 1
-	return _change({"iron": brought, "components": kept.duplicate(true), "jobs": done,
-		"last": {"melted": melted, "minimum": minimum}})
+# A finished job: what stays in the truck and how it went. Why it could not be saved, or nothing. The job
+# that starts a game is not counted among the finished ones: it only says that the start is done.
+func finish(job: String, brought: int, kept: Array[Dictionary], melted: int, minimum: int,
+		first := false) -> String:
+	var values := {"iron": brought, "components": kept.duplicate(true),
+		"last": {"melted": melted, "minimum": minimum}}
+	if first:
+		var others := _others.duplicate(true)
+		others.start = start_state().merged({"fridge": "done"}, true)
+		values._others = others
+	else:
+		var done := jobs.duplicate()
+		done[job] = int(done.get(job, 0)) + 1
+		values.jobs = done
+	return _change(values)
 
 # Sells that many of one kind, as far as there are, less Sol's share.
 func sell(kind: String, count: int) -> String:
@@ -143,9 +152,9 @@ func pay(amount: int) -> String:
 func missing(id: String) -> int:
 	return maxi(0, GameState.UPGRADES[id].price - credits)
 
-# Buys one of the booth's tools, paid in full. One already owned, or too dear, does nothing.
+# Buys one of Sol's tools, paid in full. One already owned, or too dear, does nothing.
 func buy(id: String) -> String:
-	if id in upgrades or id not in GameState.booth_tools() or missing(id):
+	if id in upgrades or id not in GameState.sold_tools() or missing(id):
 		return ""
 	var owned := upgrades.duplicate()
 	owned.append(id)
@@ -165,6 +174,10 @@ func start_state() -> Dictionary:
 	var state := {"signed": over, "fridge": "done" if over else "open", "lines_ended": over}
 	state.merge(_others.get("start", {}), true)
 	return state
+
+# Is anything of the start written down? A signed save without it is from before there was one.
+func has_start() -> bool:
+	return _others.has("start")
 
 func set_start_state(values: Dictionary) -> String:
 	var state := start_state()

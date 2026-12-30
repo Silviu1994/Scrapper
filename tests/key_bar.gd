@@ -1,7 +1,7 @@
 extends "res://tests/play_fixture.gd"
 
 # The bar at the bottom of the screen: the tools owned and the one lit, the keys that work with each
-# kind of load, nothing in the Sol yard, and the words that sent a part to the wrong place.
+# kind of load, nothing with no contract, and the words that sent a part to the wrong place.
 const KeyBar := preload("res://scripts/ui/key_bar.gd")
 const BOARD := "device_2/board"
 
@@ -12,10 +12,10 @@ func run() -> void:
 	_tools()
 	_device()
 	_part()
-	_iron()
+	await _iron()
 	_gear()
 	line.contract = null
-	check(KeyBar.entries(tool).is_empty(), "With no contract, as in the Sol yard, the bar is empty")
+	check(KeyBar.entries(tool).is_empty(), "With no contract, as in the depot, the bar is empty")
 	finish()
 
 # Every entry as "keys text", with a tool's drawing and whether it is lit or dim.
@@ -53,7 +53,7 @@ func _tools() -> void:
 	check(_at(null)[-1] == "V Mechanic view *", "Mechanic view is lit while on")
 	select_key(KEY_V)
 	select_key(KEY_0)
-	state.purchased.assign(GameState.booth_tools())
+	state.purchased.assign(GameState.sold_tools())
 	tool.apply_upgrades(state)
 	_expect(_at(null), ["0 Auto *", "1 electric_screwdriver", "2 electric_wrench", "5 plasma Powered cutter *",
 		"V Mechanic view"], "Bought tools have their own drawings, the cutter joins and key 3 has no cell")
@@ -147,9 +147,14 @@ func _iron() -> void:
 	door.snap(true)
 	_expect(_at(door), ["E Close"], "At an open one")
 	door.snap(false)
-	door.locked = "Locked in the Sol yard"
-	_expect(_at(door), ["E At the iron rack or Smelter dim"], "At a locked one")
-	door.locked = ""
+	# Someone standing where the steps come out: the door can't be opened.
+	var here := player.global_position
+	player.global_position = door.to_global(Vector3(door._side * 0.8, -door._drop + 0.02, -door._width * 0.5))
+	await physics_frame
+	await physics_frame
+	_expect(_at(door), ["E At the iron rack or Smelter dim"], "At one that can't open: " + door.blocker())
+	player.global_position = here
+	await physics_frame
 	check(game.hud._line_hint() == "Iron ingot", "Its hint repeats no key")
 	line.held_iron = 0
 	state.refined.metal = 0

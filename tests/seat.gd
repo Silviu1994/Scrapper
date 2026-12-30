@@ -1,8 +1,8 @@
 extends "res://tests/play_fixture.gd"
 
 # The seat at the wheel: E sits down, E, Esc or a walking key gets up beside it, and the truck's screen
-# drives between the street and the Sol yard. Only the test's own files are used.
-const YARD := preload("res://data/maps/sol_yard.tres")
+# drives between the street and the depot. Only the test's own files are used.
+const DEPOT := preload("res://data/maps/depot.tres")
 const STREET := preload("res://data/maps/street.tres")
 const CONTRACTS := preload("res://data/contracts.tres")
 const Travel := preload("res://scripts/factory/travel.gd")
@@ -30,7 +30,8 @@ func run() -> void:
 	await _full_hands()
 	await _during_the_job()
 	await _finish_and_drive()
-	await _sit_and_stand("in the yard")
+	game._stand_up()
+	await _sit_and_stand("in the depot")
 	await _back_to_the_job()
 	await _after_the_editor()
 	await _load_fails()
@@ -177,7 +178,7 @@ func _during_the_job() -> void:
 	var said := page.said()
 	check(page.buttons.values().all(func(button: Button) -> bool: return button.disabled),
 		"During a job every place is dark")
-	check(said[0] == "Finish this job first: 37 components and 45 iron to go."
+	check(said[0] == "Finish this job first: 37 components and 47 iron to go."
 		and "Bring all components and %d iron" % line.job.minimum_iron in said
 		and "Found there: %d components, %d iron" % [line.job.components, line.job.iron] in said,
 		"It says what is missing, with the job's own numbers: " + said[0])
@@ -191,7 +192,7 @@ func _during_the_job() -> void:
 		var tab: Button = game.truck_screen.pages[id].tab
 		check(tab.disabled == (id != "travel") and ("At the Depot" in tab.text) == (id != "travel"),
 			"Only the travel page is open: " + tab.text.replace("\n", " "))
-	page.buttons["Sol yard"].pressed.emit()
+	page.buttons["Depot"].pressed.emit()
 	await physics_frame
 	check(current_scene == game and not game.shade.falling, "An unfinished job can't be left")
 	var melted := line.melt_fraction
@@ -200,7 +201,7 @@ func _during_the_job() -> void:
 	check(line.melt_fraction > melted or line.melted > 0, "The ingot goes on melting while the player sits")
 	check(game.radio.powered and game.radio.speaker.playing and game.radio.can_process(), "The radio plays on")
 	line.advance(60.0)
-	check(page.said()[0].ends_with("44 iron to go."), "The screen follows what comes out of the smelter: " + page.said()[0])
+	check(page.said()[0].ends_with("46 iron to go."), "The screen follows what comes out of the smelter: " + page.said()[0])
 	_key(KEY_E)
 
 func _finish_and_drive() -> void:
@@ -235,11 +236,15 @@ func _finish_and_drive() -> void:
 	var said := travel_says()
 	check("No room on the rack for this job's 37 components. Sell first at the Depot." in said
 		and not travel_open("One house")
-		and travel_open("Sol yard"),
-		"With the job finished the yard lights, and the job says what is in the way: %s" % [said])
+		and travel_open("Depot"),
+		"With the job finished the depot lights, and the job says what is in the way: %s" % [said])
+	var tabs: Array = ["sell", "buy", "bill"].map(func(tab: String) -> String:
+		return game.truck_screen.pages[tab].tab.text)
+	check(tabs == ["SELL\nAt the Depot", "BUY\nAt the Depot", "BILL\nAt the Depot"],
+		"Out at the job the seat's pages are dark and name the depot: %s" % [tabs])
 	await _at_the_seat()
 	press_e()
-	game.truck_screen.travel.buttons["Sol yard"].pressed.emit()
+	game.truck_screen.travel.buttons["Depot"].pressed.emit()
 	await process_frame
 	await process_frame
 	check(game.shade.falling and game.shade.visible, "Leaving goes dark for a moment")
@@ -248,35 +253,28 @@ func _finish_and_drive() -> void:
 		if current_scene != null and current_scene != game:
 			break
 	await _adopt()
-	check(game.map == YARD and line.contract == null and not paused and player.global_position.distance_to(YARD.arrival) < 0.1,
-		"and the truck is in the Sol yard, the player beside the ramp")
-	_named("Sol yard")
-	_way("Sell first at the Sol booth", "In the yard with iron unsold")
+	check(game.map == DEPOT and line.contract == null and not paused and game.sitting.seat == wheel(),
+		"and the truck is in the depot, the player at the wheel")
+	_named("Depot")
+	_way("", "In the depot with iron unsold")
 	said = travel_says()
-	var tabs: Array = ["sell", "buy", "bill"].map(func(tab: String) -> String:
-		return game.truck_screen.pages[tab].tab.text)
-	check(tabs == ["SELL\nAt the Depot", "BUY\nAt the Depot", "BILL\nAt the Depot"],
-		"In the yard the seat's pages are dark and name the depot: %s %s" % [tabs, said])
-	said = travel_says()
-	check("You are here" in said and not travel_open("Sol yard") and not travel_open("One house"),
-		"In the yard it says where the truck stands: %s" % [said])
+	check("You are here" in said and not travel_open("Depot") and not travel_open("One house"),
+		"In the depot it says where the truck stands: %s" % [said])
 
 func _back_to_the_job() -> void:
-	game.use_station(game.booth)
-	game.booth_screen.sell_page.everything.pressed.emit()
-	game.booth_screen.sell_page.confirm.pressed.emit()
-	check("Go to the wheel" in game.booth_screen.sell_page.total.text, "The booth says where to go next")
-	game.booth_screen.close.pressed.emit()
-	_way("Contract finished   /   Go to the wheel", "Sold")
-	# A saved game that opens in the yard with nothing left to sell.
+	_at_wheel()
+	game.truck_screen.turn_to("sell")
+	game.seat_pages.sell.everything.pressed.emit()
+	game.seat_pages.sell.confirm.pressed.emit()
+	game._stand_up()
+	_way("", "Sold")
+	# A saved game that opens in the depot with nothing left to sell.
 	await restore()
 	current_scene = game
 	await _adopt()
 	check(game.map.market and game.sitting.seat != null, "The saved game opens in the depot, at the wheel")
 	_key(KEY_E)
 	_way("", "On foot in the depot")
-	await to_yard()
-	_way("Contract finished   /   Go to the wheel", "Opened there with nothing to sell")
 	check(await drive("One house"), "Sold, the seat drives to the job")
 	await _adopt()
 	check(game.map == STREET and line.contract != null and not tool.stowed() and line.melted == 0,
@@ -305,7 +303,7 @@ func _held_after_finish(id: String) -> void:
 		"The keys that work are listed, setting down and throwing: %s" % [keys])
 	check(tool.drop() and not line.hands_full(), "and G does it")
 
-# The numbers follow a street changed in the editor, during the job and from the yard.
+# The numbers follow a street changed in the editor, during the job and after it.
 func _after_the_editor() -> void:
 	var components: int = line.job.components
 	for id: String in game.plot.floor_devices.keys():

@@ -435,11 +435,11 @@ func _finished() -> void:
 	await physics_frame
 	check(game.radio.at_home() and game.radio.powered and not game.radio.portable and line.contract == null,
 		"FINISH sends the radio back to its shelf, still on")
-	await drive("Sol yard")
+	await drive("Depot")
 	for i in 6:
 		await physics_frame
 	game = current_scene
-	check(game != null and game.get_instance_id() != old, "FINISH leads to the Sol yard")
+	check(game != null and game.get_instance_id() != old, "FINISH leads to the depot")
 	player = game.player
 	tool = player.tool
 	line = game.state.line
@@ -448,6 +448,8 @@ func _finished() -> void:
 	player.set_physics_process(false)
 	tool.set_physics_process(false)
 	await physics_frame
+	# The player arrives at the wheel.
+	game._stand_up()
 	check(radio.at_home() and radio.powered and radio.level == 4 and radio.station_index == 1,
 			"The radio is back in the cab, set as it was")
 	var picture: FamilyPicture = game.town.picture

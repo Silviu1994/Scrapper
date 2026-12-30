@@ -16,6 +16,8 @@ const OWN := ["battery_pack", "drive_unit", "charger", "driving_computer", "cool
 const INSIDE := ["battery_pack", "drive_unit", "charger", "driving_computer", "cooling_fan", "front_seat",
 	"rear_bench", "carpet", "dash_cover"]
 
+static var _arrays: Dictionary[PrimitiveMesh, Array] = {}
+
 # Where the part sits on the car.
 static func pose(spec: Dictionary) -> Transform3D:
 	return Transform3D(spec.object_basis, spec.origin).affine_inverse() * Transform3D(spec.basis, spec.center)
@@ -67,6 +69,12 @@ static func finish(part: ScrapComponent) -> void:
 		part.shell.tree_entered.connect(func() -> void:
 			body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON, CONNECT_ONE_SHOT)
 
+# Generating a shape's corners takes far longer than looking them up, and the heads share their shapes.
+static func _shared_arrays(mesh: PrimitiveMesh) -> Array:
+	if not _arrays.has(mesh):
+		_arrays[mesh] = mesh.get_mesh_arrays()
+	return _arrays[mesh]
+
 # All the painted shapes under a node, as one mesh on that node. Glass stays apart.
 static func _merge(root: Node3D) -> MeshInstance3D:
 	var mesh := Mesh3.new()
@@ -85,9 +93,9 @@ static func _merge(root: Node3D) -> MeshInstance3D:
 		var color: Variant = null
 		if node.material_override != Mesh3.material(false):
 			color = (node.material_override as ShaderMaterial).get_shader_parameter("paint")
-		var arrays: Array = node.mesh.get_mesh_arrays() if node.mesh is PrimitiveMesh else node.mesh.surface_get_arrays(0)
+		var arrays: Array = _shared_arrays(node.mesh) if node.mesh is PrimitiveMesh else node.mesh.surface_get_arrays(0)
 		mesh.add(arrays, pose, color)
-		node.free()
+		Geo.drop(node)
 	return mesh.commit(root)
 
 # Only steel, glass and cushions are solid, so what is behind an opening stays in reach.
