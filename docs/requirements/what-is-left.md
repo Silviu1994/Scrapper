@@ -127,12 +127,35 @@ Rules and done points: [start of the game](game-start.md#rounds). The IDs S2 to 
 
 **Learned in S2**
 
-- **Older fault, a repair is suggested:** a screw on the fridge's compressor or liners can stop turning while the button is held. The head and its hit box move out as it turns
+- **Older fault, repaired in [L5](#l5-screws-that-keep-turning):** a screw on the fridge's compressor or liners can stop turning while the button is held. The head and its hit box move out as it turns
   and leave the crosshair (`scrap_component.gd`, `update_bolt`). Progress is kept, the player has to aim again.
 - The Factory stock box covers the bench's legs in the first view, and nothing on screen points to the truck behind the player. For S6 to answer.
 - From the fridge to the rollers is 19.7 m, and the rollers are folded at the start.
 - Esc on the skip question goes back into the game, "Keep going" goes back to the menu. FINISH does the same.
 - Not run: a failed save at signing, FINISH or skip, those buttons pressed twice, loads on the cart or the worktable.
+
+### L5. Screws that keep turning
+
+**Status:** agreed on 30 December ("Yes, fix them"), built and on master ("push it as it is"). The check of all 2426 fasteners passes; the tester's own round was still running then.
+
+**Now:** on the fridge's compressor and liners a screw can stop turning while the button is held and the mouse is still. The head and its hit box move out as it turns and leave the crosshair.
+
+**The player gets:** a screw that was started turns until it is out, as long as they hold the button and keep aiming at it.
+
+**Rules**
+
+- Looking away, letting go, walking out of reach or changing the tool stops it, as today. Progress is kept, as today.
+- Holding the button never jumps to the next screw or to another part by itself in a way it doesn't today.
+- Times, tools, order, reach and what blocks a part stay as they are. The screws look and move as today.
+- It holds for every fastener of every library, not for the compressor alone.
+
+**Done when**
+
+1. With real input, all screws of the compressor and both liners come out in one hold each, from several standing places.
+2. A check finds no fastener in the whole library that loses the aim while it turns.
+3. Looking away stops the screw.
+
+**Playtest:** does unscrewing feel steady?
 
 ### L2. Small repairs
 
