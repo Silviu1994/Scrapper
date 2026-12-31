@@ -187,6 +187,9 @@ static func problem(ladder: Ladder, spot: Dictionary, ignore_player := false) ->
 		query.exclude = [ladder.get_rid(), ladder.player.get_rid()]
 	if not space.intersect_shape(query, 1).is_empty():
 		return "Something is in the way"
+	var claimed: String = ladder.town.belongings.claim(at * AABB(box.size * -0.5, box.size)) if ladder.town.belongings else ""
+	if claimed:
+		return claimed
 	if not ladder.fits(pose * ladder.local_stand(0.0, spot.form, spot.run, spot.rise)):
 		return "No room to climb on"
 	return ""

@@ -30,6 +30,7 @@ func run() -> void:
 	await _picture_as_today()
 	await _order(["plant", "car", "bear", "picture"])
 	await _holding()
+	await _places_kept()
 	await _skipping()
 	await _older_saves()
 	await _left_until_the_house()
@@ -109,10 +110,53 @@ func _place(key: String) -> void:
 	var thing: Node3D = own.held()
 	if not thing:
 		return
+	player.global_position = _cab().to_global(Vector3(0.3, 0.02, 2.0))
+	look(_cab().to_global(Vector3(0.3, 0.0, 3.0)))
+	_outlined(thing, key)
 	check(_at_spot(thing), "Aim at the place of the %s" % key)
 	check(own.card(tool.target)[2] == "[ E ]   Set it down", "Its card offers to set it down: %s" % [own.card(tool.target)])
 	press_e()
 	check(own.held() == null and key in _saved().start_state().placed, "The %s is set down and saved" % key)
+
+# Its place is drawn while it is in the hands, aimed at or not.
+func _outlined(thing: Node3D, key: String) -> void:
+	var ghost: Node3D = thing._ghost
+	check(ghost.is_visible_in_tree() and ghost.get_child_count() > 24 and thing._fill.albedo_color.a >= 0.25
+		and ghost.global_position.distance_to(thing.hooks.global_position) < 0.01, "The place of the %s is outlined" % key)
+
+# The radio is not set down where a thing from the bag still belongs.
+func _places_kept() -> void:
+	await _new()
+	var radio: WorkshopRadio = game.radio
+	for key: String in ["bear", "car", "plant"]:
+		var thing: Node3D = own.things[Belongings.all().find(key)]
+		var box: AABB = thing.row.box
+		var middle: Vector3 = thing.hooks.global_transform * box.get_center()
+		var low: Vector3 = thing.hooks.global_transform * Vector3(box.get_center().x, box.position.y, box.get_center().z)
+		check(_aim(radio.global_position, radio), "Aim at the radio")
+		select_key(KEY_G)
+		var said := ""
+		for stand: Vector2 in STANDS:
+			player.global_position = _cab().to_global(Vector3(stand.x, 0.02, stand.y))
+			for at: Vector3 in [low, middle, low + Vector3.DOWN * 0.05]:
+				look(at)
+				radio.aim()
+				said = radio.spot.get("problem", "")
+				if said.ends_with("place clear"):
+					break
+			if said.ends_with("place clear"):
+				break
+		check(said.ends_with("place clear"), "No radio on the place of the %s: %s" % [key, said])
+		select_key(KEY_G)
+		check(radio.carried and game.hud.message == said, "G is refused and says so: %s" % game.hud.message)
+		radio.go_home()
+		await physics_frame
+		await physics_frame
+	var spot: Node3D = own.things[1].hooks
+	var there: AABB = spot.global_transform * (own.things[1].row.box as AABB)
+	check(not own.claim(there).is_empty(), "The bear's place is kept")
+	_place("bear")
+	check(own.claim(there).is_empty(), "and free once the bear is there")
 
 func _first_view() -> void:
 	DirAccess.remove_absolute(sol)
@@ -124,8 +168,12 @@ func _first_view() -> void:
 	check(_saved().start_state().placed == [], "Signing writes down an empty cab")
 	var truck: Node3D = game.town.crawler
 	var at := truck.to_local(player.global_position)
-	check(at.z > 1.0 and at.z < Layout.cab_start(truck.sections.size()) and absf(at.x) < 1.5 and absf(at.y) < 0.1,
-		"The player arrives in the trailer, at its front door: %s" % at)
+	var inside := at.z - Layout.cab_start(truck.sections.size())
+	check(inside > 0.0 and inside < 1.0 and absf(at.x) < Layout.DOOR_WIDTH * 0.5 and absf(at.y) < 0.1,
+		"The player arrives just inside the cab door: %s" % at)
+	var dash := _cab().to_global(Vector3(0.0, 1.0, Layout.CAB_DEPTH - 0.8))
+	check(rad_to_deg((-player.global_basis.z).angle_to((dash - player.eyes.global_position).slide(Vector3.UP))) < 55.0,
+		"with the dashboard in view")
 	var middle: Vector3 = own.bag.global_position + Vector3.UP * 0.15
 	var ray := PhysicsRayQueryParameters3D.create(player.eyes.global_position, middle, 3, [player.get_rid()])
 	var hit := player.get_world_3d().direct_space_state.intersect_ray(ray)
@@ -175,14 +223,23 @@ func _holding() -> void:
 	turn_bolt(1.0)
 	check(own.held() == bear, "A click throws nothing")
 	var seat := wheel()
+	game.hud.notify("") # T has just said its own line.
 	check(_aim(_cab().to_global(Vector3(WheelSeat.SEAT.x, 1.2, Layout.CAB_DEPTH - 1.3)), seat), "Aim at the wheel")
 	press_e()
-	check(not game.sitting.seat and own.held() == bear and game.hud.message == "Put the teddy bear down first",
-		"The wheel refuses: %s" % game.hud.message)
+	check(not game.sitting.seat and own.held() == bear and game.hud.seat_prompt() == "Put the teddy bear down first"
+		and game.hud.message.is_empty(), "The wheel refuses, saying it once: %s / %s" % [game.hud.seat_prompt(), game.hud.message])
 	player.global_position = game.kiosk.global_position * Vector3(1, 0, 1) + game.kiosk.global_basis.z * 1.8
 	look(game.kiosk.global_position + Vector3.UP * 1.4)
 	press_e()
-	check(not game.kiosk_screen.visible and own.held() == bear, "The kiosk refuses")
+	check(tool.target == game.kiosk and not game.kiosk_screen.visible and own.held() == bear
+		and game.hud.kiosk_prompt(game.kiosk) == "Put the teddy bear down first" and game.hud.message.is_empty(),
+		"The kiosk refuses, saying it once: %s" % game.hud.message)
+	var doors: Array = game.town.crawler.find_children("*", "StaticBody3D", true, false).filter(
+		func(node: Node) -> bool: return node is SideDoor)
+	var shape: Node3D = doors[0].find_children("*", "CollisionShape3D", true, false)[0]
+	check(_aim(shape.global_position, doors[0]), "Aim at a side door")
+	press_e()
+	check(own.held() == bear and game.hud.message == "Put the teddy bear down first", "A door says: %s" % game.hud.message)
 	var ladder: Ladder = game.town.ladder
 	player.global_position = ladder.global_position * Vector3(1, 0, 1) + ladder.hooks.global_basis.z * 1.6
 	look(ladder.global_position)
@@ -202,8 +259,13 @@ func _holding() -> void:
 	_as([], "Put back")
 	check(_at_bag() and own.card(tool.target)[2] == "[ E ]   Take out the toy car", "and offers the next one")
 	press_e()
+	game.hud.notify("The toy car goes on its own spot")
 	game._unstick()
 	_as([], "I'm stuck with the car in hand")
+	await physics_frame
+	await physics_frame
+	check(game.hud.message.is_empty() and (tool.wrench.visible or tool.screwdriver.visible),
+		"No line about it is left, and the tool is back: %s" % game.hud.message)
 
 # A key as the window gets it.
 func select_key_root(code: Key) -> void:

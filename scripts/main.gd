@@ -663,6 +663,7 @@ func _skip_start() -> void:
 func _unstick() -> void:
 	_stand_up()
 	town.belongings.put_back()
+	player.tool._equip()
 	if not player.into_truck($Crawler):
 		hud.notify("No room in the truck")
 	set_paused(false)

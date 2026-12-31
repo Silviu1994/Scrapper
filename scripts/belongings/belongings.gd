@@ -93,6 +93,13 @@ func next() -> Belonging:
 			return thing
 	return null
 
+# Why nothing can be set down over this box of the world: a place still waiting for its belonging.
+func claim(box: AABB) -> String:
+	for thing in things:
+		if thing.row.key not in placed and (thing.hooks.global_transform * (thing.row.box as AABB)).intersects(box):
+			return "Keep the %s's place clear" % thing.title
+	return ""
+
 # E. True when it was about the bag or what came out of it.
 func interact(target: Node3D) -> bool:
 	var thing := held()
@@ -109,7 +116,10 @@ func interact(target: Node3D) -> bool:
 		town.cue.emit("deposit")
 	elif target == thing.hooks:
 		thing.put()
-	elif target is WheelSeat or target is SolKiosk:
+	elif target is WheelSeat or target is SolKiosk or (town.cart and town.cart.owns(target)) \
+			or (town.compactor and town.compactor.owns(target)):
+		pass # Its card says to put the thing down first.
+	elif target is Station or target is ScrapComponent and (target.data.kind == "door" or target.data.get("inner_door", false)):
 		town.notice.emit("Put the %s down first" % thing.title)
 	else:
 		town.notice.emit(thing.elsewhere())
@@ -121,6 +131,7 @@ func put_back() -> void:
 	if thing:
 		_from = (things.find(thing) + 1) % things.size()
 		thing.go_home()
+		town.notice.emit("") # No line about it stays up over empty hands.
 
 # Down in its own place, and saved. False where it could not be saved, and it stays in the hands.
 func place(thing: Belonging) -> bool:

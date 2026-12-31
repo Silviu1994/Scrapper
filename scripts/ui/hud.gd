@@ -226,7 +226,7 @@ func _draw() -> void:
 	elif at_press:
 		_cart_card(mid, press.card(target))
 	elif _belonging_card():
-		_cart_card(mid, _belonging_card())
+		_cart_card(mid + _belonging_aside(), _belonging_card())
 	elif hands_free and target is ScrapComponent:
 		_component_card(mid, target)
 	elif target is WorkshopRadio:
@@ -266,6 +266,10 @@ func _belonging_card() -> Array:
 	var belongings := tool.town.belongings
 	return belongings.card(target) if belongings and target else []
 
+# With a thing in the hands its card sits beside the crosshair, clear of the outline and of the thing.
+func _belonging_aside() -> Vector2:
+	return Vector2(300, 30) if tool.town.belongings.held() else Vector2.ZERO
+
 # The key beside MECHANIC VIEW. With empty hands the key bar already says it.
 func mechanic_key() -> String:
 	return "[ V ]" if state.line.hands_full() else ""
@@ -280,7 +284,7 @@ func _draw_idle(mid: Vector2) -> void:
 	var device := not state.line.held_device.is_empty()
 	_stack_messages(hint)
 	if _belonging_card():
-		_cart_card(mid, _belonging_card())
+		_cart_card(mid + _belonging_aside(), _belonging_card())
 	elif target is WorkshopRadio and not full:
 		_radio_card(mid, target)
 	elif not full and (target is StandingGear or target is GearStand and target.gear is StandingGear):
@@ -408,10 +412,12 @@ func _kiosk_card(mid: Vector2, kiosk: SolKiosk) -> void:
 	_panel(Rect2(pos, Vector2(408, 76 if text else 46)))
 	_text(pos + Vector2(17, 30), kiosk.title, 21, WHITE, true)
 	_text(pos + Vector2(203, 30), "%d credits" % kiosk.save.credits, 17, TEAL, false, 190)
-	_text(pos + Vector2(17, 58), text, 18, WHITE)
+	_text(pos + Vector2(17, 58), text, 18, ACCENT if text.begins_with("Put ") else WHITE)
 
 func kiosk_prompt(kiosk: SolKiosk) -> String:
-	return _offer(kiosk.prompt())
+	var own := tool.town.belongings
+	var held: Gear = own.held() if own else null
+	return "Put the %s down first" % held.title if held else _offer(kiosk.prompt())
 
 func _seat_card(mid: Vector2, seat: WheelSeat) -> void:
 	var pos := Vector2(mid.x - 204, minf(size.y - 204, _top - 76))

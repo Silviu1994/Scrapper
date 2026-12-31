@@ -515,6 +515,9 @@ func _rest(space: PhysicsDirectSpaceState3D, part: ScrapComponent, floor_hit: Di
 	var crawler := tool.town.crawler
 	if crawler.ramp.goal > 0.0 and (crawler.global_transform * DOORWAY).intersects(bounds):
 		return {}
+	# Nor does a part come to lie on a place that waits for one of the player's own things.
+	if tool.town.belongings and tool.town.belongings.claim(bounds):
+		return {}
 	for other: Dictionary in flights:
 		if other.part != part and bounds.intersects(other.spot.bounds):
 			return {}

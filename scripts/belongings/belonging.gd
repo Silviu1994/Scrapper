@@ -7,9 +7,17 @@ const PictureArt := preload("res://scripts/gear/picture_art.gd")
 const OUTLINE := Color("2fe6c4")
 const FAINT := 0.42
 const AIMED := 0.7
+const PULSE := 0.12 # How far the fill breathes either way, once in PERIOD seconds.
+const PERIOD := 2.4
+const EDGE := Color("10b59a") # Corners round the place, to be seen on the cream pillow and the black dash alike.
+const EDGE_THICK := 0.008
+const EDGE_LONG := 0.05
+const EDGE_OUT := 0.012
 
 var row := {} # Its row of THINGS.
 var belongings: Node3D
+var _glow := FAINT
+var _time := 0.0
 
 func _draw_held(parent: Node3D) -> void:
 	parent.position = row.held
@@ -60,9 +68,34 @@ func aim() -> void:
 		for mesh: GeometryInstance3D in _ghost.find_children("*", "GeometryInstance3D", true, false):
 			mesh.material_override = _fill
 			mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_fill.albedo_color = Color(OUTLINE, AIMED if there else FAINT)
+		_draw_corners(_ghost)
+	_glow = AIMED if there else FAINT
+	_fill.albedo_color = Color(OUTLINE, _glow)
 	_ghost.global_transform = home
 	_ghost.show()
+
+func _process(delta: float) -> void:
+	if carried:
+		_time = fmod(_time + delta, PERIOD)
+		_fill.albedo_color = Color(OUTLINE, _glow + PULSE * sin(TAU * _time / PERIOD))
+
+# Three short bars at each corner of the box that is aimed at.
+func _draw_corners(parent: Node3D) -> void:
+	var paint := StandardMaterial3D.new()
+	paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	paint.albedo_color = EDGE
+	var box: AABB = (row.box as AABB).grow(EDGE_OUT)
+	for i in 8:
+		var corner := box.get_endpoint(i)
+		var inward := (box.get_center() - corner).sign()
+		for axis in 3:
+			var size := Vector3.ONE * EDGE_THICK
+			size[axis] = minf(EDGE_LONG, box.size[axis] * 0.3)
+			var at := corner
+			at[axis] += inward[axis] * size[axis] * 0.5
+			var bar := Geo.box(parent, size, at, EDGE.to_html(false))
+			bar.material_override = paint
+			bar.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 # G, and E on the outline.
 func put() -> bool:
