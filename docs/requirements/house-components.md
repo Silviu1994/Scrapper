@@ -18,7 +18,7 @@ Sizes are starting points, width × height × depth in metres. Steel yields are 
 
 ## HD1 House surface dirt
 
-HD1 | Verified | Codex / Terra | master working tree | Family house 220/220, preview 9/9 | Awaiting review
+HD1 | Kept | Codex / Terra | aee2d27 on master | Family house 220/220, street 133/133, preview 9/9, combined pieces 1533/1533 | Integrated
 
 Add subtle uneven grime at wall bases and corners, dusty worn patches on floors
 and weather stains along roof seams. Dirt follows each removed piece.
