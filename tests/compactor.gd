@@ -1,18 +1,19 @@
 extends "res://tests/play_fixture.gd"
 
-# The compactor by the ramp: what it takes and refuses, that its bin never fills, and its ram.
+# The compactor on the truck's side: what it takes and refuses, that its bin never fills, its ram and pushing it.
 # With -- --pictures and a window it saves demo_compactor_*.png. Throwing into it is in throwing.gd.
 var press: Compactor
 
 func run() -> void:
 	await restore(true)
 	press = game.town.compactor
-	check(press != null and press == game.get_node("Crawler/Compactor"), "The compactor stands by the ramp")
+	check(press != null and press == game.get_node("Crawler/Compactor"), "The compactor stands beside the truck")
 	check(ScrapLine.WASTE_STATIONS.Compactor == ["wood", "fabric", "ceramic", "glass", "rubber"],
 			"It takes everything that is not metal")
 	await _kinds()
 	await _refusals()
 	await _many()
+	await _wheels()
 	DirAccess.remove_absolute(slot)
 	finish()
 
@@ -87,6 +88,37 @@ func _many() -> void:
 	check(press.blocks > Compactor.SHOWN and shown == Compactor.SHOWN,
 			"%d blocks made, the bin shows %d and never fills" % [press.blocks, shown])
 
+func _wheels() -> void:
+	var home := press.global_transform
+	check(press.docked() and line.held.is_empty(), "It starts docked")
+	# Beside the handle, on the ground.
+	player.global_position = press.grip() * Vector3(0, 0.02, 0.7)
+	await physics_frame
+	check(press.interact(press.handle) and press.pushed and player.pushing == press, "E at the handle takes hold")
+	check(line.held_gear == Compactor.ID and tool.stowed() == false, "The hands are on it")
+	var from := player.global_position
+	for i in 90:
+		await physics_frame
+		player.step(Vector3.FORWARD, player.walk_speed, STEP)
+	var rolled := press.global_position.distance_to(home.origin)
+	check(rolled > 1.5 and player.global_position.distance_to(from) > 1.5, "It rolls %.1f m ahead of the player" % rolled)
+	check(press.interact(press) and not press.pushed and line.held_gear.is_empty() and not press.docked(),
+			"E lets go, and away from the truck it stays there")
+	check(press.grab(), "Take hold again")
+	for i in 240:
+		await physics_frame
+		player.step(Vector3.BACK, player.walk_speed, STEP)
+		if press.global_position.distance_to(home.origin) < 0.3:
+			break
+	press.let_go()
+	check(press.docked() and press.global_transform.is_equal_approx(home), "Pushed back, it latches on")
+	check(press.grab(), "Away once more")
+	for i in 90:
+		await physics_frame
+		player.step(Vector3.FORWARD, player.walk_speed, STEP)
+	game._close_job()
+	check(press.docked() and not press.pushed and player.pushing == null, "Ending the job brings it back")
+
 func _pictures() -> void:
 	game.hud.hide()
 	player.hide()
@@ -97,9 +129,9 @@ func _pictures() -> void:
 	# A long load, to see it go in.
 	var wide: Array = _of("wood")
 	wide.sort_custom(func(a: String, b: String) -> bool: return _bulk(a) > _bulk(b))
-	for row: Array in [["whole", Vector3(-1.6, 1.5, 3.0), 0.0], ["loaded", Vector3(0.3, 1.08, 1.5), 0.05],
+	for row: Array in [["whole", Vector3(-1.6, 1.5, 3.6), 0.0], ["loaded", Vector3(0.3, 1.08, 1.5), 0.05],
 			["pressing", Vector3(0.3, 1.08, 1.5), 0.4], ["block", Vector3(3.0, 1.3, 1.7), 5.0],
-			["house_side", Vector3(1.2, 1.4, -3.2), 0.0]]:
+			["docked", Vector3(-4.6, 1.5, -5.6), 0.0], ["handle", Vector3(-4.0, 1.1, 0.5), 0.0]]:
 		if row[0] == "loaded":
 			_take(wide[0])
 			game.use_station(press)

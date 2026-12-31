@@ -1,7 +1,8 @@
 class_name Compactor
-extends Station
+extends Pushable
 
-# One press takes everything that is not metal. A ram squeezes each load against the far end and a
+# One press on wheels takes everything that is not metal. It parks on the truck's side and is pushed
+# from the ram's end. A ram squeezes each load against the far end and a
 # block drops into the bin, which never fills. Local +X leads from the ram to the bin, +Z faces the
 # ramp, and the origin is the middle of the trough, half its height over the ground.
 const Sol := preload("res://scripts/salvage/washer_casing.gd")
@@ -24,7 +25,21 @@ const BLOCK := Vector3(0.3, 0.21, 0.42)
 const SHOWN := 12 # Blocks the bin shows. It holds any number.
 const COLORS := {"wood": "a9713f", "fabric": "8c5f78", "ceramic": "e6e2d8", "glass": "8fc4bd", "rubber": "2b2a29"}
 
+const Cart := preload("res://scripts/cart/cart_art.gd")
+const ID := "compactor"
+const GROUND := -0.54 # Under its wheels, in its own frame.
+const GRIP_X := -2.05
+const WHEEL_X: Array[float] = [-1.2, 1.4] # The two axles.
+const TRACK := 0.66
+# Where it parks, in the truck's frame: beside the far side, the handle towards the ramp.
+const DOCK := Vector2(4.2, 5.3)
+const SNAP := 0.8 # Let go this near the dock, about as it parks, and it latches on.
+
 signal crushed
+
+var handle := Station.new()
+var _home: Transform3D
+var _wheels: Array[Node3D] = []
 
 var blocks := 0 # Made since the truck stopped here.
 var _ram: Node3D
@@ -39,7 +54,13 @@ var _falling: Node3D
 var _fall_to := Vector3.ZERO
 var _fallen := 0.0
 
-func setup() -> void:
+func setup(world: ScrapTown) -> void:
+	town = world
+	player = world.player
+	gear_id = ID
+	collision_layer = 2
+	collision_mask = 0
+	_home = transform
 	title = "Compactor"
 	name = title
 	Geo.hitbox(self, SIZE)
@@ -55,6 +76,8 @@ func setup() -> void:
 	_trough = Geo.group(self, Vector3(END, FLOOR, 0), "Loads")
 	_waiting = Geo.group(self, Vector3(END, FLOOR, 0), "Waiting")
 	_pose(PARKED)
+	_build_wheels()
+	_build_handle()
 	set_process(false)
 
 func pressing() -> bool:
@@ -195,9 +218,6 @@ func _build_trough(frame: Node3D) -> void:
 	Geo.box(frame, Vector3(SIZE.x, 0.09, SIZE.z - 0.16), Vector3(0, -rim + 0.14, 0), Geo.DARK)
 	Geo.box(frame, Vector3(SIZE.x - 0.1, FLOOR + rim - 0.18, SIZE.z - 0.24), Vector3(0, (FLOOR - rim + 0.18) * 0.5 - 0.02, 0), "353130")
 	Geo.box(frame, Vector3(SIZE.x - 0.1, 0.04, SIZE.z - 0.1), Vector3(0, FLOOR - 0.02, 0), Geo.STEEL)
-	for x: float in [-0.9, 0.9]:
-		for z: float in [-0.46, 0.46]:
-			Geo.box(frame, Vector3(0.18, 0.13, 0.18), Vector3(x, -rim + 0.065, z), Geo.DARK)
 	for side: int in [-1, 1]:
 		var z := side * (SIZE.z * 0.5 - 0.05)
 		Finish.plate(frame, Vector3(SIZE.x - 0.08, wall - 0.04, 0.08), Vector3(0, FLOOR + wall * 0.5 - 0.02, z), Finish.CREAM, 0.022)
@@ -248,3 +268,116 @@ func _build_ram() -> void:
 	for z: float in [-0.24, 0.24]:
 		Geo.box(_ram, Vector3(0.012, height - 0.12, 0.09), Vector3(0.004, FLOOR + height * 0.5 - 0.03, z), Geo.DARK)
 		_rods.append(Geo.drum(self, 0.055, 1.0, Vector3(0, FLOOR + height * 0.5, z), Geo.EDGE, Vector3(0, 0, 90), 16))
+
+func _build_wheels() -> void:
+	for x in WHEEL_X:
+		for side: int in [-1, 1]:
+			# The cart's wheel, turned to roll along the trough.
+			var mount := Geo.group(self, Vector3(x, GROUND + Cart.RADIUS, side * TRACK), "Axle")
+			mount.rotation.y = -PI / 2
+			_wheels.append(Cart._wheel(mount, Vector3.ZERO, side))
+
+func _build_handle() -> void:
+	handle.title = "Compactor handle"
+	handle.name = "CompactorHandle"
+	handle.collision_layer = 2
+	handle.collision_mask = 0
+	add_child(handle)
+	var high := GROUND + Cart.GRIP
+	var from := HOUSING_X - HOUSING.x * 0.5
+	for side: int in [-1, 1]:
+		var z := side * 0.32
+		Cart._tube(handle, Vector3(from, GROUND + 0.56, z), Vector3(GRIP_X, high, z), 0.026, Sol.ORANGE)
+		Geo.drum(handle, 0.036, 0.16, Vector3(GRIP_X, high, z), Geo.RUBBER, Vector3(90, 0, 0), 14)
+	Cart._tube(handle, Vector3(GRIP_X, high, -0.42), Vector3(GRIP_X, high, 0.42), 0.022, Sol.ORANGE)
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(0.14, 0.16, 0.9)
+	var collider := CollisionShape3D.new()
+	collider.shape = shape
+	collider.position = Vector3(GRIP_X, high, 0)
+	handle.add_child(collider)
+
+# Local +X is forward, so the grip's -Z is turned onto it.
+func _grip_offset() -> Transform3D:
+	return Transform3D(Basis(Vector3.UP, -PI / 2), Vector3(GRIP_X, GROUND, 0))
+
+func grip() -> Transform3D:
+	return global_transform * _grip_offset()
+
+func set_grip(at: Transform3D) -> void:
+	global_transform = at * _grip_offset().affine_inverse()
+	force_update_transform()
+	handle.force_update_transform()
+
+func bulk() -> Array[AABB]:
+	var back := HOUSING_X - HOUSING.x * 0.5 - GRIP_X
+	var long := BIN_X + BIN.x * 0.5 - GRIP_X - back
+	return [AABB(Vector3(-0.73, 0.06, -back - long), Vector3(1.46, SIZE.y - 0.06, long)),
+			AABB(Vector3(-0.45, 0.8, -back), Vector3(0.9, 0.3, back + 0.05))]
+
+func half_track() -> float:
+	return TRACK
+
+func front() -> float:
+	return GRIP_X - (BIN_X + BIN.x * 0.5)
+
+func axles() -> Array[float]:
+	return [GRIP_X - WHEEL_X[0], GRIP_X - WHEEL_X[1]]
+
+func fill() -> float:
+	return 0.6 # A heavy thing, full or not.
+
+func spin(distance: float) -> void:
+	for wheel in _wheels:
+		wheel.rotate_x(-distance / Cart.RADIUS)
+
+func own_bodies() -> Array[RID]:
+	return [get_rid(), handle.get_rid()]
+
+func _held_bodies() -> Array:
+	return [self, handle]
+
+func docked() -> bool:
+	return transform.is_equal_approx(_home)
+
+func go_home() -> void:
+	let_go()
+	transform = _home
+	force_update_transform()
+	handle.force_update_transform()
+
+func let_go() -> void:
+	if not pushed:
+		return
+	super()
+	if (transform.origin.distance_to(_home.origin) < SNAP
+			and transform.basis.x.angle_to(_home.basis.x) < 0.5):
+		go_home()
+		cue.emit("deposit")
+		notice.emit("The compactor is docked")
+
+func owns(target: Node3D) -> bool:
+	return pushed or target == self or target == handle
+
+# E with empty hands takes hold, and lets go again. A load is fed to it as to any machine.
+func interact(target: Node3D) -> bool:
+	if pushed:
+		let_go()
+		return true
+	if not (target == self or target == handle) or town.line.hands_full() or town.line.held_gear:
+		return false
+	grab()
+	return true
+
+# [title, what it holds, what can be done, whether it can].
+func card(_target: Node3D) -> Array:
+	var what := "Docked" if docked() else "Away from the truck"
+	return ["Compactor", what, "[ E ]   Let go" if pushed else "[ E ]   Push it", true]
+
+# The key bar's rows, [caps, text, dim], or none where pushing changes nothing.
+func keys(target: Node3D) -> Array:
+	if pushed:
+		return [[["E", "G"], "Let go", false]]
+	if (target == self or target == handle) and not town.line.hands_full() and not town.line.held_gear:
+		return [[["E"], "Push", false]]
+	return []

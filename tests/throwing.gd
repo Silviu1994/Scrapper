@@ -466,7 +466,7 @@ func _compactor(wood: ScrapComponent) -> void:
 	check(game.town.pick_up(wood), "Take the post again")
 	var press: Station = game.town.crawler.get_node("Compactor")
 	for back: float in [2.6, 3.2, 2.0, 3.8]:
-		var out := press.global_basis.z
+		var out := -press.global_basis.z
 		var from := press.global_position + out * back
 		await _stand(Vector3(from.x, 0.02, from.z))
 		_aim(atan2(out.x, out.z), -0.1)

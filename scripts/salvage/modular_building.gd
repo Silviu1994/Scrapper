@@ -5,6 +5,7 @@ extends ModularObject
 ## appliance, each part needs a local drop zone.
 @export var paint := "49777b"
 var footprint := Vector2.ZERO
+var house_surfaces := false
 
 func _prefix(instance_id: String) -> String:
 	return instance_id + "_"
@@ -19,6 +20,11 @@ func mount(catalog: Dictionary, instance_id: String, origin: Vector3, yaw: float
 		spec.large_fasteners = entry.kind in ["door", "wall", "roof", "beam", "rail"] and not entry.has("hardware")
 		spec.drop_at_joint = entry.kind in ["wall", "roof", "rail"]
 		spec.footprint = plan
+		if house_surfaces:
+			if entry.kind in ["wall", "lining", "siding"]:
+				spec.house_surface = 1
+			elif entry.kind in ["roof", "slope", "ridge"] or entry.key.begins_with("porch_roof_"):
+				spec.house_surface = 2
 		if entry.get("connection") == "steel":
 			spec.art = preload("res://scripts/salvage/steel_art.gd")
 			spec.ground = entry.get("ground", false)
@@ -29,6 +35,9 @@ func mount(catalog: Dictionary, instance_id: String, origin: Vector3, yaw: float
 		if entry.has("behind"):
 			spec.behind = _prefix(instance_id) + entry.behind
 			spec.spans = entry.spans
+		for field: String in ["inner_cover", "outer_sheets"]:
+			if entry.has(field):
+				spec[field] = entry[field].map(func(key: String) -> String: return _prefix(instance_id) + key)
 		if entry.has("seat_depth"):
 			spec.seat_depth = entry.seat_depth
 		if entry.has("hardware"):

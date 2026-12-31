@@ -15,11 +15,14 @@ const DEPOT := preload("res://data/maps/depot.tres")
 const FirstDay := preload("res://scripts/factory/first_day.gd")
 const PlaceThings := preload("res://scripts/salvage/place_things.gd")
 const SkipStart := preload("res://scripts/ui/skip_start.gd")
-const TO_THE_WHEEL := "Contract finished   /   Go to the wheel"
+const TO_THE_WHEEL := "Go to the wheel"
 const KeptStock := preload("res://scripts/factory/kept_stock.gd")
 const Travel := preload("res://scripts/factory/travel.gd")
 const MobileFactory := preload("res://scripts/factory/mobile_factory.gd")
 const MechanicManual := preload("res://scripts/ui/mechanic_manual.gd")
+const Settings := preload("res://scripts/systems/settings.gd")
+const FrameCounter := preload("res://scripts/ui/frame_counter.gd")
+const LoadingScreen := preload("res://scripts/ui/loading_screen.gd")
 const TESTING_STAGE_PATH := "res://tests/testing_stage.gd"
 const SCREEN_DELAY := 0.6 # From arriving at the wheel to the screen coming on.
 const TEST_YARD_FINISHES := ["clean", "weathered"]
@@ -39,13 +42,15 @@ var plot: PlotLayout
 var editor: PlotEditor
 var fitter: FrameTool
 var contract_screen: ContractScreen
+var kiosk_screen: KioskScreen
 var manual: MechanicManual
 var sheet: AgreementSheet
 var skip_question: SkipStart
 var badge: IdBadge
+var kiosk: SolKiosk
 var save: SolSave
-var seat_pages := {} # Where Sol deals, the pages of the truck's screen that do the dealing.
-var _places_read := {} # A job to the parts of its place, read again each time the player sits down.
+var _handed := "" # What the kiosk has just been handed, said on its screen until it closes.
+var _places_read := {} # A job to the parts of its place, read again each time a screen opens.
 ## Tools a preview or a test starts with, on top of the bought ones.
 var spare_tools: Array[String] = []
 var plot_path := ""
@@ -56,6 +61,10 @@ var _test_yard := false
 var _preview_job := false
 var _job_announced := false
 
+## Set while this place is built under the loading screen. Without one it is built in one go.
+var loading: LoadingScreen
+var _missed_focus := false
+var frame_counter := FrameCounter.new()
 @onready var player: FirstPersonController = $Player
 @onready var sites: SiteManager = $SiteManager
 @onready var hud: SalvageHUD = $HUD
@@ -71,6 +80,16 @@ var radio: WorkshopRadio
 var interactive := true
 
 func _ready() -> void:
+	loading = LoadingScreen.current
+	if loading:
+		# Nothing moves and nobody acts until the place is whole.
+		get_tree().paused = true
+		await _built(0.12)
+	# Before anything reads the sound choice, which is kept with the settings. The tests leave the window alone.
+	if interactive and DisplayServer.get_name() != "headless":
+		Settings.start(Settings.PATH)
+		state.sound_enabled = GameState.sound_choice
+	Settings.dress($World.environment, $Sun)
 	add_child(sounds)
 	sounds.playback_enabled = interactive and DisplayServer.get_name() != "headless"
 	add_child(town)
@@ -192,19 +211,32 @@ func _ready() -> void:
 			if Connections.owned(slot, state):
 				state.stored_tools.append(slot)
 	sites.prepare(map)
+	await _built(0.15)
 	if map.keeps_layout or map.road_strip.has_area():
 		Asphalt.build(self, plot)
+		await _built(0.16)
 	if map.keeps_layout:
 		Driveway.build(self, plot)
+		await _built(0.17)
 		FrontYard.build(self, plot)
+		await _built(0.18)
 		Grass.build(self, plot)
+		await _built(0.21)
 		Fence.build(self, plot)
+		await _built(0.23)
 	else:
 		var own := job != null and job.arrival != Vector3.ZERO
 		player.position = job.arrival if own else map.arrival
 		player.rotation.y = deg_to_rad(job.arrival_yaw if own else map.arrival_yaw)
 	if map.keeps_layout or not test_house.is_empty():
-		RoomFloor.build(self, plot)
+		RoomFloor.build(self, plot, not clean)
+	await _built(0.25)
+	if map.kiosk != Vector3.ZERO:
+		kiosk = SolKiosk.new()
+		add_child(kiosk)
+		kiosk.position = map.kiosk
+		kiosk.rotation.y = deg_to_rad(map.kiosk_yaw)
+		kiosk.setup(save)
 	# The Recycler folds out of the side that faces the house, the smelter it feeds stands
 	# inside against the same wall. Without the kit both are only seen.
 	var scrapper := Scrapper.new()
@@ -234,17 +266,17 @@ func _ready() -> void:
 	# Previews assembled after startup use a zero-target job to keep their tools available.
 	var empty_preview: bool = (scene_file_path != GAME and not state.line.job.get("components", 0)
 		and not state.line.job.get("minimum_iron", 0))
-	if not _test_yard and (job or not map.market) and not empty_preview:
-		var finish := ContractButton.new()
-		$Crawler.add_child(finish)
-		# On the rear wall beside the ramp, on the Compactor's side, away from the CAST button.
-		finish.position = Vector3(-2.5, 0.2, -0.085)
-		finish.setup(state.line)
+	if job and not _test_yard and not empty_preview:
 		state.inventory_changed.connect(_announce_contract)
+	await _built(0.26)
 	player.tool.town = town
 	player.tool.quick_removal = _test_yard
 	player.tool.throwing.yard = map.boards()
-	town.setup(state.line, $Crawler, player.tool, scrapper if kit else null, kit, map.compactor_offset)
+	var meanwhile := Callable()
+	if loading:
+		# Most of the building is the parts of the place.
+		meanwhile = func(share: float) -> void: await _built(lerpf(0.27, 0.9, share), false)
+	await town.setup(state.line, $Crawler, player.tool, scrapper if kit else null, kit, meanwhile)
 	for entry in map.lifts:
 		var lift := VehicleLift.new()
 		town.add_child(lift)
@@ -267,16 +299,22 @@ func _ready() -> void:
 	player.tool.notice.connect(hud.notify)
 	hud.resume_requested.connect(_resume)
 	hud.quit_requested.connect(_quit)
-	hud.sound_requested.connect(_toggle_sound)
+	hud.sound_requested.connect(_choose_sound)
 	hud.stuck_requested.connect(_unstick)
 	hud.skip_requested.connect(_ask_skip)
 	hud.place = map
 	hud.test_yard = _test_yard
 	hud.initialize(player.tool, player)
+	hud.settings.changed.connect(Settings.dress.bind($World.environment, $Sun))
+	# Beside the HUD, which is hidden at the wheel.
+	frame_counter.setup(hud.heavy)
+	hud.get_parent().add_child(frame_counter)
+	await _built(0.92)
 	manual = MechanicManual.new()
 	add_child(manual)
 	manual.setup(hud.font, hud.heavy)
 	manual.closed.connect(_close_screen)
+	await _built(0.94)
 	if map.keeps_layout:
 		editor = PlotEditor.new()
 		editor.hide()
@@ -289,6 +327,16 @@ func _ready() -> void:
 	contract_screen.setup(hud.font, hud.heavy)
 	contract_screen.cancelled.connect(_close_screen)
 	contract_screen.confirmed.connect(_end_contract)
+	kiosk_screen = KioskScreen.new()
+	add_child(kiosk_screen)
+	kiosk_screen.setup(hud.font, hud.heavy)
+	kiosk_screen.closed.connect(_close_screen)
+	kiosk_screen.hand_in_requested.connect(_hand_in)
+	kiosk_screen.take_requested.connect(_take)
+	kiosk_screen.sell_requested.connect(_sell)
+	kiosk_screen.sell_all_requested.connect(_sell_all)
+	kiosk_screen.pay_requested.connect(_pay)
+	kiosk_screen.buy_requested.connect(_buy)
 	add_child(sitting)
 	sitting.setup(player)
 	add_child(truck_screen)
@@ -296,8 +344,6 @@ func _ready() -> void:
 	truck_screen.stand_requested.connect(_stand_up)
 	truck_screen.travel_requested.connect(_drive)
 	state.inventory_changed.connect(_show_travel)
-	if map.market:
-		_add_seat_pages()
 	sheet = AgreementSheet.new()
 	add_child(sheet)
 	sheet.setup(hud.font, hud.heavy)
@@ -321,6 +367,10 @@ func _ready() -> void:
 	town.notice.connect(hud.notify)
 	town.cue.connect(sounds.cue)
 	add_child(shade)
+	if loading:
+		await loading.finish()
+		loading = null
+	# Out of the dark of the drive, once the screen is gone.
 	if _by_road:
 		_by_road = false
 		shade.lift()
@@ -349,6 +399,14 @@ func _ready() -> void:
 	# Last, over everything: a game that nobody has signed for yet.
 	if played and not PlayerName.signed():
 		_ask_name()
+	# The window was left while loading: the menu, as when it is left in play.
+	if _missed_focus and not _screen_open() and not sitting.seat:
+		set_paused(true)
+
+# Under the loading screen, lets a frame through so the truck drives on.
+func _built(share: float, mark := true) -> void:
+	if loading:
+		await loading.step(share, mark)
 
 static func requested_test_yard(arguments: PackedStringArray) -> String:
 	for finish_name: String in TEST_YARD_FINISHES:
@@ -385,18 +443,6 @@ func _job_at(terms: ContractTerms) -> Dictionary:
 	var job := KeptStock.asked_job(save, _places_read[terms], terms.iron_share)
 	return job.merged({"refusal": KeptStock.refusal(save, job, _places_read[terms])})
 
-# Where Sol deals, the truck's screen sells, buys and takes payments.
-func _add_seat_pages() -> void:
-	seat_pages = {"sell": SellPage.new(), "buy": ToolsPage.new(), "bill": BillPage.new()}
-	for id: String in seat_pages:
-		var page: Control = seat_pages[id]
-		page.setup(hud.font, hud.heavy)
-		truck_screen.add_page(id, id.to_upper(), page)
-	seat_pages.sell.sell_requested.connect(_sell)
-	seat_pages.sell.sell_all_requested.connect(_sell_all)
-	seat_pages.buy.buy_requested.connect(_buy)
-	seat_pages.bill.pay_requested.connect(_pay)
-
 # The truck has just come: the player is already at the wheel, and the screen comes on a moment later.
 func _arrive_at_the_wheel() -> void:
 	sitting.sit($Crawler.find_child("Wheel", true, false) as WheelSeat, true)
@@ -409,12 +455,8 @@ func _show_screen() -> void:
 	if not sitting.seat or truck_screen.visible:
 		return
 	_places_read.clear()
-	truck_screen.open(Travel.market())
+	truck_screen.open()
 	_show_travel()
-	if seat_pages:
-		seat_pages.sell.open(save)
-		seat_pages.buy.refresh(save)
-		seat_pages.bill.refresh(save)
 	if interactive:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
@@ -429,8 +471,9 @@ func _sit_down(seat: WheelSeat) -> void:
 	player.tool.stop()
 	sounds.cutter.stop()
 	sounds.cue("open")
-	# The way to the wheel has been found.
-	hud.way = ""
+	# The way to the wheel has been found. What waits at the kiosk stays said.
+	if hud.way == TO_THE_WHEEL:
+		hud.way = ""
 	sitting.sit(seat)
 	hud.hide()
 	_show_screen()
@@ -448,14 +491,25 @@ func _show_travel() -> void:
 	if not sitting.seat:
 		return
 	var running := state.line.contract
-	var count := func(terms: ContractTerms) -> Dictionary:
-		return state.line.job if terms == running else _job_at(terms)
-	truck_screen.travel.show_entries(Travel.entries(CONTRACTS.places, map, running, save, count),
-			state.line.still_missing() if running else {})
+	var lacking := state.line.still_missing() if running else {}
+	var hint := ""
+	if running and running.first:
+		# The job stands in the depot itself, and is handed in there on foot.
+		hint = ("Hand in your job at the %s." % SolKiosk.TITLE if state.line.job_met()
+				else "Still to bring: " + JobRule.shortly(lacking))
+	elif not running and save.waiting_job():
+		hint = "Hand in your job at the %s." % SolKiosk.TITLE
+	elif not running and not save.taken_job():
+		hint = ("Sell first at the %s." if _must_sell() else "Take a job at the %s.") % SolKiosk.TITLE
+	truck_screen.travel.show_entries(Travel.entries(CONTRACTS.places, map, running, save, lacking, _job_at), hint)
 
-# A short dark moment, then the truck is there.
+# A short dark moment, then the truck is there. From a job it asks first what stays behind.
 func _drive(place: TravelPlace) -> void:
-	if _test_yard or _preview_job or _leaving or shade.falling or not sitting.seat or state.line.contract:
+	if _test_yard or _preview_job or _leaving or shade.falling or not sitting.seat:
+		return
+	if state.line.contract:
+		if not place.contract and place.destination() != map and state.line.job_met():
+			_ask_to_leave()
 		return
 	if Travel.blocker(place, map, save, _job_at(place.contract) if place.contract else {}):
 		return
@@ -467,7 +521,7 @@ func _rebuild_floors() -> void:
 	var old := $RoomFloors
 	remove_child(old)
 	old.free()
-	RoomFloor.build(self, plot)
+	RoomFloor.build(self, plot, test_yard_finish != "clean")
 
 func _edit_layout() -> void:
 	player.tool.stop()
@@ -493,28 +547,93 @@ func _apply_layout() -> void:
 		return
 	# All temporary salvage state belongs to this run, including carried parts.
 	# Rebuild from the saved plan so no joints or claims survive a layout edit.
+	# The screen goes up over the editor before the building holds the game still.
+	if _cover():
+		await LoadingScreen.current.show_now()
 	get_tree().paused = false
 	_next = [map, state.line.contract]
 	if get_tree().reload_current_scene() != OK:
+		LoadingScreen.take_down()
 		_next = []
 		get_tree().paused = true
 		editor.show_error("Layout saved. Reopen the game to play it.")
 
 func _announce_contract() -> void:
-	# Said once, however often a component leaves the rack and comes back.
-	if state.line.contract and not _job_announced and state.line.job_met():
-		_job_announced = true
-		hud.notify("Contract met   /   Finish it at the workshop", 5.0)
-
-func _press_contract() -> void:
-	if not state.line.job_met():
-		hud.notify(JobRule.still_to_bring(state.line.still_missing()), 6.0)
+	if not state.line.contract:
 		return
+	# Said once, however often a component leaves the rack and comes back.
+	if not _job_announced and state.line.job_met():
+		_job_announced = true
+		hud.notify("Contract met   /   " + ("Hand it in at the %s" % SolKiosk.TITLE if state.line.contract.first
+				else "Drive to the Depot from the wheel"), 5.0)
+	if state.line.contract.first:
+		_point_the_way()
+
+func _ask_to_leave() -> void:
 	_hold_for_screen()
 	@warning_ignore("integer_division")
 	var spare := state.line.scrap / ScrapLine.SCRAP_PER_INGOT
 	contract_screen.ask(state.line.job, state.line.still_missing(), state.line.melted, spare,
-			KeptStock.left_in_hand(state.line), not state.line.shredding.is_empty(), KeptStock.left_behind(state.line))
+			not state.line.shredding.is_empty(), KeptStock.left_behind(state.line))
+
+func _open_kiosk() -> void:
+	_hold_for_screen()
+	_places_read.clear()
+	_handed = ""
+	kiosk_screen.open(save, _jobs(), _start())
+
+# Every job Sol has, as the kiosk's card shows it.
+func _jobs() -> Array[Dictionary]:
+	var jobs: Array[Dictionary] = []
+	for place: Resource in CONTRACTS.places:
+		if place.contract:
+			var job := _job_at(place.contract)
+			var pays: int = job.minimum_iron * SolSave.PRICES.iron
+			jobs.append({"terms": place.contract, "job": job, "pays": pays, "keeps": save.share_of(pays)})
+	return jobs
+
+func _hand_in() -> void:
+	if not kiosk_screen.visible:
+		return
+	if state.line.contract:
+		_hand_in_start()
+		return
+	var title := save.waiting_job()
+	if not title:
+		return
+	var error := save.hand_in()
+	if not error:
+		_handed = _handed_in(title, save.last.melted, save.last.minimum)
+	_shop_done(error)
+
+# The job that starts a game is done in the depot, so it is handed in where it stands: one write, then
+# the job is closed with nothing driven. It is not counted among the finished ones.
+func _hand_in_start() -> void:
+	var line := state.line
+	if not line.contract.first or not line.job_met():
+		return
+	if line.hands_full():
+		_refresh_shop("Put it down first")
+		return
+	# The ingots still melting were paid for in scrap, so they count too.
+	var melted := line.melted + line.melting_count
+	var minimum: int = line.job.minimum_iron
+	var title := line.contract.title
+	var error := save.finish_start(line.iron_to_sell(), KeptStock.components(line, save), melted, minimum)
+	if error:
+		_refresh_shop(error)
+		return
+	_handed = _handed_in(title, melted, minimum)
+	_close_job()
+	_shop_done("")
+
+static func _handed_in(title: String, melted: int, minimum: int) -> String:
+	return "%s handed in: %d iron melted, %d above the minimum" % [title, melted, maxi(0, melted - minimum)]
+
+func _take(terms: ContractTerms) -> void:
+	if not kiosk_screen.visible or state.line.contract or save.job() or _job_at(terms).refusal:
+		return
+	_shop_done(save.take(terms.title))
 
 func _ask_name() -> void:
 	_hold_for_screen()
@@ -587,11 +706,13 @@ func _hold_for_screen() -> void:
 
 func _screen_open() -> bool:
 	return ((contract_screen and contract_screen.visible) or (skip_question and skip_question.visible)
+			or (kiosk_screen and kiosk_screen.visible)
 			or (sheet and sheet.visible) or (manual and manual.visible))
 
 func _close_screen() -> void:
 	contract_screen.hide()
 	skip_question.hide()
+	kiosk_screen.hide()
 	sheet.close()
 	manual.search.release_focus()
 	manual.hide()
@@ -600,16 +721,12 @@ func _close_screen() -> void:
 	if sitting.seat and interactive:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
-# On the screen at the seat, where that deals.
-func _trading() -> bool:
-	return truck_screen.visible and not seat_pages.is_empty()
-
 func _sell(kind: String, count: int) -> void:
-	if _trading():
+	if kiosk_screen.visible:
 		_sold(save.sell(kind, count))
 
 func _sell_all() -> void:
-	if _trading():
+	if kiosk_screen.visible:
 		_sold(save.sell_all())
 
 # What was paid for leaves the racks at once.
@@ -621,14 +738,14 @@ func _sold(error: String) -> void:
 		_refresh_shop(error)
 
 func _pay(amount: int) -> void:
-	if _trading():
+	if kiosk_screen.visible:
 		_shop_done(save.pay(amount))
 
 func _buy(id: String) -> void:
-	if _trading():
+	if kiosk_screen.visible:
 		_shop_done(save.buy(id))
 
-# After a sale, a payment or a purchase, or why it did not happen.
+# After a sale, a payment, a purchase, a job handed in or taken, or why it did not happen.
 func _shop_done(error: String) -> void:
 	if error.is_empty():
 		sounds.cue("upgrade", false, true)
@@ -636,39 +753,54 @@ func _shop_done(error: String) -> void:
 		_point_the_way()
 	_refresh_shop(error)
 
-# The seat's pages all show the same save.
 func _refresh_shop(error: String) -> void:
-	for page: Control in seat_pages.values():
-		page.refresh(save, error)
+	kiosk_screen.refresh(save, _jobs(), _handed, error, _start())
 
+# The job that starts the game while it runs, as the kiosk's card shows it, or nothing.
+func _start() -> Dictionary:
+	var running := state.line.contract
+	if not running or not running.first:
+		return {}
+	return {"title": running.title, "lacking": state.line.still_missing(),
+			"melted": state.line.melted + state.line.melting_count, "minimum": state.line.job.minimum_iron}
+
+# The minimum is met and the player drives back: what stays in the truck is saved, to be handed in at
+# the depot.
 func _end_contract() -> void:
-	if _test_yard or not contract_screen.visible or _leaving:
+	if _test_yard or _preview_job or not contract_screen.visible or _leaving:
 		return
 	var line := state.line
 	# The ingots still melting were paid for in scrap, so they count too.
-	var melted := line.melted + line.melting_count
-	if not _preview_job:
-		var error := save.finish(line.contract.title, line.iron_to_sell(), KeptStock.components(line, save), melted,
-				line.job.minimum_iron, line.contract.first)
-		if error:
-			_close_screen()
-			hud.notify(error + "   The contract is still open.", 8.0)
-			return
-	KeptStock.rack_held(state.line, town)
-	var first := line.contract.first
-	var report := "Contract complete   /   %d iron melted, %d above" % [melted, melted - line.job.minimum_iron]
+	var error := save.bring_back(line.contract.title, line.iron_to_sell(), KeptStock.components(line, save),
+			line.melted + line.melting_count, line.job.minimum_iron)
 	_close_screen()
-	_close_job()
-	_point_the_way()
-	# The start ends where the truck deals, and the player has never been to its wheel.
-	if first:
-		hud.way = TO_THE_WHEEL
-	hud.notify(report, 8.0)
+	if error:
+		_stand_up()
+		hud.notify(error + "   The contract is still open.", 8.0)
+		return
+	await shade.fall()
+	_by_road = true
+	_leave(DEPOT, null)
 
-# With no job running, take the wheel. The depot's truck deals from its own seat, so nothing there needs
-# pointing out.
+# The line at the foot of the screen: in the depot, what waits at the kiosk or at the wheel.
 func _point_the_way() -> void:
-	hud.way = "" if state.line.contract or _test_yard or _preview_job or map.market else TO_THE_WHEEL
+	hud.way = ""
+	if not kiosk or _test_yard or _preview_job:
+		return
+	var running := state.line.contract
+	if running:
+		if running.first and state.line.job_met():
+			hud.way = "Hand in your job at the %s" % SolKiosk.TITLE
+	elif save.waiting_job():
+		hud.way = "Hand in your job at the %s" % SolKiosk.TITLE
+	elif not save.taken_job():
+		hud.way = ("Sell first at the %s" if _must_sell() else "Take a job at the %s") % SolKiosk.TITLE
+	elif save.jobs.is_empty():
+		hud.way = TO_THE_WHEEL
+
+# Every job is refused for room, so the racks are emptied at the kiosk before one can be taken.
+func _must_sell() -> bool:
+	return _jobs().all(func(entry: Dictionary) -> bool: return not String(entry.job.refusal).is_empty())
 
 # The job is over where the truck stands: the tools are put away and the workshop's own things go
 # back to it. The player leaves from the seat.
@@ -681,6 +813,8 @@ func _close_job() -> void:
 	sounds.cutter.stop()
 	if town.cart:
 		town.cart.let_go()
+	if town.compactor:
+		town.compactor.go_home()
 	# It was counted with the rest. The rack takes it, or else a tray. It never stays in the hands.
 	if state.line.held_iron and not state.line.put_iron(true) and not state.line.put_iron(false):
 		state.line.held_iron = 0
@@ -701,14 +835,24 @@ func _leave(to: MapPlan, contract: ContractTerms) -> void:
 	_leaving = true
 	_next = [to, contract, state.stored_tools.duplicate()]
 	sounds.silence()
+	_cover()
 	# After the key or click that asked for it is done with this scene.
 	_reload.call_deferred()
 
+# Puts the loading screen up for a rebuild of a place. The tests and the previews without a window have none.
+func _cover() -> bool:
+	if interactive and LoadingScreen.shows:
+		LoadingScreen.put_up(get_tree())
+	return LoadingScreen.current != null
+
 func _reload() -> void:
+	if LoadingScreen.current:
+		await LoadingScreen.current.show_now()
 	if get_tree().reload_current_scene() != OK:
 		_load_failed()
 
 func _load_failed() -> void:
+	LoadingScreen.take_down()
 	_leaving = false
 	_next = []
 	_report = ""
@@ -741,6 +885,9 @@ func use_station(station: Station) -> void:
 	if station is MobileFactory.ToolWall.Slot:
 		player.tool.toggle_storage(station.tool)
 		return
+	if station is SolKiosk:
+		_open_kiosk()
+		return
 	if station is IdBadge:
 		_ask_name()
 		return
@@ -770,9 +917,6 @@ func use_station(station: Station) -> void:
 	if station is FoldButton:
 		_press_fold(station.fold)
 		return
-	if station is ContractButton:
-		_press_contract()
-		return
 	if station == town.iron_rack or state.line.held_iron:
 		town.use_machine(station.title)
 		return
@@ -784,11 +928,16 @@ func use_station(station: Station) -> void:
 		town.use_machine(station.title, (station as SmelterTray).slot if station is SmelterTray else -1)
 
 func _input(event: InputEvent) -> void:
-	if _leaving or shade.falling:
+	if _leaving or shade.falling or LoadingScreen.current:
 		return
 	if editor and editor.visible:
 		if event.is_action_pressed("ui_cancel"):
 			_cancel_edit()
+			get_viewport().set_input_as_handled()
+		return
+	if hud.settings.visible:
+		if event.is_action_pressed("ui_cancel"):
+			hud.close_settings()
 			get_viewport().set_input_as_handled()
 		return
 	# While the sheet waits, keys only type. Esc opens the menu and closes it, and never signs.
@@ -806,7 +955,8 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 		return
 	if _screen_open():
-		if (event.is_action_pressed("ui_cancel")
+		# E also closes the kiosk, as it opened it.
+		if (event.is_action_pressed("ui_cancel") or (kiosk_screen.visible and _pressed_e(event))
 				or (manual.visible and _pressed_m(event) and not manual.is_search_editing())):
 			_close_screen()
 			get_viewport().set_input_as_handled()
@@ -853,20 +1003,25 @@ func _pressed_m(event: InputEvent) -> bool:
 func _notification(what: int) -> void:
 	if not is_node_ready():
 		return
+	# Still being built: nothing to pause yet.
+	if loading:
+		_missed_focus = _missed_focus or interactive and what == NOTIFICATION_APPLICATION_FOCUS_OUT
+		return
 	if (interactive and what == NOTIFICATION_APPLICATION_FOCUS_OUT and not (editor and editor.visible)
-			and not _screen_open() and not sitting.seat):
+			and not _screen_open() and not hud.settings.visible and not sitting.seat):
 		set_paused(true)
 
 func _quit() -> void:
 	sounds.silence()
 	get_tree().quit()
 
-func _toggle_sound() -> void:
-	state.sound_enabled = not state.sound_enabled
+func _choose_sound(on: bool) -> void:
+	state.sound_enabled = on
+	Settings.save()
 	sounds.silence()
 	if radio:
 		radio.sync_sound()
-	hud.update_sound()
+	hud.settings.refresh()
 
 func set_paused(value: bool) -> void:
 	player.tool.stop()

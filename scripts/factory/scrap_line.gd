@@ -107,6 +107,14 @@ func progress(id: String, index: int) -> float:
 func detached(id: String) -> bool:
 	return bolts.has(id) and (bolts[id].is_empty() or bolts[id].min() == 1.0)
 
+func installed(id: String) -> bool:
+	return not detached(id) or id in ready
+
+func insulation_exposed(spec: Dictionary) -> bool:
+	if not installed(spec.behind):
+		return true
+	return spec.outer_sheets.any(func(sheet: String) -> bool: return not installed(sheet))
+
 static func portable(spec: Dictionary) -> bool:
 	return spec.get("storage", false) or spec.has("material") or device_part(spec)
 
@@ -340,6 +348,10 @@ func mount_blocker(id: String) -> String:
 		return ""
 	if catalog[id].get("object_id", "") in carted_devices and not racked_parts.has(id):
 		return "Take it off the cart first"
+	var spec: Dictionary = catalog[id]
+	var siding: String = spec.get("under", "")
+	if id in ready and spec.has("inner_cover") and siding and installed(siding):
+		return "%s %s first" % ["Take" if siding in ready else "Remove", catalog[siding].title]
 	var weight := load_blocker(id)
 	if weight.is_empty() and catalog[id].get("underside", false) and catalog[id].object_basis.y.y > 0:
 		return "Turn it over first"
@@ -376,7 +388,13 @@ func blocker(id: String, index := -1, mode := "auto") -> String:
 	var mount := mount_blocker(id)
 	if mount:
 		return mount
-	for required: String in catalog[id].requires:
+	var spec: Dictionary = catalog[id]
+	if spec.has("outer_sheets") and not insulation_exposed(spec):
+		return "%s %s first" % ["Take" if spec.behind in ready else "Remove", catalog[spec.behind].title]
+	for required: String in spec.requires:
+		# Siding holds the loose sheet in place, but the nuts can be undone from inside.
+		if spec.has("inner_cover") and required == spec.get("under", ""):
+			continue
 		if required in ready:
 			return "Take %s first" % catalog[required].title
 		if not detached(required):
@@ -394,12 +412,14 @@ func turn(id: String, index: int, delta: float, drop_position: Vector3, mode := 
 		return false
 	if index < 0 or index >= catalog[id].bolts or progress(id, index) >= 1.0:
 		return false
-	if not bolts.has(id):
-		var work := []
+	var work: Array = bolts.get(id, [])
+	var previous_size := work.size()
+	if previous_size < catalog[id].bolts:
 		work.resize(catalog[id].bolts)
-		work.fill(0.0)
-		bolts[id] = work
-	bolts[id][index] = _next_progress(id, index, delta, mode)
+		for i in range(previous_size, work.size()):
+			work[i] = 0.0
+	work[index] = _next_progress(id, index, delta, mode)
+	bolts[id] = work
 	if detached(id):
 		if portable(catalog[id]) or catalog[id].has("footprint"):
 			ready.append(id)

@@ -1,7 +1,7 @@
 extends "res://tests/play_fixture.gd"
 
 # The bar at the bottom of the screen: the tools owned and the one lit, the keys that work with each
-# kind of load, nothing with no contract, and the words that sent a part to the wrong place.
+# kind of load, nothing in the depot, and the words that sent a part to the wrong place.
 const KeyBar := preload("res://scripts/ui/key_bar.gd")
 const BOARD := "device_2/board"
 
@@ -100,7 +100,6 @@ func _part() -> void:
 func _buttons() -> void:
 	var scrapper: Scrapper = game.town.scrapper
 	var rollers := scrapper.button
-	var finish: Node3D = game.town.crawler.get_node("ContractButton")
 	var cast: Node3D = game.town.crawler.get_node("Smelter").slots[0].button
 	check(_at(rollers)[0] == "E Press", "The rollers button, free")
 	scrapper.snap(true)
@@ -113,11 +112,6 @@ func _buttons() -> void:
 	scrapper.waiting = "Something is in the way"
 	check(_at(rollers)[0] == "E Press", "A waiting bed is sent back")
 	scrapper.snap(false)
-	check(_at(finish)[0] == "G Drop", "No Press before the contract is met")
-	iron_job(20)
-	line.melted = 20
-	check(_at(finish)[0] == "E Press", "Press once it is met")
-	line.melted = 0
 	check(_at(cast)[0] == "G Drop", "Nor at the furnace button without scrap")
 	line.scrap = ScrapLine.SCRAP_PER_INGOT
 	check(_at(cast)[0] == "E Press", "With enough scrap it casts")

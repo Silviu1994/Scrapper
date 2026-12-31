@@ -16,12 +16,20 @@ Sizes are starting points, width × height × depth in metres. Steel yields are 
 | R5 Bathroom sink and pipes | Step 4 | Waiting for yes |
 | R6 Shower | Step 4 | Waiting for yes |
 
+## HD1 House surface dirt
+
+HD1 | Verified | Codex / Terra | master working tree | Family house 220/220, preview 9/9 | Awaiting review
+
+Add subtle uneven grime at wall bases and corners, dusty worn patches on floors
+and weather stains along roof seams. Dirt follows each removed piece.
+Keep gameplay unchanged.
+
 ## R1: wall lining
 
 - 2 or 1 × 2.86 × 0.07, plus a 1 m one with a 0.7 × 0.9 window hole matching the window panel.
 - Built from the `wood_board` library component. One load, burns in the Burner.
 - Two screws at chest height, from the room side (choice A in the house plan).
-- The steel sheet behind cannot come off while the lining is on.
+- From the room, the lining and wool cover the sheet's nuts. From the yard, the siding covers its bolt heads.
 - **Done when:** both kinds cover a sheet with no steel showing below the top beam, and come off and burn.
 
 ## R2: inner wall
@@ -36,7 +44,7 @@ Sizes are starting points, width × height × depth in metres. Steel yields are 
 
 - 1 × 2.86 × 0.24 doorway with a leaf about 0.9 × 2.1.
 - Loads, in order: wood door, wood surround, steel frame.
-- Opens and closes with E. The door comes off only when closed, with two bolts or screws on its hinges.
+- Opens and closes with E. Close the door and undo one bolt on each of its three hinges to lift it off.
 - **Done when:** the player walks through it, and a blocked swing says so.
 
 ## R4: toilet

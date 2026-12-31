@@ -19,6 +19,8 @@ paving = "concrete"
 wall = 9.0
 arrival = Vector3(-9.5, 0.02, -76.5)
 arrival_yaw = -76.0
+kiosk = Vector3(-8.6, 0, -85.4)
+kiosk_yaw = 40.0
 scenery = [
 ["hall", Vector3(4, 0, -96), 0.0, Vector3(30, 11, 10), true],
 ["hall", Vector3(4, 0, -64), 180.0, Vector3(30, 10, 10), false],

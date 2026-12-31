@@ -4,7 +4,7 @@ extends Control
 const Travel := preload("res://scripts/factory/travel.gd")
 signal resume_requested
 signal quit_requested
-signal sound_requested
+signal sound_requested(on: bool)
 signal stuck_requested
 signal skip_requested
 
@@ -20,6 +20,7 @@ const FONTS: Array[String] = ["Bahnschrift", "Arial"]
 const Devices := preload("res://scripts/salvage/device_catalog.gd")
 const KeyBar := preload("res://scripts/ui/key_bar.gd")
 const ToolWall := preload("res://scripts/factory/tool_wall.gd")
+const SettingsPage := preload("res://scripts/ui/settings_page.gd")
 const FIT_OPTIONS := {
 	"panel": "Panel", "single_door": "Door", "plate": "Roof plate",
 	"shelf": "Storage", "double_door": "Double door", "device": "Devices", "stairs": "Stairs",
@@ -38,9 +39,9 @@ var target: Node3D
 var message := ""
 var timer := 0.0
 var buttons := VBoxContainer.new()
-var sound_button: Button
 var stuck_button: Button
 var skip_button: Button # Only while the start can be skipped.
+var settings := SettingsPage.new()
 var fit_mode := ""
 var fit_hint := ""
 var device_title := ""
@@ -68,10 +69,13 @@ func initialize(cutter: SalvageTool, pilot: FirstPersonController) -> void:
 	stuck_button = _menu_button(buttons, "I'm stuck", stuck_requested.emit)
 	skip_button = _menu_button(buttons, "Skip the start", skip_requested.emit)
 	skip_button.hide()
-	sound_button = _menu_button(buttons, "Sound", sound_requested.emit)
+	_menu_button(buttons, "Settings", open_settings)
 	_menu_button(buttons, "Quit", quit_requested.emit)
-	update_sound()
 	buttons.hide()
+	add_child(settings)
+	settings.setup(font, heavy)
+	settings.closed.connect(close_settings)
+	settings.sound_requested.connect(sound_requested.emit)
 
 func _menu_button(parent: Container, caption: String, action: Callable, primary := false) -> Button:
 	var button := Button.new()
@@ -99,13 +103,22 @@ func offer_skip(value: bool) -> void:
 	buttons.offset_top = -87 if value else -57
 	queue_redraw()
 
-func update_sound() -> void:
-	sound_button.text = "Sound   /   On" if state.sound_enabled else "Sound   /   Off"
+# Over the menu, and back to it.
+func open_settings() -> void:
+	buttons.hide()
+	settings.open()
+	queue_redraw()
+
+func close_settings() -> void:
+	settings.hide()
+	buttons.show()
+	queue_redraw()
 
 func _inventory_changed() -> void:
 	queue_redraw()
 
 func show_pause(value: bool) -> void:
+	settings.hide()
 	buttons.visible = value
 	queue_redraw()
 
@@ -138,6 +151,8 @@ func _draw() -> void:
 	var mid := size / 2
 	if get_tree().paused:
 		draw_rect(Rect2(Vector2.ZERO, size), Color("09151ddc"))
+		if settings.visible:
+			return
 		var more := 30.0 if skip_button.visible else 0.0
 		draw_rect(Rect2(mid - Vector2(206, 194 + more), Vector2(412, 393 + more * 2)), Color("10232e"))
 		draw_rect(Rect2(mid - Vector2(206, 194 + more), Vector2(412, 4)), ACCENT)
@@ -203,9 +218,13 @@ func _draw() -> void:
 	var hint := "" if timer > 0 and hands_free else _line_hint()
 	_stack_messages(hint)
 	var cart := tool.town.cart
+	var press := tool.town.compactor
 	var at_cart := cart != null and cart.owns(target)
+	var at_press := press != null and press.owns(target) and (press.pushed or hands_free)
 	if at_cart:
-		_cart_card(mid, cart)
+		_cart_card(mid, cart.card(target))
+	elif at_press:
+		_cart_card(mid, press.card(target))
 	elif hands_free and target is ScrapComponent:
 		_component_card(mid, target)
 	elif target is WorkshopRadio:
@@ -227,6 +246,8 @@ func _draw() -> void:
 		_text(pos + Vector2(17, 58), rack.prompt(), 18, WHITE)
 	elif not carrying_device and target is FurnaceButton:
 		_furnace_card(mid, target.slot)
+	elif target is SolKiosk:
+		_kiosk_card(mid, target)
 	elif not carrying_device and target is FoldButton:
 		_fold_card(mid, target.fold)
 	elif target is SideDoor:
@@ -234,8 +255,6 @@ func _draw() -> void:
 			_door_card(mid, target)
 	elif target is WheelSeat:
 		_seat_card(mid, target)
-	elif not carrying_device and target is ContractButton:
-		_contract_card(mid)
 	elif target is Station and (target is Scrapper or not carrying_device):
 		_machine_card(mid, target.title)
 	_draw_messages(mid, hint)
@@ -263,6 +282,8 @@ func _draw_idle(mid: Vector2) -> void:
 		_seat_card(mid, target)
 	elif target is FoldButton and not device:
 		_fold_card(mid, target.fold)
+	elif target is SolKiosk:
+		_kiosk_card(mid, target)
 	elif target is SideDoor and not device:
 		_door_card(mid, target)
 	elif target is IdBadge:
@@ -372,6 +393,17 @@ func _contract_count() -> void:
 			21, WHITE if lacking.components else TEAL, true)
 	_text(pos + Vector2(19, 60), "Iron %d / %d" % [line.melted, job.minimum_iron], 21, WHITE if lacking.iron else TEAL, true)
 
+func _kiosk_card(mid: Vector2, kiosk: SolKiosk) -> void:
+	var pos := Vector2(mid.x - 204, minf(size.y - 208, _top - 76))
+	var text := kiosk_prompt(kiosk)
+	_panel(Rect2(pos, Vector2(408, 76 if text else 46)))
+	_text(pos + Vector2(17, 30), kiosk.title, 21, WHITE, true)
+	_text(pos + Vector2(203, 30), "%d credits" % kiosk.save.credits, 17, TEAL, false, 190)
+	_text(pos + Vector2(17, 58), text, 18, WHITE)
+
+func kiosk_prompt(kiosk: SolKiosk) -> String:
+	return _offer(kiosk.prompt())
+
 func _seat_card(mid: Vector2, seat: WheelSeat) -> void:
 	var pos := Vector2(mid.x - 204, minf(size.y - 204, _top - 76))
 	_panel(Rect2(pos, Vector2(408, 76)))
@@ -383,26 +415,6 @@ func seat_prompt() -> String:
 		return "[ E ]   Sit down"
 	var held := state.line.held_gear
 	return "Put the %s down first" % held if held else "Put it down first"
-
-func _contract_card(mid: Vector2) -> void:
-	var line := state.line
-	var pos := mid + Vector2(-204, 52)
-	_panel(Rect2(pos, Vector2(408, 76)))
-	_text(pos + Vector2(17, 30), "Contract", 21, WHITE, true)
-	_text(pos + Vector2(203, 30), "%d / %d iron" % [line.melted, line.job.minimum_iron], 17, TEAL, false, 190)
-	var usable := line.job_met() and not line.held_gear
-	_text(pos + Vector2(17, 58), contract_prompt(), 18, WHITE if usable else ACCENT)
-
-func contract_prompt() -> String:
-	var lacking := state.line.still_missing()
-	if lacking.components:
-		var parts := "%d component%s" % [lacking.components, "" if lacking.components == 1 else "s"]
-		return parts + (" and %d iron to go" % lacking.iron if lacking.iron else " to go")
-	if lacking.iron:
-		return "%d more iron to melt" % lacking.iron
-	# E sets the ladder down first, whatever is aimed at.
-	var held := state.line.held_gear
-	return "Put the %s down first" % held if held else "[ E ]   End the contract"
 
 func _tool_rack_card(mid: Vector2, slot: ToolWall.Slot) -> void:
 	var pos := mid + Vector2(-204, 52)
@@ -436,8 +448,7 @@ func _gear_card(mid: Vector2, gear: Gear) -> void:
 		_text(pos + Vector2(304, 30), status, 17, TEAL)
 	_text(pos + Vector2(17, 58), action, 18, WHITE)
 
-func _cart_card(mid: Vector2, cart: Cart) -> void:
-	var card := cart.card(target)
+func _cart_card(mid: Vector2, card: Array) -> void:
 	var pos := mid + Vector2(-204, 52)
 	_panel(Rect2(pos, Vector2(408, 76)))
 	_text(pos + Vector2(17, 30), card[0], 21, WHITE, true)
@@ -446,7 +457,7 @@ func _cart_card(mid: Vector2, cart: Cart) -> void:
 
 func _line_hint() -> String:
 	var line := state.line
-	if line.held_gear == Cart.ID:
+	if line.held_gear in [Cart.ID, Compactor.ID]:
 		return ""
 	# With the job closed nothing is to be taken anywhere: a load can only be set down.
 	if not line.contract and not line.held_gear and not player.ladder:
@@ -495,7 +506,7 @@ func _line_hint() -> String:
 				return line.load_blocker(loaded)
 			return "[ E ] Carry " + target.data.object_title.to_lower()
 		if "steel" in target.data.connections and not Connections.owned("plasma", state):
-			return "The cutter is sold at the %s" % Travel.market()
+			return "The cutter is sold at the depot"
 		return ""
 	if line.shredding:
 		return "Shredding %s   /   %d%%" % [line.shredding_title(), floori(100 * line.shred_fraction)]

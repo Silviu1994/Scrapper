@@ -36,7 +36,7 @@ Rounds 3 to 6 can be placed on the open plot, so any of them can move ahead of t
 
 As step 2 in [the empty Family house](round-2-family-house.md#step-2-lining).
 
-**Done when:** a check covers that lining comes off before the steel behind it, and that a lined house saves and reloads.
+**Done when:** a check covers opening the wall from either side, reaching the wool through either opening, and saving and reloading a lined house.
 
 **Playtest:** does it feel like a home? Is the extra layer fun or too long?
 

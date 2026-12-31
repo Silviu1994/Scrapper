@@ -35,11 +35,6 @@ static func build(root: Node3D, spec: Dictionary) -> void:
 			Geo.rounded_box(root, Vector3(absf(hinge.x - point.x) + 0.028, 0.055, 0.012),
 					Vector3((point.x + hinge.x) * 0.5, point.y, spec.size.z * 0.5), color, 0.005)
 			Geo.drum(root, 0.012, 0.033, Vector3(hinge.x, point.y, hinge.z), color)
-		if not spec.exterior_door:
-			# The middle guide locates the leaf between the two removable hinges.
-			Geo.rounded_box(root, Vector3(0.048, 0.046, 0.012),
-					Vector3(hinge.x + 0.021, 0, spec.size.z * 0.5), DARK_STEEL, 0.004)
-			Geo.drum(root, 0.012, 0.033, Vector3(hinge.x, 0, hinge.z), DARK_STEEL)
 		if not spec.right_hinge:
 			_handle(root, spec.size, spec.exterior_door)
 

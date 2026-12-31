@@ -129,7 +129,7 @@ static func restore(line: ScrapLine, save: SolSave) -> void:
 		line.catalog[id] = found[i][0]
 		line.own_loose(id, entry.place)
 
-# What leaves a finished job: the parts rack, a component in the hands, and what was kept without a place.
+# What leaves a finished job: the parts rack and what was kept without a place.
 static func components(line: ScrapLine, save: SolSave) -> Array[Dictionary]:
 	var kept: Array[Dictionary] = []
 	for entry: Dictionary in save.components:
@@ -137,39 +137,14 @@ static func components(line: ScrapLine, save: SolSave) -> Array[Dictionary]:
 			kept.append(entry.duplicate())
 	for id: String in line.racked_parts:
 		kept.append(_entry(line.catalog[id], line.racked_parts[id]))
-	if line.held and line.is_valuable(line.held):
-		var place := _free_place(line.racked_parts, line.catalog, Slots.size_of(line.catalog[line.held]))
-		if not place.is_empty():
-			kept.append(_entry(line.catalog[line.held], place))
 	return kept
 
-# A component in the hands that comes along goes to the place the save gave it, so the line and the save agree
-# while the truck still stands there.
-static func rack_held(line: ScrapLine, town: ScrapTown) -> void:
-	var id := line.held
-	if not id or not line.is_valuable(id):
-		return
-	var place := _free_place(line.racked_parts, line.catalog, Slots.size_of(line.catalog[id]))
-	if place.is_empty():
-		return
-	line.racked_parts[id] = place
-	line.held = ""
-	town.place_on_rack(town.parts[id])
-
-# The title of a component in the hands that the rack has no room left for, or nothing.
-static func left_in_hand(line: ScrapLine) -> String:
-	if not line.held or not line.is_valuable(line.held):
-		return ""
-	var size := Slots.size_of(line.catalog[line.held])
-	return "" if _free_place(line.racked_parts, line.catalog, size) else line.catalog[line.held].title
-
-# The components brought from earlier jobs that don't lie on the rack, nor come along in the hands: on the
-# ground, on the cart or built into something. FINISH leaves them behind. One in the hands that the rack has
-# no room for is left_in_hand's.
+# The components brought from earlier jobs that don't lie on the rack: on the ground, on the cart or built
+# into something. Driving back leaves them behind.
 static func left_behind(line: ScrapLine) -> PackedStringArray:
 	var titles := PackedStringArray()
 	for id: String in line.catalog:
-		if line.catalog[id].get("kept", false) and id != line.held and not line.racked_parts.has(id):
+		if line.catalog[id].get("kept", false) and not line.racked_parts.has(id):
 			titles.append(line.catalog[id].title)
 	return titles
 

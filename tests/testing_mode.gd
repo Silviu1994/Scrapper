@@ -134,6 +134,7 @@ func run() -> void:
 			"lift": await _show_lift(entry)
 			"hall": await _show_hall(entry)
 			"badge": await _show_badge(entry)
+			"kiosk": await _show_kiosk(entry)
 			_: await _take_apart(entry)
 		pictures = had_pictures
 	finish()
@@ -173,8 +174,8 @@ func _l2_repairs() -> void:
 	player.set_physics_process(false)
 	player.tool.set_physics_process(false)
 	line = game.state.line
-	check(line.contract != null and line.job_met() and not game.town.crawler.has_node("ContractButton")
-		and not player.tool.stowed(), "The Mine hall preview has tools and no FINISH")
+	check(line.contract != null and line.job_met()
+		and not player.tool.stowed(), "The Mine hall preview has tools")
 	var world := game.get_node("World") as WorldEnvironment
 	check(not world.environment.fog_enabled and not game.sites.find_child("WindblownDust", true, false),
 		"The Mine hall preview has neither airborne dust nor distance haze")
@@ -2412,6 +2413,31 @@ func _show_badge(entry: Dictionary) -> void:
 			await _view("%s_%s" % [entry.name, row[0]], entry.origin + Vector3(-0.1, 0.05, -0.55), entry.origin)
 	PlayerName.forget()
 
+# Aimed at from in front, it opens its screen. Walked into from any side, it stands.
+func _show_kiosk(entry: Dictionary) -> void:
+	var kiosk: SolKiosk = entry.kiosk
+	player.global_position = kiosk.to_global(Vector3(0, 0.02, 2.0))
+	await physics_frame
+	await physics_frame
+	look(kiosk.to_global(Vector3(0, 1.45, SolKiosk.DEPTH * 0.5)))
+	check(tool.target == kiosk and game.hud.kiosk_prompt(kiosk) == "[ E ]   Open", "The kiosk is aimed at")
+	press_e()
+	check(game.kiosk_screen.visible and paused and game.kiosk_screen.job_page.is_visible_in_tree(), "E opens its screen on the jobs")
+	game.kiosk_screen.close.pressed.emit()
+	for side: Vector3 in [Vector3.BACK, Vector3.FORWARD, Vector3.LEFT, Vector3.RIGHT]:
+		player.global_position = kiosk.to_global(side * 2.0 + Vector3.UP * 0.02)
+		player.velocity = Vector3.ZERO
+		for i in 90:
+			await physics_frame
+			player.rotation.y = atan2(side.x, side.z)
+			player.step(Vector3.FORWARD, player.walk_speed, STEP)
+		var at := kiosk.to_local(player.global_position)
+		check(absf(at.x) > SolKiosk.WIDTH * 0.5 + 0.2 or absf(at.z) > SolKiosk.DEPTH * 0.5 + 0.2,
+				"It can't be walked through from %s: stopped at %s" % [side, at])
+	if pictures:
+		await _view(entry.name + "_front", kiosk.to_global(Vector3(0, 1.6, 4.6)), kiosk.to_global(Vector3(0, 1.25, 0)))
+		await _view(entry.name + "_side", kiosk.to_global(Vector3(3.6, 1.9, 3.0)), kiosk.to_global(Vector3(0, 1.2, 0)))
+
 # A wall, floor or roof change is looked at, not taken apart: the house suites do that.
 func _show_room(entry: Dictionary) -> void:
 	var pose := stage.layout.pose(entry.item)
@@ -2421,6 +2447,8 @@ func _show_room(entry: Dictionary) -> void:
 	if entry.name == "house:family_house":
 		await _house_doors("plot_%03d_" % entry.item)
 		await _house_roof("plot_%03d_" % entry.item, pose)
+		if pictures:
+			await _view("house_siding_foot", pose * Vector3(-11.1, 1.10, 8.0), pose * Vector3(-8.8, 0.42, 5.85))
 	if entry.bare:
 		await _top_screw(entry.name, own)
 	if not pictures:
@@ -2488,6 +2516,7 @@ func _house_roof(prefix: String, pose: Transform3D) -> void:
 	if not pictures:
 		return
 	await _view("house_ridge", pose * Vector3(-7.0, 8.0, 5.0), pose * Vector3(-2.0, 5.6, 0))
+	await _view("house_roof_seams", pose * Vector3(-5.4, 6.1, 4.4), pose * Vector3(-3.0, 4.55, 2.4))
 	await _view("house_porch_iron", pose * Vector3(-4.5, 4.2, 11.5), pose * Vector3(0, 2.6, 7.2))
 	await _view("house_porch_under", pose * Vector3(-1.0, 0.9, 9.0), pose * Vector3(0.3, 2.7, 7.0))
 	# With the iron off the porch, its frame.
@@ -2512,9 +2541,9 @@ func _house_doors(prefix: String) -> void:
 		and [front, other].all(func(leaf: ScrapComponent) -> bool:
 			return leaf.data.requires.is_empty() and line.blocker(leaf.id, 0).is_empty()),
 		"Neither front leaf waits for the porch light or roof")
-	check(inner.bolts.size() == 2 and line.catalog[inner.id + "_jamb"].requires == [inner.id]
+	check(inner.bolts.size() == 3 and line.catalog[inner.id + "_jamb"].requires == [inner.id]
 		and line.catalog.values().any(func(spec: Dictionary) -> bool: return spec.title == "Inner wall" and inner.id + "_jamb" in spec.requires),
-		"The interior jamb supports the single leaf and comes off before the partition panels")
+		"Three bolts hold the inner leaf to its jamb, which comes off before the partition panels")
 	var front_pose := Transform3D(jamb.global_basis, Vector3(jamb.global_position.x, front.global_position.y, jamb.global_position.z))
 	var inner_pose := inner.global_transform
 	if pictures:

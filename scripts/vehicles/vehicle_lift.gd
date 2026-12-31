@@ -174,6 +174,8 @@ func _complaint(found: Array, loaded: bool) -> String:
 				return "Step back from the lift"
 			return "Step off the %s first" % word if at.y > ON_IT else "Step out from under the %s" % word
 	for thing: Object in things:
+		if thing is Compactor or thing is Station and (thing as Station).title == "Compactor handle":
+			return "The compactor is in the way"
 		if thing is Cart or thing is CartHandle:
 			return "The cart is in the way"
 		if thing is Gear:

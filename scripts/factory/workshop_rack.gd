@@ -15,6 +15,8 @@ var line: ScrapLine
 var _stack := MultiMesh.new()
 var _carried: Node3D
 var _preview: MeshInstance3D
+# Where the ingot in hand will go.
+var _next: MeshInstance3D
 var _slot: Array = []
 var _issue := ""
 
@@ -44,13 +46,16 @@ func setup(model: ScrapLine, for_iron: bool, tool: Node3D) -> void:
 		for i in range(1, heights.size()):
 			_shape(Vector3(Slots.WIDTH, 0.06, Slots.FRAME_DEPTH), Vector3(0, heights[i] - 0.03, 0))
 		_preview = Geo.box(self, Vector3.ONE, Vector3.ZERO, "ffffff")
-		var tint := StandardMaterial3D.new()
-		tint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		tint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		tint.albedo_color = Color("71f4d05a")
-		_preview.material_override = tint
+		_preview.material_override = _tint()
 		_preview.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_preview.hide()
+
+func _tint() -> StandardMaterial3D:
+	var tint := StandardMaterial3D.new()
+	tint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	tint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	tint.albedo_color = Color("71f4d05a")
+	return tint
 
 func _shape(size: Vector3, center: Vector3) -> void:
 	var collider := CollisionShape3D.new()
@@ -76,6 +81,9 @@ func _build_stock(tool: Node3D) -> void:
 		_stack.set_instance_transform(i, Transform3D(Basis.IDENTITY, pos))
 	bars.multimesh = _stack
 	add_child(bars)
+	_next = Art.ingot(self)
+	_next.material_override = _tint()
+	_next.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# Held low to the right, long side running away from the player.
 	_carried = Geo.group(tool, Vector3(0.45, -0.43, -0.94), "CarriedIron")
 	_carried.rotation_degrees = Vector3(8, 14, 0)
@@ -89,6 +97,9 @@ func _build_stock(tool: Node3D) -> void:
 func _refresh() -> void:
 	_stack.visible_instance_count = line.racked_iron
 	_carried.visible = line.held_iron > 0
+	_next.visible = line.held_iron > 0 and line.racked_iron < _stack.instance_count
+	if _next.visible:
+		_next.transform = _stack.get_instance_transform(line.racked_iron)
 
 func status() -> String:
 	if iron:

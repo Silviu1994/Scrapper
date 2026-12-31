@@ -21,7 +21,7 @@ const AISLE_ACROSS: Array[float] = [0.0, -0.7, 0.7]
 var is_crouching := false
 var climbable: Ladder # The workshop's ladder.
 var ladder: Ladder # The one being climbed, or null.
-var pushing: Cart # The cart whose handle is held, or null.
+var pushing: Pushable # The cart or the compactor whose handle is held, or null.
 var climbing := PackedVector3Array() # Where the feet still go, pulling up over a ledge.
 var _ctrl_held := false
 var _standing_height: float

@@ -5,6 +5,9 @@ uniform sampler2D wear : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform vec3 light : source_color;
 uniform vec3 dark : source_color;
 uniform bool tiles;
+uniform bool weathered;
+
+#include "res://data/materials/salvage_rust.gdshaderinc"
 
 varying vec2 metres;
 
@@ -35,7 +38,16 @@ void fragment() {
 	vec2 gap = abs(fract(at + 0.5) - 0.5) * size;
 	vec2 cut = (1.0 - smoothstep(vec2(0.0), 0.003 + pixel, gap)) * min(vec2(1.0), 0.005 / pixel);
 	base *= (1.0 + 0.3 * stain + 0.16 * scuff) * (1.0 - 0.5 * max(cut.x, cut.y));
+	float roughness = clamp((tiles ? 0.5 : 0.62) + 0.4 * stain, 0.35, 0.9);
+	if (weathered) {
+		float cloud = rust_noise(metres * 1.15 + vec2(3.2, 8.9));
+		float grit = rust_noise(metres * 26.0 + vec2(6.7, 3.4));
+		float dust = smoothstep(0.47, 0.80, cloud + 0.23 * scuff) * (0.18 + 0.19 * grit);
+		vec3 powder = mix(base * 0.78, vec3(0.39, 0.30, 0.20), 0.68);
+		base = mix(base, powder, dust);
+		roughness = mix(roughness, 0.94, dust);
+	}
 	ALBEDO = base;
-	ROUGHNESS = clamp((tiles ? 0.5 : 0.62) + 0.4 * stain, 0.35, 0.9);
+	ROUGHNESS = roughness;
 	SPECULAR = 0.3;
 }

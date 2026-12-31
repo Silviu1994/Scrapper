@@ -103,14 +103,14 @@ Siding would add 8.
 1. Carry it to the frame. A free place that fits shows a green preview. Press E: the piece hangs there, loose.
 2. Hold the right tool on each screw or bolt, for as long as undoing it takes. With the last one it is fixed.
    Insulation has none and is fixed at once.
-3. Order: outside in, the exact reverse of taking apart. A piece needs what lies behind it. The insulation waits for its
+3. Order: outside in. A piece needs what lies behind it. The insulation waits for its
    steel, the wood panel for its insulation.
 4. Wrong place, order or size: the preview is red, one line says why, and the piece stays in the hands.
 5. The player picks the metre for the door and each window. A 2 m panel needs two plain sheets behind it, a window panel a window.
 
 **Taking it out**
 
-- A loose piece comes off with E. A fixed one is undone like in any house, outer layer last, and is whole again.
+- A loose piece comes off with E. Undo a fixed piece from the side that exposes its fasteners and take it away whole.
 - A tool turns one way until the piece is fully in or fully out. Changing direction takes a new press.
 - It never pays. The Recycler, Smelter and Burner stand still on your land, and bought pieces never go to a contract, so nothing can be sold.
 - The steel frame can't be cut.

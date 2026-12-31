@@ -29,7 +29,6 @@ func run() -> void:
 	await _corner()
 	await _quitting()
 	await _two_jobs()
-	await _hands_full_rack()
 	await _own_left()
 	await _room_for_iron()
 	await _room_for_components()
@@ -59,12 +58,11 @@ func _stocked(iron: int, kinds: Dictionary, jobs := 1) -> void:
 		data.jobs = {"One house": jobs}
 	_write(JSON.stringify(data))
 
-# A fresh start of the game. With a finished job in the save it opens in the depot, where the player gets up.
+# A fresh start of the game. With a finished job in the save it opens in the depot.
 func _reopen() -> void:
 	paused = false
 	await restore()
 	current_scene = game
-	game._stand_up()
 
 func _adopt(old: int) -> bool:
 	for i in 6:
@@ -88,13 +86,6 @@ func _job() -> void:
 	var old := game.get_instance_id()
 	game._leave(STREET, CONTRACTS.opening)
 	check(await _adopt(old), "A job starts")
-
-func _finish() -> bool:
-	game.use_station(game.get_node("Crawler/ContractButton"))
-	game.contract_screen.confirm.pressed.emit()
-	await physics_frame
-	var old := game.get_instance_id()
-	return line.contract == null and await drive("Depot") and await _adopt(old)
 
 # Kind and place of everything on the parts rack, in one order.
 func _on_rack() -> Array:
@@ -279,11 +270,13 @@ func _two_jobs() -> void:
 	rack_components([held])
 	check(game.town.pick_up(parts[held]) and line.held == held, "A fifth is in the hands")
 	iron_job(0)
-	game.use_station(game.get_node("Crawler/ContractButton"))
-	check("on the rack or in your hands come with you" in game.contract_screen.body.text,
-		"FINISH says what comes along: " + game.contract_screen.body.text)
-	game._close_screen()
-	check(await _finish(), "FINISH")
+	game.use_station(wheel())
+	check(game.sitting.seat == null and game.hud.message == "Put it down first", "With a part in the hands the wheel waits")
+	check(game.town.drop_at(Vector3(-14, 0.3, -62)) and rack_components([held]) and line.held.is_empty(),
+		"and it is put on the rack")
+	var asked := leaving_says()
+	check("on the rack come with you" in asked, "Leaving says what comes along: " + asked)
+	check(await finish_job(), "The job is brought back and handed in")
 	var first := _on_rack()
 	check(game.save.components.size() == 5 and first.size() == 5 and game.save.iron == 3 and line.racked_iron == 3
 		and _one_owner(), "Five components and three ingots are kept, the one on the ground is not")
@@ -293,35 +286,11 @@ func _two_jobs() -> void:
 	check(_on_rack() == first and line.racked_iron == 3 and state.refined.metal == 3 and line.melted == 0 and _one_owner(),
 		"and at the next job")
 	iron_job(0)
-	check(await _finish() and _on_rack() == first and game.save.iron == 3 and game.save.components.size() == 5,
+	check(await finish_job() and _on_rack() == first and game.save.iron == 3 and game.save.components.size() == 5,
 		"A second job later they are the same five, in the same places")
 	check(game.save.jobs == {"One house": 2}, "Both jobs are counted")
 
-# A part in the hands that the full rack has no room for is named before it is left behind.
-func _hands_full_rack() -> void:
-	DirAccess.remove_absolute(sol)
-	await _reopen()
-	var spare: String = line.catalog.keys().filter(func(id: String) -> bool: return line.is_valuable(id))[0]
-	check(rack_components([spare]) and game.town.pick_up(parts[spare]), "A component in the hands")
-	var spec: Dictionary = line.catalog[spare]
-	var size := WorkshopRack.Slots.size_of(spec)
-	var filled := 0
-	while filled < 2000:
-		var place := Kept._free_place(line.racked_parts, line.catalog, size)
-		if not place:
-			break
-		line.catalog["fill/%d" % filled] = spec
-		line.racked_parts["fill/%d" % filled] = place
-		filled += 1
-	check(Kept.left_in_hand(line) == spec.title and Kept.components(line, game.save).size() == filled,
-		"With the rack full the part in the hands is not kept, and is named")
-	iron_job(0)
-	game.use_station(game.get_node("Crawler/ContractButton"))
-	check("The rack is full: the %s in your hands stays behind." % spec.title.to_lower() in game.contract_screen.body.text,
-		"and FINISH says so: " + game.contract_screen.body.text)
-	game._close_screen()
-
-# What the player brought from an earlier job and left off the rack is named at FINISH: it stays behind.
+# What the player brought from an earlier job and left off the rack is named on leaving: it stays behind.
 func _own_left() -> void:
 	_stocked(0, {"compressor": 3})
 	await _reopen()
@@ -329,12 +298,8 @@ func _own_left() -> void:
 	iron_job(0)
 	var own: Array = line.racked_parts.keys()
 	var title: String = line.catalog[own[0]].title.to_lower()
-	var said := func() -> String:
-		game.use_station(game.get_node("Crawler/ContractButton"))
-		var text: String = game.contract_screen.body.text
-		game._close_screen()
-		return text
-	check(not "your own" in said.call().to_lower(), "With all on the rack FINISH names none of them")
+	var said := func() -> String: return leaving_says()
+	check(not "your own" in said.call().to_lower(), "With all on the rack the question names none of them")
 	check(game.town.pick_up(parts[own[0]]) and game.town.drop_at(Vector3(20, 0.3, -52)), "One is left on the ground")
 	check("Your own %s is not on the rack and stays behind." % title in said.call(), "One is named: " + said.call())
 	check(game.town.pick_up(parts[own[1]]) and line.load_cart(), "Another is on the cart")
@@ -354,18 +319,16 @@ func _no_place() -> void:
 	check(aboard > 0 and aboard < 40 and game.save.components.size() == 42, "Not all of 42 kept things find a place")
 	await _job()
 	iron_job(0)
-	check(await _finish() and game.save.count_of("compressor") == 40 and game.save.count_of("traction_motor") == 2,
-		"FINISH keeps what had no place")
-	_at_wheel()
-	game.truck_screen.turn_to("sell")
-	var page: SellPage = game.seat_pages.sell
-	page.rows["compressor"].one.pressed.emit()
+	check(await finish_job() and game.save.count_of("compressor") == 40 and game.save.count_of("traction_motor") == 2,
+		"Leaving keeps what had no place")
+	game.use_station(game.kiosk)
+	game.kiosk_screen.sell_page.rows["compressor"].one.pressed.emit()
 	check(game.save.count_of("compressor") == 39 and game.save.count_of("traction_motor") == 2
-		and page.status.text.begins_with("Sold 1 x compressor"), "A sale still goes through")
-	page.everything.pressed.emit()
-	page.confirm.pressed.emit()
+		and game.kiosk_screen.sell_page.status.text.begins_with("Sold 1 x compressor"), "A sale still goes through")
+	game.kiosk_screen.sell_page.everything.pressed.emit()
+	game.kiosk_screen.sell_page.confirm.pressed.emit()
 	check(game.save.count_of("compressor") == 0 and game.save.count_of("traction_motor") == 2
-		and line.racked_parts.is_empty() and not game.save.has_stock(),
+		and line.racked_parts.is_empty() and not game.save.has_stock() and game.kiosk.prompt() == "[ E ]   Open",
 		"Everything sold leaves what Sol has no price for")
 	game._stand_up()
 
@@ -385,12 +348,12 @@ func _own_size() -> void:
 		"The water pump's motor is kept at its own size, in its own spot")
 	await _job()
 	iron_job(0)
-	check(await _finish(), "A job with it aboard is finished")
+	check(await finish_job(), "A job with it aboard is finished")
 	await _reopen()
 	var big := line.racked_parts.keys().filter(func(id: String) -> bool: return line.catalog[id].size.is_equal_approx(size))
 	check(big.size() == 1 and line.catalog[big[0]].art == load("res://data/objects/water_pump.tres").art
 		and SolSave.price_of(Kept.kind_of(line.catalog[big[0]])) == SolSave.price_of("motor"),
-		"and is still large after FINISH and a restart, at a motor's price")
+		"and is still large after the job and a restart, at a motor's price")
 	var changed := []
 	for spec: Dictionary in appliances().catalog().values():
 		if spec.has("made_for"):
@@ -513,7 +476,7 @@ func _small_first(catalog: Dictionary, ids: Array) -> int:
 			taken[id] = place
 	return ids.size() - taken.size()
 
-# A capped job from the seat to FINISH, with kept parts Sol has no price for aboard: rack just what is
+# A capped job from the kiosk to the hand-in, with kept parts Sol has no price for aboard: rack just what is
 # asked and leave the rest standing.
 func _capped_job() -> void:
 	var prices: Dictionary = SolSave.PRICES.components
@@ -523,13 +486,12 @@ func _capped_job() -> void:
 	_stocked(0, {"compressor": 2})
 	await _reopen()
 	var shown: Dictionary = game._job_at(CONTRACTS.opening)
-	var words := travel_says()
-	check(travel_open("One house") and shown.components < shown.found
+	var words := _card_says()
+	check(_offered() and shown.components < shown.found
 		and "Bring %d of %d components and %d iron" % [shown.components, shown.found, shown.minimum_iron] in words
 		and "Bring these (there: %d components, %d iron)" % [shown.found, shown.iron] in words,
-		"With 2 unsellable parts aboard the travel page asks for %d of %d" % [shown.components, shown.found])
-	var old := game.get_instance_id()
-	check(await drive("One house") and await _adopt(old) and line.job.kinds == shown.kinds and line.job.components == shown.components
+		"With 2 unsellable parts aboard the kiosk's card asks for %d of %d" % [shown.components, shown.found])
+	check(await _take_job() and line.job.kinds == shown.kinds and line.job.components == shown.components
 		and line.job.found == shown.found, "The job there asks for the same")
 	var chosen: Array = line.job.parts
 	# One at a time, in the order they were counted in.
@@ -546,9 +508,9 @@ func _capped_job() -> void:
 		line.scrap = ScrapLine.SCRAP_PER_INGOT
 		line.press_furnace()
 		line.advance(60.0)
-	check(extras == shown.found - shown.components and line.job_met() and await _finish()
+	check(extras == shown.found - shown.components and line.job_met() and await finish_job()
 		and game.save.components.size() == shown.components + 2,
-		"and FINISH works with %d left on the street" % extras)
+		"and the job is handed in with %d left on the street" % extras)
 	prices["compressor"] = price
 	var back := PlotLayout.new()
 	back.build_street()
@@ -563,28 +525,46 @@ func _nothing_to_sell() -> void:
 	check(Kept.refusal(save, Kept.asked_job(save, catalog, 0.5), catalog).is_empty(),
 		"nor to sell what Sol has no price for")
 
-# Whether the travel page keeps the street's job dark, and says why.
-func _refuses(why: String) -> bool:
-	return not travel_open("One house") and why in travel_says()
+# Everything the kiosk's job page says, and whether the street's job can be taken there.
+func _card_says() -> PackedStringArray:
+	game.use_station(game.kiosk)
+	var said: PackedStringArray = game.kiosk_screen.job_page.said_lines()
+	game.kiosk_screen.close.pressed.emit()
+	return said
 
-# Takes the street's job from the seat.
+func _offered() -> bool:
+	game.use_station(game.kiosk)
+	var open: bool = not game.kiosk_screen.job_page.take["One house"].disabled
+	game.kiosk_screen.close.pressed.emit()
+	return open
+
+# Whether the kiosk keeps the street's job dark, and says why.
+func _refuses(why: String) -> bool:
+	return not _offered() and why in _card_says()
+
+# Takes the street's job at the kiosk and drives there from the wheel.
 func _take_job() -> bool:
-	var old := game.get_instance_id()
-	return await drive("One house") and await _adopt(old)
+	if not _offered():
+		return false
+	hand_in_and_take()
+	if not await drive("One house"):
+		return false
+	await adopt()
+	return true
 
 func _room_for_iron() -> void:
 	_stocked(54, {})
 	await _reopen()
 	check(_refuses("No room for more ingots, this job needs 47. Sell first."),
-		"A full rack of ingots says so: %s" % [travel_says()])
-	_stocked(8, {})
+		"A full rack of ingots says so: %s" % [_card_says()])
+	_stocked(10, {})
 	await _reopen()
-	check(_refuses("Room for 46 more ingots, this job needs 47. Sell first."),
-		"Eight ingots leave no room: %s" % [travel_says()])
-	check(not await drive("One house"), "and the job is not taken")
+	check(_refuses("Room for 44 more ingots, this job needs 47. Sell first."),
+		"Ten ingots leave no room: %s" % [_card_says()])
+	check(not await _take_job(), "and the job is not taken")
 	_stocked(7, {})
 	await _reopen()
-	check(travel_open("One house"), "With seven there is just room")
+	check(_offered(), "With seven there is just room")
 	check(await _take_job() and line.contract != null and line.racked_iron == 7, "The job is taken")
 	for i in 47:
 		if line.ready_iron:
@@ -593,7 +573,7 @@ func _room_for_iron() -> void:
 		line.scrap = ScrapLine.SCRAP_PER_INGOT
 		line.press_furnace()
 		line.advance(60.0)
-	check(rack_components() and line.job_met() and await _finish() and game.save.iron == 54 and line.racked_iron == 54,
+	check(rack_components() and line.job_met() and await finish_job() and game.save.iron == 54 and line.racked_iron == 54,
 		"and finished, with a full iron rack")
 
 func _room_for_components() -> void:
@@ -611,10 +591,12 @@ func _room_for_components() -> void:
 	_stocked(0, {"compressor": fits + 1})
 	await _reopen()
 	check(_refuses("No room on the rack for this job's 37 components. Sell first."),
-		"The travel page refuses it: %s" % [travel_says()])
+		"The kiosk refuses it: %s" % [_card_says()])
+	check(game.hud.way == "Sell first at the Sol kiosk",
+		"and with no room for it the depot says to sell: " + game.hud.way)
 	_stocked(0, {"compressor": fits})
 	await _reopen()
-	check(travel_open("One house"), "With one compressor less it is offered")
+	check(_offered(), "With one compressor less it is offered")
 	check(await _take_job() and rack_components() and line.still_missing().components == 0,
 		"and all 37 fit beside the kept ones")
 	for i in line.job.minimum_iron:
@@ -624,5 +606,5 @@ func _room_for_components() -> void:
 		line.scrap = ScrapLine.SCRAP_PER_INGOT
 		line.press_furnace()
 		line.advance(60.0)
-	check(await _finish() and game.save.components.size() == fits + 37 and line.racked_parts.size() == fits + 37,
+	check(await finish_job() and game.save.components.size() == fits + 37 and line.racked_parts.size() == fits + 37,
 		"The job is finished and everything stays")

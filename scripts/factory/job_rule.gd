@@ -71,9 +71,12 @@ static func counted(title: String, count: int) -> String:
 				else name + "s")
 	return "%d %s" % [count, name]
 
-# What FINISH says when pressed too early.
-static func still_to_bring(lacking: Dictionary) -> String:
-	return "Still to bring: " + listed(lacking)
+# The same for a small screen: past four kinds the components are only counted.
+static func shortly(lacking: Dictionary) -> String:
+	if lacking.kinds.size() <= 4:
+		return listed(lacking)
+	var said := counted("component", lacking.components)
+	return said + (", %d iron" % lacking.iron if lacking.iron else "")
 
 # "2 motherboards, 1 pump, 12 iron", or nothing.
 static func listed(lacking: Dictionary) -> String:

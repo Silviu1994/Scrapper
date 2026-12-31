@@ -1,7 +1,7 @@
 class_name TravelPlace
 extends Resource
 
-# One place on the truck's travel page: a job, or a map with nothing to take apart. The list is in
+# One place the truck can drive to: a job, or a map with nothing to take apart. The list is in
 # data/contracts.tres. A place with a condition of its own extends this and overrides `blocker`.
 ## The job done there, or null.
 @export var contract: ContractTerms

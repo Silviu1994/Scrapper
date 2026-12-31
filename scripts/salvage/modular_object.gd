@@ -57,6 +57,8 @@ static func build_art(shell: Node3D, spec: Dictionary) -> Node3D:
 		Geo.clean_salvage_finish(body)
 	elif spec.get("map_symbol", "") == "furniture":
 		Geo.soil_furniture(body, spec)
+	elif spec.has("house_surface"):
+		Geo.soil_house_surface(body, spec)
 	return body
 
 static func _build_art(body: Node3D, spec: Dictionary) -> void:

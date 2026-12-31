@@ -3,9 +3,9 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $affected = Join-Path $PSScriptRoot 'affected.ps1'
 $appliance = 'appliance_smoke crafting_smoke panel_library countertop_clearance lids'
-$testing = 'testing:toy_box testing:mirror testing:kettle testing:washer testing:dryer testing:dishwasher testing:oven testing:countertop_oven testing:microwave testing:fridge testing:chest_freezer testing:air_conditioner testing:television testing:indoor_ac testing:water_heater testing:boiler testing:vehicle_lift testing:id_badge testing:home_battery testing:home_battery_2 testing:home_battery_3 testing:air_compressor testing:distribution_cabinet testing:water_pump testing:house_doors'
+$testing = 'testing:toy_box testing:mirror testing:kettle testing:washer testing:dryer testing:dishwasher testing:oven testing:countertop_oven testing:microwave testing:fridge testing:chest_freezer testing:air_conditioner testing:television testing:indoor_ac testing:water_heater testing:boiler testing:vehicle_lift testing:id_badge testing:sol_kiosk testing:home_battery testing:home_battery_2 testing:home_battery_3 testing:air_compressor testing:distribution_cabinet testing:water_pump testing:house_doors'
 $cases = @(
-    @('compactor empty_plot throwing demo_job', 'scripts/factory/compactor.gd', 'tests/compactor.gd'),
+    @('compactor empty_plot throwing demo_job ramp cart', 'scripts/factory/compactor.gd', 'tests/compactor.gd'),
     @('testing:truck_garage', 'data/maps/truck_garage.tres', 'tools/truck_garage_preview.tscn', 'tools/Truck garage.cmd', 'tests/truck_garage.gd'),
     @('mining_truck', 'data/vehicles/mining_truck.tres', 'data/vehicles/parts/mine_tyre.tres',
         'scripts/vehicles/mining_truck_art.gd', 'tests/mining_truck.gd'),
@@ -34,6 +34,7 @@ $cases = @(
     @($appliance, 'scripts/salvage/washer_art.gd', 'scripts/salvage/washer_chassis_art.gd', 'scripts/salvage/washer_drive_art.gd', 'scripts/salvage/washer_drive_art.gd.uid', 'scripts/salvage/washer_glass.gdshader'),
     @('empty_plot', 'Test Yard.cmd', 'tests/empty_plot.gd'),
     @('testing:house_doors family_house street empty_plot', 'scripts/salvage/house_door_art.gd'),
+    @('family_house street', 'scripts/sites/room_floor.gd', 'data/materials/floor.gdshader'),
     @('testing:air_compressor bench shredder_feed', 'data/objects/air_compressor.tres', 'data/objects/components/piston_compressor_head.tres',
         'scripts/salvage/air_compressor_art.gd', 'scripts/salvage/air_compressor_guard_art.gd', 'scripts/salvage/piston_compressor_head_art.gd'),
     @('testing:distribution_cabinet bench shredder_feed', 'data/objects/distribution_cabinet.tres',
@@ -73,6 +74,8 @@ $cases = @(
     @('stacking', 'scripts/salvage/kitchenware.gd', 'data/objects/kettle.tres'),
     @('family_house', 'scripts/salvage/radiators.gd'),
     @('testing:toy_box', 'scripts/player/screwdriver.gd'),
+    @('screws testing:toy_box', 'scripts/salvage/scrap_component.gd'),
+    @('screws', 'tests/screws.gd'),
     @('testing:radiator testing:low_table', 'scripts/player/wrench.gd', 'scripts/salvage/device_carry.gd'),
     @('family_house street', 'data/rooms/kitchen.tres'),
     @('plot_smoke family_house street', 'data/objects/building_modules.tres', 'scripts/sites/asphalt.gd'),
@@ -81,13 +84,15 @@ $cases = @(
     @('family_house street ladder bench', 'scripts/salvage/gable_roof_art.gd'),
     @('throwing', 'scripts/player/roof_slide.gd'),
     @('street', 'scripts/sites/platform.gd', 'scripts/sites/front_yard.gd', 'data/materials/dirt.gdshader', 'data/materials/driveway.gdshader'),
+    @('menu', 'scripts/systems/settings.gd', 'scripts/ui/settings_page.gd', 'scripts/ui/frame_counter.gd', 'scripts/ui/title_screen.gd', 'scenes/title.tscn', 'data/materials/colony_salvage.png', 'tests/menu.gd'),
+    @('menu empty_plot', 'project.godot'),
     @('audio', 'scripts/systems/game_audio.gd'),
     @('car empty_plot lift mining_truck', 'data/vehicles/sol_hatchback.tres', 'scripts/vehicles/car_art.gd'),
     @('lift mining_truck', 'scripts/vehicles/vehicle_lift.gd', 'scripts/vehicles/lift_art.gd'),
     @('lift', 'tools/vehicle_lift_preview.tscn', 'tests/lift.gd'),
     @('car', 'data/materials/vehicle_paint.gdshader', 'tests/car.gd'),
     @('lids', 'tests/lids.gd'),
-    @('contract selling depot seat demo_job', 'data/contracts.tres', 'scripts/ui/contract_screen.gd', 'scripts/factory/contract_button.gd', 'tests/contract.gd'),
+    @('contract selling depot seat demo_job', 'data/contracts.tres', 'scripts/ui/contract_screen.gd', 'tests/contract.gd'),
     @('demo_job', 'scripts/factory/first_day.gd', 'scripts/salvage/place_things.gd', 'scripts/ui/skip_start.gd', 'tests/demo_job.gd'),
     @('seat depot round_trip demo_job', 'scripts/factory/contract_list.gd'),
     @('selling', 'tests/selling.gd'),
@@ -97,7 +102,8 @@ $cases = @(
     @('kept_parts selling', 'scripts/factory/kept_stock.gd', 'scripts/factory/sol_prices.gd', 'scripts/ui/sell_page.gd',
         'data/prices.tres'),
     @('kept_parts selling demo_job', 'scripts/systems/sol_save.gd'),
-    @('selling', 'scripts/factory/sol_bill.gd', 'scripts/ui/bill_page.gd', 'data/sol_bill.tres'),
+    @('selling demo_job', 'scripts/factory/sol_bill.gd', 'scripts/ui/bill_page.gd', 'scripts/ui/kiosk_screen.gd', 'scripts/ui/job_page.gd', 'data/sol_bill.tres'),
+    @('selling depot demo_job testing:sol_kiosk', 'scripts/factory/sol_kiosk.gd'),
     @('empty_plot depot street testing:truck_garage', 'data/maps/street.tres', 'scripts/sites/plot_yard.gd'),
     @('shredder_feed contract', 'scripts/factory/push_button.gd'),
     @('ladder', 'scripts/ladder/ladder.gd', 'tests/ladder.gd'),

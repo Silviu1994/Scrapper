@@ -104,16 +104,45 @@ func _in_game() -> void:
 	check(layout.save(slot).is_empty(), "Save a washer against the rear wall")
 	await restore()
 	var pipes: Node3D = game.pipes
-	var wall := "plot_000_wall_rear_12"
+	# Work on the pipe run beside the washer, where there is room to stand.
+	var wall := "plot_000_wall_rear_11"
 	var piece := pipes.get_node_or_null(NodePath(wall)) as Node3D
 	check(piece != null and piece.visible and piece.get_child_count() > 0, "The plot loads with pipes in the rear wall")
-	var batt: String = line.catalog[wall].requires.filter(func(id: String) -> bool:
-		return line.catalog[id].kind == "insulation")[0]
+	if piece == null:
+		return
+	var sheet: ScrapComponent = parts[wall]
+	var batt: String = sheet.data.inner_cover[1]
 	var board: String = line.catalog[batt].behind
+	var siding: String = sheet.data.under
 	check(not game.town.pick_up(parts[batt]), "The wool can't be pulled through the lining")
 	check(strip(board) and parts[batt].shell.visible and piece.visible,
 		"Behind the lining the wool shows, with the pipes still there")
 	check(game.town.drop_at(Vector3(-20, 0.3, -62)) and strip(batt) and piece.visible, "Pulling the batt leaves the pipes")
 	check(game.town.drop_at(Vector3(-24, 0.3, -62)), "Set it down")
-	check(strip(wall), "Then the steel sheet comes off")
+	await physics_frame
+	await physics_frame
+	var missed := []
+	for i in sheet.rear_bolts.size():
+		if _aim_at_nut(sheet, i):
+			turn_bolt(10.0)
+		if line.progress(wall, i) < 1.0:
+			missed.append(i)
+	check(wall in line.ready and piece.visible and line.installed(siding) and not game.town.pick_up(sheet),
+		"Every wall bolt can be undone from inside. The siding holds the loose sheet and pipes in place. Missed %s" % [missed])
+	check(strip(siding) and game.town.drop_at(Vector3(-28, 0.3, -62)) and game.town.pick_up(sheet),
+		"Taking the siding now lets you lift the sheet")
 	check(not piece.visible, "The pipes in that metre of wall go with the sheet, so nothing floats")
+
+func _aim_at_nut(sheet: ScrapComponent, index: int) -> bool:
+	var head := sheet.rear_bolts[index]
+	var point := head.global_position
+	var inward := head.global_basis.z
+	for away: float in [1.0, 1.4, 2.0]:
+		for angle: float in [0.0, 0.35, -0.35, 0.7, -0.7]:
+			var stand := point + inward.rotated(Vector3.UP, angle) * away
+			stand.y = game.plot.Platform.height_at(game.plot, stand) + 0.01
+			player.global_position = stand
+			look(point)
+			if tool.target == sheet and tool.bolt_index == index:
+				return true
+	return false

@@ -1,7 +1,7 @@
 extends "res://tests/play_fixture.gd"
 
 # The loading bay: the whole truck stands between a fence and a shut gate, the player walks round it and
-# in by all three ways, nothing leads out and nothing in it can be used. Then two visits from the street and
+# in by all three ways, nothing leads out and only Sol's kiosk in it can be used. Then two visits from the street and
 # back, which leave both places and the radio as they were.
 const CONTRACTS := preload("res://data/contracts.tres")
 const STREET := preload("res://data/maps/street.tres")
@@ -49,6 +49,7 @@ func run() -> void:
 	await _idle()
 	_gate()
 	_free_floor()
+	await _kiosk()
 	await _hung()
 	await _round_the_truck()
 	_fenced()
@@ -71,7 +72,7 @@ func _data() -> void:
 	check(STREET.boards() == Rect2(-30, -100, 68, 50) and STREET.workshop_pose().origin.is_equal_approx(Vector3(7, 1.08, -90))
 		and STREET.kit and STREET.gate < 0, "The street is where it was, with all its kit")
 	check(CONTRACTS.opening.map == STREET and CONTRACTS.places.map(func(place: TravelPlace) -> String: return place.title())
-		== ["One house", "Depot"], "The game opens on the street, and the truck goes to the house and the depot")
+		== ["Depot", "One house"], "The game opens on the street, and the truck goes to the house and the depot")
 	check(bounds.size.is_equal_approx(Vector2(32.5, 14)) and not DEPOT.kit,
 		"About 32 by 14, the truck inside and its machines off: %s" % [bounds])
 	var pose := DEPOT.workshop_pose()
@@ -83,12 +84,17 @@ func _data() -> void:
 		var nose := ramp_top + Layout.front(panels)
 		check(nose < bounds.end.x - 0.2, "A truck of %d panels stands inside, %.1f m short of the gate" % [panels, bounds.end.x - nose])
 
-# The player is found at the wheel, the screen on and Sol's pages lit, and gets up.
+# The player is found at the wheel, the screen on with only places to drive to, and gets up.
 func _seated() -> void:
 	game._show_screen()
-	check(game.sitting.seat != null and game.truck_screen.visible and ["travel", "sell", "buy", "bill"].all(
-			func(tab: String) -> bool: return not game.truck_screen.pages[tab].tab.disabled),
-			"The player arrives at the wheel, with selling, buying and the bill on the screen")
+	var buttons: Array = game.truck_screen.find_children("*", "Button", true, false).map(
+			func(button: Button) -> String: return button.text)
+	var lit: Array = game.truck_screen.find_children("*", "Button", true, false).filter(
+			func(button: Button) -> bool: return not button.disabled).map(
+			func(button: Button) -> String: return button.text)
+	check(game.sitting.seat != null and game.truck_screen.visible and buttons == ["Drive there", lit[0]]
+			and lit == ["Stand up   [ E / Esc / W A S D ]"],
+			"The player arrives at the wheel, and with no job the screen offers nothing to press: %s" % [buttons])
 	game._stand_up()
 	check(game.sitting.seat == null and game.hud.visible and not paused, "and can get up")
 	player.global_position = DEPOT.arrival
@@ -103,6 +109,8 @@ func _arrival() -> void:
 		and game.town.cart == null, "Nothing can be worked or carried")
 	check(crawler.ramp.progress == 0.0 and crawler.ramp.buttons.is_empty(), "The ramp is down and stays down")
 	check(crawler.side_doors.all(func(door: SideDoor) -> bool: return door.progress == 0.0), "Both cab doors are shut")
+	check(game.kiosk != null and game.find_children("*", "StaticBody3D", true, false).filter(
+		func(body: Node) -> bool: return body is SolKiosk).size() == 1, "One Sol kiosk stands in the bay")
 
 func _kit_nodes() -> Array:
 	var found := []
@@ -168,6 +176,8 @@ func _free(area: Rect2) -> bool:
 	query.transform.origin = Vector3(area.get_center().x, 1.06, area.get_center().y)
 	query.collision_mask = 3
 	query.exclude = [player.get_rid()]
+	if game.kiosk:
+		query.exclude += [game.kiosk.get_rid()]
 	return player.get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty()
 
 func _free_floor() -> void:
@@ -176,7 +186,37 @@ func _free_floor() -> void:
 		foot - bounds.position.x - 0.3, bounds.size.y - 0.3)
 	player.global_position = Vector3(bounds.end.x - 2, 0.02, bounds.position.y + 1)
 	check(floor_area.size.x > 5.5 and floor_area.size.y > 13.5 and _free(floor_area),
-		"The floor behind the ramp is free, with room for a fridge and a Recycler: %s" % [floor_area])
+		"Beside Sol's kiosk the floor behind the ramp is free, with room for a fridge and a Recycler: %s" % [floor_area])
+
+# The kiosk is seen from the ramp, cannot be walked through and answers E.
+func _kiosk() -> void:
+	var kiosk: SolKiosk = game.kiosk
+	var window := root.size
+	# A headless window is square. The kiosk stands where the game's wide screen shows it.
+	root.size = Vector2i(1600, 900)
+	player.global_position = crawler.to_global(Vector3(0, 0.02, 0.5))
+	look(Vector3(ramp_top - 6.0, 1.0, DEPOT.center.y))
+	check(player.eyes.is_position_in_frustum(kiosk.global_position + Vector3.UP * 1.6),
+		"Walking out down the ramp, the kiosk is in view")
+	root.size = window
+	var through := []
+	for side: Vector3 in [kiosk.global_basis.z, -kiosk.global_basis.z, kiosk.global_basis.x, -kiosk.global_basis.x]:
+		player.global_position = Vector3(kiosk.global_position.x, 0.02, kiosk.global_position.z) + side * 1.8
+		player.velocity = Vector3.ZERO
+		for i in 90:
+			await physics_frame
+			player.rotation.y = atan2(side.x, side.z)
+			player.step(Vector3.FORWARD, player.walk_speed, STEP)
+		if (player.global_position - kiosk.global_position).dot(side) < 0.6:
+			through.append(side)
+	check(through.is_empty(), "The kiosk cannot be walked through: %s" % [through])
+	player.global_position = Vector3(kiosk.global_position.x, 0.02, kiosk.global_position.z) + kiosk.global_basis.z * 1.8
+	look(kiosk.global_position + Vector3.UP * 1.4)
+	check(tool.target == kiosk and kiosk.prompt() == "[ E ]   Open", "It is aimed at, and offers to open")
+	press_e()
+	check(game.kiosk_screen.visible and paused, "E opens its screen")
+	press_escape()
+	check(not game.kiosk_screen.visible and not paused, "Esc closes it")
 
 # The hung ladder, worktable and cart: walked into, never aimed at.
 func _hung() -> void:
@@ -370,9 +410,11 @@ func _there_and_back() -> void:
 		depots.append(_census())
 		if round_number == 0:
 			_only_the_kept()
-			_travel_text()
 			_radio_on()
 		_radio_kept("in the depot")
+		_hand_in()
+		if round_number == 0:
+			_card_text()
 		_sell()
 		if not await _start_contract():
 			break
@@ -387,6 +429,21 @@ func _there_and_back() -> void:
 	check(depots.size() == 2 and depots[0] == depots[1], "Two visits leave the same depot behind: %s" % [depots])
 	check(streets.size() == 2 and streets[0] == streets[1], "Two visits leave the same street behind: %s" % [streets])
 	await _without_the_car()
+
+func _finish_and_drive() -> bool:
+	check(rack_components(), "Every component of the street fits on the parts rack")
+	for i in line.job.minimum_iron:
+		if line.ready_iron:
+			line.take_iron(false)
+			line.put_iron(true)
+		line.scrap = ScrapLine.SCRAP_PER_INGOT
+		line.press_furnace()
+		line.advance(60.0)
+	if not await drive_back():
+		check(false, "The Depot lights and the truck leaves the street")
+		return false
+	crawler = game.town.crawler
+	return true
 
 func _adopt(old: int) -> bool:
 	for i in 6:
@@ -407,54 +464,50 @@ func _adopt(old: int) -> bool:
 	await physics_frame
 	return true
 
-func _finish_and_drive() -> bool:
-	check(rack_components(), "Every component of the street fits on the parts rack")
-	for i in line.job.minimum_iron:
-		if line.ready_iron:
-			line.take_iron(false)
-			line.put_iron(true)
-		line.scrap = ScrapLine.SCRAP_PER_INGOT
-		line.press_furnace()
-		line.advance(60.0)
-	var button := game.get_node("Crawler/ContractButton") as ContractButton
-	player.global_position = crawler.to_global(Vector3(-2.5, -1.06, -1.5))
-	await physics_frame
-	await physics_frame
-	look(button.global_position)
-	press_e()
-	check(game.contract_screen.visible, "FINISH asks first")
-	game.contract_screen.confirm.pressed.emit()
-	await physics_frame
-	check(current_scene == game and line.contract == null and tool.stowed(), "FINISH closes the job on the street")
-	check("47 iron melted" in game.hud.message and "0 above" in game.hud.message, "The result is said: " + game.hud.message)
-	var old := game.get_instance_id()
-	return await drive("Depot") and await _adopt(old)
-
 func _only_the_kept() -> void:
 	check(line.catalog.size() == 37 and line.racked_parts.size() == 37 and parts.size() == 37
 		and line.catalog.values().all(func(spec: Dictionary) -> bool: return spec.kept),
 		"Only the kept components are there, on the rack")
 	check(state.refined.metal == 47 and line.racked_iron == 47 and line.melted == 0, "The ingots come along")
 
-func _travel_text() -> void:
+func _hand_in() -> void:
 	var said := travel_says()
-	var expected := ["ONE HOUSE", "Room for 7 more ingots, this job needs 47. Sell first.", "Bring all components and 47 iron",
-		"Pays at least 470 credits   /   Sol keeps 118 for your debt", "Found there: 37 components, 94 iron",
-		"12 motherboards", "6 heating elements", "4 electric motors", "3 pumps", "3 battery packs", "2 compressors",
-		"1 transformer", "1 magnetron", "1 gas burner", "1 charger", "1 drive unit", "1 cooling fan",
-		"1 driving computer", "DEPOT", "You are here"]
-	check(said == expected, "The travel page lists what stands on the street and what is needed: %s" % [said])
+	check(said == ["DEPOT", "You are here", "Hand in your job at the Sol kiosk."],
+		"With the job waiting the wheel shows the depot alone: %s" % [said])
+	game.use_station(game.kiosk)
+	game.kiosk_screen.job_page.hand_in.pressed.emit()
+	var lines: PackedStringArray = game.kiosk_screen.job_page.said_lines()
+	check("One house handed in: 47 iron melted, 0 above the minimum" in lines, "The result is said: %s" % [lines])
+	game.kiosk_screen.close.pressed.emit()
+
+# What the kiosk's card for the street's job says.
+func _card() -> PackedStringArray:
+	game.use_station(game.kiosk)
+	var lines: PackedStringArray = game.kiosk_screen.job_page.said_lines()
+	game.kiosk_screen.close.pressed.emit()
+	return lines
+
+func _card_text() -> void:
+	var said := _card()
+	var missing := ["ONE HOUSE", "No room on the rack for this job's 37 components. Sell first.",
+		"Room for 7 more ingots, this job needs 47. Sell first.", "Pays at least 470 credits   /   Sol keeps 118 for your debt",
+		"Found there: 37 components, 94 iron", "12 motherboards", "6 heating elements", "4 electric motors", "3 pumps",
+		"3 battery packs", "2 compressors", "1 transformer", "1 magnetron", "1 gas burner", "1 charger", "1 drive unit",
+		"1 cooling fan", "1 driving computer"].filter(func(line_: String) -> bool: return line_ not in said)
+	check(missing.size() == 1 and "Bring all components and 47 iron" in said,
+		"The kiosk lists what stands on the street and what is needed: %s" % [said])
 
 # The truck is too full for the next job until Sol has had what is in it.
 func _sell() -> void:
-	check(not travel_open("One house"), "With the truck too full the job is dark")
-	_at_wheel()
-	game.truck_screen.turn_to("sell")
-	game.seat_pages.sell.everything.pressed.emit()
-	game.seat_pages.sell.confirm.pressed.emit()
-	game._stand_up()
-	check(travel_open("One house") and not paused and line.racked_parts.is_empty() and line.racked_iron == 0,
-		"Selling everything empties the racks and lights the job")
+	game.use_station(game.kiosk)
+	check(game.kiosk_screen.job_page.take["One house"].disabled, "With the truck too full the job is dark")
+	game.kiosk_screen.sell_page.everything.pressed.emit()
+	game.kiosk_screen.sell_page.confirm.pressed.emit()
+	check(not game.kiosk_screen.job_page.take["One house"].disabled and line.racked_parts.is_empty()
+		and line.racked_iron == 0, "Selling everything empties the racks and lights the job")
+	game.kiosk_screen.job_page.take["One house"].pressed.emit()
+	game.kiosk_screen.close.pressed.emit()
+	check(travel_open("One house") and not paused, "Taken, the wheel lists the job")
 
 func _start_contract() -> bool:
 	var old := game.get_instance_id()
@@ -490,6 +543,7 @@ func _without_the_car() -> void:
 	check(game.plot.save(slot).is_empty() and line.job.components == 37, "The car leaves the plot, the job keeps its numbers")
 	if not await _finish_and_drive():
 		return
-	var said := travel_says()
+	_hand_in()
+	var said := _card()
 	check("12 motherboards" in said and "4 electric motors" in said and "3 battery packs" not in said
-		and "1 drive unit" not in said, "Without the car the travel page lists none of its parts: %s" % [said])
+		and "1 drive unit" not in said, "Without the car the kiosk lists none of its parts: %s" % [said])

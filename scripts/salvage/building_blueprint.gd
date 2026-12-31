@@ -165,6 +165,7 @@ func expand() -> ModularBuilding:
 	recipe.footprint = Vector2(width, depth) * SPACING
 	recipe.art = modules.art
 	recipe.paint = paint
+	recipe.house_surfaces = fittings.has(LINING)
 	recipe.release_radius = 1.18
 	var joints := {}
 	var spans := _frame(joints)
@@ -224,7 +225,7 @@ func expand() -> ModularBuilding:
 		else:
 			_wall(recipe, slot, fields[0], index, kind, spans, covers, siding)
 	Decor.hold_walls(recipe)
-	Insulation.hold(recipe)
+	Insulation.link_sheets(recipe)
 	Porch.hold(recipe, fittings, Vector2i(width, depth))
 	recipe.parts.append_array(middle.values())
 	_attach_frame(recipe, spans, joints)
@@ -358,12 +359,21 @@ func _wall(recipe: ModularBuilding, slot: String, edge: String, index: int, kind
 			part.opening_y = hole[1]
 			part.title = "%s %s %d" % [edge.capitalize(), "window panel" if kind == "window_panel" else "vent panel", index + 1]
 		if covers.has(slot):
-			part.requires = [covers[slot]]
+			# Put the upper bolts below the beam so their nuts can be reached from inside.
+			var points: PackedVector2Array = part.points
+			for i in points.size():
+				if points[i].y > 0.0:
+					points[i] = Vector2(points[i].x, 1.28)
+			part.points = points
 		if siding.has(slot):
 			part.under = siding[slot]
 			part.requires = part.get("requires", []) + [siding[slot]]
 		for rail: Dictionary in spans[edge_key]:
 			rail.requires.append(part.key)
+			if covers.has(slot) and covers[slot] not in rail.requires:
+				# The frame still supports the inside layers when the steel goes first.
+				rail.requires.append(covers[slot])
+				rail.requires.append(Insulation.key_for(covers[slot]))
 		part.frame_slot = slot
 		recipe.parts.append(part)
 

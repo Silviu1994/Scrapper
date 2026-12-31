@@ -53,11 +53,11 @@ function Get-Suites([string] $File) {
         '^(docs|\.claude|\.codex|\.agents|output|tools)/|\.md$|^\.git|^Play\.cmd$|^export_presets\.cfg$' { , @(); break }
         '^tests/(verify|affected|affected_check)\.ps1$|^tests/(render|render_car|render_cart|render_truck|profile|grid_render)\.gd$' { , @(); break }
         '^Test Yard\.cmd$' { 'empty_plot'; break }
-        '^tests/testing_(mode|stage|pieces)\.gd$' { 'testing:toy_box', 'testing:mirror', 'testing:kettle', 'testing:washer', 'testing:dryer', 'testing:dishwasher', 'testing:oven', 'testing:countertop_oven', 'testing:microwave', 'testing:fridge', 'testing:chest_freezer', 'testing:air_conditioner', 'testing:television', 'testing:indoor_ac', 'testing:water_heater', 'testing:boiler', 'testing:vehicle_lift', 'testing:id_badge'; $homeBattery; $industrial; 'testing:house_doors'; if ($path -ne 'tests/testing_mode.gd') { 'empty_plot' }; break }
+        '^tests/testing_(mode|stage|pieces)\.gd$' { 'testing:toy_box', 'testing:mirror', 'testing:kettle', 'testing:washer', 'testing:dryer', 'testing:dishwasher', 'testing:oven', 'testing:countertop_oven', 'testing:microwave', 'testing:fridge', 'testing:chest_freezer', 'testing:air_conditioner', 'testing:television', 'testing:indoor_ac', 'testing:water_heater', 'testing:boiler', 'testing:vehicle_lift', 'testing:id_badge', 'testing:sol_kiosk'; $homeBattery; $industrial; 'testing:house_doors'; if ($path -ne 'tests/testing_mode.gd') { 'empty_plot' }; break }
         '^tests/play_fixture\.gd$' { $shared; break }
         '^tests/smoke_base\.gd$' { 'plot_smoke', 'appliance_smoke'; break }
-        '^tests/(audio|empty_plot|furniture|stacking|lids|bench|family_house|pipes|street|plot_smoke|appliance_smoke|crafting_smoke|panel_library|countertop_clearance|shredder_feed|car|ladder|contract|mechanic_view|selling|tool_shop|key_bar|smelter|truck|ramp|radio|cart|throwing|mining_truck|tall_hall|kept_parts|seat|depot|game_start|round_trip|climbing|demo_job|compactor)\.gd$' { $Matches[1]; break }
-        '^project\.godot$' { 'empty_plot'; break }
+        '^tests/(audio|empty_plot|furniture|stacking|lids|bench|family_house|pipes|street|plot_smoke|appliance_smoke|crafting_smoke|panel_library|countertop_clearance|shredder_feed|car|ladder|contract|mechanic_view|selling|tool_shop|key_bar|smelter|truck|ramp|radio|cart|throwing|mining_truck|tall_hall|kept_parts|seat|depot|game_start|round_trip|climbing|demo_job|compactor|screws|menu)\.gd$' { $Matches[1]; break }
+        '^project\.godot$' { 'menu', 'empty_plot'; break }
 
         # Recipes and the component library.
         '^data/objects/building_modules\.tres$' { $frame; break }
@@ -138,6 +138,7 @@ function Get-Suites([string] $File) {
 
         # The push cart. The workshop's sizes say how big it is.
         '^scripts/cart/cart_stand\.gd$' { 'cart', 'depot'; break }
+        '^scripts/cart/pushable\.gd$' { 'cart', 'compactor'; break }
         '^scripts/cart/' { 'cart'; break }
 
         # The ladder.
@@ -150,15 +151,17 @@ function Get-Suites([string] $File) {
 
         # Frames, rooms, houses and the ground.
         '^scripts/salvage/house_door_art\.gd$' { 'testing:house_doors'; $house; 'empty_plot'; break }
-        '^scripts/salvage/(building_blueprint|building_modules|frame_stair_art|frame_stairs|modular_building|steel_art|garage_art)\.gd$' { $frame; break }
+        '^scripts/salvage/(building_blueprint|modular_building|insulation)\.gd$' { $frame; $house; 'pipes'; break }
+        '^scripts/salvage/(building_modules|frame_stair_art|frame_stairs|steel_art|garage_art)\.gd$' { $frame; break }
         '^scripts/salvage/gable_roof(_art)?\.gd$' { $house; 'ladder'; 'bench'; break }
         '^scripts/salvage/flat_roof\.gd$' { 'testing:generated_houses'; 'ladder'; 'bench'; break }
-        '^data/rooms/[^/]+\.tres$|^data/houses/family_house\.tres$|^scripts/salvage/(partitions|house_plan|room|siding|siding_art|insulation|insulation_art|porch|porch_art)\.gd$' { $house; break }
+        '^data/rooms/[^/]+\.tres$|^data/houses/family_house\.tres$|^scripts/salvage/(partitions|house_plan|room|siding|siding_art|insulation_art|porch|porch_art)\.gd$' { $house; break }
         # The halls: the data of each, the frame and sheets put together and their look.
         '^data/halls/[^/]+\.tres$|^scripts/salvage/hall_(plan|art)\.gd$' { 'tall_hall'; break }
         # furniture.gd builds the two ready-made rooms of the plot editor.
         '^data/houses/(kitchen|bathroom)\.tres$' { $furniture; break }
-        '^scripts/salvage/street\.gd$|^scripts/sites/(asphalt|driveway|fence|front_yard|grass|platform|room_floor)\.gd$|^data/materials/(asphalt|dirt|driveway|floor)\.gdshader$' { 'street'; break }
+        '^scripts/sites/room_floor\.gd$|^data/materials/floor\.gdshader$' { $house; break }
+        '^scripts/salvage/street\.gd$|^scripts/sites/(asphalt|driveway|fence|front_yard|grass|platform)\.gd$|^data/materials/(asphalt|dirt|driveway)\.gdshader$' { 'street'; break }
         '^scripts/sites/plot_yard\.gd$' { 'empty_plot', 'depot', 'testing:truck_garage'; break }
         # The depot's loading bay: its map, floor and crane.
         '^data/maps/depot\.tres$|^scripts/sites/(concrete_floor|crane)\.gd$|^data/materials/concrete\.gdshader$' { 'depot'; break }
@@ -175,9 +178,9 @@ function Get-Suites([string] $File) {
         '^scripts/salvage/plot_layout\.gd$' { 'plot_smoke', 'empty_plot', 'street', 'testing:truck_garage'; break }
         '^scripts/ui/plot_editor\.gd$' { 'plot_smoke', 'empty_plot'; break }
         '^scripts/systems/safe_file\.gd$' { 'plot_smoke', 'empty_plot', 'selling'; break }
-        '^scripts/main\.gd$' { 'empty_plot', 'contract', 'selling', 'tool_shop', 'seat', 'depot', 'game_start', 'round_trip', 'testing:mechanic_manual', 'testing:l2_repairs', 'climbing', 'demo_job', 'compactor', 'testing:truck_garage'; break }
+        '^scripts/main\.gd$' { 'empty_plot', 'contract', 'selling', 'tool_shop', 'seat', 'depot', 'game_start', 'round_trip', 'testing:mechanic_manual', 'testing:l2_repairs', 'climbing', 'demo_job', 'compactor', 'menu', 'testing:truck_garage'; break }
         '^scenes/plot\.tscn$' { 'empty_plot'; break }
-        '^scripts/factory/compactor\.gd$' { 'compactor', 'empty_plot', 'throwing', 'demo_job'; break }
+        '^scripts/factory/compactor\.gd$' { 'compactor', 'empty_plot', 'throwing', 'demo_job', 'ramp', 'cart'; break }
 
         # The start of a game: the sheet, the name signed on it and the ID badge.
         '^scripts/(systems/player_name|ui/agreement_sheet)\.gd$' { 'game_start'; break }
@@ -186,7 +189,9 @@ function Get-Suites([string] $File) {
         '^scripts/factory/id_badge\.gd$' { 'game_start', 'testing:id_badge'; break }
 
         # Sol's bill and the page that pays it.
-        '^scripts/factory/sol_bill\.gd$|^scripts/ui/bill_page\.gd$|^data/sol_bill\.tres$' { 'selling'; break }
+        # Sol's kiosk in the depot.
+        '^scripts/factory/sol_kiosk\.gd$' { 'selling', 'depot', 'demo_job', 'testing:sol_kiosk'; break }
+        '^scripts/factory/sol_bill\.gd$|^scripts/ui/(kiosk_screen|job_page|bill_page)\.gd$|^data/sol_bill\.tres$' { 'selling', 'demo_job'; break }
         # What is kept in the truck, what Sol pays for it, the list that sells it and the save.
         '^scripts/factory/(kept_stock|sol_prices)\.gd$|^scripts/ui/sell_page\.gd$|^data/prices\.tres$' { 'kept_parts', 'selling'; break }
         '^scripts/systems/sol_save\.gd$' { 'kept_parts', 'selling', 'demo_job'; break }
@@ -214,7 +219,7 @@ function Get-Suites([string] $File) {
         # The smelter, its slots and trays, the scrap tank and the workshop sizes.
         '^scripts/factory/(smelter|smelter_slot|smelter_tray|furnace_button|scrap_tank|workshop_size)\.gd$' { 'smelter', 'shredder_feed'; if ($path -match 'workshop_size') { 'cart' }; break }
         '^scripts/factory/push_button\.gd$' { 'shredder_feed', 'contract'; break }
-        '^scripts/factory/(contract_button|contract_terms|job_rule)\.gd$|^scripts/ui/contract_screen\.gd$|^data/contracts?\.tres$' { 'contract', 'selling', 'depot', 'seat'; if ($path -match 'contract_terms|contract_screen|contracts?\.tres') { 'demo_job' }; if ($path -match 'job_rule') { 'kept_parts', 'testing:truck_garage' }; break }
+        '^scripts/factory/(contract_terms|job_rule)\.gd$|^scripts/ui/contract_screen\.gd$|^data/contracts?\.tres$' { 'contract', 'selling', 'depot', 'seat'; if ($path -match 'contract_terms|contract_screen|contracts?\.tres') { 'demo_job' }; if ($path -match 'job_rule') { 'kept_parts', 'testing:truck_garage' }; break }
         '^scripts/factory/line_settings\.gd$|^data/line\.tres$' { $processing; 'smelter'; 'cart'; break }
         '^scripts/factory/upgrade_definition\.gd$|^scripts/systems/game_state\.gd$' { 'tool_shop', 'crafting_smoke'; break }
         '^scripts/factory/(radio_art|radio_settings|radio_spot|radio_stand|radio_station|workshop_radio)\.gd$|^data/radio\.tres$|^audio/radio/' { 'radio', 'plot_smoke'; break }
@@ -225,16 +230,19 @@ function Get-Suites([string] $File) {
         '^scripts/systems/game_audio\.gd$' { 'audio'; break }
 
         # Shared code with no suite of its own: the testing mode on one simple object.
+        # The title screen, the loading screen, the settings behind the title and behind Esc.
+        '^scripts/(systems/settings|ui/settings_page|ui/frame_counter|ui/title_screen|ui/loading_screen)\.gd$|^scenes/title\.tscn$|^data/materials/colony_salvage\.png$' { 'menu'; break }
         # The HUD and the key bar at its foot.
         '^scripts/ui/key_bar\.gd$' { 'key_bar', 'shredder_feed'; break }
         '^scripts/ui/(mechanic_manual|manual_book|manual_catalog|manual_illustration)\.gd$|^tests/manual_check\.gd$' { 'testing:mechanic_manual'; break }
-        '^scripts/ui/hud\.gd$' { 'key_bar', 'empty_plot', 'shredder_feed', 'testing:mechanic_manual', 'testing:l2_repairs', 'climbing'; $shared; break }
+        '^scripts/ui/hud\.gd$' { 'menu', 'key_bar', 'empty_plot', 'shredder_feed', 'testing:mechanic_manual', 'testing:l2_repairs', 'climbing'; $shared; break }
         '^scripts/player/wrench\.gd$' { 'testing:radiator'; break }
         '^scripts/player/salvage_tool\.gd$' { 'tool_shop', 'testing:toy_box', 'empty_plot', 'shredder_feed'; break }
         '^scripts/salvage/connections\.gd$' { 'tool_shop', 'testing:toy_box', 'empty_plot'; break }
         '^scripts/salvage/device_carry\.gd$' { 'testing:low_table'; break }
         '^scripts/salvage/(appliance|scrap_town)\.gd$|^scripts/factory/scrap_line\.gd$' { 'shredder_feed'; $shared; break }
-        '^scripts/player/screwdriver\.gd$|^scripts/salvage/(modular_object|scrap_component)\.gd$' { $shared; break }
+        '^scripts/salvage/scrap_component\.gd$' { 'screws'; $shared; break }
+        '^scripts/player/screwdriver\.gd$|^scripts/salvage/modular_object\.gd$' { $shared; break }
         '^scripts/factory/station\.gd$|^scripts/systems/geometry\.gd$|^scenes/(salvage/scrap_component|ui/hud)\.tscn$' { $shared; break }
         '^data/materials/salvage_clean_two_sided\.gdshader$' { 'testing:chest_freezer', 'testing:countertop_oven', 'shredder_feed'; break }
         '^data/materials/salvage_rust(_two_sided)?\.gdshader(inc)?$' { 'testing:television', 'testing:chest_freezer', 'testing:sofa', 'testing:washer'; break }

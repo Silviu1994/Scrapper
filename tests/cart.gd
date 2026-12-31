@@ -585,7 +585,7 @@ func _carted() -> void:
 	press_e()
 	check(cart.at_home(), "And the cart hangs up")
 
-# FINISH leaves the loads behind, like anything else left at the house.
+# Leaving the job leaves the loads behind, like anything else left at the house.
 func _finished() -> void:
 	await _load()
 	current_scene = game
@@ -603,7 +603,10 @@ func _finished() -> void:
 	var old := game.get_instance_id()
 	game.contract_screen.show()
 	game._end_contract()
-	await drive("Depot")
+	for i in 120:
+		await physics_frame
+		if current_scene != null and current_scene.get_instance_id() != old:
+			break
 	for i in 8:
 		await physics_frame
 	game = current_scene

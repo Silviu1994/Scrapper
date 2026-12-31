@@ -6,8 +6,9 @@ uniform bool use_instance_finish;
 uniform vec4 clip_plane;
 #endif
 
-#ifdef SALVAGE_RUST
+#define HOUSE_SURFACE_DIRT
 #include "res://data/materials/salvage_rust.gdshaderinc"
+#ifdef SALVAGE_RUST
 instance uniform float rust_seed = 0.0;
 varying vec3 rust_position;
 varying vec3 rust_normal;
@@ -21,6 +22,7 @@ varying vec3 axis_u;
 varying vec3 axis_v;
 
 void vertex() {
+	house_dirt_point = house_surface_point(VERTEX, NORMAL);
 #ifdef SALVAGE_RUST
 	// Remove orientation and translation while keeping physical dimensions,
 	// including the size supplied by a MultiMesh instance.
@@ -119,5 +121,7 @@ void fragment() {
 	METALLIC = mix(mix(METALLIC, 0.66, bare), 0.08, oxide);
 	ROUGHNESS = mix(mix(ROUGHNESS, 0.48, bare), 0.82 + pitting * 0.12, oxide);
 #endif
-	ALBEDO = base;
+	float finish_roughness = ROUGHNESS;
+	ALBEDO = house_surface_soil(base, house_dirt_point, finish_roughness);
+	ROUGHNESS = finish_roughness;
 }

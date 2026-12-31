@@ -110,7 +110,7 @@ func run() -> void:
 	check(await peak(0.16) == 0 and not sound.furnace.playing, "Processing loops stop when idle")
 	sound.cue("upgrade")
 	game.set_paused(true)
-	game.hud.sound_button.pressed.emit()
+	game.hud.settings.choices.sound[false].pressed.emit()
 	game.set_paused(false)
 	sound.cue("open")
 	check(not state.sound_enabled and not sound.cutter.playing

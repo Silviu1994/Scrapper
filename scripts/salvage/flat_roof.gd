@@ -172,7 +172,7 @@ static func bundle(shell: Node3D, spec: Dictionary) -> Vector3:
 	for child in shell.get_children():
 		child.free()
 	if spec.kind == "flat_skin":
-		return Art._stack(shell, spec.size, spec.get("finish", {}))
+		return Art._stack(shell, spec)
 	build(shell, spec)
 	shell.rotation.x = -PI / 2.0
 	return Vector3(spec.size.x, spec.size.z, spec.size.y)

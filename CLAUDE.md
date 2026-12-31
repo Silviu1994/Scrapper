@@ -40,7 +40,7 @@ Both managers share the [manager procedure](.claude/skills/manager/SKILL.md), pr
   library's suites and stops on a file it doesn't know
 - All checks, only when the developer asks: `.\tests\verify.ps1`
 - Some checks: `.\tests\verify.ps1 -Suite plot_smoke,appliance_smoke`
-- Play: `.\Play.cmd`. It opens My Plot, or the Sol depot once the save has a finished job
+- Play: `.\Play.cmd`. It opens the title screen. Play leads to My Plot, or to the Sol depot once the save has a finished job
 - Manual test yard: open `Test Yard.cmd` and press **C** for clean or **W** for weathered.
   Walk the rows of appliances, furniture, kitchenware and wall fixtures with all tools available.
   Use **E** to interact, click each fastener once with the matching tool, and press **Esc** for controls.
@@ -78,18 +78,22 @@ Several Godot runs may go side by side, in different folders. Agents run imports
 - Rooms are a library in `data/rooms/*.tres` (floor size and finish, door, windows, wall cupboards, furniture). A `HousePlan`
   such as `data/houses/family_house.tres` only lists rooms and where they go; its walls and roof follow from that.
   `data/houses/kitchen.tres` and `bathroom.tres` are single ready-made rooms for the plot editor.
-- `material` on a part is `metal`, `wood`, `fabric`, `ceramic`, `glass` or `rubber` (tyres). All but metal go to the Compactor (`compactor.gd`: a ram presses each load and a block drops into a bin with no limit); metal to the Recycler, which shreds it for the Smelter. The furniture is a dining table, a chair, a bed, a double bed, a low table, a sofa, an armchair, a toilet, a sink, a shower, a wardrobe, a dressing, a chest of drawers, two kitchen counters, a bookshelf, a shoe rack, a toy box, a TV cabinet, a desk, a bedside table, a workbench, a tool cabinet and four fitted kitchen units (base, drawers, sink, tall cupboard); wall cupboards are part of the house frame (`hung_cupboards.gd`). The toilet, basins
+- `material` on a part is `metal`, `wood`, `fabric`, `ceramic`, `glass` or `rubber` (tyres). All but metal go to the Compactor (`compactor.gd`: a ram presses each load and a block drops into a bin with no limit; it is on wheels, parks beside the far side of the truck and is pushed as the cart is, both being `Pushable`); metal to the Recycler, which shreds it for the Smelter. The furniture is a dining table, a chair, a bed, a double bed, a low table, a sofa, an armchair, a toilet, a sink, a shower, a wardrobe, a dressing, a chest of drawers, two kitchen counters, a bookshelf, a shoe rack, a toy box, a TV cabinet, a desk, a bedside table, a workbench, a tool cabinet and four fitted kitchen units (base, drawers, sink, tall cupboard); wall cupboards are part of the house frame (`hung_cupboards.gd`). The toilet, basins
   and shower tray are ceramic.
+- The game opens on `scenes/title.tscn` (`title_screen.gd`). `settings.gd` keeps resolution, full screen, each graphics
+  effect (Low and High set them together), the frame limit and counter, and sound in `user://settings.json`; `settings_page.gd` shows them there and behind Esc.
 - A new game opens on Sol's contract sheet (`agreement_sheet.gd`). The signed name (`PlayerName`) is in the save and on
   the ID badge (`id_badge.gd`) beside the wheel. Then the demo job in the depot's bay: a porch bench and a fridge,
-  taken apart with the truck's own machines, then FINISH, the wheel, a sale and the drive to the street: a furnished
-  Family house and a road. What stands on a place from the start is listed in its map (`buildings`, `ground`, `lifts` in
+  taken apart with the truck's own machines, then handed in at Sol's kiosk (`sol_kiosk.gd`), where the player sells and takes the house before driving from the
+  wheel to the street: a furnished Family house and a road. What stands on a place from the start is listed in its map (`buildings`, `ground`, `lifts` in
   `data/maps`). It is data (`start` in `data/contracts.tres`, with the things that stand there, mounted by
   `place_things.gd`), opens only until it is finished or skipped from the Esc menu (`first_day.gd`) and doesn't count
   as a finished job.
-- The driver's seat (`wheel_seat.gd`, `sitting.gd`) holds the truck's screen (`truck_screen.gd`): the travel page and the
-  places in `data/contracts.tres`. In the depot's loading bay (`data/maps/depot.tres`, `market`) the same screen sells, buys
-  and takes payments on pages of their own, and once the demo job or a house is over, the game opens there.
+- The driver's seat (`wheel_seat.gd`, `sitting.gd`) holds the truck's screen (`truck_screen.gd`), which only drives: the
+  depot and the job taken, from the places in `data/contracts.tres`. There is no FINISH: once a job's minimum is met the
+  wheel leads back to the depot. In the loading bay (`data/maps/depot.tres`, `kiosk`) Sol's kiosk (`kiosk_screen.gd`)
+  takes the job in, sells, buys, takes payments and gives the next job, and once the demo job or a house is over the
+  game opens there.
 - The Sol save (`sol_save.gd`) holds credits, debt, tools, the name and what is kept in the truck (`kept_stock.gd`): ingots
   and components stay on the racks until sold, and a job asks only for as many components as still fit. The layout is saved
   apart. What stands in a place resets each session.
@@ -102,6 +106,8 @@ Several Godot runs may go side by side, in different folders. Agents run imports
 - When a new thing is added, or an existing one is changed, show it in the testing mode: load only that thing, once. Once
   it has been seen working, stop: no repeat runs and no extra pieces. A new thing also gets its library mapping in
   `tests/affected.ps1` in the same round.
+- The main session never runs tests itself. The `tester` agent on Sonnet decides what to run, judges the result and takes special
+  screenshots and measurements. The `runner` agent on Haiku runs the suites and the testing mode for it. A builder on Sonnet still checks its own work.
 - While working, use only the testing mode. Run `-Changed` once, before a commit: the changed library's suites and no
   others. Skip tests when only documents, agents or skills changed. Add a check for new behavior.
 - Look at a screenshot of every visual change yourself before showing it.

@@ -8,9 +8,14 @@ is kept, move it to Done as one line.
 ## Done
 
 - **[Generated houses](requirements/generated-houses.md).** Play a furnished house by seed in three sizes, with an exterior window in every room and a pitched or finished flat roof.
-- **[The compactor](requirements/compactor.md).** It replaces the Burner: a ram presses everything that isn't metal into blocks, dropped into a bin with no limit.
+- **House wall and door fasteners.** Open lined walls from either side. Steel sheets lifted from the yard expose the insulation with the lining still fixed. Interior door leaves have one bolt per hinge.
+
+- **[The compactor](requirements/compactor.md).** It replaces the Burner: a ram presses everything that isn't metal into blocks, dropped into a bin with no limit. It is on wheels, on the truck's far side, and is pushed like the cart.
 - **[Scrapper Manual pagination](requirements/mechanic-manual.md).** Numbered spreads run from overview through steps and parts. The index lists each item's opening page.
 - **[L2 small repairs](requirements/what-is-left.md#l2-small-repairs).** Fixed six issues and removed windblown dust while retaining surface dirt and rust.
+- **[Game menu and settings](requirements/what-is-left.md#ui1-game-menu).** The game opens on a title screen, and Esc opens a menu. Both lead to one settings page:
+  resolution, full screen, Low or High, shadows and each effect by itself, a frame limit of 30, 60 or Unlimited, a frame counter and sound. Low has no shadows or effects.
+- **A loading screen.** After Play and on the way to another place, the workshop truck drives under the Colony Salvage plate and arrives when the place is ready.
 - **[Scrapper Manual](requirements/mechanic-manual.md).** Press M for clean illustrations, removal steps and recoverable parts under Appliances and Furniture.
 
 - **Salvage rust and a manual test yard.** The colony's salvage uses a shared weathered finish. Open `Test Yard.cmd` to try
@@ -174,9 +179,12 @@ is kept, move it to Done as one line.
   the leaf and its casing are white. The house gives about 300 more scrap.
 - **Never trapped.** Space pulls you up over a ledge up to about chest height, except with a big load. "I'm stuck" in the
   Esc menu puts you inside the truck. With the middle roof sheets still on, the button is the only way out of the roof space.
+- **No height rule.** Whatever the tool reaches can be undone, so the card line that pointed to the ladder (L6) is dropped.
+- **Screws keep turning** (L5). A started screw turns until it is out while the button is held; its aiming spot no longer moves away with the head.
 - **The demo job** (S2). A new game starts in the Depot's bay with a porch bench and a fridge: one ingot, two components, FINISH, first sale, then the
   family house. "Skip the start" is in the Esc menu. [Open it](<../tools/Game start.cmd>).
 - **The old Sol yard is gone** (B6). Its booth too. The travel page shows the family house and the Depot.
+- **The wheel only drives** (B6). A Sol kiosk behind the ramp hands in jobs, gives the next one, sells, buys and takes payments, also for the demo job. No FINISH at a job; the wheel lists the Depot and the taken job. This replaces FINISH and selling at the wheel in the lines above.
 - **A shorter drive** (L1). The street appears after 8 s instead of 15 on the laptop, the first time after 17 instead of 28.
 - **The truck garage** (A6). A complete job in its own [preview](<../tools/Truck garage.cmd>) with a mining truck on a lift, a hall and two pieces of furniture. Rack 10 components and melt 23 iron to finish.
 - **No height rule** (30 December). Whatever the tool reaches can be undone; the ladder is only for getting closer.
@@ -253,8 +261,6 @@ Build only what a requirements file asks for. If its status is still waiting or 
 
 ## Later, in no fixed order
 
-- [UI1 Game menu](requirements/what-is-left.md#ui1-game-menu) and
-  [UI2 Frame counter](requirements/what-is-left.md#ui2-frame-counter) are built and accepted on `wip/performance`, not merged yet.
 - [PF1 Skip what's behind walls](requirements/what-is-left.md#pf1-skip-whats-behind-walls) (asked for on 30 December): a faster game indoors.
 
 - **Pipes, round 2: take them** (agreed). [Requirements](requirements/pipes.md)
@@ -294,6 +300,8 @@ Build only what a requirements file asks for. If its status is still waiting or 
 - **Generated jobs** (the developer's goal for the end, 29 December, no requirements yet): "in the end i want to procedural generate each job". So every new place,
   room and object goes into its library with the rules for where it may stand, never built for one job only. Agreed, "Yes, a mix": the places that teach or tell the story stay handmade, the jobs between them are generated.
   Suggested handmade: the demo job, Family house, truck garage, old cul-de-sac and mine entrance. It starts after four or five handmade places.
+  - **Flat roofs** (requested 30 December). Build a finished flat roof for generated houses. The exposed steel plates in the current preview are only the base.
+  - **Roof colour** (requested 30 December). Vary the roof colour between generated houses.
 - **Orders from Sol** (agreed 29 December as the use for kept parts, no requirements yet): Sol asks for certain components and the player delivers
   them from the truck. Suggested: an extra beside the jobs, paid above the normal price, shown on the depot's screen, never needed to finish a job.
   Whether the jobs themselves become orders is the next point, and stays undecided.

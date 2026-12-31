@@ -15,6 +15,10 @@ const OPEN_FRAMES := ["leg_frame", "tube_frame", "tap", "glass_screen", "shower_
 var id: String
 var bolts: Array[Node3D] = []
 var sockets: Array[CollisionShape3D] = []
+var rear_bolts: Array[Node3D] = []
+var rear_sockets: Array[CollisionShape3D] = []
+var _siding_covers := false
+var _inside_covers := true
 var data: Dictionary
 var packed := false
 var door_open := false
@@ -64,6 +68,7 @@ func build(key: String, spec: Dictionary, line: ScrapLine) -> void:
 	var body := ModularObject.build_art(shell, spec)
 	if body != shell:
 		Geo.batch_static(body)
+	var already_loose := line.detached(id)
 	for i: int in spec.bolts:
 		var xy: Vector2 = spec.points[i]
 		var point := Vector3(xy.x, xy.y, face)
@@ -74,6 +79,8 @@ func build(key: String, spec: Dictionary, line: ScrapLine) -> void:
 			_add_socket(mark, point, Vector3(0.21, 0.21, 0.018))
 		elif spec.has("sheet"):
 			_sheet_bolt(point)
+			if spec.has("inner_cover"):
+				_sheet_nut(point)
 		elif roof_plate:
 			_plate_bolt(point)
 		elif large_fasteners:
@@ -82,7 +89,7 @@ func build(key: String, spec: Dictionary, line: ScrapLine) -> void:
 			_wood_screw(point)
 		else:
 			_appliance_joint(point, spec.connections[i])
-		update_bolt(i, line.progress(id, i))
+		update_bolt(i, 1.0 if already_loose else line.progress(id, i))
 	# Art that merges its own shapes, fastener heads included, does it here.
 	if spec.art.has_method("finish"):
 		spec.art.finish(self)
@@ -114,11 +121,14 @@ func build(key: String, spec: Dictionary, line: ScrapLine) -> void:
 		_sync_cover(line, shaded)
 		line.state.inventory_changed.connect(_sync_cover.bind(line, shaded))
 	if spec.has("behind"):
-		# Inside a wall it never shows, and casts no shadow.
+		# Wool only shows once there is a way into the cavity.
 		for mesh: GeometryInstance3D in shell.find_children("*", "GeometryInstance3D", true, false):
 			mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		_sync_behind(line)
-		line.state.inventory_changed.connect(_sync_behind.bind(line))
+		_sync_insulation(line)
+		line.state.inventory_changed.connect(_sync_insulation.bind(line))
+	if spec.has("inner_cover"):
+		_sync_inside(line)
+		line.state.inventory_changed.connect(_sync_inside.bind(line))
 	if spec.get("map_symbol", "") in ["washer", "dryer"] and spec.get("module", "") == "drum":
 		_sync_laundry_drive(line)
 		line.state.inventory_changed.connect(_sync_laundry_drive.bind(line))
@@ -133,18 +143,28 @@ func _sync_laundry_drive(line: ScrapLine) -> void:
 	(shell.get_node("DriveBelt") as Node3D).visible = mounted
 	(shell.get_node("SlackBelt") as Node3D).visible = not mounted
 
-# Not drawn while the panel in front of it is still up.
-func _sync_behind(line: ScrapLine) -> void:
-	shell.visible = line.detached(data.behind) and data.behind not in line.ready
+func _sync_insulation(line: ScrapLine) -> void:
+	shell.visible = not line.installed(id) or line.insulation_exposed(data)
+
+func _sync_inside(line: ScrapLine) -> void:
+	_inside_covers = data.inner_cover.any(line.installed)
+	for i in rear_bolts.size():
+		_sync_fastener(i, line.progress(id, i))
 
 # The bolts of a sheet behind siding are neither drawn nor hit, and the siding casts the shadow for both.
 func _sync_cover(line: ScrapLine, shaded: Array) -> void:
-	var covered: bool = not line.detached(data.under) or data.under in line.ready
+	_siding_covers = line.installed(data.under)
 	for i in bolts.size():
-		bolts[i].visible = not covered and line.progress(id, i) < 1.0
-		sockets[i].disabled = not bolts[i].visible
+		_sync_fastener(i, line.progress(id, i))
 	for mesh: GeometryInstance3D in shaded:
-		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if covered else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if _siding_covers else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+
+func _sync_fastener(index: int, amount: float) -> void:
+	bolts[index].visible = not _siding_covers and amount < 1.0
+	sockets[index].disabled = not bolts[index].visible
+	if index < rear_bolts.size():
+		rear_bolts[index].visible = not _inside_covers and amount < 1.0
+		rear_sockets[index].disabled = not rear_bolts[index].visible
 
 # Four narrow boxes share the wall body. The removable insert is the
 # only obstruction across the opening, including for the tool ray.
@@ -260,6 +280,17 @@ func _sheet_bolt(point: Vector3) -> void:
 	# A sheet high on a wall keeps its bolts shallow, so that a ladder can pass them.
 	_add_socket(head, point + Vector3.BACK * 0.06, Vector3(0.18, 0.17, data.get("socket_depth", 0.12)))
 
+func _sheet_nut(point: Vector3) -> void:
+	var back := Vector3(point.x, point.y, -point.z - 0.022)
+	if point.y > 0.0:
+		# A folded tab drops from the upper beam to the through-bolt.
+		Geo.box(shell, Vector3(0.156, 0.2, 0.04), back + Vector3.UP * 0.06, Geo.STEEL)
+	var nut := Geo.group(self, back + Vector3.FORWARD * BOLT_SEAT, "Nut")
+	nut.rotation.y = PI
+	_hex_head(nut, 0.045, 0.035)
+	rear_bolts.append(nut)
+	rear_sockets.append(_socket(nut.position, Vector3(0.18, 0.17, 0.06)))
+
 func _plate_bolt(point: Vector3) -> void:
 	# Each plate owns half the flange. Leave a gap between adjacent washers
 	# and keep the socket flush so walking across the seam stays smooth.
@@ -290,31 +321,37 @@ func _add_socket(head: Node3D, center: Vector3, size: Vector3) -> void:
 	if head.get_child_count() >= 3 and not data.art.has_method("finish"):
 		Geo.batch_static(head)
 	bolts.append(head)
+	sockets.append(_socket(center, size))
+
+func _socket(center: Vector3, size: Vector3) -> CollisionShape3D:
 	var socket := CollisionShape3D.new()
 	var box := BoxShape3D.new()
 	box.size = size
 	socket.shape = box
 	socket.position = center
 	add_child(socket)
-	sockets.append(socket)
+	return socket
 
 func update_bolt(index: int, amount: float) -> void:
 	var head := bolts[index]
-	head.visible = amount < 1.0
-	sockets[index].disabled = not head.visible
+	_sync_fastener(index, amount)
+	if index < rear_bolts.size():
+		var nut := rear_bolts[index]
+		nut.rotation.z = -amount * TAU * 2.0
+		nut.position.z = -seat_plane(data) - 0.022 - BOLT_SEAT - amount * 0.035
+		rear_sockets[index].position.z = nut.position.z
 	if data.connections[index] == "steel":
 		return
 	head.rotation.z = amount * TAU * 2.0
+	# Only the head moves out. Its socket stays where the screw started, so a view held still keeps it.
 	if data.has("hardware"):
 		var height: float = data.hardware.height
 		if data.get("edge_screws", false):
 			var side := signf(head.position.y)
 			head.basis = Basis(Vector3.RIGHT, -side * PI / 2) * Basis(Vector3.BACK, amount * TAU * 2.0)
 			head.position.y = side * (data.rim + 0.003 + height * (0.5 + amount * 0.75))
-			sockets[index].position = head.position
 			return
 		head.position.z = seat_plane(data) + 0.003 + height * (0.5 + amount * 0.75)
-		sockets[index].position.z = head.position.z
 		return
 	if roof_plate:
 		head.position.z = data.size.z * 0.5 + PLATE_BOLT_SEAT + amount * 0.012
@@ -326,8 +363,8 @@ func update_bolt(index: int, amount: float) -> void:
 	var face := seat_plane(data) if data.kind == "slope" else float(data.size.z) * 0.5
 	head.position.z = face + seat + amount * 0.035
 	if not large_fasteners:
-		# A shallow socket stays put, so that a half turned bolt cannot catch a ladder either.
-		sockets[index].position.z = (data.size.z * 0.5 + seat if data.has("socket_depth") else head.position.z) + 0.005
+		# A shallow socket is measured from the sheet, the others from the screw at its start.
+		sockets[index].position.z = (data.size.z * 0.5 if data.has("socket_depth") else face) + seat + 0.005
 
 # Boards that people and loads can stand on.
 func is_deck() -> bool:
@@ -390,19 +427,25 @@ func _frame_door_blocked(closed: Transform3D) -> bool:
 	sweep.exclude = [get_rid()]
 	return not get_world_3d().direct_space_state.intersect_shape(sweep, 1).is_empty()
 
-func bolt_at(hit: Vector3) -> int:
+func fastener_head(index: int, from: Vector3) -> Node3D:
+	if not rear_bolts.is_empty() and to_local(from).z < -data.size.z * 0.5:
+		return rear_bolts[index]
+	return bolts[index]
+
+func bolt_at(hit: Vector3, from_inside := false) -> int:
 	if door_open or door_moving:
 		return -1
 	if not packed:
 		var point := to_local(hit)
 		if data.get("edge_screws", false):
 			for i in bolts.size():
-				if bolts[i].visible and point.distance_to(bolts[i].position) <= maxf(data.hardware.target * 0.6, data.hardware.diameter * 0.625 if data.connections[i] == "screw" else 0.0):
+				if bolts[i].visible and point.distance_to(sockets[i].position) <= maxf(data.hardware.target * 0.6, data.hardware.diameter * 0.625 if data.connections[i] == "screw" else 0.0):
 					return i
 			return -1
-		if point.z >= seat_plane(data) - 0.005:
-			for i in bolts.size():
-				var offset := point - bolts[i].position
+		var heads := rear_bolts if from_inside else bolts
+		if point.z * (-1.0 if from_inside else 1.0) >= seat_plane(data) - 0.005:
+			for i in heads.size():
+				var offset := point - heads[i].position
 				var radius := 0.18 if large_fasteners else 0.092
 				if data.has("hardware"):
 					radius = data.hardware.target * 0.5
@@ -414,7 +457,7 @@ func bolt_at(hit: Vector3) -> int:
 					radius = maxf(radius, data.hardware.diameter * 0.625 if data.has("hardware") else 0.066)
 				if roof_plate:
 					radius = PLATE_BOLT_RADIUS
-				if bolts[i].visible and Vector2(offset.x, offset.y).length() < radius:
+				if heads[i].visible and Vector2(offset.x, offset.y).length() < radius:
 					return i
 	return -1
 

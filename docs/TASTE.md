@@ -106,6 +106,8 @@ in [ROUNDS](ROUNDS.md).
   make sense to limit it". Picked: pushed by the
   handle, parked on the truck's other long side, there from the start and growing with the workshop (4, 8, 12 loads). A flat Sol
   trolley with "a small bin for the parts and the big flat part for the sheets". (28 Dec)
+- **The compactor on wheels.** "the burner should be on the side of the workshop and hav wheels", "compactor not burner". Picked: pushed like
+  the cart, parked on the side away from the house. (30 Dec)
 - **Compactor, instead of the Burner.** A Burner drawer by the ramp: "chatgpt tried but it was bad", "is was soo small". "the design must
   fit the workshop". A mock-up open firebox on wheels: "i dont like it, the open fire dosent make sense", "it dosent have to be a
   burnner". Picked: "lets go with the compactor, blocks drop in a bin", "there is no limit to the bin". (30 Dec)
@@ -161,7 +163,7 @@ in [ROUNDS](ROUNDS.md).
 - **The name: Colony Salvage.** Replaces Scrap Town: "the person why wants to see the game must know what to expect". The player is "a contractor paid by
   sol corporation to retrieve the metal and all goods from old sites on another planet". (29 Dec)
 - **The logo.** Of three sketches, "B, the plate": a cream and orange metal plate hanging by its last screw. "Keep it plain", so no house on it.
-  Files in `docs/logo/`. (29 Dec)
+  Files in `docs/logo/`, the picture the title screen shows in `data/materials/colony_salvage.png`. (29 Dec)
 - **A reason to play on.** "i could have an entire town created but it will be more of the same", "the player needs a reason to put more effort and
   grind". Their answer: "we have the parts, we could build a house". By hand or by itself? "yes, add each piece by hand". Where? Picked: "On its own land",
   over a place next to the Sol yard. How do you get the land? Picked: "Buy it from Sol", on the bill after the first house. On the land: "A bare steel frame. after the demo we will unlock the welding torch, the player
@@ -189,6 +191,7 @@ in [ROUNDS](ROUNDS.md).
   cabinet, and none of the compressor, spare part shelves or office. It opens after the first house. The hall has
   big sheets, 2 m wide. From three pictures: "B, yellow dump truck", a tall full-width cab and a high dump bed in faded yellow and dark steel. (29 Dec)
 - **Generated jobs.** "in the end i want to procedural generate each job". Story places handmade, the rest generated? "Yes, a mix". (29 Dec)
+- **Generated house roofs.** "we dont have flat roof yet" and "also add roof color". Both are planned. Exposed roof plates alone do not count as a finished flat roof. (30 Dec)
 - **The Sol yard, again.** "i want to remake the yard concept". "a depo but we dont explore it at all, everything is done from the truck via a interface",
   "we go only to sell and buy", "we can do contract one after another". (29 Dec)
   "also lets make te depo". Picked from options: the truck stands in a loading bay with the depot outside the windows. The player can
@@ -204,13 +207,14 @@ in [ROUNDS](ROUNDS.md).
 
 - **The economy, from the start.** "the entire economy is broken, i had no plan for it". First rule: "we buy things 5 time more expensive that what we sell". It is about parts ("i was thinking about parts"), not the bill or tools. Parts are bought "only at the depo" (replaces 27 Dec, the booth sells no parts). (30 Dec)
 - **Jobs are up for rethinking.** "we will rethink the entire job loggic". "we will have multiple types of jobs, clear area, bring supplies and we can think in the future". Bring supplies ends "when the minimum required is collected". Clear area ends with "Nothing left standing" (offered as: except the frame and floor). A bought part never counts toward bring supplies: "No, salvaged only". Clear area pays "A fee plus sales": a fixed sum, and you still sell what you took. Bring supplies pays "double the price" of selling the same goods. Sol's quarter comes off job pay and fees too: "Yes, from everything". Today's numbers are not settled: "the prices are not yet correct or the yeald". "for the new workshop we can do a trade in", the old one taken at "Its full price". The difference is not put on the bill: "Save up first". (30 Dec)
+- **Loading screen.** "the game gets stuck for a couple seconds, we need a loading screen". Picked: full screen "with small truck/workshop driving on a road", the logo plate on plain dark, the truck is the progress bar (no separate bar), drawn flat from the side, shown every time a place builds. (30 Dec)
 
 - **Generated houses** (30 December). The player chooses among three sizes. Realistic single-storey homes come furnished, with a random objective and a full preview. Only completion or abandonment replaces that offer. Keep visible front windows and give every room at least one window, including halls and bathrooms. See [generated houses](requirements/generated-houses.md).
 
 ## Said: working together
 
 - Codex and Claude should "use the same project files and testing rules". (26 Dec)
-- Building is done by agents on Sonnet. (26 Dec)
+- Building is done by agents on Sonnet. (26 Dec) Tests: "the simple tests should be done my haiku, sonnet will decide". (30 Dec)
 - Several test runs side by side: "remove the 1 at a time testing limit, the pc is fixed". (28 Dec)
 - Test "only if there is a change in the code", and "only in the particular library that they are changing". While working,
   agents use only the testing mode; the library's tests run once, before a commit. Shared code, such as the screwdriver,
@@ -233,4 +237,5 @@ in [ROUNDS](ROUNDS.md).
 - When unsure about size, go bigger.
 - Prefers seeing a whole set at once (five outdoor pieces, eight small ones) over one piece per round.
 - Expects new things to be placed in the house already. "I can't find the TV."
+- **Weak computers.** "this game should work on a potato". For Low graphics: "remove everything even shadows". (30 Dec)
 - Cares about looks and dismantling more than numbers. Iron amounts and prices rarely come up.

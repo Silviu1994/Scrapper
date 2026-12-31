@@ -153,7 +153,7 @@ func _mark(part: ScrapComponent, space: PhysicsDirectSpaceState3D) -> void:
 	var line := _tool.town.line
 	var blocked: Variant = null # Asked once, and only if a fastener of this part shows.
 	for i in part.bolts.size():
-		var head := part.bolts[i]
+		var head := part.fastener_head(i, _from)
 		if _held not in Connections.ACCEPTS.get(part.data.connections[i], []):
 			continue
 		if not head.is_visible_in_tree() or line.progress(part.id, i) >= 1.0:
@@ -185,7 +185,9 @@ func _blocked(part: ScrapComponent) -> bool:
 	if spec.get("underside", false) and spec.object_basis.y.y > 0:
 		return true
 	for required: String in spec.requires:
-		if required in line.ready or not line.detached(required):
+		if spec.has("inner_cover") and required == spec.get("under", ""):
+			continue
+		if line.installed(required):
 			return true
 	# Stairs and porch boards with something still on them.
 	if spec.get("deck", false) or spec.get("frame_slot", "").begins_with("stairs_"):
