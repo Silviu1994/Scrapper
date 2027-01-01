@@ -64,7 +64,7 @@ var _job_announced := false
 ## Set while this place is built under the loading screen. Without one it is built in one go.
 var loading: LoadingScreen
 var _missed_focus := false
-var frame_counter := FrameCounter.new()
+var frame_counter: FrameCounter
 @onready var player: FirstPersonController = $Player
 @onready var sites: SiteManager = $SiteManager
 @onready var hud: SalvageHUD = $HUD
@@ -306,7 +306,9 @@ func _ready() -> void:
 	hud.test_yard = _test_yard
 	hud.initialize(player.tool, player)
 	hud.settings.changed.connect(Settings.dress.bind($World.environment, $Sun))
-	# Beside the HUD, which is hidden at the wheel.
+	# Create it at attachment so inherited previews can replace this script before entering the tree.
+	# It sits beside the HUD, which is hidden at the wheel.
+	frame_counter = FrameCounter.new()
 	frame_counter.setup(hud.heavy)
 	hud.get_parent().add_child(frame_counter)
 	await _built(0.92)
