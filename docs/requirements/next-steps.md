@@ -17,7 +17,7 @@ Each line says whether it has a yes. "Suggested" is the manager's idea and needs
 
 The order is suggested. S4, S5, S6, J1 and L4 all change `scripts/main.gd`: one of them at a time. Claim the ID first with `tools/requirement.ps1`.
 
-Also asked for, and to be thought through with the developer before any round: flat roofs and roof colours, the economy, and the kinds of jobs. Their words are in [TASTE](../TASTE.md).
+Also asked for, and to be thought through with the developer before any round: flat roofs and roof colours, and the kinds of jobs. Their words are in [TASTE](../TASTE.md). The economy is drafted and its first prices are **done** (ingots at 20, scrap rates, truck bill, tools, the 30-ingot house job); [what is built and what is not](../economy.md#built-or-not-2-january).
 
 ## 1. S4, tools and manual
 

@@ -3,6 +3,22 @@
 A draft we build by talking. **Agreed** is what the developer said. **Proposed** is the manager's and needs a yes.
 The scrap rule and rates, the ingot price, the truck on the bill and the tool prices are in the game. Write your own number anywhere, or just say it.
 
+## Built or not (2 January)
+
+| Part | State |
+| --- | --- |
+| Scrap: roof 10, appliance 10, wall 40 per m² | **Done** |
+| An iron ingot sells for 20 | **Done** |
+| The truck on the bill costs 50,000 | **Done** |
+| New tool prices | **Done** |
+| Family house job asks for 30 iron | **Done** |
+| Clear-area and supply jobs | Not built |
+| Buying parts at 4 times their sale price | Not built: parts can't be bought yet |
+| Faster smelter | Not built |
+| Bigger workshops | Not in the game: Codex has previews waiting for review |
+| Steel | Not in the game |
+| Your own house and its loan | Not built |
+
 ## Agreed
 
 **Scrap** (in the game since 1 January)
