@@ -286,6 +286,10 @@ func _pushing() -> bool:
 	return town != null and town.player.pushing != null
 
 func interact() -> void:
+	# The bag and what came out of it answer for themselves, with a job running or not.
+	if town.belongings and town.belongings.interact(target):
+		_equip()
+		return
 	# With the job closed nothing more is picked up or worked. A load can still be set down.
 	if stowed() and not _carrying() and (target is ScrapComponent and target.data.kind != "door"
 			and not target.data.get("inner_door", false) or target is GearStand

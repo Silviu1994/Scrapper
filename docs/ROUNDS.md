@@ -191,11 +191,14 @@ is kept, move it to Done as one line.
 - **A shorter drive** (L1). The street appears after 8 s instead of 15 on the laptop, the first time after 17 instead of 28.
 - **The truck garage** (A6). A complete job in its own [preview](<../tools/Truck garage.cmd>) with a mining truck on a lift, a hall and two pieces of furniture. Rack 10 components and melt 23 iron to finish.
 - **No height rule** (30 December). Whatever the tool reaches can be undone; the ladder is only for getting closer.
+- **Moving in** (S3, 1 January). A new game starts inside the truck's cab. The family picture, bear, toy car and plant wait in a bag on the bunk; E takes one out, E on its teal outline sets it down. They can be left for later.
 
 ## Next
 
+**Start here: [what to do next](requirements/next-steps.md)** (1 January). Building is paused until the developer asks.
+
 **First: [what is left](requirements/what-is-left.md)** of the truck garage, the depot and the start: the order, what was learned while joining and the questions still open.
-In short: S3 to S6, the [start of the game](requirements/game-start.md), J1 the garage on the travel menu, and L4, a moving picture on the drive (suggested).
+In short: S4 to S6, the [start of the game](requirements/game-start.md), J1 the garage on the travel menu, and L4, a moving picture on the drive (suggested).
 They take the place of steps 6, 7 and 8.
 
 **The development plan for the demo,** in order. Goal: [a neighborhood](requirements/neighborhood.md).
@@ -212,7 +215,7 @@ They take the place of steps 6, 7 and 8.
      Next: medium and big, bought on the depot's screen (prices open; both are too long for the street strip by 3 and 8 m). The drone bay comes with the drone.
    - **Key bar at the bottom:** done.
 5. **Recycler upgrades at the booth:** replaced by the [truck workshop](requirements/truck-workshop.md).
-6. **The tutorial:** the demo job is done ([S2](requirements/game-start.md#s2-the-demo-job)). Next [S3 to S6](requirements/game-start.md#rounds): moving in, tools and manual, landing, task lines.
+6. **The tutorial:** the demo job ([S2](requirements/game-start.md#s2-the-demo-job)) and moving in ([S3](requirements/game-start.md#s3-moving-in)) are done. Next [S4 to S6](requirements/game-start.md#rounds): tools and manual, landing, task lines.
 7. **The workshop drives in:** dropped (30 December). The truck is there from the start.
 8. **The ID badge:** done, round [S1](requirements/game-start.md#s1-sign-here).
 

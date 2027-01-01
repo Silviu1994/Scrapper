@@ -141,7 +141,10 @@ static func _helm(cab: Node3D) -> void:
 	for i in 8:
 		Geo.box(helm, Vector3(0.084, 0.034, 0.07), Vector3((i - 3.5) * 0.11, 0.08, -0.085), AMBER if i < 2 else Geo.LIGHT, false, Vector3.ZERO, i < 5)
 	_mug(helm, Vector3(-1.11, 0.07, -0.04))
-	_plant(helm, Vector3(1.12, 0.07, 0.14))
+	# On a node of its own, as it is one of the player's things.
+	var plant := Geo.group(helm, Vector3(1.12, 0.07, 0.14), "Plant")
+	_plant(plant, Vector3.ZERO)
+	Geo.batch_static(plant)
 	# A child's wooden car by the plant, clear of the wheel, the screen and the dials.
 	_toy(helm, "toy_car", CAR, "ToyCar", Vector3(1.11, 0.07, -0.12), Vector3(0, -18, 0))
 	# Clipped to the edge of the dash, beside the wheel and below everything on top of it.
@@ -224,7 +227,7 @@ static func _berth(cab: Node3D) -> void:
 		else:
 			Geo.box(bunk, Vector3(0.013, 0.124, 0.012), Vector3(x, 1.52, -0.46), Geo.PAINT, false, Vector3(0, 0, i % 3 * 5 - 8))
 	Geo.label(bunk, "DAYS OUT", Vector3(-0.67, 1.69, -0.455), 0.067, Geo.PAINT)
-	# Somebody's bear, sat back against the pillow and left there.
+	# The player's bear, sat back against the pillow.
 	_toy(bunk, "teddy_bear", BEAR, "TeddyBear", Vector3(-0.5, 0.739, 0.13), Vector3(-10, 38, 6))
 	Geo.batch_static(bunk)
 	_runner(cab, BED_MIDDLE)

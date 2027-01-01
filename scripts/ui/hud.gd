@@ -296,6 +296,8 @@ func _draw() -> void:
 		_cart_card(mid, cart.card(target))
 	elif at_press:
 		_cart_card(mid, press.card(target))
+	elif _belonging_card():
+		_cart_card(mid + _belonging_aside(), _belonging_card())
 	elif hands_free and target is ScrapComponent:
 		_component_card(mid, target)
 	elif target is WorkshopRadio:
@@ -328,6 +330,17 @@ func _draw() -> void:
 		_machine_card(mid, target.title)
 	_draw_messages(mid, hint)
 
+# Of the bag, or of the place of what came out of it. Empty at anything else.
+func _belonging_card() -> Array:
+	var belongings := tool.town.belongings
+	return belongings.card(target) if belongings and target else []
+
+# With a thing in the hands its card and key prompt sit beside the crosshair, clear of the outline and of
+# the thing.
+func _belonging_aside() -> Vector2:
+	var belongings := tool.town.belongings
+	return Vector2(300, 30) if belongings and belongings.held() else Vector2.ZERO
+
 # While carrying, the prompt is only present if mechanic view is already on.
 func mechanic_key() -> String:
 	return "[ V ]" if state.line.hands_full() else ""
@@ -341,7 +354,9 @@ func _draw_idle(mid: Vector2) -> void:
 	# With an appliance in the hands E sets it down, so no door or button offers it.
 	var device := not state.line.held_device.is_empty()
 	_stack_messages(hint)
-	if target is WorkshopRadio and not full:
+	if _belonging_card():
+		_cart_card(mid + _belonging_aside(), _belonging_card())
+	elif target is WorkshopRadio and not full:
 		_radio_card(mid, target)
 	elif not full and (target is StandingGear or target is GearStand and target.gear is StandingGear):
 		_gear_card(mid, target if target is Gear else target.gear)
@@ -386,7 +401,7 @@ func _messages_height(hint: String) -> float:
 
 func _draw_messages(mid: Vector2, hint: String) -> void:
 	KeyBar.draw_tools(self, _bar, mid.x, _gameplay_size.y - BAR_BOTTOM - KeyBar.HEIGHT)
-	var key_row := mid + Vector2(0, _prompt_offset())
+	var key_row := mid + Vector2(_belonging_aside().x, _prompt_offset())
 	KeyBar.draw_prompts(self, _bar, key_row)
 	if _separate_mechanic_prompt():
 		_prompt(key_row + Vector2(0, 37), mechanic_key() + "  Mechanic view", KeyBar.SELECTED)
@@ -533,10 +548,13 @@ func _card_at(mid: Vector2, height: float) -> Vector2:
 func _kiosk_card(mid: Vector2, kiosk: SolKiosk) -> void:
 	var at := _card_at(mid, 48)
 	_card_title(at, kiosk.title, "%d credits" % kiosk.save.credits)
-	_prompt(at + Vector2(0, 27), kiosk_prompt(kiosk))
+	var text := kiosk_prompt(kiosk)
+	_prompt(at + Vector2(0, 27), text, ACCENT if text.begins_with("Put ") else WHITE)
 
 func kiosk_prompt(kiosk: SolKiosk) -> String:
-	return _offer(kiosk.prompt())
+	var own := tool.town.belongings
+	var held: Gear = own.held() if own else null
+	return "Put the %s down first" % held.title if held else _offer(kiosk.prompt())
 
 func _seat_card(mid: Vector2, seat: WheelSeat) -> void:
 	var at := _card_at(mid, 48)

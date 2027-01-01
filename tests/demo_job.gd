@@ -87,9 +87,11 @@ func _first_visit() -> void:
 		and Connections.owned("screwdriver", state) and Connections.owned("wrench", state), "Both hand tools are with the player")
 	check(game.editor == null and game.fitter == null and game.badge.collision_layer == 0,
 		"No plot editor, no part fitting, and the badge answers nothing")
+	# The player arrives in the trailer, and the job stands behind the truck, down the ramp.
+	var ramp: Vector3 = game.town.crawler.global_position
 	for thing: String in [BENCH, FRIDGE]:
-		check(player.global_position.distance_to(game.town.parts[_ids(thing)[0]].global_position) < 6.5,
-			"%s is a few steps from where the player arrives" % thing)
+		check(ramp.distance_to(game.town.parts[_ids(thing)[0]].global_position) < 9.0,
+			"%s is a few steps from the foot of the ramp" % thing)
 	var said := travel_says()
 	check(said == ["DEPOT", "You are here", "Still to bring: 1 motherboard, 1 compressor, 1 iron"] and not travel_open("Depot"),
 		"The wheel only says what the bay's job still needs: %s" % [said])
@@ -207,6 +209,7 @@ func _finished(label: String) -> void:
 	kinds.sort()
 	check(kept.iron == 1 and kinds == ["compressor", "motherboard"] and kept.jobs.is_empty() and kept.credits == 0
 		and kept.start_state().fridge == "done", "%s: one ingot and two parts are saved, the start is done: %s" % [label, kinds])
+	check(kept.start_state().placed == [] and game.town.belongings.bag.visible, "%s: the bag still waits" % label)
 	check(line.racked_iron + line.ready_iron == 1 and line.racked_parts.size() == 2 and line.held.is_empty(),
 		"%s: each is owned once" % label)
 	var jobs: JobPage = game.kiosk_screen.job_page

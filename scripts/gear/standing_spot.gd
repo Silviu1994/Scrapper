@@ -9,6 +9,15 @@ const GAP := 0.025
 const GRID := 0.1
 
 static func find(gear: StandingGear) -> Dictionary:
+	var spot := _find(gear)
+	# Never over the place of one of the player's things that is still in the bag.
+	if gear.town.belongings and spot.has("pose") and not spot.has("home"):
+		var claimed: String = gear.town.belongings.claim(spot.pose * gear.bounds)
+		if claimed:
+			spot.problem = claimed
+	return spot
+
+static func _find(gear: StandingGear) -> Dictionary:
 	var player := gear.player
 	var eyes := player.eyes.global_transform
 	var flat := (-player.global_basis.z).slide(Vector3.UP).normalized()

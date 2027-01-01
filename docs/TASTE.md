@@ -240,6 +240,7 @@ in [ROUNDS](ROUNDS.md).
 - **New appliance prices.** "calculate the price of new appliances based on the income we get from them", at four times. (1 Jan)
 - **Real-world yardstick.** "200 credits seems to be around 400 dolars": 1 credit is about 2 dollars. (1 Jan)
 - **Loading screen.** "the game gets stuck for a couple seconds, we need a loading screen". Picked: full screen "with small truck/workshop driving on a road", the logo plate on plain dark, the truck is the progress bar (no separate bar), drawn flat from the side, shown every time a place builds. (30 Dec)
+- **The start is played, not watched.** "it should be a in game cut scene", then "actualy leave it as part of the game, the player will to those actions". Moving in: "Keep it". (31 Dec, 1 Jan)
 
 - **Generated houses** (30 December). The player chooses among three sizes. Realistic single-storey homes come furnished, with a random objective and a full preview. Only completion or abandonment replaces that offer. Keep visible front windows and give every room at least one window, including halls and bathrooms. See [generated houses](requirements/generated-houses.md).
 

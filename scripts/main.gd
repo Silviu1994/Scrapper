@@ -293,6 +293,7 @@ func _ready() -> void:
 	radio.sounds = sounds
 	town.add_radio(radio, kit)
 	town.add_picture(kit)
+	town.add_belongings(save, job != null and job.first and not PlayerName.signed())
 	_apply_upgrades()
 	player.tool.station_used.connect(use_station)
 	player.tool.focus_changed.connect(hud.focus)
@@ -645,7 +646,7 @@ func _signed(typed: String) -> void:
 	var error := ""
 	# The start is written down first, so that a signed save never lacks it.
 	if state.line.contract and state.line.contract.first and not PlayerName.signed():
-		error = save.set_start_state({"signed": true, "fridge": "open"})
+		error = save.set_start_state({"signed": true, "fridge": "open", "placed": []})
 	if not error:
 		error = PlayerName.sign_as(typed)
 	if error:
@@ -682,7 +683,8 @@ func _keep_start() -> void:
 func _skip_start() -> void:
 	if not skip_question.visible or _leaving:
 		return
-	var error := save.set_start_state({"fridge": "skipped"})
+	# The same write puts the player's things in their places.
+	var error := save.set_start_state({"fridge": "skipped", "placed": town.belongings.all()})
 	_close_screen()
 	if error:
 		hud.notify(error, 8.0)
@@ -692,6 +694,8 @@ func _skip_start() -> void:
 # "I'm stuck", from the menu: onto the truck's floor, from wherever they are.
 func _unstick() -> void:
 	_stand_up()
+	town.belongings.put_back()
+	player.tool._equip()
 	if not player.into_truck($Crawler):
 		hud.notify("No room in the truck")
 	set_paused(false)
