@@ -78,6 +78,9 @@ They earn nothing when old. This is what 1 x 1 m costs in a new thing, in credit
 ## Steel (not built)
 
 - A steel furnace comes with the medium and large truck only, and the cutter comes with the medium truck.
+- The steel furnace has 2 slots on medium and 4 on large, in addition to the iron smelter's slots.
+- The separate steel scrap tank holds 1,000 on medium and 2,000 on large, matching the iron scrap tank.
+- Both trucks have a separate steel scrapper feeding the steel furnace. It accepts a whole beam once cut free from the frame. The player never needs to cut it into shorter pieces to feed it.
 - The medium truck's ingot rack holds 150 (the small one holds 54).
 - A steel ingot is 100 steel scrap and sells for 100. A beam gives 20 scrap per metre.
 - Old house frames cut with the cutter give steel scrap.

@@ -1,5 +1,14 @@
 # The depot, and the seat at the wheel
 
+### B5 dock revision | Planned, waiting for the large workshop
+
+The player returns to finish a job alongside other scrappers doing the same. Keep the player’s truck, ramp and kiosk in the centre, the large warehouse behind the kiosk and the entrance ahead. Low steel fences on both sides mark the limits of the player’s bay. The parked-truck preview is superseded.
+
+- Place one row of docked workshops on either side. The nearest workshop on each side is large. Use actual workshop lengths from [the workshop round](truck-workshop.md), keeping the cab and width consistent.
+- Proposed layout for review: back every workshop up to its own marked warehouse door, ramp down and cab facing the exit. From the player outward on each side, place large, then medium, then small workshops. Align the rear docks so the longer workshops project farther toward the exit. Repeat bays as space allows.
+- Wait for the large workshop from the separate workshop round before building. Check its finished ramp, cab and door clearances first. Use the same workshop designs for the surrounding scenery. Leave other scrappers’ jobs and the player’s hand-in rules unchanged.
+- Review from the kiosk, the ramp and the cab. Check that the two nearest large workshops read as docked, the shorter ones remain visible, the fence stops the player and the kiosk and demo work area stay accessible.
+
 **Status:** agreed on 29 December ("Yes, build both"). Choices that are not marked as picked are still open. B1 to B5 are built and kept (30 December). B6 is built with [the kiosk](#the-kiosk-30-december), not yet played.
 
 **Goal:** the player lives in the truck: they sit down at the wheel to choose where to go, and to sell and buy while the truck stands in Sol's loading bay.

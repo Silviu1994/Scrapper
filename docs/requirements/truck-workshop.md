@@ -1,5 +1,7 @@
 # The truck: a workshop that grows
 
+truck-workshop | Verified | Codex/Terra | workshop at 6283fe1 | Medium and large testing-mode previews, 24/24 checks and 44/44 smelter regression, eight photos reviewed | Awaiting player review. Purchases, street fit and persistent steel inventory remain outside this preview.
+
 **Status:** agreed by the developer on 28 December ("Yes, start"). Rounds 1 and 2, the small truck and the
 scrap tank with the 60 s smelter, are built and kept (28 December). Prices wait for round 3, the drone bay waits for the drone round.
 
@@ -29,11 +31,14 @@ slots", "stacked for the 4 smelters", "the bigger workshop has a bigger scrap st
 | | Small (start) | Medium | Big |
 | --- | --- | --- | --- |
 | Length in wall panels | 3 | 5 | 7 |
-| Smelter slots | 1 | 2, side by side | 4, stacked two by two |
-| Scrap storage | 500 | 1000 | 2000 |
+| Iron smelter slots | 1 | 2, side by side | 4, stacked two by two |
+| Steel smelter slots | none | 2 | 4 |
+| Iron scrap storage | 500 | 1000 | 2000 |
+| Steel scrap storage (separate tank) | none | 1000 | 2000 |
 | Drones | none | a bay for one | a bay for more |
 
-- It is **one smelter machine** about one panel wide. Each slot has its own door, button and tray.
+- The iron smelter is one machine about one panel wide. Each slot has its own door, button and tray.
+- Medium and large also have a separate steel smelter fed by a dedicated scrapper that accepts whole beams.
 - One purchase per size at the Sol booth, with everything in it. Nothing in the table is bought apart.
 - The screen goes dark for a second, and the bigger truck stands in the Sol yard, to walk into.
 - Since 29 December, here and in round 3: the booth is the screen at the driver's seat, and the yard is the loading bay of [the depot](depot.md), with the whole truck inside.
