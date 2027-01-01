@@ -232,6 +232,7 @@ in [ROUNDS](ROUNDS.md).
 - **Smelter, for the future.** "smelting time 30s, can hold up to 4 ingots, the player start the smelter and dosent have to press again" (replaces one press for each ingot). (1 Jan)
 - **Each smelter output holds 4.** "each smelter will hold up to 4 ingots / medium workshop has 2 output, each will hold up to 4". Build it now. (1 Jan)
 - **Running smelter.** Picked "It carries on": out of scrap it waits and resumes by itself until it holds 4, then needs a press. Picked "All 4, stacked" in the tray, taken one at a time. (1 Jan)
+- **Buying parts waits.** Picked "With your house": no shop until something in the game uses a part. (2 Jan)
 - **Second loan.** "add also second loan for house steel frame this will also take 25%". (1 Jan)
 - **Demo jobs.** "job type in the demo will be clear the land or provide ingots/components". (1 Jan)
 - **Supply pay.** "for the supply jobs we get the full iron and components price 4x" (replaces double). (1 Jan)

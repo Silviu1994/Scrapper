@@ -13,7 +13,7 @@ The scrap rule and rates, the ingot price, the truck on the bill and the tool pr
 | New tool prices | **Done** |
 | Family house job asks for 30 iron | **Done** |
 | Clear-area and supply jobs | Not built |
-| Buying parts at 4 times their sale price | Not built: parts can't be bought yet |
+| Buying parts at 4 times their sale price | Waits for your house: nothing uses a part yet |
 | Faster smelter | Not built |
 | Bigger workshops | Not in the game: Codex has previews waiting for review |
 | Steel | Not in the game |

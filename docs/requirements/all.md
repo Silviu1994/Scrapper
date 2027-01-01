@@ -2,7 +2,7 @@
 
 An overview of what is built, agreed and open. The detail stays in the linked files. Building is paused until the developer asks ([what to do next](next-steps.md)).
 
-**Newer** means newer, not yet on master: it is in the notes of the main folder, not pushed. The link opens the file here, which does not have it yet.
+**Newer** marks the latest decisions (1 January).
 
 ## Agreed, not built
 
@@ -26,7 +26,7 @@ An overview of what is built, agreed and open. The detail stays in the linked fi
 **Economy**
 
 - Two job kinds, clear the area and bring supplies: [economy](../economy.md#agreed)
-- Buy parts at the depot for 4 times their sale price; new appliances at 4 times what the old one earns: [economy](../economy.md#agreed)
+- Buy parts at the depot for 4 times their sale price (waits for your house); new appliances at 4 times what the old one earns: [economy](../economy.md#agreed)
 - Bigger workshop: save up, the old one is taken back at full price: [economy](../economy.md#agreed)
 - Steel: a furnace on medium and large trucks, cut from old frames, the cutter comes with the medium truck: [economy](../economy.md#steel-not-built)
 - Separate steel scrapper that takes whole beams, 2 and 4 steel slots, its own tank of 1,000 and 2,000, **newer**: [economy](../economy.md), [truck workshop](truck-workshop.md)
@@ -113,7 +113,6 @@ Nothing here was fixed in the sources.
 
 | Subject | One place says | Another says |
 | --- | --- | --- |
-| Economy draft, **newer** copy | Main folder's [economy](../economy.md): truck 600, ingot 10, wall 20 and roof 5, "only the scrap rule is in the game" | This folder's copy: 50,000, 20, 40 and 10, built. Only the main copy has the steel line details |
 | Money | [depot](depot.md#first-prices), [start](game-start.md#the-bill), [Sol base](sol-base.md#first-values-for-the-debt), [implemented list](../IMPLEMENTED_REQUIREMENTS.md#sol-yard-money-and-saves), [TASTE](../TASTE.md): ingot 10, truck 600, debt 750, tools 250 to 400 | [economy](../economy.md#prices): ingot 20, truck 50,000, tools 5 to 400 |
 | Iron for the Family house | [job minimum](job-minimum.md): half the iron, 45 | [economy](../economy.md#what-things-give), [rounds](../ROUNDS.md#done): 30 ingots |
 | Supply job pay | [generated houses](generated-houses.md): double | [economy](../economy.md#agreed): 4 times |
