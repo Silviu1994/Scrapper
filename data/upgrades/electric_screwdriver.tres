@@ -6,5 +6,5 @@
 script = ExtResource("1")
 title = "Electric screwdriver"
 description = "Screws three times faster"
-price = 250
+price = 50
 seconds = 0.5

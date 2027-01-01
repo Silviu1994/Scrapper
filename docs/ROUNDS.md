@@ -7,6 +7,7 @@ is kept, move it to Done as one line.
 
 ## Done
 
+- **New prices.** An iron ingot sells for 20, walls give 40 scrap per square metre and roofs 10, the truck on Sol's bill costs 50,000, and the ladder and tools have their new prices ([economy notes](economy.md)).
 - **Scrap by size.** Every metal piece pays for its size, in fives: roof 5, appliance 10 and wall 20 scrap per square metre ([economy notes](economy.md)).
 - **[House surface dirt](requirements/house-components.md#hd1-house-surface-dirt).** Stronger, irregular grime spreads from wall bases and corners, dust settles in broad floor patches, and stains spread from roof seams. Dirt has soft edges and stays on removed walls and roof sheets.
 - **[Generated houses](requirements/generated-houses.md).** Play a furnished house by seed in three sizes, with an exterior window in every room and a pitched or finished flat roof.

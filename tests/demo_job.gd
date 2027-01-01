@@ -211,12 +211,13 @@ func _finished(label: String) -> void:
 		"%s: each is owned once" % label)
 	var jobs: JobPage = game.kiosk_screen.job_page
 	check("Demo job handed in: 1 iron melted, 0 above the minimum" in jobs.said_lines()
-		and not jobs.take["One house"].disabled, "%s: the kiosk says so and offers the house: %s" % [label, jobs.said_lines()])
+		and jobs.take["One house"].disabled and "Room for 53 more ingots, this job needs 54. Sell first." in jobs.said_lines(),
+		"%s: the kiosk says so, and the house waits for the kept ingot to be sold: %s" % [label, jobs.said_lines()])
 	game.kiosk_screen.close.pressed.emit()
-	check(line.contract == null and tool.stowed() and game.hud.way == "Take a job at the Sol kiosk",
-		"%s: the tools are put away and the player is sent to take a job: %s" % [label, game.hud.way])
+	check(line.contract == null and tool.stowed() and game.hud.way == "Sell first at the Sol kiosk",
+		"%s: the tools are put away and the player is sent to sell first: %s" % [label, game.hud.way])
 	var said := travel_says()
-	check(said == ["DEPOT", "You are here", "Take a job at the Sol kiosk."],
+	check(said == ["DEPOT", "You are here", "Sell first at the Sol kiosk."],
 		"%s: the wheel lists the depot alone: %s" % [label, said])
 
 func _rack_report() -> void:
@@ -245,13 +246,13 @@ func _bench_first() -> void:
 	_finish_job()
 	_finished("Bench first")
 	_rack_report()
+	check(_sell(SolSave.IRON) == [20, 5], "The ingot alone pays 20, with 5 to Sol")
 	_take_the_house()
-	check(_sell(SolSave.IRON) == [10, 3], "The ingot alone pays 10, with 3 to Sol")
 	var kept := _saved()
 	await _open()
 	var again := _saved()
-	check(game.map == DEPOT and line.contract == null and again.credits == kept.credits and again.paid == 3
-		and again.credits == 7 and again.iron == 0 and line.racked_parts.size() == 2,
+	check(game.map == DEPOT and line.contract == null and again.credits == kept.credits and again.paid == 5
+		and again.credits == 15 and again.iron == 0 and line.racked_parts.size() == 2,
 		"After a restart the numbers are the same: %d credits, %d paid" % [again.credits, again.paid])
 
 # Taken at the kiosk, the house is at the wheel, and the player is sent there once.
@@ -268,11 +269,11 @@ func _fridge_first() -> void:
 	await _take_apart(BENCH)
 	_finish_job()
 	_finished("Fridge first")
-	check(_sell("") == [35, 9], "All three pay 35, with 9 to Sol")
+	check(_sell("") == [45, 12], "All three pay 45, with 12 to Sol")
 	await _open()
 	var again := _saved()
-	check(again.credits == 26 and again.paid == 9 and again.components.is_empty() and again.iron == 0
-		and line.racked_parts.is_empty(), "After a restart: 26 credits, 9 paid, empty racks")
+	check(again.credits == 33 and again.paid == 12 and again.components.is_empty() and again.iron == 0
+		and line.racked_parts.is_empty(), "After a restart: 33 credits, 12 paid, empty racks")
 
 # Only what keeps the board and the compressor in comes off, and the rest goes into the rollers whole.
 func _shell() -> void:

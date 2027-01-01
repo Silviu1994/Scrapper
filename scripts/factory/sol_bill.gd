@@ -19,3 +19,10 @@ func total() -> int:
 @warning_ignore("integer_division")
 func cut(amount: int) -> int:
 	return (amount * share_percent + 99) / 100
+
+# An amount of the debt as it is written, in thousands: 50,000.
+static func figure(amount: int) -> String:
+	var text := str(amount)
+	for i in range(text.length() - 3, 0, -3):
+		text = text.insert(i, ",")
+	return text

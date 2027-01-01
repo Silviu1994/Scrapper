@@ -41,7 +41,7 @@ func setup(normal: Font, bold: Font) -> void:
 	add_child(controls)
 	_stepper(minus, "-", -1, bold)
 	ContractScreen.add_line(controls, chosen, bold, 28, Color("f5f5ec"))
-	chosen.custom_minimum_size.x = 150
+	chosen.custom_minimum_size.x = 210
 	_stepper(plus, "+", 1, bold)
 	ContractScreen.add_button(controls, pay, "Pay", bold, "ff9c46", "132431", _pay)
 	pay.custom_minimum_size.x = 150
@@ -61,12 +61,12 @@ func refresh(save: SolSave, error := "") -> void:
 	while px > 12 and _normal.get_string_size(made_out.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > WIDTH - 48:
 		px -= 1
 	made_out.add_theme_font_size_override("font_size", px)
-	rows["Total"].text = str(bill.total())
-	rows["Paid so far"].text = str(bill.total() - owed)
-	rows["Still owed"].text = "%d credits" % owed if owed else "PAID"
+	rows["Total"].text = SolBill.figure(bill.total())
+	rows["Paid so far"].text = SolBill.figure(bill.total() - owed)
+	rows["Still owed"].text = "%s credits" % SolBill.figure(owed) if owed else "PAID"
 	terms.text = ("Sol keeps %d%% of every sale until this is paid." % bill.share_percent if owed
 			else "Account settled. Sol keeps nothing more.")
-	credits.text = "Your credits:  %d" % save.credits
+	credits.text = "Your credits:  %s" % SolBill.figure(save.credits)
 	controls.visible = owed > 0
 	status.text = error
 	status.visible = not error.is_empty()
@@ -91,7 +91,7 @@ func _sheet(normal: Font, bold: Font) -> void:
 	ContractScreen.add_line(column, made_out, normal, 22, INK)
 	_rule(column)
 	for line: Array in SolSave.BILL.lines:
-		_row(column, line[0], normal, normal, 22).text = str(line[1])
+		_row(column, line[0], normal, normal, 22).text = SolBill.figure(line[1])
 	_rule(column)
 	rows["Total"] = _row(column, "Total", bold, bold, 22)
 	rows["Paid so far"] = _row(column, "Paid so far", normal, normal, 22)
@@ -152,7 +152,7 @@ func _step(way: int) -> void:
 	_show_amount()
 
 func _show_amount() -> void:
-	chosen.text = "%d credits" % amount
+	chosen.text = "%s credits" % SolBill.figure(amount)
 	minus.disabled = amount <= 0
 	plus.disabled = amount >= _save.payable()
 	pay.disabled = amount <= 0

@@ -150,12 +150,12 @@ func _spent() -> int:
 	return game.save.upgrades.reduce(func(sum: int, id: String) -> int: return sum + GameState.UPGRADES[id].price, 0)
 
 func _short_and_bought() -> void:
-	await _set_up(0, [], 40)
+	await _set_up(0, [], 20)
 	var screen := _shop()
 	var page := screen.tools_page
 	check(page.is_visible_in_tree() and not screen.sell_page.visible and page.buttons.keys() == TOOLS,
 		"The kiosk has a page with the three tools")
-	check(_says(page) == ["Need 250 more", "Need 250 more", "Need 400 more"] and _dark(page) == [true, true, true],
+	check(_says(page) == ["Need 50 more", "Need 100 more", "Need 400 more"] and _dark(page) == [true, true, true],
 		"With no credits each button is dark and says what is missing: %s" % [_says(page)])
 	_turn(screen.sell_page)
 	screen.sell_page.rows[SolSave.IRON].all.pressed.emit()
@@ -164,16 +164,16 @@ func _short_and_bought() -> void:
 		"300 credits buy one electric tool, and are 100 short of the cutter: %s" % [_says(page)])
 	page.buttons.electric_screwdriver.pressed.emit()
 	page.buttons.electric_screwdriver.pressed.emit()
-	check(game.save.credits == 50 and game.save.upgrades == ["electric_screwdriver"], "Pressed twice, it is bought once")
+	check(game.save.credits == 250 and game.save.upgrades == ["electric_screwdriver"], "Pressed twice, it is bought once")
 	check(game.save.credits + game.save.paid + _spent() == 400,
 		"Credits, paid debt and money spent make what the iron was worth")
-	check(_says(page) == ["Bought", "Need 200 more", "Need 350 more"] and page.buttons.electric_screwdriver.disabled,
+	check(_says(page) == ["Bought", "Buy", "Need 150 more"] and page.buttons.electric_screwdriver.disabled,
 		"The button says it is bought: %s" % [_says(page)])
-	page.buttons.electric_wrench.pressed.emit()
-	check(game.save.credits == 50 and game.save.upgrades.size() == 1, "Nothing is bought on credit")
+	page.buttons.powered.pressed.emit()
+	check(game.save.credits == 250 and game.save.upgrades.size() == 1, "Nothing is bought on credit")
 	var before := FileAccess.get_file_as_bytes(sol)
 	await _reopen()
-	check(game.save.credits == 50 and game.save.upgrades == ["electric_screwdriver"]
+	check(game.save.credits == 250 and game.save.upgrades == ["electric_screwdriver"]
 		and state.purchased.has("electric_screwdriver")
 		and game.town.crawler.tool_wall.hung.is_empty() and FileAccess.get_file_as_bytes(sol) == before,
 		"Closing the game keeps the tool")
@@ -193,7 +193,7 @@ func _failed_write() -> void:
 	page.buttons.powered.pressed.emit()
 	check(game.town.crawler.tool_wall.hung == ["electric wrench"] and Connections.available("powered", state),
 		"The electric wrench replaces the stored hand tool and the new cutter is carried")
-	check(game.save.credits == 250 and game.save.upgrades == ["electric_wrench", "powered"] and page.status.text.is_empty()
+	check(game.save.credits == 400 and game.save.upgrades == ["electric_wrench", "powered"] and page.status.text.is_empty()
 		and game.save.iron == 20, "With the iron still unsold, both are bought")
 
 func _next_contract() -> void:

@@ -48,9 +48,9 @@ func setup(normal: Font, bold: Font) -> void:
 	_text(page, "Supplied to you on account:", normal)
 	_rule(page)
 	for row: Array in bill.lines:
-		rows[row[0]] = _row(page, row[0], str(row[1]), normal, 19)
+		rows[row[0]] = _row(page, row[0], SolBill.figure(row[1]), normal, 19)
 	_rule(page)
-	rows["You owe"] = _row(page, "You owe", "%d credits" % bill.total(), bold, 24)
+	rows["You owe"] = _row(page, "You owe", "%s credits" % SolBill.figure(bill.total()), bold, 24)
 	var share := "a quarter" if bill.share_percent == 25 else "%d%%" % bill.share_percent
 	_text(page, "We keep %s of every sale until it is paid. No interest. No deadline." % share, normal)
 	_signature(page, normal)

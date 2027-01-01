@@ -17,6 +17,11 @@ var parts: Dictionary
 var hall: Transform3D
 var used_ladder := false
 
+## All the scrap in the garage and its truck.
+const SCRAP := 10315
+## What was taken out of a full tank.
+var poured := 0
+
 func run(test: Variant) -> void:
 	fixture = test
 	if is_instance_valid(fixture.game):
@@ -35,9 +40,9 @@ func run(test: Variant) -> void:
 	sentinel.close()
 	await _open(save_path)
 	var original := _inventory()
-	fixture.check(original.size() == 144 and line.job.components == 10 and line.job.iron == 56
-			and line.job.minimum_iron == 28 and line.contract.title == "Truck garage",
-			"Truck garage opens with 144 loads, 10 components, 56 iron and a 28 iron minimum (got %d loads, job %s)"
+	fixture.check(original.size() == 144 and line.job.components == 10 and line.job.iron == 103
+			and line.job.minimum_iron == 51 and line.contract.title == "Truck garage",
+			"Truck garage opens with 144 loads, 10 components, 103 iron and a 51 iron minimum (got %d loads, job %s)"
 			% [original.size(), line.job])
 	fixture.check(game.editor == null and game.fitter == null and game.plot_path.is_empty() and game.save.path.is_empty()
 			and game.state.purchased.is_empty(), "The preview has hand tools, no editor or fitter, and no save paths")
@@ -205,8 +210,9 @@ func _strip_job() -> void:
 			keeps.append(id)
 	fixture.check(keeps.size() == line.catalog.size() - 144 and line.racked_parts.size() == 10
 			and line.melted == ScrapLine.SETTINGS.iron_capacity and line.job_met()
-			and line.melted * ScrapLine.SCRAP_PER_INGOT + line.scrap == 5635,
-			"The frame stays, the ten components and a full rack of ingots are kept and the rest of 5635 scrap waits in the tank")
+			and line.melted * ScrapLine.SCRAP_PER_INGOT + poured + line.scrap == SCRAP,
+			"The frame stays, the ten components and a full rack of ingots are kept, and every load pays once: %d of %d scrap"
+					% [line.melted * ScrapLine.SCRAP_PER_INGOT + poured + line.scrap, SCRAP])
 	fixture.check(game.save.jobs.is_empty(),
 			"The preview job counts nothing")
 
@@ -251,10 +257,14 @@ func _strip_part(id: String, phases: Dictionary) -> bool:
 		return stored
 	if line.waste_destination(id):
 		return game.town.use_machine("Compactor")
+	# The place holds more iron than the rack and the tank take. Once the rack is full, what is in the tank
+	# is set aside here, and counted, so that every load is still fed and paid.
+	if line.storage_blocker(id):
+		poured += line.scrap
+		line.scrap = 0
 	if not fixture.use_machine("Recycler") or line.shredding != id:
 		return false
 	line.advance(90)
-	# The place holds more iron than the rack does. The rest stays in the tank.
 	while line.scrap >= ScrapLine.SCRAP_PER_INGOT and line.racked_iron < ScrapLine.SETTINGS.iron_capacity:
 		if not game.town.press_furnace():
 			return false

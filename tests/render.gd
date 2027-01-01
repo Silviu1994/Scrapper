@@ -1588,6 +1588,16 @@ func _tools() -> void:
 func _kiosk() -> void:
 	root.size = Vector2i(1600, 900)
 	var path := "user://render-%d.json" % Time.get_ticks_usec()
+	# A new game's sheet to sign, with what the player owes.
+	var opening := preload("res://tools/game_start_preview.tscn").instantiate()
+	opening.interactive = false
+	opening.plot_path = path + ".new"
+	opening.save_path = path + ".new.sol"
+	root.add_child(opening)
+	await _yard_shot(opening, "agreement_sheet")
+	DirAccess.remove_absolute(opening.save_path)
+	opening.free()
+	paused = false
 	var game := preload("res://tools/sol_depot_preview.tscn").instantiate()
 	game.interactive = false
 	game.plot_path = path

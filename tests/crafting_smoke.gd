@@ -47,17 +47,19 @@ func _yields() -> void:
 func _rule() -> void:
 	var house := {"footprint": {}, "key": "piece"}
 	for row: Array in [
-		["wall", Vector3(1, 3, 0.08), 60, "a 3 x 1 m wall sheet"],
-		["door", Vector3(0.96, 2.05, 0.044), 40, "a house door"],
-		["roof", Vector3(1, 3, 0.08), 15, "a 3 x 1 m roof plate"],
-		["slope", Vector3(3, 2.26, 0.09), 35, "an iron roof sheet"],
+		["wall", Vector3(1, 1, 0.08), 40, "a 1 x 1 m wall piece"],
+		["roof", Vector3(1, 1, 0.08), 10, "a 1 x 1 m roof piece"],
+		["wall", Vector3(1, 3, 0.08), 120, "a 3 x 1 m wall sheet"],
+		["door", Vector3(0.96, 2.05, 0.044), 80, "a house door"],
+		["roof", Vector3(1, 3, 0.08), 30, "a 3 x 1 m roof plate"],
+		["slope", Vector3(3, 2.26, 0.09), 70, "an iron roof sheet"],
 		["roof", Vector3(0.2, 0.3, 0.02), 5, "the smallest roofing"],
 		["wall", Vector3(0.2, 0.3, 0.02), 5, "the smallest wall sheet"],
 		["rail", Vector3(5.76, 0.24, 0.12), 15, "a frame beam"],
 	]:
 		var spec := house.merged({"kind": row[0], "size": row[1]})
 		check(ScrapLine.scrap_for(spec) == row[2], "%s gives %d scrap: %d" % [row[3], row[2], ScrapLine.scrap_for(spec)])
-	check(ScrapLine.scrap_for(house.merged({"key": "porch_roof_0", "kind": "porch", "size": Vector3(3, 2, 0.05)}, true)) == 30,
+	check(ScrapLine.scrap_for(house.merged({"key": "porch_roof_0", "kind": "porch", "size": Vector3(3, 2, 0.05)}, true)) == 60,
 		"A porch roof sheet pays as roofing")
 	# Off a building the same kinds are ordinary pieces, and the thickness never counts.
 	for row: Array in [[Vector3(0.05, 0.1, 0.1), 10], [Vector3(2, 0.02, 1), 20], [Vector3(0.5, 2.5, 1), 25]]:

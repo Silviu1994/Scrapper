@@ -11,9 +11,9 @@ extends Resource
 @export_range(1, 1000) var scrap_per_ingot := 100
 # What a metal piece recovers: its scrap per square metre, and the least any such piece gives.
 # A building's roofing, its wall sheets and doors, and everything else. See ScrapLine.scrap_for.
-@export_range(1, 1000) var roof_rate := 5
+@export_range(1, 1000) var roof_rate := 10
 @export_range(0, 1000) var roof_minimum := 5
-@export_range(1, 1000) var wall_rate := 20
+@export_range(1, 1000) var wall_rate := 40
 @export_range(0, 1000) var wall_minimum := 5
 @export_range(1, 1000) var appliance_rate := 10
 @export_range(0, 1000) var appliance_minimum := 10

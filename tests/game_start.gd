@@ -104,7 +104,7 @@ func _signing() -> void:
 	check(sheet.visible and paused and not PlayerName.signed(), "A new game opens on the unsigned sheet")
 	await process_frame
 	check(sheet.button.get_global_rect().end.y <= root.get_visible_rect().size.y, "The whole sheet is on screen")
-	check(sheet.rows["You owe"].text == "750 credits" and sheet.rows["Mobile workshop"].text == "600", "It owes the bill")
+	check(sheet.rows["You owe"].text == "50,115 credits" and sheet.rows["Mobile workshop"].text == "50,000", "It owes the bill")
 	var at := player.global_position
 	for code: Key in [KEY_V, KEY_E, KEY_G, KEY_F, KEY_F6, KEY_W, KEY_1]:
 		_key(code)

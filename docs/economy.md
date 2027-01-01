@@ -1,14 +1,14 @@
 # Economy draft
 
 A draft we build by talking. **Agreed** is what the developer said. **Proposed** is the manager's and needs a yes.
-Only the scrap rule is in the game. Write your own number anywhere, or just say it.
+The scrap rule and rates, the ingot price, the truck on the bill and the tool prices are in the game. Write your own number anywhere, or just say it.
 
 ## Agreed
 
 **Scrap** (in the game since 1 January)
 
 - Three kinds, roof, appliance and wall, all melting into the same ingot.
-- A piece gives its size in m² times the rate, to the nearest 5. Roof 5 (at least 5), appliance 10 (at least 10), wall 20 (at least 5).
+- A piece gives its size in m² times the rate, to the nearest 5. Roof 10 (at least 5), appliance 10 (at least 10), wall 40 (at least 5).
 
 **Jobs** (not built)
 
@@ -17,32 +17,32 @@ Only the scrap rule is in the game. Write your own number anywhere, or just say 
 - The demo has these two only: clear the land, or provide ingots and components. More kinds later.
 - The two pay about the same for one job. The clearing fee is about what the place's scrap and components sell for.
 
-**Money** (not built, apart from Sol's quarter)
+**Money** (built: Sol's quarter, the ingot price and the truck's price)
 
 - Parts are bought only at the depot, for 4 times their sale price.
 - Sol keeps a quarter of everything earned, job pay and fees too.
 - The house's steel frame can be bought on a second loan: Sol takes another quarter while it is owed.
 - A new appliance is priced from what the old one earns: four times that.
-- An ingot sells for 20 (10 in the game today).
+- An ingot sells for 20.
 - As a yardstick, 1 credit is about 2 dollars.
 - The workshop costs about 100,000 dollars, so 50,000 credits.
 - A bigger workshop: you save up, and the old one is taken back at its full price. The difference is far more than 4,000.
 
-- Proposed rates, not in the game yet: roof 10 (the same as appliances), appliance 10, wall 40.
+- Rates in the game: roof 10 (the same as appliances), appliance 10, wall 40.
 
 ## Prices
 
 | What you buy | In the game | Proposed | Your number |
 | --- | --- | --- | --- |
-| Small workshop (on the bill) | 600 | **50,000, agreed** | |
+| Small workshop (on the bill) | 50,000 | **50,000, agreed** | |
 | Medium workshop | not sold | 75,000 (save 25,000) | |
 | Large workshop | not sold | 120,000 (save 45,000 more) | |
-| Ladder | 50 | 60 | |
+| Ladder | 60 | 60 | |
 | Radio | 40 | 40 | |
-| Screwdriver | 30 | 5 | |
-| Wrench | 30 | 10 | |
-| Electric screwdriver | 250 | 50 | |
-| Electric wrench | 250 | 100 | |
+| Screwdriver | 5 | 5 | |
+| Wrench | 10 | 10 | |
+| Electric screwdriver | 50 | 50 | |
+| Electric wrench | 100 | 100 | |
 | Cutter (full game) | 400 | comes with the medium truck | |
 
 ## Pay
@@ -50,7 +50,7 @@ Only the scrap rule is in the game. Write your own number anywhere, or just say 
 | | In the game | Proposed | Your number |
 | --- | --- | --- | --- |
 | Scrap for one ingot | 100 | 100, or 200 if smelting drags | |
-| An ingot sells for | 10 | **20, agreed** | |
+| An ingot sells for | 20 | **20, agreed** | |
 | Clear area fee, Family house | none | about 3,300 | |
 | Clear area fee, truck garage | none | about 2,300 | |
 
@@ -123,8 +123,8 @@ Scrap by the new rule. Credits are the scrap and the parts inside, with an ingot
 
 | Place | Scrap | Iron | Parts | All |
 | --- | --- | --- | --- | --- |
-| Family house (roof 2,660, wall 3,720, the rest 1,755) | 8,135 | 1,620 | 399 | 2,019 |
-| Truck garage | 5,635 | 1,120 | 203 | 1,323 |
+| Family house (roof 5,320, wall 7,440, the rest 1,755) | 14,515 | 2,900 | 399 | 3,299 |
+| Truck garage | 10,315 | 2,060 | 203 | 2,263 |
 
 ## New appliances
 

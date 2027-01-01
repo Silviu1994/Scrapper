@@ -101,7 +101,7 @@ func refresh(save: SolSave, error := "") -> void:
 	total.text = ("Everything: %d credits   /   Sol keeps %d   /   You get %d" % [sale.total, sale.share,
 			sale.total - sale.share] if goods else "Nothing to sell")
 	account.text = "%s   /   Your credits: %d" % [
-			"Still owed: %d credits" % save.owed() if save.owed() else "Debt paid", save.credits]
+			"Still owed: %s credits" % SolBill.figure(save.owed()) if save.owed() else "Debt paid", save.credits]
 	last_job.visible = save.last.melted > 0
 	last_job.text = "Last job: %d iron melted, %d above the minimum" % [save.last.melted,
 			maxi(0, save.last.melted - save.last.minimum)]

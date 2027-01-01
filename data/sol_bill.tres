@@ -7,10 +7,10 @@ script = ExtResource("1")
 seller = "Sol Corporation"
 customer = "Contractor"
 lines = [
-["Mobile workshop", 600],
-["Ladder", 50],
+["Mobile workshop", 50000],
+["Ladder", 60],
 ["Radio", 40],
-["Screwdriver", 30],
-["Wrench", 30]
+["Screwdriver", 5],
+["Wrench", 10]
 ]
 share_percent = 25
