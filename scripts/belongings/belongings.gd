@@ -159,7 +159,7 @@ func card(target: Node3D) -> Array:
 			return ["Your bag", "", "Empty your hands first", false]
 		return ["Your bag", "", "[ E ]   Take out the %s" % next().title, true]
 	if thing and target == thing.hooks:
-		return [thing.label(), "", "[ E ]   Set it down", true]
+		return [thing.label(), "", "[ E ] [ G ]   Set it down", true]
 	return []
 
 func _show(row: Dictionary, there: bool) -> void:

@@ -3,6 +3,7 @@ extends "res://tests/play_fixture.gd"
 # Moving in: the player's four things wait in a bag on the bunk and are put in their places by hand, with
 # the player's own aim and E. Only the test's own files are used.
 const Belongings := preload("res://scripts/belongings/belongings.gd")
+const KeyBar := preload("res://scripts/ui/key_bar.gd")
 const Layout := preload("res://scripts/factory/truck_layout.gd")
 const DEPOT := preload("res://data/maps/depot.tres")
 const STREET := preload("res://data/maps/street.tres")
@@ -70,6 +71,11 @@ func _as(placed: Array, label: String) -> void:
 		and own.bag.visible == waits and (own.bag.collision_layer > 0) == waits,
 		"%s: in place %s, bag %s. Got %s" % [label, want, "waits" if waits else "gone", shown])
 
+# The card says the keys, so no key prompt beside the crosshair repeats them.
+func _said_once(where: String) -> void:
+	var prompts := KeyBar.entries(tool)
+	check(prompts.is_empty(), "No second prompt %s: %s" % [where, prompts])
+
 # Looks at the point from a free place in the cab until the crosshair is on the target.
 func _aim(point: Vector3, target: Node3D) -> bool:
 	var query := PhysicsShapeQueryParameters3D.new()
@@ -114,7 +120,8 @@ func _place(key: String) -> void:
 	look(_cab().to_global(Vector3(0.3, 0.0, 3.0)))
 	_outlined(thing, key)
 	check(_at_spot(thing), "Aim at the place of the %s" % key)
-	check(own.card(tool.target)[2] == "[ E ]   Set it down", "Its card offers to set it down: %s" % [own.card(tool.target)])
+	check(own.card(tool.target)[2] == "[ E ] [ G ]   Set it down", "Its card offers to set it down: %s" % [own.card(tool.target)])
+	_said_once("at its outline")
 	press_e()
 	check(own.held() == null and key in _saved().start_state().placed, "The %s is set down and saved" % key)
 
@@ -255,6 +262,7 @@ func _holding() -> void:
 	select_key_root(KEY_M)
 	check(not game.manual.visible and own.held() == bear, "and leaves it in the hands")
 	check(_at_bag() and own.card(tool.target)[2] == "[ E ]   Put it back", "The bag offers to take it back")
+	_said_once("at the bag")
 	press_e()
 	_as([], "Put back")
 	check(_at_bag() and own.card(tool.target)[2] == "[ E ]   Take out the toy car", "and offers the next one")

@@ -335,8 +335,8 @@ func _belonging_card() -> Array:
 	var belongings := tool.town.belongings
 	return belongings.card(target) if belongings and target else []
 
-# With a thing in the hands its card and key prompt sit beside the crosshair, clear of the outline and of
-# the thing.
+# With a thing in the hands its card and the mechanic view prompt sit beside the crosshair, clear of the
+# outline and of the thing.
 func _belonging_aside() -> Vector2:
 	var belongings := tool.town.belongings
 	return Vector2(300, 30) if belongings and belongings.held() else Vector2.ZERO

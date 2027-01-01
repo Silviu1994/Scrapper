@@ -71,13 +71,8 @@ static func _carried(tool: SalvageTool) -> Array[Dictionary]:
 		if tool.throwing.ready_to_throw():
 			found.append(_row([CLICK], "Throw"))
 		return found
-	var own := town.belongings.held() if town.belongings else null
-	if own:
-		# Set down only on its outline, and back only into the bag.
-		if target == own.hooks:
-			found.append(_row(["E", "G"], "Set down"))
-		elif target == town.belongings.bag:
-			found.append(_row(["E"], "Put back"))
+	# A thing from the bag has its own card, which says the keys.
+	if town.belongings and town.belongings.held():
 		return found
 	if line.held_gear:
 		var gear := town.held_gear()
