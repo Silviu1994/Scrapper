@@ -1,177 +1,169 @@
-# Economy: every price and yield
+# Economy draft
 
-A working table to correct. **Nothing here is in the game yet.** "Now" is counted from the game's own recipes and places
-on 30 December. **Suggested** is the manager's proposal. Write your own number in "Your number", or just say it.
+A draft we build by talking. **Agreed** is what the developer said. **Proposed** is the manager's and needs a yes.
+Only the scrap rule is in the game. Write your own number anywhere, or just say it.
 
 ## Agreed
 
-- Two jobs: **clear area** (nothing left standing but frame and floor; a fee plus sales) and **bring supplies** (done at the minimum; pays double).
-- Parts are bought only at the depot, for 5 times their sale price. Bought parts never count for a job.
-- Sol keeps a quarter of everything earned.
-- A bigger workshop: you save up, and the old one is taken back at its full price.
-- Scrap, **in the game since 1 January**: size in m² times the rate, to the nearest 5. Roof 5 (at least 5), appliance 10 (at least 10), wall 20. "Now" scrap numbers and the suggested yields below are from before it.
+**Scrap** (in the game since 1 January)
 
-## 1. The scale
+- Three kinds, roof, appliance and wall, all melting into the same ingot.
+- A piece gives its size in m² times the rate, to the nearest 5. Roof 5 (at least 5), appliance 10 (at least 10), wall 20 (at least 5).
 
-| | Now | **Suggested** | Your number |
+**Jobs** (not built)
+
+- **Clear area:** nothing left standing but the frame and floor. Pays a fee, and you sell what you took.
+- **Bring supplies:** done when the minimum is collected. Pays four times the sale price, for both iron and components. Only salvaged parts count.
+- The demo has these two only: clear the land, or provide ingots and components. More kinds later.
+- The two pay about the same for one job. The clearing fee is about what the place's scrap and components sell for.
+
+**Money** (not built, apart from Sol's quarter)
+
+- Parts are bought only at the depot, for 4 times their sale price.
+- Sol keeps a quarter of everything earned, job pay and fees too.
+- The house's steel frame can be bought on a second loan: Sol takes another quarter while it is owed.
+- A new appliance is priced from what the old one earns: four times that.
+- An ingot sells for 20 (10 in the game today).
+- As a yardstick, 1 credit is about 2 dollars.
+- The workshop costs about 100,000 dollars, so 50,000 credits.
+- A bigger workshop: you save up, and the old one is taken back at its full price. The difference is far more than 4,000.
+
+- Proposed rates, not in the game yet: roof 10 (the same as appliances), appliance 10, wall 40.
+
+## Prices
+
+| What you buy | In the game | Proposed | Your number |
 | --- | --- | --- | --- |
-| Scrap for one ingot | 100 | **200** | |
-| An ingot sells for | 10 | **20** | |
-| Scrap tank, small truck | 500 | **1,000** | |
-| Smelting one ingot | 60 s | **60 s** | |
+| Small workshop (on the bill) | 600 | **50,000, agreed** | |
+| Medium workshop | not sold | 75,000 (save 25,000) | |
+| Large workshop | not sold | 120,000 (save 45,000 more) | |
+| Ladder | 50 | 60 | |
+| Radio | 40 | 40 | |
+| Screwdriver | 30 | 5 | |
+| Wrench | 30 | 10 | |
+| Electric screwdriver | 250 | 50 | |
+| Electric wrench | 250 | 100 | |
+| Cutter (full game) | 400 | comes with the medium truck | |
 
-So 10 scrap is worth 1 credit, both now and suggested.
+## Pay
 
-## 2. Parts
+| | In the game | Proposed | Your number |
+| --- | --- | --- | --- |
+| Scrap for one ingot | 100 | 100, or 200 if smelting drags | |
+| An ingot sells for | 10 | **20, agreed** | |
+| Clear area fee, Family house | none | about 3,300 | |
+| Clear area fee, truck garage | none | about 2,300 | |
 
-| Part | Sell | Buy (5x) | On a supply job (2x) | Your number |
+- Your own house: you get the land, buy the steel frame (any time), and build from there. The frame costs 4 times what its steel ingots would sell for, about 16,000 for the five-room house (200 m of beam).
+
+## Your own house, first room (proposed)
+
+A 6 x 6 m room. Wall sheets (22) 2,200, outer door 200, window glass 50, insulation 310, wood panels 620, roof plates 300, fridge 200, cooker 120, sink counter 130, table 120, bed 90, chair 25, lamp 20. About 4,400 credits in all.
+
+Other rooms (sizes agreed: bedrooms 6 x 6 m, bathroom 3 x 6 m, sharing a wall with the house; prices proposed). Bathroom: shell 2,450, toilet 35, sink 35, shower 165, about 2,700. Parents' bedroom: shell 3,450, double bed 150, wardrobe 200, lamp 20, about 3,800. Children's room: shell 3,450, two beds 180, wardrobe 200, toy box 70, lamp 20, about 3,900. Agreed: five rooms and a hallway, the kitchen being its own room. Kitchen 3 x 6 m (fridge, cooker, sink counter, table, four chairs): about 3,100, which takes those things out of the living room (about 3,800). Hallway (2 x 6 m, agreed): about 900. Whole house about 18,250.
+
+## Materials we throw away (agreed)
+
+They earn nothing when old. This is what 1 x 1 m costs in a new thing, in credits.
+
+| Material | Per 1 x 1 m | Your number |
+| --- | --- | --- |
+| Insulation | 5 | |
+| Wood panelling and siding | 10 | |
+| Fabric | 20 | |
+| Glass | 50 | |
+| Ceramic | 60 | |
+| Furniture wood | 100 | |
+
+## Steel (not built)
+
+- A steel furnace comes with the medium and large truck only, and the cutter comes with the medium truck.
+- The medium truck's ingot rack holds 150 (the small one holds 54).
+- A steel ingot is 100 steel scrap and sells for 100. A beam gives 20 scrap per metre.
+- Old house frames cut with the cutter give steel scrap.
+
+## Parts
+
+| Part | Sell | Buy (4x) | On a supply job (4x) | Your number |
 | --- | --- | --- | --- | --- |
-| Heating element | 5 | 25 | 10 | |
-| Cooling fan | 5 | 25 | 10 | |
-| Pump | 6 | 30 | 12 | |
-| Water pump | 6 | 30 | 12 | |
-| Transformer | 8 | 40 | 16 | |
-| Breaker bank | 8 | 40 | 16 | |
-| Gas burner | 8 | 40 | 16 | |
-| Motherboard | 10 | 50 | 20 | |
-| Magnetron | 10 | 50 | 20 | |
-| Electric motor | 12 | 60 | 24 | |
-| Charger | 12 | 60 | 24 | |
-| Compressor | 15 | 75 | 30 | |
-| Compressor head | 15 | 75 | 30 | |
-| Battery pack | 20 | 100 | 40 | |
-| Driving computer | 20 | 100 | 40 | |
-| Drive unit | 30 | 150 | 60 | |
-| Traction motor | 40 | 200 | 80 | |
+| Heating element | 5 | 20 | 20 | |
+| Cooling fan | 5 | 20 | 20 | |
+| Pump, water pump | 6 | 24 | 24 | |
+| Transformer, breaker bank, gas burner | 8 | 32 | 32 | |
+| Motherboard, magnetron | 10 | 40 | 40 | |
+| Electric motor, charger | 12 | 48 | 48 | |
+| Compressor, compressor head | 15 | 60 | 60 | |
+| Battery pack, driving computer | 20 | 80 | 80 | |
+| Drive unit | 30 | 120 | 120 | |
+| Traction motor | 40 | 160 | 160 | |
 
-## 3. Appliances and vehicles
+## What things give
 
-Suggested: **appliances give 3 times the scrap, vehicles 2 times**. The water pump stays, it is already heavy.
-"Credits" is what all of it sells for, parts included, before Sol's quarter.
+Scrap by the new rule. Credits are the scrap and the parts inside, with an ingot at 20, before Sol's quarter.
 
-| Thing | Loads | Screws and bolts | Parts inside | Scrap now | Credits now | **Scrap, suggested** | **Credits, suggested** | Your number |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Mining truck | 56 | 172 | 4 battery pack, charger, cooling fan, driving computer, pump, 2 traction motor | 1080 | 311 | **2160** | **419** | |
-| Sol hatchback | 30 | 66 | 3 battery pack, charger, cooling fan, drive unit, driving computer | 185 | 146 | **370** | **164** | |
-| Home battery (3 packs) | 6 | 12 | 3 battery pack, motherboard | 35 | 74 | **105** | **80** | |
-| Refrigerator | 12 | 36 | compressor, motherboard | 115 | 36 | **345** | **60** | |
-| Home battery (2 packs) | 5 | 10 | 2 battery pack, motherboard | 30 | 53 | **90** | **59** | |
-| Washing machine | 13 | 38 | pump, heating element, motherboard, electric motor | 80 | 41 | **240** | **57** | |
-| Air conditioner | 10 | 29 | compressor, motherboard, electric motor | 55 | 42 | **165** | **54** | |
-| Dishwasher | 11 | 30 | pump, heating element, motherboard, electric motor | 65 | 40 | **195** | **52** | |
-| Dryer | 12 | 36 | heating element, motherboard, electric motor | 80 | 35 | **240** | **51** | |
-| Chest freezer | 12 | 34 | compressor, motherboard | 85 | 34 | **255** | **50** | |
-| Distribution cabinet | 9 | 24 | breaker bank, motherboard, transformer | 73 | 33 | **219** | **48** | |
-| Heating boiler | 10 | 26 | gas burner, pump, motherboard | 65 | 30 | **195** | **44** | |
-| Sol water pump | 4 | 12 | water pump, electric motor | 240 | 42 | **240** | **42** | |
-| Microwave | 10 | 28 | magnetron, motherboard, transformer | 40 | 32 | **120** | **40** | |
-| Home battery (1 pack) | 4 | 8 | battery pack, motherboard | 25 | 32 | **75** | **38** | |
-| SOL air compressor | 5 | 13 | electric motor, compressor head | 30 | 30 | **90** | **36** | |
-| Electric oven | 9 | 24 | heating element, motherboard | 65 | 22 | **195** | **34** | |
-| Countertop oven | 9 | 24 | heating element, motherboard | 50 | 20 | **150** | **30** | |
-| Water heater | 6 | 14 | heating element, motherboard | 40 | 19 | **120** | **27** | |
-| Television | 3 | 6 | motherboard | 15 | 12 | **45** | **14** | |
-
-## 4. Furniture
-
-Unchanged. It is quick to take apart and goes mostly to the Compactor.
-
-| Thing | Loads | Screws and bolts | Parts inside | Scrap now | Credits now | **Scrap, suggested** | **Credits, suggested** | Your number |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Tool cabinet | 8 | 8 | - | 80 | 8 | **80** | **8** | |
-| Workbench | 6 | 14 | - | 60 | 6 | **60** | **6** | |
-| Grill | 4 | 6 | - | 25 | 2 | **25** | **2** | |
-| Washing line | 5 | 8 | - | 25 | 2 | **25** | **2** | |
-| Sink counter | 4 | 6 | - | 20 | 2 | **20** | **2** | |
-| Double bed | 3 | 4 | - | 15 | 2 | **15** | **2** | |
-| Dressing | 5 | 12 | - | 15 | 2 | **15** | **2** | |
-| Kitchen counter | 2 | 4 | - | 15 | 2 | **15** | **2** | |
-| Single bed | 3 | 4 | - | 15 | 2 | **15** | **2** | |
-| Sink | 3 | 2 | - | 15 | 2 | **15** | **2** | |
-| Sofa | 3 | 0 | - | 15 | 2 | **15** | **2** | |
-| Wardrobe | 2 | 4 | - | 15 | 2 | **15** | **2** | |
-| Armchair | 3 | 0 | - | 10 | 1 | **10** | **1** | |
-| Bedside table | 3 | 4 | - | 10 | 1 | **10** | **1** | |
-| Bookshelf | 9 | 20 | - | 10 | 1 | **10** | **1** | |
-| Chair | 3 | 6 | - | 10 | 1 | **10** | **1** | |
-| Chest of drawers | 3 | 4 | - | 10 | 1 | **10** | **1** | |
-| Desk | 2 | 4 | - | 10 | 1 | **10** | **1** | |
-| Dining table | 2 | 4 | - | 10 | 1 | **10** | **1** | |
-| Garden chair | 2 | 0 | - | 10 | 1 | **10** | **1** | |
-| Garden table | 2 | 4 | - | 10 | 1 | **10** | **1** | |
-| Low table | 2 | 4 | - | 10 | 1 | **10** | **1** | |
-| Porch bench | 3 | 8 | - | 10 | 1 | **10** | **1** | |
-| Shoe rack | 4 | 0 | - | 10 | 1 | **10** | **1** | |
-| TV cabinet | 3 | 8 | - | 10 | 1 | **10** | **1** | |
-| Shower | 3 | 2 | - | 5 | 0 | **5** | **0** | |
-| Sink unit | 5 | 4 | - | 5 | 0 | **5** | **0** | |
-| Base cupboard | 3 | 2 | - | 0 | 0 | **0** | **0** | |
-| Drawer unit | 5 | 2 | - | 0 | 0 | **0** | **0** | |
-| Tall cupboard | 3 | 0 | - | 0 | 0 | **0** | **0** | |
-| Toilet | 1 | 0 | - | 0 | 0 | **0** | **0** | |
-| Toy box | 6 | 8 | - | 0 | 0 | **0** | **0** | |
-
-## 5. The two places
-
-Suggested: **walls, roof and fittings give half**. Steel frames are not counted, they can't be cut yet.
-
-### The Family house
-
-| Where the scrap is | Now | **Suggested** |
+| Thing | Scrap | Credits |
 | --- | --- | --- |
-| Walls, roof and fittings | 8,180 | **4,090** |
-| Appliances | 700 | **2,100** |
-| Vehicle | 185 | **370** |
-| Furniture and small things | 430 | **430** |
-| **All** | **9,495** | **6,990** |
+| Mining truck | 670 | 337 |
+| Sol hatchback | 280 | 183 |
+| Home battery, 1 / 2 / 3 packs | 20 / 30 / 40 | 34 / 56 / 78 |
+| Air conditioner | 70 | 51 |
+| Washing machine | 90 | 51 |
+| Dishwasher | 70 | 47 |
+| Refrigerator | 125 | 50 |
+| Dryer | 90 | 45 |
+| Chest freezer | 100 | 45 |
+| Microwave | 70 | 42 |
+| Distribution cabinet | 80 | 42 |
+| Heating boiler | 70 | 38 |
+| Air compressor | 30 | 33 |
+| Electric oven, countertop oven | 70 | 29 |
+| Water pump | 20 | 22 |
+| Water heater | 40 | 23 |
+| Television | 20 | 14 |
 
-| One clear area job | Now | **Suggested** |
-| --- | --- | --- |
-| Loads to move | 727 | 727 |
-| Ingots to melt, the whole place | 94 of 100 scrap | **34 of 200 scrap** |
-| Iron sold | 950 | **699** |
-| Parts sold (37) | 399 | **399** |
-| Clear area fee | none | **1,000** |
-| Sol keeps a quarter | -337 | **-524** |
-| **You keep** | **1,011** | **1,574** |
+| Place | Scrap | Iron | Parts | All |
+| --- | --- | --- | --- | --- |
+| Family house (roof 2,660, wall 3,720, the rest 1,755) | 8,135 | 1,620 | 399 | 2,019 |
+| Truck garage | 5,635 | 1,120 | 203 | 1,323 |
 
-### Truck garage
+## New appliances
 
-| Where the scrap is | Now | **Suggested** |
-| --- | --- | --- |
-| Walls, roof and fittings | 3,520 | **1,760** |
-| Vehicle | 1,080 | **2,160** |
-| Furniture and small things | 140 | **140** |
-| **All** | **4,740** | **4,060** |
+Agreed rule: four times what the old one earns, before Sol's quarter. Rounded to tens.
 
-| One clear area job | Now | **Suggested** |
-| --- | --- | --- |
-| Loads to move | 144 | 144 |
-| Ingots to melt, the whole place | 47 of 100 scrap | **20 of 200 scrap** |
-| Iron sold | 474 | **406** |
-| Parts sold (10) | 203 | **203** |
-| Clear area fee | none | **600** |
-| Sol keeps a quarter | -169 | **-302** |
-| **You keep** | **508** | **907** |
-
-## 6. The truck and the bill
-
-| | Now | **Suggested** | Your number |
+| Appliance | Old one earns | New one costs | Your number |
 | --- | --- | --- | --- |
-| Small workshop (on the bill) | 600 | **8,000** | |
-| Medium workshop | not sold | **12,000** (you save 4,000) | |
-| Large workshop | not sold | **20,000** (you save 8,000 more) | |
-| Ladder | 50 | **60** | |
-| Radio | 40 | **40** | |
-| Screwdriver | 30 | **20** | |
-| Wrench | 30 | **30** | |
-| Electric screwdriver | 250 | **250** | |
-| Electric wrench | 250 | **250** | |
-| Cutter (full game) | 400 | **400** | |
+| Home battery, 3 packs | 78 | 310 | |
+| Home battery, 2 packs | 56 | 220 | |
+| Washing machine | 51 | 200 | |
+| Air conditioner | 51 | 200 | |
+| Refrigerator | 50 | 200 | |
+| Dishwasher | 47 | 190 | |
+| Dryer | 45 | 180 | |
+| Chest freezer | 45 | 180 | |
+| Microwave | 42 | 170 | |
+| Distribution cabinet | 42 | 170 | |
+| Heating boiler | 38 | 150 | |
+| Home battery, 1 pack | 34 | 140 | |
+| Air compressor | 33 | 130 | |
+| Electric oven | 29 | 120 | |
+| Countertop oven | 29 | 120 | |
+| Water heater | 23 | 90 | |
+| Water pump | 22 | 90 | |
+| Television | 14 | 60 | |
 
-## Still open
+## Open
 
 - How much a supply job asks for.
 - What the medium and large workshop give beyond more smelter slots, a bigger tank and a bigger cart.
 - What the parts for your own house cost.
 - The medium truck is too long for today's street.
+
+- Paying more toward the truck than Sol's quarter: already in the game, on the Bill page. Nothing more to build.
+
+- The economy is balanced with what Sol pays for finishing a job. The amount is open.
+
+## To think about later
+
+- Smelter, for future work: 30 s an ingot, holds up to 4 ingots, one press starts it.
+
+- Better tools stay locked until a minimum number of jobs is done, and still cost their price. Suggested, not agreed: electric screwdriver after 2, electric wrench after 3, cutter after 5.

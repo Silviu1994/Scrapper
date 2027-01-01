@@ -263,6 +263,7 @@ Build only what a requirements file asks for. If its status is still waiting or 
 
 ## Later, in no fixed order
 
+- **A faster smelter** (asked for on 1 January, future work, not built): an ingot takes 30 s, the smelter holds up to 4 finished ingots, and one press starts it; no pressing again for each ingot.
 - [PF1 Skip what's behind walls](requirements/what-is-left.md#pf1-skip-whats-behind-walls) (asked for on 30 December): a faster game indoors.
 
 - **Pipes, round 2: take them** (agreed). [Requirements](requirements/pipes.md)
