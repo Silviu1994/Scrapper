@@ -9,9 +9,12 @@ extends Resource
 ## The workshop sizes, the one the game starts with first.
 @export var sizes: Array[WorkshopSize] = []
 @export_range(1, 1000) var scrap_per_ingot := 100
-# What one unit of a recipe's metal grade recovers. Separate from the ingot price.
-@export_range(1, 1000) var scrap_per_metal := 20
-@export_range(1, 1000) var wall_scrap := 40
-@export_range(1, 1000) var panel_scrap := 10
-@export_range(1, 1000) var cutout_scrap := 5
+# What a metal piece recovers: its scrap per square metre, and the least any such piece gives.
+# A building's roofing, its wall sheets and doors, and everything else. See ScrapLine.scrap_for.
+@export_range(1, 1000) var roof_rate := 5
+@export_range(0, 1000) var roof_minimum := 5
+@export_range(1, 1000) var wall_rate := 20
+@export_range(0, 1000) var wall_minimum := 5
+@export_range(1, 1000) var appliance_rate := 10
+@export_range(0, 1000) var appliance_minimum := 10
 @export_range(1, 54) var iron_capacity := 54

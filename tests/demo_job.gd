@@ -79,7 +79,7 @@ func _first_visit() -> void:
 	for spec: Dictionary in line.catalog.values():
 		if not line.is_valuable(spec.object_id + "/" + spec.key):
 			scrap += ScrapLine.scrap_for(spec)
-	check(scrap == 125, "125 scrap stands there: %d" % scrap)
+	check(scrap == 135, "135 scrap stands there: %d" % scrap)
 	check(game.town.ladder and game.town.worktable and game.town.cart and game.town.scrapper
 		and game.town.crawler.has_node("Compactor") and not game.town.crawler.has_node("ContractButton")
 		and game.kiosk != null, "Compactor, rollers, ladder, worktable, cart and Sol's kiosk work here, with no FINISH")

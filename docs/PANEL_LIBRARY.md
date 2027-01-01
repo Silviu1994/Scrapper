@@ -28,14 +28,6 @@ For a new shared definition, add a resource under `data/objects/panels/` and reg
 
 ## Panel recovery
 
-Each started 0.5 m² of one face gives 5 scrap. Subtract the opening before rounding. The calculation allows for floating-point noise at exact half-metre area boundaries. An assembly entry can override the result with `scrap_yield`.
+A panel pays by the one rule for every metal piece, under [Scrap per piece](DEVELOPMENT.md#scrap-per-piece). Openings are not subtracted.
 
-| Panel | Material area | Scrap |
-| --- | ---: | ---: |
-| Shared top | 0.98 m² | 10 |
-| Washer or dryer front | About 0.48 m² | 5 |
-| Rectangular example above | 0.44 m² | 5 |
-| Solid 0.8 × 0.625 m panel | 0.50 m² | 5 |
-| Solid 1 × 0.501 m panel | 0.501 m² | 10 |
-
-The microwave front uses `opening_x = -0.15` to shift its opening left and leave space for controls. Both offsets default to zero. Inline panels keep their existing rates. See the [appliance catalog](APPLIANCE_CATALOG.md#size-based-panel-yields) for details.
+The microwave front uses `opening_x = -0.15` to shift its opening left and leave space for controls. Both offsets default to zero.

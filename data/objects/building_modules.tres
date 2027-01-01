@@ -34,11 +34,11 @@ frame_landing = {
 "points": PackedVector2Array(-0.34, 0, 0.34, 0)
 }
 wide_sheet = {
-"kind": "wall", "scrap": 4, "scrap_yield": 80, "connection": "bolt", "size": Vector3(2, 3, 0.08),
+"kind": "wall", "scrap": 4, "connection": "bolt", "size": Vector3(2, 3, 0.08),
 "points": PackedVector2Array(-0.78, 1.41, 0.78, 1.41, 0.78, -1.41, -0.78, -1.41)
 }
 wall_strip = {
-"kind": "wall", "scrap": 2, "scrap_yield": 30, "connection": "bolt", "size": Vector3(2, 1.2, 0.08),
+"kind": "wall", "scrap": 2, "connection": "bolt", "size": Vector3(2, 1.2, 0.08),
 "socket_depth": 0.066,
 "points": PackedVector2Array(-0.78, 0.51, 0.78, 0.51, 0.78, -0.51, -0.78, -0.51)
 }
@@ -46,6 +46,6 @@ door_post = {
 "kind": "beam", "scrap": 2, "connection": "bolt", "size": Vector3(0.16, 3, 0.24)
 }
 wide_plate = {
-"kind": "roof", "scrap": 2, "scrap_yield": 40, "connection": "bolt", "size": Vector3(2, 3, 0.08),
+"kind": "roof", "scrap": 2, "connection": "bolt", "size": Vector3(2, 3, 0.08),
 "points": PackedVector2Array(-0.9, 1.44, 0.9, 1.44, 0.9, -1.44, -0.9, -1.44)
 }

@@ -43,7 +43,7 @@ The washer is a **1 × 1 × 1 unit cube**. One appliance unit is its nominal 1 m
 
 ## Part-by-part yields
 
-Each row is one removable part. Face dimensions use appliance units (1 m). The component grid uses 5 cm units. Areas in this table describe the rectangular face before cutouts. Catalog panels use the remaining material area for scrap. Inline panels retain their listed yields.
+Each row is one removable part. Face dimensions use appliance units (1 m). The component grid uses 5 cm units. Areas in this table describe the rectangular face before cutouts. Scrap follows [one rule by size](DEVELOPMENT.md#scrap-per-piece), so the yields listed here are out of date.
 
 ### Washing machine
 
@@ -190,7 +190,7 @@ See the [washer](DEVICE_STANDARD.md#washer-pump-and-heater), [dryer](DEVICE_STAN
 
 ## Size-based panel yields
 
-The [panel library](PANEL_LIBRARY.md) awards 5 scrap per started 0.5 m² of one face after subtracting the opening. The washer and dryer use this rule for the top and front. The dishwasher inherits the washer top. The oven, microwave and refrigerator also use the catalog rule for every panel. Inline panels keep their existing rates. The proposed column shows what adopting the rule or changing dimensions would do.
+Every metal piece now follows [one rule by size](DEVELOPMENT.md#scrap-per-piece). The yields and totals on this page were written for the earlier rules and no longer match the game. The proposed column shows what was planned then.
 
 The dimensions in the existing recipe are used below. Areas are rounded for display; calculate yield from unrounded dimensions. The washer and dryer front panels have a circular opening, so their material area excludes the opening. Doors, frames, drums and intact components are separate parts and retain their listed values until their own sizing rules are agreed.
 

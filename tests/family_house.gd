@@ -563,7 +563,7 @@ func _bathroom_wall() -> void:
 		check(line.catalog[soft].bolts == 0 and line.waste_destination(soft) == "Compactor"
 			and line.blocker(steel, 0) == "Remove %s first" % pair[0], "%s lifts off before %s" % [pair[0], pair[1]])
 		check(line.catalog[steel].connections == ["screw", "screw"] and line.waste_destination(steel).is_empty()
-			and ScrapLine.scrap_for(line.catalog[steel]) == 5 and ScrapLine.scrap_for(line.catalog[soft]) == 0,
+			and ScrapLine.scrap_for(line.catalog[steel]) == 10 and ScrapLine.scrap_for(line.catalog[soft]) == 0,
 			"%s is two screws of steel for the Recycler" % pair[1])
 		check(line.catalog.values().any(func(spec: Dictionary) -> bool:
 			return spec.kind == "lining" and steel in spec.requires), "%s holds its wall up" % pair[1])
@@ -620,7 +620,7 @@ func _radiators() -> void:
 	var found := parts.keys().filter(func(id: String) -> bool: return "_radiator_" in id)
 	check(found.size() == 5 and found.all(func(id: String) -> bool:
 		var spec: Dictionary = line.catalog[id]
-		return (spec.connections == ["bolt", "bolt"] and spec.requires.is_empty() and ScrapLine.scrap_for(spec) == 15
+		return (spec.connections == ["bolt", "bolt"] and spec.requires.is_empty() and ScrapLine.scrap_for(spec) == 10
 			and line.waste_destination(id) == ""
 			and line.catalog.values().any(func(board: Dictionary) -> bool:
 				return board.kind == "lining" and id in board.requires))),
@@ -634,7 +634,7 @@ func _radiators() -> void:
 			if not sight(other, bolt):
 				unseen.append([other, bolt])
 	check(unseen.is_empty(), "Every radiator bolt can be aimed at while standing: %s" % [unseen])
-	check(strip(id) and process_load(id, 15),
+	check(strip(id) and process_load(id, 10),
 		"Carry it to the Recycler, which pays once")
 
 # F must leave a lined wall alone.
@@ -793,7 +793,7 @@ func _gable() -> void:
 	check(unseen.is_empty(), "Every lower sheet's screws are in reach from the ladder: %s" % [unseen])
 	await _open_roof(kinds)
 
-# Iron pays by area, as a steel wall sheet of 3 m2 does, and fits the Recycler.
+# Iron pays by area, as roofing, and fits the Recycler.
 func _iron(sheets: Array) -> void:
 	var total := 0
 	var fair := true
@@ -802,11 +802,11 @@ func _iron(sheets: Array) -> void:
 		var spec: Dictionary = line.catalog[id]
 		total += ScrapLine.scrap_for(spec)
 		fair = (fair and spec.connections == ["screw", "screw"] and line.waste_destination(id).is_empty()
-			and ScrapLine.scrap_for(spec) == roundi(ScrapLine.SETTINGS.wall_scrap * spec.size.x * spec.size.y / 3.0))
+			and ScrapLine.scrap_for(spec) == roundi(spec.size.x * spec.size.y * ScrapLine.SETTINGS.roof_rate / 5.0) * 5)
 		# A long one hangs past the end of the rollers, never by more than a wall sheet and a bit.
 		fits = (fits and spec.size.y <= 3.15
 			and ceili(spec.size.x - 0.01) * 0.045 + 0.02 < Scrapper.Art.FEED_HEIGHT)
-	check(fair, "The sheets are iron for the Recycler, at the wall sheet rate")
+	check(fair, "The sheets are iron for the Recycler, at the roofing rate")
 	check(fits, "Every stack fits the Recycler at full size")
 	print("Roof iron: %d scrap, %.1f ingots" % [total, float(total) / ScrapLine.SCRAP_PER_INGOT])
 
@@ -1044,8 +1044,9 @@ func _use_back_door() -> void:
 	var front: Dictionary = line.catalog[DOOR]
 	var back: Dictionary = line.catalog.get(BACK_DOOR, {})
 	check(not back.is_empty() and back.kind == front.kind and back.bolts == 2 and front.bolts == 3
-		and ScrapLine.scrap_for(back) == ScrapLine.scrap_for(front) + ScrapLine.scrap_for(line.catalog[DOOR + "_right"]),
-		"The rear door retains its original hardware. The front pair recovers the same steel together")
+		and ScrapLine.scrap_for(back) == 120 and ScrapLine.scrap_for(front) == 50
+		and ScrapLine.scrap_for(line.catalog[DOOR + "_right"]) == 30,
+		"The rear door retains its original hardware. It pays for its 2 x 3 m, the front pair for its two leaves")
 	check(await _walk_house([Vector2(0, 2), Vector2(2.4, 0), Vector2(2.4, -4.8)])
 		and await _open(BACK_DOOR, Vector2(1, -4.2)), "The back door opens")
 	check((at.affine_inverse() * parts[BACK_DOOR].global_position).z < -6.3, "It swings out into the back yard")

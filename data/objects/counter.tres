@@ -10,5 +10,5 @@ map_symbol = "furniture"
 art = ExtResource("2")
 assembly = Array[Dictionary]([
 {"key":"counter_top", "module":"wood_board", "title":"Counter top", "center":Vector3(0,0.98,0), "size":Vector3(1,1,0.04), "rotation":Vector3(-90,0,0), "points":PackedVector2Array(-0.38,0.48,0.38,0.48,0.38,-0.48,-0.38,-0.48), "edge_screws":true, "rim":0.5},
-{"key":"counter_box", "module":"cabinet_box", "title":"Steel cabinet", "center":Vector3(0,0.48,0), "size":Vector3(1,0.96,0.96), "scrap_yield":15, "requires":["counter_top"]}
+{"key":"counter_box", "module":"cabinet_box", "title":"Steel cabinet", "center":Vector3(0,0.48,0), "size":Vector3(1,0.96,0.96), "requires":["counter_top"]}
 ])

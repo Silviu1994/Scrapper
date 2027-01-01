@@ -150,8 +150,6 @@ func mount(catalog: Dictionary, instance_id: String, origin: Vector3, yaw: float
 		if entry.has("module"):
 			spec.module = entry.module
 			spec.recovery = entry.recovery
-		if entry.has("scrap_yield"):
-			spec.scrap_yield = int(entry.scrap_yield)
 		if WorkshopSlots.accepts(spec):
 			var fitted := WorkshopSlots.standard_size(spec)
 			if not fitted.is_equal_approx(size):

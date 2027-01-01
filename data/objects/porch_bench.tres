@@ -12,5 +12,5 @@ holes_in_frame = true
 assembly = Array[Dictionary]([
 {"key":"bench_seat", "module":"wood_board", "title":"Bench seat", "center":Vector3(0,0.44,0.025), "size":Vector3(1.1,0.5,0.04), "rotation":Vector3(90,0,0), "points":PackedVector2Array(-0.5,-0.195,0.5,-0.195,0.5,0.185,-0.5,0.185), "seat_depth":-0.008, "from_below":true},
 {"key":"bench_back", "module":"wood_board", "title":"Bench back", "center":Vector3(0,0.765,-0.2175), "size":Vector3(1.2,0.22,0.025), "rotation":Vector3(0,180,0), "points":PackedVector2Array(-0.5775,-0.06,0.5775,-0.06,0.5775,0.06,-0.5775,0.06), "seat_depth":-0.045},
-{"key":"bench_frame", "module":"tube_frame", "title":"Bench frame", "center":Vector3(0,0.45,0), "size":Vector3(1.2,0.9,0.55), "scrap_yield":10}
+{"key":"bench_frame", "module":"tube_frame", "title":"Bench frame", "center":Vector3(0,0.45,0), "size":Vector3(1.2,0.9,0.55)}
 ])

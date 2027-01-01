@@ -103,7 +103,7 @@ func _kitchenware() -> void:
 	var steel := ware.filter(func(id: String) -> bool: return line.waste_destination(id).is_empty())
 	var ceramic := ware.filter(func(id: String) -> bool: return line.waste_destination(id) == "Compactor")
 	check(steel.size() == 3 and ceramic.size() == 2
-		and steel.all(func(id: String) -> bool: return ScrapLine.scrap_for(line.catalog[id]) == 5)
+		and steel.all(func(id: String) -> bool: return ScrapLine.scrap_for(line.catalog[id]) == 10)
 		and ceramic.all(func(id: String) -> bool: return ScrapLine.scrap_for(line.catalog[id]) == 0),
 		"A kettle, two pans and two stacks of plates stand in the kitchen")
 	check(ware.all(func(id: String) -> bool:
@@ -127,7 +127,7 @@ func _kitchenware() -> void:
 		press_e()
 		await physics_frame
 		if id in steel:
-			check(await process_load(id, 5), "Steel is shredded once")
+			check(await process_load(id, 10), "Steel is shredded once")
 		else:
 			var held := line.held
 			game.use_station(game.get_node("Crawler/Compactor"))

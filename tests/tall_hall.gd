@@ -58,7 +58,7 @@ func _counts() -> void:
 	for id: String in sheets:
 		scrap += ScrapLine.scrap_for(line.catalog[id])
 		bolts += line.catalog[id].bolts
-	check(scrap == 3520 and bolts == 292, "They bring %d scrap on %d bolts" % [scrap, bolts])
+	check(scrap == 4800 and bolts == 292, "They bring %d scrap on %d bolts" % [scrap, bolts])
 	var posts := frame.filter(func(id: String) -> bool: return String(line.catalog[id].key).begins_with("post_"))
 	var top := 0.0
 	for id: String in posts:

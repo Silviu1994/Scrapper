@@ -8,7 +8,7 @@ title = "Television"
 map_symbol = "television"
 art = ExtResource("1")
 assembly = Array[Dictionary]([
-{"key":"back", "kind":"panel", "title":"Television back", "center":Vector3(0,0.358,-0.182), "size":Vector3(0.984,0.656,0.036), "rotation":Vector3(0,180,0), "connection":"screw", "inset":0.058, "seat_depth":0.011, "scrap":1, "scrap_yield":5},
+{"key":"back", "kind":"panel", "title":"Television back", "center":Vector3(0,0.358,-0.182), "size":Vector3(0.984,0.656,0.036), "rotation":Vector3(0,180,0), "connection":"screw", "inset":0.058, "seat_depth":0.011, "scrap":1},
 {"key":"board", "module":"motherboard", "title":"Motherboard", "center":Vector3(-0.085,0.355,0.002), "rotation":Vector3(0,180,0), "requires":["back"]},
-{"key":"case", "kind":"part", "title":"Television case", "center":Vector3(0,0.35,0), "size":Vector3(1,0.7,0.4), "freestanding":true, "scrap":2, "scrap_yield":10}
+{"key":"case", "kind":"part", "title":"Television case", "center":Vector3(0,0.35,0), "size":Vector3(1,0.7,0.4), "freestanding":true, "scrap":2}
 ])

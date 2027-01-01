@@ -468,7 +468,7 @@ func _only_the_kept() -> void:
 	check(line.catalog.size() == 37 and line.racked_parts.size() == 37 and parts.size() == 37
 		and line.catalog.values().all(func(spec: Dictionary) -> bool: return spec.kept),
 		"Only the kept components are there, on the rack")
-	check(state.refined.metal == 47 and line.racked_iron == 47 and line.melted == 0, "The ingots come along")
+	check(state.refined.metal == 40 and line.racked_iron == 40 and line.melted == 0, "The ingots come along")
 
 func _hand_in() -> void:
 	var said := travel_says()
@@ -477,7 +477,7 @@ func _hand_in() -> void:
 	game.use_station(game.kiosk)
 	game.kiosk_screen.job_page.hand_in.pressed.emit()
 	var lines: PackedStringArray = game.kiosk_screen.job_page.said_lines()
-	check("One house handed in: 47 iron melted, 0 above the minimum" in lines, "The result is said: %s" % [lines])
+	check("One house handed in: 40 iron melted, 0 above the minimum" in lines, "The result is said: %s" % [lines])
 	game.kiosk_screen.close.pressed.emit()
 
 # What the kiosk's card for the street's job says.
@@ -490,11 +490,11 @@ func _card() -> PackedStringArray:
 func _card_text() -> void:
 	var said := _card()
 	var missing := ["ONE HOUSE", "No room on the rack for this job's 37 components. Sell first.",
-		"Room for 7 more ingots, this job needs 47. Sell first.", "Pays at least 470 credits   /   Sol keeps 118 for your debt",
-		"Found there: 37 components, 94 iron", "12 motherboards", "6 heating elements", "4 electric motors", "3 pumps",
+		"Room for 14 more ingots, this job needs 40. Sell first.", "Pays at least 400 credits   /   Sol keeps 100 for your debt",
+		"Found there: 37 components, 81 iron", "12 motherboards", "6 heating elements", "4 electric motors", "3 pumps",
 		"3 battery packs", "2 compressors", "1 transformer", "1 magnetron", "1 gas burner", "1 charger", "1 drive unit",
 		"1 cooling fan", "1 driving computer"].filter(func(line_: String) -> bool: return line_ not in said)
-	check(missing.size() == 1 and "Bring all components and 47 iron" in said,
+	check(missing.size() == 1 and "Bring all components and 40 iron" in said,
 		"The kiosk lists what stands on the street and what is needed: %s" % [said])
 
 # The truck is too full for the next job until Sol has had what is in it.

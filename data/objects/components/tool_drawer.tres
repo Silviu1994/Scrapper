@@ -4,4 +4,4 @@
 
 [resource]
 script = ExtResource("1")
-definition = {"kind": "part", "recovery": "scrap", "scrap": 1, "scrap_yield": 5, "freestanding": true}
+definition = {"kind": "part", "recovery": "scrap", "scrap": 1, "freestanding": true}

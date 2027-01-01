@@ -129,22 +129,28 @@ static func device_part(spec: Dictionary) -> bool:
 		return false
 	return spec.has("hardware") or appliance_part(spec) or spec.get("map_symbol", "") in ["furniture", "vehicle"]
 
-# Applied to metal loads only. Intake still protects intact valuables.
+# A metal piece pays by the area of its two largest sides, at the rate for what it is, to the nearest 5.
+# Other materials give nothing, and what comes off whole is never shredded.
 static func scrap_for(spec: Dictionary) -> int:
-	if spec.get("material", "metal") != "metal":
+	if spec.get("material", "metal") != "metal" or Slots.accepts(spec):
 		return 0
-	if spec.has("scrap_yield"):
-		return spec.scrap_yield
-	if spec.kind == "wall":
-		return SETTINGS.wall_scrap
-	if device_part(spec):
-		var key: String = spec.get("key", "")
-		if spec.has("porthole") or key == "grille" or (spec.kind == "panel" and spec.has("opening")):
-			return SETTINGS.cutout_scrap
-		if spec.kind == "panel" or key == "console":
-			return SETTINGS.panel_scrap
-	# Other loads retain the size and weight grades of their recipes.
-	return int(spec.metal) * SETTINGS.scrap_per_metal
+	var rate := SETTINGS.appliance_rate
+	var least := SETTINGS.appliance_minimum
+	if _roofing(spec):
+		rate = SETTINGS.roof_rate
+		least = SETTINGS.roof_minimum
+	elif spec.has("footprint") and spec.kind in ["wall", "door"]:
+		rate = SETTINGS.wall_rate
+		least = SETTINGS.wall_minimum
+	var size: Vector3 = spec.size
+	var area := size.x * size.y * size.z / size[size.min_axis_index()]
+	# The small addition keeps an exact half step, stored a hair under, rounding up.
+	return maxi(least, floori(area * rate / 5.0 + 0.5001) * 5)
+
+# A building's steel roof plates, pitched iron, ridge caps, flat roof and porch roof sheets.
+static func _roofing(spec: Dictionary) -> bool:
+	return spec.has("footprint") and (spec.kind in ["roof", "slope", "ridge", "flat_skin", "flat_ridge", "flat_flashing"]
+			or spec.key.begins_with("porch_roof_"))
 
 func hands_full() -> bool:
 	return held != "" or held_device != "" or held_iron > 0 or held_gear != ""

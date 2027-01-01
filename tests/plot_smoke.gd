@@ -141,8 +141,8 @@ func _shelves(game: Node, frame: Transform3D) -> void:
 	await _fit(MOUSE_BUTTON_RIGHT)
 	_key(KEY_F)
 	_check(line.catalog.has(wall) and line.blocker(wall) != "", "protect panel in both tools")
-	_check(line.catalog.has(wall) and ScrapLine.scrap_for(line.catalog[wall]) == 40,
-		"a fitted 1 × 3 m wall sheet yields 40 scrap")
+	_check(line.catalog.has(wall) and ScrapLine.scrap_for(line.catalog[wall]) == 60,
+		"a fitted 1 × 3 m wall sheet yields 60 scrap")
 	if not wall_plate or brackets.size() != 2:
 		return
 	player.global_position = frame * Vector3(-1, 0.02, 0.45)

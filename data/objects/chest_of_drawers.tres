@@ -11,5 +11,5 @@ art = ExtResource("2")
 assembly = Array[Dictionary]([
 {"key":"drawers", "module":"wood_top", "title":"Drawers", "center":Vector3(0,0.46,0.025), "size":Vector3(0.93,0.72,0.45)},
 {"key":"chest_top", "module":"wood_board", "title":"Chest top", "center":Vector3(0,0.88,0), "size":Vector3(1,0.5,0.04), "rotation":Vector3(-90,0,0), "points":PackedVector2Array(-0.38,0.23,0.38,0.23,0.38,-0.23,-0.38,-0.23), "edge_screws":true, "rim":0.25},
-{"key":"chest_box", "module":"cabinet_box", "title":"Steel chest", "center":Vector3(0,0.43,-0.015), "size":Vector3(1,0.86,0.47), "scrap_yield":10, "requires":["drawers","chest_top"]}
+{"key":"chest_box", "module":"cabinet_box", "title":"Steel chest", "center":Vector3(0,0.43,-0.015), "size":Vector3(1,0.86,0.47), "requires":["drawers","chest_top"]}
 ])

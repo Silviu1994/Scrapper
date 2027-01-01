@@ -4,4 +4,4 @@
 
 [resource]
 script = ExtResource("1")
-definition = {"title": "Floor frame", "kind": "part", "recovery": "scrap", "size": Vector3(1.48, 0.86, 3.14), "freestanding": true, "scrap": 1, "scrap_yield": 15}
+definition = {"title": "Floor frame", "kind": "part", "recovery": "scrap", "size": Vector3(1.48, 0.86, 3.14), "freestanding": true, "scrap": 1}

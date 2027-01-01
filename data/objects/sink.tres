@@ -11,5 +11,5 @@ art = ExtResource("2")
 assembly = Array[Dictionary]([
 {"key":"tap", "module":"tap", "title":"Tap", "center":Vector3(0,0.86,-0.17), "size":Vector3(0.18,0.14,0.08), "rotation":Vector3(-90,0,0), "points":PackedVector2Array(-0.065,0,0.065,0), "seat_depth":0.068},
 {"key":"basin", "module":"ceramic_piece", "title":"Basin", "center":Vector3(0,0.76,0), "size":Vector3(0.6,0.12,0.5), "requires":["tap"]},
-{"key":"sink_stand", "module":"tube_frame", "title":"Sink stand", "center":Vector3(0,0.35,0), "size":Vector3(0.54,0.7,0.44), "scrap_yield":10}
+{"key":"sink_stand", "module":"tube_frame", "title":"Sink stand", "center":Vector3(0,0.35,0), "size":Vector3(0.54,0.7,0.44)}
 ])

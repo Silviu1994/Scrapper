@@ -8,9 +8,9 @@ Shared [components](COMPONENT_LIBRARY.md) declare `recovery` on their resource. 
 
 Appliance variants reuse a template assembly. An override changes only the listed fields of a part. A null entry removes that part before the frame dependencies are calculated. See the [dryer](../data/objects/dryer.tres) and [dishwasher](../data/objects/dishwasher.tres). The [oven](../data/objects/electric_oven.tres) uses the dishwasher template with the washer’s full-size panels. The [countertop oven](../data/objects/countertop_oven.tres) has a separate assembly. Both use the shared rear-facing heater.
 
-Set `scrap_yield` on a recipe entry or shared component to give an exact scrap amount. Keep the historical `scrap` field for save compatibility. First Block stores earlier payouts for affected parts in `prior_scrap` when loading a save from before these overrides.
+## Scrap per piece
 
-Tune wall, solid panel and cutout yields and the smelting ratio in [line.tres](../data/line.tres). Use `ScrapLine.scrap_for(spec)` for a metal load. The HUD, Shredder and save validator use that same value. The recipe's `metal` field retains the historical ingot value for older saves.
+A metal piece pays by its size, the area of its two largest dimensions, times a rate, rounded to the nearest 5. A building's roofing (plates, iron sheets, ridge caps, flat and porch roof sheets) pays 5 per m² and at least 5. A building's wall sheets and metal doors pay 20 per m² and at least 5. Everything else pays 10 per m² and at least 10. Other materials pay nothing, and what comes off whole is not shredded. Recipes set no payout of their own. The rates and minimums are in [line.tres](../data/line.tres), and `ScrapLine.scrap_for(spec)` gives a load's number.
 
 `output`, `shreds` and `scrap_remainder` count scrap. `pending` counts whole ingots. Older First Block saves lack both `scrap_remainder` and `legacy_shredded`. Convert their loose shreds once and keep the IDs of loads already paid at a different rate in `legacy_shredded`. Unprocessed loads use current rates.
 

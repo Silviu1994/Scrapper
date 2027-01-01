@@ -9,5 +9,5 @@ title = "Kettle"
 map_symbol = "furniture"
 art = ExtResource("2")
 parts = Array[Dictionary]([
-{"key":"kettle", "kind":"part", "title":"Kettle", "center":Vector3(0,0.125,0), "size":Vector3(0.31,0.25,0.19), "freestanding":true, "scrap":1, "scrap_yield":5}
+{"key":"kettle", "kind":"part", "title":"Kettle", "center":Vector3(0,0.125,0), "size":Vector3(0.31,0.25,0.19), "freestanding":true, "scrap":1}
 ])

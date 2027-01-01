@@ -139,7 +139,6 @@ static func _roof(recipe: ModularBuilding, posts: Array, wall: float, finish: Di
 	var art: Script = load("res://scripts/salvage/gable_roof_art.gd") # Loaded late: the gable roof asks for BuildingBlueprint, which asks for this.
 	var pitch: float = art.RIB_PITCH
 	var rib_deep: float = art.RIB_DEEP
-	var sheet_area: float = art.Roof.SHEET_AREA
 	var keys := []
 	for i in 2:
 		middle.x = from + wide * (i + 0.5)
@@ -152,8 +151,7 @@ static func _roof(recipe: ModularBuilding, posts: Array, wall: float, finish: Di
 			return Vector2((floorf(screws[i * 2 + j] / pitch) + 0.5) * pitch - middle.x, -screw_y))
 		_add(recipe, iron, "Porch roof %d" % (i + 1), Vector3(wide, long, SHEET_DEEP),
 				middle + up * (ROOF_THICK + SHEET_DEEP) * 0.5, Vector3(PITCH - 90, 0, 0), points, [])
-		recipe.parts.back().merge({"material": "metal", "ribs": ribs, "seat_depth": rib_deep, "scrap": 1, "finish": finish,
-				"scrap_yield": roundi(ScrapLine.SETTINGS.wall_scrap * wide * long / sheet_area)}, true)
+		recipe.parts.back().merge({"material": "metal", "ribs": ribs, "seat_depth": rib_deep, "scrap": 1, "finish": finish}, true)
 		keys.append("porch_frame_%d" % i)
 		_add(recipe, keys[i], "Porch roof frame %d" % (i + 1), Vector3(wide, long, ROOF_THICK),
 				middle, Vector3(90 + PITCH, 0, 0), [Vector2(screws[i * 2] - middle.x, screw_y),

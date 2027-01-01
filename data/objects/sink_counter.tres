@@ -12,5 +12,5 @@ assembly = Array[Dictionary]([
 {"key":"tap", "module":"tap", "title":"Tap", "center":Vector3(0,1.06,-0.17), "size":Vector3(0.18,0.14,0.08), "rotation":Vector3(-90,0,0), "points":PackedVector2Array(-0.065,0,0.065,0), "seat_depth":0.068},
 {"key":"basin", "module":"ceramic_piece", "title":"Basin", "center":Vector3(0,0.96,0), "size":Vector3(0.6,0.12,0.5), "requires":["tap"]},
 {"key":"sink_top", "module":"wood_board", "title":"Counter top", "center":Vector3(0,0.98,0), "size":Vector3(1,1,0.04), "rotation":Vector3(-90,0,0), "points":PackedVector2Array(-0.38,0.48,0.38,0.48,0.38,-0.48,-0.38,-0.48), "edge_screws":true, "rim":0.5, "requires":["basin"]},
-{"key":"counter_box", "module":"cabinet_box", "title":"Steel cabinet", "center":Vector3(0,0.48,0), "size":Vector3(1,0.96,0.96), "scrap_yield":15, "requires":["tap","basin","sink_top"]}
+{"key":"counter_box", "module":"cabinet_box", "title":"Steel cabinet", "center":Vector3(0,0.48,0), "size":Vector3(1,0.96,0.96), "requires":["tap","basin","sink_top"]}
 ])

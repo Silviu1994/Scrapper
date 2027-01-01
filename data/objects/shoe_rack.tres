@@ -12,5 +12,5 @@ assembly = Array[Dictionary]([
 {"key":"boots", "module":"cushion", "title":"Work boots", "center":Vector3(-0.19,0.185,0), "size":Vector3(0.28,0.17,0.28)},
 {"key":"trainers", "module":"cushion", "title":"Trainers", "center":Vector3(-0.19,0.4025,0), "size":Vector3(0.25,0.085,0.27)},
 {"key":"child_shoes", "module":"cushion", "title":"Child's shoes", "center":Vector3(0.18,0.3925,0.02), "size":Vector3(0.17,0.065,0.18)},
-{"key":"shoe_frame", "module":"tube_frame", "title":"Shoe rack", "center":Vector3(0,0.22,0), "size":Vector3(0.8,0.44,0.3), "scrap_yield":10}
+{"key":"shoe_frame", "module":"tube_frame", "title":"Shoe rack", "center":Vector3(0,0.22,0), "size":Vector3(0.8,0.44,0.3)}
 ])

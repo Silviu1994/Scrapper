@@ -12,5 +12,5 @@ holes_in_frame = true
 assembly = Array[Dictionary]([
 {"key":"chair_seat", "module":"seat_pad", "title":"Seat", "center":Vector3(0,0.45,0.025), "size":Vector3(0.45,0.41,0.07), "rotation":Vector3(-90,-90,0), "points":PackedVector2Array(-0.13,0.2,0.13,0.2,0.13,-0.2,-0.13,-0.2), "edge_screws":true, "rim":0.25},
 {"key":"chair_back", "module":"wood_board", "title":"Chair back", "center":Vector3(0,0.74,-0.1925), "size":Vector3(0.49,0.24,0.025), "rotation":Vector3(0,180,0), "points":PackedVector2Array(-0.2275,0,0.2275,0), "seat_depth":-0.045},
-{"key":"chair_frame", "module":"tube_frame", "title":"Chair frame", "center":Vector3(0,0.45,0), "size":Vector3(0.5,0.9,0.5), "scrap_yield":10}
+{"key":"chair_frame", "module":"tube_frame", "title":"Chair frame", "center":Vector3(0,0.45,0), "size":Vector3(0.5,0.9,0.5)}
 ])

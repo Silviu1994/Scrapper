@@ -86,11 +86,11 @@ static func _skin_key(col: int, row: int) -> String:
 
 static func _load(recipe: ModularBuilding, art: GDScript, finish: Dictionary, key: String, kind: String,
 		title: String, size: Vector3, pose: Transform3D, points: PackedVector2Array,
-		area: float, seat: float, requires: Array) -> void:
+		seat: float, requires: Array) -> void:
 	recipe.parts.append({"key": key, "title": title, "kind": kind, "material": "metal",
 		"art": art, "connection": "screw", "size": size, "center": pose.origin,
 		"rotation": pose.basis.get_euler() * (180.0 / PI), "points": points, "seat_depth": size.z * 0.5 - seat,
-		"finish": finish, "scrap": 1, "scrap_yield": roundi(ScrapLine.SETTINGS.wall_scrap * area / Art.Roof.SHEET_AREA),
+		"finish": finish, "scrap": 1,
 		"requires": requires, "hint": "Screws on top, reached from the roof"})
 
 static func _skin(recipe: ModularBuilding, art: GDScript, finish: Dictionary, col: int, row: int,
@@ -105,7 +105,7 @@ static func _skin(recipe: ModularBuilding, art: GDScript, finish: Dictionary, co
 	var key := _skin_key(col, row)
 	var centre := Vector3(at.x, _height(half, at.y) + _raise(half, at.y), at.y) - rotation.y * LAP * 0.5
 	_load(recipe, art, finish, key, "flat_skin", "Standing-seam roof panel %d-%d" % [col + 1, row + 1], size,
-		Transform3D(rotation, centre), points, size.x * size.y, FACE, requires)
+		Transform3D(rotation, centre), points, FACE, requires)
 	return key
 
 static func _ridge(recipe: ModularBuilding, art: GDScript, finish: Dictionary, col: int, left: float,
@@ -117,7 +117,7 @@ static func _ridge(recipe: ModularBuilding, art: GDScript, finish: Dictionary, c
 	_load(recipe, art, finish, "flat_ridge_%d" % col, "flat_ridge", "Flat roof ridge flashing %d" % (col + 1),
 		size, Transform3D(Basis(Vector3.RIGHT, -PI / 2), at),
 		PackedVector2Array([Vector2(-x, -y), Vector2(x, -y), Vector2(-x, y), Vector2(x, y)]),
-		size.x * size.y, size.z * 0.5, [])
+		size.z * 0.5, [])
 
 static func _flashing(recipe: ModularBuilding, art: GDScript, finish: Dictionary, edge: String, index: int,
 		a: Vector2, b: Vector2, half: float, requires: Array) -> String:
@@ -139,7 +139,7 @@ static func _flashing(recipe: ModularBuilding, art: GDScript, finish: Dictionary
 	var key := "flat_flashing_%s_%d" % [edge, index]
 	_load(recipe, art, finish, key, "flat_flashing", "%s roof edge flashing %d" % [edge.capitalize(), index + 1],
 		size, Transform3D(plane, at - plane.z * size.z * 0.5),
-		PackedVector2Array([Vector2(-x, y), Vector2(x, y)]), size.x * (FLANGE + FASCIA), size.z * 0.5, requires)
+		PackedVector2Array([Vector2(-x, y), Vector2(x, y)]), size.z * 0.5, requires)
 	return key
 
 static func build(root: Node3D, spec: Dictionary) -> void:

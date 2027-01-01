@@ -159,9 +159,9 @@ func _everything() -> void:
 
 func _sale() -> void:
 	var said := _jobs_say()
-	check(not _job_open() and "Room for 34 more ingots, this job needs 47. Sell first." in said,
+	check(not _job_open() and "Room for 34 more ingots, this job needs 40. Sell first." in said,
 		"The job is dark and says why: %s" % [said])
-	check("Pays at least 470 credits   /   Sol keeps 118 for your debt" in said,
+	check("Pays at least 400 credits   /   Sol keeps 100 for your debt" in said,
 		"The kiosk's card shows the full payment and Sol's share")
 	await _aim_at(game.kiosk, 2.6)
 	check(tool.target == game.kiosk and game.kiosk.prompt() == "[ E ]   Open", "The kiosk is aimed at")

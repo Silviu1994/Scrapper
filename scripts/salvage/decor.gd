@@ -99,7 +99,7 @@ static func _out(turn: Vector3, distance: float) -> Vector3:
 # Thin steel against the wall, with a screw through it near each side.
 static func _screwed(recipe: ModularBuilding, key: String, title: String, size: Vector3, center: Vector3,
 		turn: Vector3, under: String, points: PackedVector2Array) -> void:
-	recipe.parts.append({"key": key, "title": title, "kind": "part", "scrap": 1, "scrap_yield": 5,
+	recipe.parts.append({"key": key, "title": title, "kind": "part", "scrap": 1,
 			"art": Art, "size": size, "center": center, "rotation": turn, "connection": "screw",
 			"hardware": Library.hardware.screw, "seat_depth": size.z - 0.006, "points": points,
 			"requires": [under]})

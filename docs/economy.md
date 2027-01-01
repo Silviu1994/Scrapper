@@ -9,6 +9,7 @@ on 30 December. **Suggested** is the manager's proposal. Write your own number i
 - Parts are bought only at the depot, for 5 times their sale price. Bought parts never count for a job.
 - Sol keeps a quarter of everything earned.
 - A bigger workshop: you save up, and the old one is taken back at its full price.
+- Scrap, **in the game since 1 January**: size in m² times the rate, to the nearest 5. Roof 5 (at least 5), appliance 10 (at least 10), wall 20. "Now" scrap numbers and the suggested yields below are from before it.
 
 ## 1. The scale
 

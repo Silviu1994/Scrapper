@@ -5,7 +5,6 @@ const Art := preload("res://scripts/salvage/radiator_art.gd")
 const Library := preload("res://data/objects/standard_components.tres")
 const SIZE := Vector3(0.76, 0.5, 0.09)
 const HEIGHT := 0.6 # Middle above the floor: clear of the lining screws and the curtains.
-const SCRAP := 15 # As much as a large steel frame.
 const ANGLES := {"front": 0, "rear": 180, "left": -90, "right": 90}
 
 static func is_slot(slot: String) -> bool:
@@ -34,7 +33,7 @@ static func attach(recipe: ModularBuilding, slot: String, bays: Vector2i, held: 
 	# A bolt through the lug at each end, into the wall behind.
 	var lug := Vector2(SIZE.x * 0.5 - 0.03, 0.15)
 	recipe.parts.append({"key": key, "title": "Radiator", "kind": "part", "material": "metal",
-			"metal": 2, "scrap": 2, "scrap_yield": SCRAP, "art": Art, "size": SIZE,
+			"metal": 2, "scrap": 2, "art": Art, "size": SIZE,
 			# It faces into the room.
 			"rotation": Vector3(0, angle + 180, 0),
 			"center": line - normal * (face + SIZE.z * 0.5) + Vector3.UP * HEIGHT,

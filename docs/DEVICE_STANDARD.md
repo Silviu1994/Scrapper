@@ -6,7 +6,7 @@ The [microwave and refrigerator](APPLIANCE_REDESIGN.md) use separate outer panel
 
 The washer and dishwasher share the [generic pump](APPLIANCE_CATALOG.md#shared-pump-and-heating-element). The dryer has no pump. All three share the oven's two-bolt heating element.
 
-**Panel yields.** The [panel library](PANEL_LIBRARY.md) calculates scrap from material area for catalog panels. The [appliance catalog](APPLIANCE_CATALOG.md#size-based-panel-yields) separates current payouts from proposed changes to other panels.
+**Panel yields.** Every metal piece follows [one rule by size](DEVELOPMENT.md#scrap-per-piece). The [appliance catalog](APPLIANCE_CATALOG.md#size-based-panel-yields) separates current payouts from proposed changes to other panels.
 
 Give the player a choice of what to recover first. The same green motherboard sits beneath the top cover above the washer drum and microwave cavity. The player learns its two teal screws once. Removing it exposes two empty mounting holes on the steel frame.
 

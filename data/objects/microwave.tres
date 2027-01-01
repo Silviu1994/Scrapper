@@ -14,10 +14,10 @@ assembly = Array[Dictionary]([
 {"key":"rear", "panel":"small_sheet", "title":"Rear panel", "size":Vector3(1,0.42,0.03), "center":Vector3(0,0.26,-0.235), "rotation":Vector3(0,180,0)},
 {"key":"left", "panel":"small_sheet", "title":"Left panel", "size":Vector3(0.4,0.42,0.03), "center":Vector3(-0.485,0.26,-0.02), "rotation":Vector3(0,-90,0)},
 {"key":"right", "panel":"small_sheet", "title":"Right panel", "size":Vector3(0.4,0.42,0.03), "center":Vector3(0.485,0.26,-0.02), "rotation":Vector3(0,90,0)},
-{"key":"door", "kind":"part", "title":"Microwave door", "center":Vector3(-0.151,0.26,0.23), "size":Vector3(0.688,0.400,0.04), "connection":"bolt", "points":PackedVector2Array(-0.291,0.112,-0.291,-0.112), "seat_depth":0.028, "scrap":1, "scrap_yield":5},
+{"key":"door", "kind":"part", "title":"Microwave door", "center":Vector3(-0.151,0.26,0.23), "size":Vector3(0.688,0.400,0.04), "connection":"bolt", "points":PackedVector2Array(-0.291,0.112,-0.291,-0.112), "seat_depth":0.028, "scrap":1},
 {"key":"front", "panel":"microwave_front", "paint":"766d60", "center":Vector3(0,0.26,0.195), "points":PackedVector2Array(-0.460,0.170,0.167,0.170,0.167,-0.170,-0.460,-0.170), "seat_depth":0.010, "requires":["door"]},
 {"key":"board", "module":"motherboard", "center":Vector3(-0.14,0.43,0), "rotation":Vector3(-90,0,0), "requires":["top"]},
 {"key":"transformer", "module":"transformer", "center":Vector3(0.31,0.35,-0.029), "rotation":Vector3(-90,0,0), "requires":["top"]},
 {"key":"magnetron", "module":"magnetron", "center":Vector3(0.31,0.14,-0.102), "rotation":Vector3(0,180,0), "requires":["rear"]},
-{"key":"shell", "kind":"part", "title":"Microwave frame", "center":Vector3(0,0.025,0), "size":Vector3(1,0.05,0.5), "freestanding":true, "scrap":2, "scrap_yield":10}
+{"key":"shell", "kind":"part", "title":"Microwave frame", "center":Vector3(0,0.025,0), "size":Vector3(1,0.05,0.5), "freestanding":true, "scrap":2}
 ])

@@ -4,4 +4,4 @@
 
 [resource]
 script = ExtResource("1")
-definition = {"title": "Drum", "kind": "part", "recovery": "scrap", "units": Vector3i(12, 12, 12), "connection": "bolt", "spacing": Vector2(0.50, 0.50), "scrap": 3, "scrap_yield": 10}
+definition = {"title": "Drum", "kind": "part", "recovery": "scrap", "units": Vector3i(12, 12, 12), "connection": "bolt", "spacing": Vector2(0.50, 0.50), "scrap": 3}

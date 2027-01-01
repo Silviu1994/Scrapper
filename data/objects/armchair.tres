@@ -11,5 +11,5 @@ art = ExtResource("2")
 assembly = Array[Dictionary]([
 {"key":"armchair_back", "module":"cushion", "title":"Back cushion", "center":Vector3(0,0.5,-0.25), "size":Vector3(0.66,0.44,0.17)},
 {"key":"armchair_seat", "module":"cushion", "title":"Seat cushion", "center":Vector3(0,0.36,0.1225), "size":Vector3(0.66,0.16,0.555)},
-{"key":"armchair_frame", "module":"tube_frame", "title":"Armchair frame", "center":Vector3(0,0.4,0), "size":Vector3(0.8,0.8,0.8), "scrap_yield":10}
+{"key":"armchair_frame", "module":"tube_frame", "title":"Armchair frame", "center":Vector3(0,0.4,0), "size":Vector3(0.8,0.8,0.8)}
 ])

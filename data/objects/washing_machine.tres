@@ -27,7 +27,7 @@ assembly = Array[Dictionary]([{
 "rotation": Vector3(0, 90, 0), "connection": "screw", "scrap": 1
 }, {
 "key": "door", "title": "Washer door", "kind": "part",
-"scrap_yield": 5,
+
 "center": Vector3(0, 0.415, 0.472), "size": Vector3(0.65, 0.60, 0.056),
 "connection": "bolt", "points": PackedVector2Array(-0.29, 0.10, -0.29, -0.10), "scrap": 1
 }, {
@@ -35,7 +35,7 @@ assembly = Array[Dictionary]([{
 "center": Vector3(0, 0.4, 0.426), "requires": ["door"]
 }, {
 "key": "console", "title": "Control panel", "kind": "part",
-"scrap_yield": 5,
+
 "center": Vector3(0, 0.85, 0.426), "size": Vector3(0.95, 0.21, 0.03),
 "connection": "screw", "points": PackedVector2Array(-0.435, 0, 0.435, 0), "scrap": 1
 }, {
@@ -53,7 +53,7 @@ assembly = Array[Dictionary]([{
 "rotation": Vector3(-90, 0, 0), "requires": ["top"]
 }, {
 "key": "base", "title": "Washer frame", "kind": "part",
-"scrap_yield": 15,
+
 "center": Vector3(0, 0.0275, -0.025), "size": Vector3(0.96, 0.055, 0.94),
 "freestanding": true,
 "scrap": 7

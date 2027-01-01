@@ -48,13 +48,13 @@ func _largest_load() -> void:
 func _storage() -> void:
 	check(line.workshop == SIZES[0] and line.slots.size() == 1 and _node("Smelter").slots.size() == 1,
 		"The game starts with the small workshop")
-	# Two of the microwave's own steel parts, made as heavy as a wall sheet, and something of wood.
+	# Two of the microwave's own steel parts, made 2 x 2 m so each brings 40, and something of wood.
 	var sheets := line.catalog.keys().filter(func(id: String) -> bool:
 		return ScrapLine.scrap_for(line.catalog[id]) > 0 and not line.is_valuable(id))
 	var first: String = sheets[0]
 	var second: String = sheets[1]
 	for id: String in [first, second]:
-		line.catalog[id] = line.catalog[id].merged({"scrap_yield": 40}, true)
+		line.catalog[id] = line.catalog[id].merged({"size": Vector3(2, 2, 0.04)}, true)
 	line.catalog["plank"] = {"kind": "wall", "material": "wood", "title": "Plank"}
 	var scrapper: Scrapper = _node("Recycler")
 	scrapper.snap(true)

@@ -221,7 +221,7 @@ func _bed() -> void:
 	_burn_fabric(TABLE + "/mattress")
 	check(line.blocker(frame) == "Remove Headboard first", "The headboard is still on the frame")
 	_unscrew_back(TABLE + "/headboard", 4, frame)
-	_take_frame(frame, 15)
+	_take_frame(frame, 20)
 
 # The single bed's design, wider: with a middle leg.
 func _double_bed() -> void:
@@ -236,7 +236,7 @@ func _double_bed() -> void:
 	_burn_fabric(TABLE + "/mattress")
 	check(line.blocker(frame) == "Remove Headboard first", "The double headboard is still on the frame")
 	_unscrew_back(TABLE + "/headboard", 4, frame)
-	_take_frame(frame, 15)
+	_take_frame(frame, 35)
 
 func _mesh_count(id: String, pattern: String) -> int:
 	var part: ScrapComponent = parts[id]
@@ -469,7 +469,7 @@ func _sink() -> void:
 			label + " carries its own finish for the Recycler")
 	check(line.blocker(basin) == "Remove Tap first" and line.blocker(stand) == "Remove Tap first", "Tap, basin, then stand")
 	_unscrew(tap)
-	_take_frame(tap, 5)
+	_take_frame(tap, 10)
 	line.advance(30)
 	_discard(basin)
 	_take_frame(stand, 10)
@@ -489,7 +489,7 @@ func _television() -> void:
 	for i in 4:
 		check(sight(back.id, i), "Reach back screw %d while standing" % (i + 1))
 		turn_bolt(10)
-	_take_frame(back.id, 5)
+	_take_frame(back.id, 10)
 	line.advance(30)
 	for i in parts[board].bolts.size():
 		check(sight(board, i), "Reach motherboard screw %d through the open back" % (i + 1))
@@ -543,7 +543,7 @@ func _shower() -> void:
 		"The rose and mixer stay on the pipe while the drain stays in the tray")
 	_discard(screen)
 	_unscrew(pipe)
-	_take_frame(pipe, 5)
+	_take_frame(pipe, 10)
 	line.advance(30)
 	_discard(tray)
 
@@ -611,7 +611,7 @@ func _wardrobe() -> void:
 	check(rail != null and shelf != null and rail.global_position.y < shelf.global_position.y
 		and bores.all(func(bore: Node3D) -> bool: return bore.is_visible_in_tree()),
 		"The rail, shelf and empty screw holes stay with the open box")
-	_take_frame(box, 15)
+	_take_frame(box, 20)
 
 # Drawers first, then the small doors over them, then the tall doors, then the frame.
 func _dressing() -> void:
@@ -655,7 +655,7 @@ func _dressing() -> void:
 	check(line.blocker(frame) == "Remove Right doors first", "The frame waits for the last doors")
 	_side_screws(right, 0.3)
 	_burn_wood(right)
-	_take_frame(frame, 15)
+	_take_frame(frame, 40)
 
 func _counter() -> void:
 	check(Devices.bounds("counter").is_equal_approx(AABB(Vector3(-0.5, 0, -0.5), Vector3(1, 1, 1))),
@@ -666,7 +666,7 @@ func _counter() -> void:
 	check(line.blocker(box) == "Remove Counter top first", "Worktop before the cabinet")
 	_four_screws(top)
 	_burn_wood(top)
-	_take_frame(box, 15)
+	_take_frame(box, 10)
 
 func _sink_counter() -> void:
 	await _stage_one("sink_counter")
@@ -677,12 +677,12 @@ func _sink_counter() -> void:
 	check(line.blocker(basin) == "Remove Tap first" and line.blocker(top, 0) == "Remove Basin first"
 		and line.blocker(box) == "Remove Tap first", "Tap, basin, worktop, cabinet")
 	_unscrew(tap)
-	_take_frame(tap, 5)
+	_take_frame(tap, 10)
 	line.advance(30)
 	_discard(basin)
 	_four_screws(top)
 	_burn_wood(top)
-	_take_frame(box, 15)
+	_take_frame(box, 10)
 
 func _bookshelf() -> void:
 	check(Devices.bounds("bookshelf").is_equal_approx(AABB(Vector3(-0.4, 0, -0.15), Vector3(0.8, 1.8, 0.3))),
@@ -747,7 +747,7 @@ func _bookshelf() -> void:
 			check(sight(id, i), "Reach %s screw %d from the front" % [part.data.title.to_lower(), i + 1])
 			turn_bolt(10)
 		_burn_wood(id)
-	_take_frame(frame, 10)
+	_take_frame(frame, 15)
 
 func _bookshelf_book_row(books: String) -> void:
 	check(sight(books), "Aim at the books between the shelves")
@@ -808,7 +808,7 @@ func _water_heater() -> void:
 	check(line.blocker(TABLE + "/element") == "Remove Service cover first"
 		and line.blocker(TABLE + "/board") == "Remove Service cover first" and not line.blocker(front).is_empty()
 		and line.blocker(TABLE + "/back") == "Remove Front jacket first", "The cover comes off first, the back jacket after the front")
-	_take_screwed(TABLE + "/cover", 5)
+	_take_screwed(TABLE + "/cover", 10)
 	for id: String in [TABLE + "/board", TABLE + "/element"]:
 		_unfasten_reached(id)
 		check(game.town.pick_up(parts[id]) and line.held == id and ScrapLine.Slots.accepts(parts[id].data)
@@ -816,7 +816,7 @@ func _water_heater() -> void:
 			"The %s comes out whole" % parts[id].data.title.to_lower())
 	_take_screwed(front, 10)
 	_take_screwed(TABLE + "/back", 10)
-	_take_frame(tank, 15)
+	_take_frame(tank, 10)
 
 # Three ways in: the control panel, the front door and the back. The exchanger comes last.
 func _boiler() -> void:
@@ -829,7 +829,7 @@ func _boiler() -> void:
 		check(line.blocker(TABLE + "/" + key) == "Remove %s first" % behind[key][1], "The %s is behind the %s" % [key, behind[key][1].to_lower()])
 	check(not line.blocker(frame).is_empty(), "The exchanger is held until everything is off")
 	for key: String in behind:
-		_take_screwed(TABLE + "/" + behind[key][0], 5 if key == "board" else 10)
+		_take_screwed(TABLE + "/" + behind[key][0], 10)
 		var id := TABLE + "/" + key
 		_unfasten_reached(id)
 		check(game.town.pick_up(parts[id]) and line.held == id and ScrapLine.Slots.accepts(parts[id].data)
@@ -837,8 +837,8 @@ func _boiler() -> void:
 			"The %s comes out whole" % parts[id].data.title.to_lower())
 	for key: String in ["lid", "left", "right"]:
 		check(not line.blocker(frame).is_empty(), "The exchanger waits for the " + key)
-		_take_screwed(TABLE + "/" + key, 5 if key == "lid" else 10)
-	_take_frame(frame, 15)
+		_take_screwed(TABLE + "/" + key, 10)
+	_take_frame(frame, 10)
 
 # Outer sheets, then the fan and motor, the board, the compressor, the coil and the frame.
 func _air_conditioner() -> void:
@@ -852,17 +852,17 @@ func _air_conditioner() -> void:
 		and line.blocker(at + "compressor") == "Remove Service cover first" and not line.blocker(at + "coil").is_empty(),
 		"Each part waits for what covers it")
 	_take_screwed(at + "grille", 10)
-	_take_screwed(at + "fan", 5)
+	_take_screwed(at + "fan", 10)
 	_take_intact(at + "motor")
-	_take_screwed(at + "cover", 5)
+	_take_screwed(at + "cover", 10)
 	_take_intact(at + "compressor")
 	check(line.blocker(at + "coil") == "Remove Top lid first", "The lid sits over the coil")
-	_take_screwed(at + "top", 5)
+	_take_screwed(at + "top", 10)
 	_take_intact(at + "board")
 	_take_screwed(at + "coil", 10)
 	check(not line.blocker(chassis).is_empty(), "The frame stays until the last panel is off")
-	_take_screwed(at + "left", 5)
-	_take_frame(chassis, 15)
+	_take_screwed(at + "left", 10)
+	_take_frame(chassis, 10)
 
 func _take_intact(id: String) -> void:
 	_unfasten_reached(id)
@@ -885,7 +885,7 @@ func _chest_freezer() -> void:
 	check(parts[lid].bolts.size() == 2 and parts[lid].bolts.all(func(bolt: Node3D) -> bool: return bolt.global_basis.z.z < -0.9),
 		"Two hinge bolts, both from behind")
 	for id: String in [TABLE + "/control", TABLE + "/cover"]:
-		_take_screwed(id, 5)
+		_take_screwed(id, 10)
 	for id: String in [TABLE + "/board", TABLE + "/compressor"]:
 		_unfasten_reached(id)
 		check(game.town.pick_up(parts[id]) and line.held == id and ScrapLine.Slots.accepts(parts[id].data)
@@ -893,18 +893,18 @@ func _chest_freezer() -> void:
 			"The %s comes out whole with the outer sheets still on" % parts[id].data.title.to_lower())
 	_take_screwed(lid, 10)
 	check(line.blocker(liner) == "Remove Wire basket first", "The basket still rides on the liner")
-	_take_frame(basket, 5)
+	_take_frame(basket, 10)
 	line.advance(30)
 	check(parts[liner].bolts.size() == 4 and parts[liner].bolts.all(func(bolt: Node3D) -> bool:
 		return bolt.global_basis.z.y > 0.9), "Four upward-facing bolts secure the liner rim")
-	_take_screwed(liner, 5)
+	_take_screwed(liner, 10)
 	for key: String in ["front", "rear", "left", "right"]:
 		var id := TABLE + "/" + key
 		check(parts[id].bolts.size() == 4 and line.blocker(frame).begins_with("Remove"),
 			"The %s has four screws and still holds the frame" % parts[id].data.title.to_lower())
 		_take_screwed(id, 10)
 	check(line.blocker(frame).is_empty(), "All twelve loads leave the frame free last")
-	_take_frame(frame, 15)
+	_take_frame(frame, 10)
 
 func _unfasten_reached(id: String) -> void:
 	for i in parts[id].bolts.size():
@@ -1055,7 +1055,7 @@ func _washing_line() -> void:
 	check(line.blocker(cord) == "Remove Child's shirt first", "The shirt is still on the line")
 	_burn_fabric(TABLE + "/shirt")
 	check(parts[cord].bolts.is_empty() and sight(cord), "The line unhooks by hand")
-	_take_frame(cord, 5)
+	_take_frame(cord, 10)
 	line.advance(30)
 	# Either post may go first.
 	for id: String in [right, left]:
@@ -1163,10 +1163,10 @@ func _grill() -> void:
 	check(hinge.bolts.size() == 2 and hinge.bolts.all(func(bolt: Node3D) -> bool: return bolt.global_basis.z.z < -0.9),
 		"Two hinge bolts, both from behind")
 	_grill_bolts(lid)
-	_take_frame(lid, 5)
+	_take_frame(lid, 10)
 	line.advance(30)
 	check(parts[grate].bolts.is_empty() and sight(grate), "The grate lifts out by hand")
-	_take_frame(grate, 5)
+	_take_frame(grate, 10)
 	line.advance(30)
 	var held: ScrapComponent = parts[bowl]
 	check(held.bolts.size() == 4 and held.bolts.filter(func(bolt: Node3D) -> bool:
@@ -1174,7 +1174,7 @@ func _grill() -> void:
 		return bolt.global_position.z < held.global_position.z - 0.25).size() == 2
 		and parts[stand].data.lid_tabs.size() == 4, "Four bolts into the stand's tabs, two in front and two behind")
 	_grill_bolts(bowl)
-	_take_frame(bowl, 5)
+	_take_frame(bowl, 10)
 	line.advance(30)
 	_take_frame(stand, 10)
 
@@ -1256,10 +1256,10 @@ func _garage() -> void:
 		"The workbench takes up 2 by 0.7 m, its top at 0.9 and its panel up to 1.6: %s" % bench.size)
 	check(Devices.bounds("tool_cabinet").is_equal_approx(AABB(Vector3(-0.5, 0, -0.25), Vector3(1, 1.8, 0.5))),
 		"The tool cabinet takes up 1 by 0.5 m and is 1.8 m high")
-	await _garage_piece("workbench", [["vise", 10], ["hook_panel", 15], ["drawer_unit", 10], ["shelf", 10],
+	await _garage_piece("workbench", [["vise", 10], ["hook_panel", 25], ["drawer_unit", 10], ["shelf", 10],
 			["legs", 15], ["top", 0]], 14, "legs")
-	await _garage_piece("tool_cabinet", [["left_door", 10], ["right_door", 10], ["shelf", 5], ["top_drawer", 5],
-			["middle_drawer", 5], ["bottom_drawer", 5], ["back", 15], ["box", 25]], 8, "box")
+	await _garage_piece("tool_cabinet", [["left_door", 10], ["right_door", 10], ["shelf", 10], ["top_drawer", 10],
+			["middle_drawer", 10], ["bottom_drawer", 10], ["back", 15], ["box", 20]], 8, "box")
 	await _nothing_hangs("workbench")
 	await _nothing_hangs("tool_cabinet")
 	await _on_the_bench()
@@ -1292,7 +1292,7 @@ func _garage_piece(key: String, rows: Array, fasteners: int, locked: String) -> 
 		else:
 			check(line.accept_component(id), "The Recycler takes the " + row[0])
 			line.advance(30)
-	check(total == (60 if key == "workbench" else 80), "The %s gives %d scrap in all" % [key, total])
+	check(total == (70 if key == "workbench" else 95), "The %s gives %d scrap in all" % [key, total])
 
 func _burn_wood_held(id: String) -> void:
 	var collected := line.scrap

@@ -10,5 +10,5 @@ map_symbol = "furniture"
 art = ExtResource("2")
 assembly = Array[Dictionary]([
 {"key":"wardrobe_doors", "module":"wood_board", "title":"Wardrobe doors", "center":Vector3(0,1,0.285), "size":Vector3(1.9,0.98,0.03), "rotation":Vector3(0,0,90), "points":PackedVector2Array(-0.75,0.47,0.75,0.47,0.75,-0.47,-0.75,-0.47), "edge_screws":true, "rim":0.49},
-{"key":"wardrobe_box", "module":"cabinet_box", "title":"Wardrobe box", "center":Vector3(0,1,-0.015), "size":Vector3(1,2,0.57), "scrap_yield":15, "requires":["wardrobe_doors"]}
+{"key":"wardrobe_box", "module":"cabinet_box", "title":"Wardrobe box", "center":Vector3(0,1,-0.015), "size":Vector3(1,2,0.57), "requires":["wardrobe_doors"]}
 ])

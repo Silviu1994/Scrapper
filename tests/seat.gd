@@ -175,7 +175,7 @@ func _during_the_job() -> void:
 	check(page.buttons.keys() == ["Depot", "One house"]
 		and page.buttons.values().all(func(button: Button) -> bool: return button.disabled),
 		"During a job the wheel lists the depot and the job, both dark: %s" % [page.buttons.keys()])
-	check(said[1] == "Still to bring: 37 components, 47 iron"
+	check(said[1] == "Still to bring: 37 components, 40 iron"
 		and said.slice(2) == PackedStringArray(["ONE HOUSE", "You are here"]),
 		"It says what is missing and where the truck stands: %s" % [said])
 	await _on_screen()
@@ -193,7 +193,7 @@ func _during_the_job() -> void:
 	check(line.melt_fraction > melted or line.melted > 0, "The ingot goes on melting while the player sits")
 	check(game.radio.powered and game.radio.speaker.playing and game.radio.can_process(), "The radio plays on")
 	line.advance(60.0)
-	check(page.said()[1].ends_with(", 46 iron"), "The screen follows what comes out of the smelter: " + page.said()[1])
+	check(page.said()[1].ends_with(", 39 iron"), "The screen follows what comes out of the smelter: " + page.said()[1])
 	_key(KEY_E)
 
 func _finish_and_drive() -> void:

@@ -12,5 +12,5 @@ assembly = Array[Dictionary]([
 {"key":"grill_lid", "module":"steel_shell", "title":"Grill lid", "center":Vector3(0,0.8325,-0.0075), "size":Vector3(0.58,0.285,0.605), "rotation":Vector3(0,180,0), "points":PackedVector2Array(-0.035,-0.1225,0.035,-0.1225)},
 {"key":"grill_grate", "module":"wire_grate", "title":"Charcoal grate", "center":Vector3(0,0.718,0), "size":Vector3(0.54,0.02,0.54), "requires":["grill_lid"]},
 {"key":"grill_bowl", "module":"steel_shell", "title":"Grill bowl", "center":Vector3(0,0.645,0), "size":Vector3(0.58,0.58,0.21), "rotation":Vector3(-90,0,0), "points":PackedVector2Array(-0.12,0.266,0.12,0.266,0.12,-0.266,-0.12,-0.266), "edge_screws":true, "rim":0.266, "requires":["grill_grate"]},
-{"key":"grill_stand", "module":"tube_frame", "title":"Grill stand", "center":Vector3(0,0.335,0), "size":Vector3(0.64,0.67,0.64), "scrap_yield":10}
+{"key":"grill_stand", "module":"tube_frame", "title":"Grill stand", "center":Vector3(0,0.335,0), "size":Vector3(0.64,0.67,0.64)}
 ])

@@ -4,4 +4,4 @@
 
 [resource]
 script = ExtResource("1")
-definition = {"title": "Front wing", "kind": "part", "recovery": "scrap", "size": Vector3(0.16, 1.04, 0.5), "connection": "screw", "points": PackedVector2Array(-0.065, 0.25, -0.065, -0.25), "scrap": 1, "scrap_yield": 5, "seat_depth": 0.09}
+definition = {"title": "Front wing", "kind": "part", "recovery": "scrap", "size": Vector3(0.16, 1.04, 0.5), "connection": "screw", "points": PackedVector2Array(-0.065, 0.25, -0.065, -0.25), "scrap": 1, "seat_depth": 0.09}

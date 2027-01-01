@@ -19,7 +19,6 @@ const LOWER := 2.9
 const UPPER := 1.0 # The least that is left for the sheets above the lower ones.
 const LAP := 0.08 # How far a sheet lies over the one below it.
 const STEP := 0.022 # How much higher it lies for that.
-const SHEET_AREA := 3.0 # Of one steel wall sheet. Iron pays at the same rate.
 const FOOT := BuildingModules.HEIGHT + BuildingModules.SKIN * 0.5 # Top of the steel plates.
 const TRUSS := 0.09
 const GABLE := 0.16
@@ -124,7 +123,6 @@ static func _cap(recipe: ModularBuilding, bay: int, count: int, half: float, yaw
 			"material": "metal", "connection": "screw", "art": Art, "size": size,
 			"center": _put(yaw, Vector3(middle, top - size.z * 0.5, 0)), "rotation": Vector3(-90, yaw, 0),
 			"points": screws, "scrap": 1,
-			"scrap_yield": roundi(ScrapLine.SETTINGS.wall_scrap * size.x * size.y / SHEET_AREA),
 			"hint": "Two screws along its top, from the roof"})
 
 # One bay's width of iron. Local +Z is the exposed face and local +Y runs uphill.
@@ -161,7 +159,7 @@ static func _sheet(recipe: ModularBuilding, side: int, bay: int, count: int, hal
 			"rotation": Vector3(rad_to_deg(angle) - 90, yaw + (0 if side > 0 else 180), 0),
 			"points": PackedVector2Array([Vector2(screws[0], SCREW_UP - length * 0.5),
 				Vector2(screws[1], SCREW_UP - length * 0.5)]),
-			"scrap": 1, "scrap_yield": roundi(ScrapLine.SETTINGS.wall_scrap * size.x * length / SHEET_AREA),
+			"scrap": 1,
 			"ribs": ribs, "seat": raise - (low + high) * 0.5, "seat_depth": high - raise + FACE_DROP,
 			"hint": "Two screws on top near its lower edge, from %s" % ("the ladder or the roof" if row == 0 else "the roof")}
 	# A sheet waits for the one above it, and the top one for the ridge cap.

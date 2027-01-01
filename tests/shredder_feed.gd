@@ -299,7 +299,7 @@ func _release_sheet(spec: Dictionary) -> void:
 	line.catalog[WALL] = spec.duplicate(true)
 	for index in spec.bolts:
 		line.turn(WALL, index, 10.0, _spot(0, -7.3))
-	check(line.detached(WALL) and ScrapLine.scrap_for(spec) == 40, "Release a 40-scrap wall sheet")
+	check(line.detached(WALL) and ScrapLine.scrap_for(spec) == 60, "Release a 60-scrap wall sheet")
 	line.pick_up(WALL)
 	line.drop_at(_spot(0, -7.3))
 	if not parts.has(WALL):
@@ -436,7 +436,7 @@ func _feed() -> void:
 	look(machine_target(scrapper))
 	var card: Dictionary = game.hud.recycler_info()
 	check(game.hud.target == scrapper and card.action == "[ E ]   Scrap " + part.data.title
-		and card.status == "+40 scrap" and _has_scrap_key(),
+		and card.status == "+60 scrap" and _has_scrap_key(),
 		"The aimed Recycler card still offers E Scrap and the yield for a loose part")
 	press_e()
 	var visual := scrapper.inlet.get_node_or_null("FeedLoad") as Node3D
@@ -474,10 +474,10 @@ func _feed() -> void:
 	var before := int(state.refined.metal)
 	line.advance(10.0)
 	await process_frame
-	check(line.shredding.is_empty() and line.scrap == 40 and not is_instance_valid(visual)
-		and tank.readout.text == "SCRAP  40 / 500", "40 scrap arrives in the tank indoors")
+	check(line.shredding.is_empty() and line.scrap == 60 and not is_instance_valid(visual)
+		and tank.readout.text == "SCRAP  60 / 500", "60 scrap arrives in the tank indoors")
 	line.advance(30.0)
-	check(state.refined.metal == before and line.scrap == 40 and not line.melting
+	check(state.refined.metal == before and line.scrap == 60 and not line.melting
 		and not oven.button.lit and not line.pick_up(WALL), "The sheet pays once and nothing melts by itself")
 
 # Press the real button, take the ingot from the tray and stack it on the rack.
@@ -486,7 +486,7 @@ func _furnace() -> void:
 	await _stand(stand)
 	look(oven.button.global_position)
 	press_e()
-	check(tool.target == oven.button and line.scrap == 40 and not line.melting,
+	check(tool.target == oven.button and line.scrap == 60 and not line.melting,
 		"Aim at the dark button: E starts nothing")
 	line.scrap = 240
 	state.inventory_changed.emit()

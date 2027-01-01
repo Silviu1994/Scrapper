@@ -18,18 +18,6 @@ func _run() -> void:
 	var altered: Dictionary = library.panel("washer_top")
 	altered.size = Vector3.ONE * 3.0
 	check(library.panel("washer_top").size == original.size, "Panel lookup returns independent definitions")
-	for case: Dictionary in [
-		{"size": Vector3(1, 0.5, 0.04), "expected": 5},
-		{"size": Vector3(0.8, 0.625, 0.04), "expected": 5},
-		{"size": Vector3(0.8, 0.6251, 0.04), "expected": 10},
-		{"size": Vector3(1, 0.501, 0.04), "expected": 10},
-		{"size": Vector3(1, 1, 0.04), "expected": 10},
-		{"size": Vector3(1, 1.001, 0.04), "expected": 15},
-		{"size": Vector3(1, 2, 0.04), "expected": 20},
-	]:
-		check(library.scrap_for(case) == case.expected, "Panel area %s yields %d scrap" % [case.size, case.expected])
-	check(library.scrap_for({"size": Vector3(1, 0.6, 0.04), "porthole": {"radius": 0.2}}) == 5,
-		"Circular opening reduces panel material before rounding")
 	var washer: Resource = load("res://data/objects/washing_machine.tres")
 	var dryer: Resource = load("res://data/objects/dryer.tres")
 	var catalog := {}
@@ -43,7 +31,7 @@ func _run() -> void:
 			and top.connections == ["screw", "screw", "screw", "screw"], prefix + " keeps top dimensions and fasteners")
 		check(front.size.is_equal_approx(Vector3(0.95, 0.68, 0.03)) and front.bolts == 4
 			and front.requires == [prefix + "/door"] and front.has("porthole"), prefix + " keeps front opening and access")
-		check(ScrapLine.scrap_for(top) == 10 and ScrapLine.scrap_for(front) == 5,
+		check(ScrapLine.scrap_for(top) == 10 and ScrapLine.scrap_for(front) == 10,
 			prefix + " retains top and front scrap yields")
 	check(catalog["washer_a/top"].center != catalog["washer_b/top"].center
 		and catalog["washer_a/front"].requires != catalog["washer_b/front"].requires,
@@ -60,7 +48,7 @@ func _run() -> void:
 	check(mounts["custom/top"].size.is_equal_approx(Vector3(0.5, 0.8, 0.04))
 		and mounts["custom/top"].title == "Custom top" and mounts["custom/top"].bolts == 4,
 		"Assembly overrides panel defaults while retaining valid fasteners")
-	check(ScrapLine.scrap_for(mounts["custom/top"]) == 5,
+	check(ScrapLine.scrap_for(mounts["custom/top"]) == 10,
 		"Customized panel yield follows its final size")
 	check(catalog["washer_a/top"].size.is_equal_approx(Vector3(1, 0.98, 0.04)),
 		"Customizing one appliance leaves the existing appliance unchanged")
@@ -89,7 +77,7 @@ func _check_library_mount(custom: Resource, entries: Array[Dictionary]) -> void:
 	modules.components.erase("test_module")
 	var top: Dictionary = mounts["probe/top"]
 	check(top.get("opening") == Vector2(0.8, 0.7) and top.get("opening_y") == 0.05
-		and ScrapLine.scrap_for(top) == 5, "Rectangular opening keeps its offset and reduces the mounted panel yield")
+		and ScrapLine.scrap_for(top) == 10, "Rectangular opening keeps its offset and the panel pays by its whole size")
 	var pump: Dictionary = mounts["probe/test_mount"]
 	var line := ScrapLine.new()
 	line.catalog = mounts

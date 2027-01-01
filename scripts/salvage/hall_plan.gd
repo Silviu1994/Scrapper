@@ -11,8 +11,6 @@ const SteelArt := preload("res://scripts/salvage/steel_art.gd")
 const WIDTHS := {"sheet": 2, "window": 1, "door": 4}
 const ANGLES := {"front": 0, "rear": 180, "left": -90, "right": 90}
 const STRIP := 2 # Width of an upper strip and of a roof sheet.
-const WINDOW_SCRAP := 40
-const DOOR_SCRAP := 40
 const HEAD_BEAM := 0.1 # Shallower than a house's beams: 4.1 m stay free under the roof.
 const MIN_STRIP := 0.6 # Room for a strip's two rows of bolts.
 const STRIP_BOLT_INSET := 0.09 # From the head and the foot of a strip to its bolts.
@@ -171,7 +169,6 @@ func _lower(recipe: ModularBuilding, edge: String) -> void:
 				var hole := _opening("window_panel")
 				part.opening = hole[0]
 				part.opening_y = hole[1]
-				part.scrap_yield = WINDOW_SCRAP
 				part.ends = _end(edge, from, wide)
 			"door":
 				# Two leaves, each hinged at its own outer edge.
@@ -180,7 +177,6 @@ func _lower(recipe: ModularBuilding, edge: String) -> void:
 							_wall_point(edge, from + leaf * 2, 2), true, 2, (leaf == 1) != (edge in ["rear", "right"]))
 					door.title = "%s door, %s leaf" % [edge.capitalize(),
 							"left" if (leaf == 0) == (edge in ["front", "left"]) else "right"]
-					door.scrap_yield = DOOR_SCRAP
 					door.frame_slot = "door:%s:%d" % [edge, from + leaf * 2]
 					recipe.parts.append(door)
 				_door_post(recipe, edge, from, -1)

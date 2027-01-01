@@ -14,12 +14,12 @@ const BURNT := {"windscreen": "glass", "seat": "fabric", "dash": "fabric", "tyre
 	"tyre_rl": "rubber", "tyre_rr": "rubber"}
 const KEPT := ["battery_1", "battery_2", "battery_3", "battery_4", "motor_front", "motor_rear", "pump", "charger",
 	"fan", "computer"]
-const METAL := {"roof": 40, "door_l": 15, "door_r": 15, "back": 25, "side_l": 10, "side_r": 10, "nose": 20,
-	"tailgate": 30, "bed_side_l": 35, "bed_side_r": 35, "headboard": 35, "floor_front": 40, "floor_mid": 40,
-	"floor_rear": 40, "guard_fl": 10, "guard_fr": 10, "guard_rl": 10, "guard_rr": 10, "rim_fl": 25, "rim_fr": 25,
-	"rim_rl": 25, "rim_rr": 25, "belly_front": 30, "belly_rear": 30, "tray": 40, "cover_front": 20, "cover_rear": 20,
-	"axle_front": 60, "axle_rear": 60, "cylinder_l": 15, "cylinder_r": 15, "cross_front": 20, "cross_mid": 20,
-	"cross_rear": 20, "cab_frame": 40, "rail_fl": 30, "rail_fr": 30, "rail_rl": 50, "rail_rr": 50}
+const METAL := {"roof": 50, "door_l": 10, "door_r": 10, "back": 20, "side_l": 10, "side_r": 10, "nose": 25,
+	"tailgate": 10, "bed_side_l": 45, "bed_side_r": 45, "headboard": 20, "floor_front": 45, "floor_mid": 45,
+	"floor_rear": 15, "guard_fl": 10, "guard_fr": 10, "guard_rl": 10, "guard_rr": 10, "rim_fl": 10, "rim_fr": 10,
+	"rim_rl": 10, "rim_rr": 10, "belly_front": 20, "belly_rear": 15, "tray": 20, "cover_front": 10, "cover_rear": 10,
+	"axle_front": 10, "axle_rear": 10, "cylinder_l": 10, "cylinder_r": 10, "cross_front": 10, "cross_mid": 10,
+	"cross_rear": 10, "cab_frame": 45, "rail_fl": 10, "rail_fr": 10, "rail_rl": 10, "rail_rr": 10}
 # The cab and bed first, then the belly from below, then the chassis.
 const TOP_FIRST := ["roof", "windscreen", "door_l", "door_r", "back", "side_l", "side_r", "dash", "computer", "seat",
 	"nose", "charger", "fan", "tailgate", "bed_side_l", "bed_side_r", "headboard", "floor_front", "floor_mid",
@@ -224,7 +224,7 @@ func _shape() -> void:
 			scrap += ScrapLine.scrap_for(spec)
 	check(right and KEPT.size() + BURNT.size() + METAL.size() == keys.size(),
 		"Ten loads are kept for the rack, seven burn and the rest is metal")
-	check(scrap == 1080, "The truck's metal is worth 1080 scrap: %d" % scrap)
+	check(scrap == 670, "The truck's metal is worth 670 scrap: %d" % scrap)
 
 # Lowered, nothing under the belly can be seen by someone standing or crouching around it.
 func _from_the_ground() -> void:
@@ -414,7 +414,7 @@ func _take_apart(label: String, order: Array) -> void:
 	check(missed.is_empty(), "Take the truck apart, %s: %s" % [label, missed])
 	check(adrift.is_empty(), "No remaining part touches nothing, %s (part: after taking) %s" % [label, adrift])
 	var racked := KEPT.filter(func(key: String) -> bool: return (TRUCK + "/" + key) in line.racked_parts).size()
-	check(racked == 10 and burnt == BURNT.size() and paid == 1080 and state.refined.metal == iron,
+	check(racked == 10 and burnt == BURNT.size() and paid == 670 and state.refined.metal == iron,
 		"%d components racked, %d burned for nothing, %d scrap paid once, %s" % [racked, burnt, paid, label])
 	var again := 0
 	for key: String in KEPT:

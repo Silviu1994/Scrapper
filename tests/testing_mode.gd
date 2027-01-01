@@ -754,8 +754,8 @@ func _indoor_ac_details(entry: Dictionary) -> void:
 	check(backplate.ends_with("_backplate") and line.catalog[backplate].requires == ids.slice(0, -1)
 		and line.catalog[entry.holder].requires == [backplate],
 		"The backplate waits for every load and keeps the lining up")
-	check(intact == ["motor", "motherboard"] and scrap == 25,
-		"The motor and board stay intact, with 25 scrap from the other loads")
+	check(intact == ["motor", "motherboard"] and scrap == 40,
+		"The motor and board stay intact, with 40 scrap from the other loads")
 
 func _indoor_ac_view(entry: Dictionary, label: String) -> void:
 	if not pictures:
@@ -1139,9 +1139,9 @@ func _dryer_details(entry: Dictionary) -> void:
 		else:
 			scrap += ScrapLine.scrap_for(spec)
 	intact.sort()
-	check(keys.size() == 12 and fasteners == 36 and scrap == 80
+	check(keys.size() == 12 and fasteners == 36 and scrap == 90
 		and intact == ["board", "heating_element", "motor"] and "pump" not in keys,
-		"Dryer retains twelve loads, 36 fasteners, three intact components and 80 scrap")
+		"Dryer retains twelve loads, 36 fasteners, three intact components and 90 scrap")
 	var door := parts[prefix + "door"] as ScrapComponent
 	var pull := door.shell.get_node_or_null("ChromePull") as Node3D
 	check(door.bolts.size() == 2 and door.bolts[0].position.x > 0 and door.bolts[1].position.x > 0
@@ -1191,9 +1191,9 @@ func _dishwasher_details(entry: Dictionary) -> void:
 		else:
 			scrap += ScrapLine.scrap_for(spec)
 	intact.sort()
-	check(entry.ids.size() == 11 and fasteners == 30 and scrap == 65
+	check(entry.ids.size() == 11 and fasteners == 30 and scrap == 70
 		and intact == ["board", "heating_element", "motor", "pump"],
-		"Dishwasher retains eleven loads, 30 fasteners, four intact components and 65 scrap")
+		"Dishwasher retains eleven loads, 30 fasteners, four intact components and 70 scrap")
 	for key: String in ["motor", "pump", "heating_element"]:
 		check(line.catalog[prefix + key].requires == [prefix + "rear"], "Dishwasher " + key + " uses rear service access")
 	check(line.catalog[prefix + "board"].requires == [prefix + "top"], "Dishwasher board lifts through the lid")
@@ -1278,8 +1278,8 @@ func _oven_details(entry: Dictionary) -> void:
 		else:
 			scrap += ScrapLine.scrap_for(spec)
 	intact.sort()
-	check(entry.ids.size() == 9 and fasteners == 24 and scrap == 65 and intact == ["board", "heating_element"],
-		"Oven retains nine loads, 24 fasteners, two intact components and 65 scrap")
+	check(entry.ids.size() == 9 and fasteners == 24 and scrap == 70 and intact == ["board", "heating_element"],
+		"Oven retains nine loads, 24 fasteners, two intact components and 70 scrap")
 	check(line.catalog[prefix + "board"].requires == [prefix + "top"]
 		and line.catalog[prefix + "heating_element"].requires == [prefix + "rear"]
 		and line.catalog[prefix + "base"].requires.size() == 8,
@@ -1394,8 +1394,8 @@ func _countertop_oven_details(entry: Dictionary) -> void:
 		else:
 			scrap += ScrapLine.scrap_for(spec)
 	intact.sort()
-	check(entry.ids.size() == 9 and fasteners == 24 and scrap == 50 and intact == ["board", "heating_element"],
-		"Countertop oven retains nine loads, 24 fasteners, two intact components and 50 scrap")
+	check(entry.ids.size() == 9 and fasteners == 24 and scrap == 70 and intact == ["board", "heating_element"],
+		"Countertop oven retains nine loads, 24 fasteners, two intact components and 70 scrap")
 	check(line.catalog[prefix + "board"].requires == [prefix + "top"]
 		and line.catalog[prefix + "heating_element"].requires == [prefix + "rear"]
 		and line.catalog[prefix + "base"].requires.size() == 8,
@@ -1559,8 +1559,8 @@ func _air_conditioner_details(entry: Dictionary) -> void:
 		else:
 			scrap += ScrapLine.scrap_for(spec)
 	intact.sort()
-	check(entry.ids.size() == 10 and fasteners == 29 and scrap == 55 and intact == ["board", "compressor", "motor"],
-		"Air conditioner has ten loads, 29 fasteners, 55 scrap and three intact components")
+	check(entry.ids.size() == 10 and fasteners == 29 and scrap == 70 and intact == ["board", "compressor", "motor"],
+		"Air conditioner has ten loads, 29 fasteners, 70 scrap and three intact components")
 	check(_bounds(entry.ids).size.is_equal_approx(Vector3(1, 0.76, 0.5))
 		and line.catalog[prefix + "chassis"].requires.size() == 9,
 		"Air conditioner retains its envelope and the frame comes off last")
@@ -1652,9 +1652,9 @@ func _television_details(entry: Dictionary) -> void:
 		and back.data.requires.is_empty() and board.data.requires == [back.id]
 		and casing.data.requires.has(back.id) and casing.data.requires.has(board.id),
 		"Four rear cover screws, then two board screws, then the case")
-	check(ScrapLine.scrap_for(back.data) == 5 and ScrapLine.scrap_for(casing.data) == 10
+	check(ScrapLine.scrap_for(back.data) == 10 and ScrapLine.scrap_for(casing.data) == 10
 		and ScrapLine.scrap_for(board.data) == 0 and line.is_valuable(board.id) and board.data.module == "motherboard",
-		"The original 15 scrap and shared intact motherboard are preserved")
+		"20 scrap and shared intact motherboard are preserved")
 
 	var glass := casing.shell.get_node_or_null("ConvexSmokedGlass") as MeshInstance3D
 	if glass:
@@ -1839,8 +1839,8 @@ func _boiler_details(entry: Dictionary) -> void:
 		else:
 			scrap += ScrapLine.scrap_for(spec)
 	intact.sort()
-	check(entry.ids.size() == 10 and fasteners == 26 and scrap == 65 and intact == ["board", "burner", "pump"],
-		"Boiler has ten loads, 26 fasteners, 65 scrap and three intact components")
+	check(entry.ids.size() == 10 and fasteners == 26 and scrap == 70 and intact == ["board", "burner", "pump"],
+		"Boiler has ten loads, 26 fasteners, 70 scrap and three intact components")
 	check(_bounds(entry.ids).size.is_equal_approx(Vector3(0.7, 1.5, 0.6))
 		and line.catalog[prefix + "frame"].requires.size() == 9,
 		"Boiler retains its envelope and the exchanger frame comes off last")
@@ -1918,9 +1918,9 @@ func _freezer_details(entry: Dictionary) -> void:
 		else:
 			scrap += ScrapLine.scrap_for(spec)
 	intact.sort()
-	check(entry.ids.size() == 12 and fasteners == 34 and scrap == 85
+	check(entry.ids.size() == 12 and fasteners == 34 and scrap == 100
 		and intact == ["board", "compressor"],
-		"Chest freezer has twelve loads, 34 fasteners, two intact components and 85 scrap")
+		"Chest freezer has twelve loads, 34 fasteners, two intact components and 100 scrap")
 	for route: Array in [["basket", "lid"], ["board", "control"], ["compressor", "cover"]]:
 		check(line.catalog[prefix + route[1]].requires.is_empty()
 			and line.catalog[prefix + route[0]].requires == [prefix + route[1]],
@@ -2034,9 +2034,9 @@ func _microwave_details(entry: Dictionary) -> void:
 		else:
 			scrap += ScrapLine.scrap_for(spec)
 	intact.sort()
-	check(entry.ids.size() == 10 and fasteners == 28 and scrap == 40
+	check(entry.ids.size() == 10 and fasteners == 28 and scrap == 70
 		and intact == ["board", "magnetron", "transformer"],
-		"Microwave retains ten loads, 28 fasteners, three intact components and 40 scrap")
+		"Microwave retains ten loads, 28 fasteners, three intact components and 70 scrap")
 	for key: String in ["top", "rear", "left", "right", "door"]:
 		check(line.catalog[prefix + key].requires.is_empty(), "Microwave %s comes off independently" % key)
 	for route: Array in [["front", "door"], ["board", "top"], ["transformer", "top"], ["magnetron", "rear"]]:

@@ -555,18 +555,18 @@ func _take_job() -> bool:
 func _room_for_iron() -> void:
 	_stocked(54, {})
 	await _reopen()
-	check(_refuses("No room for more ingots, this job needs 47. Sell first."),
+	check(_refuses("No room for more ingots, this job needs 40. Sell first."),
 		"A full rack of ingots says so: %s" % [_card_says()])
-	_stocked(10, {})
+	_stocked(20, {})
 	await _reopen()
-	check(_refuses("Room for 44 more ingots, this job needs 47. Sell first."),
-		"Ten ingots leave no room: %s" % [_card_says()])
+	check(_refuses("Room for 34 more ingots, this job needs 40. Sell first."),
+		"Twenty ingots leave no room: %s" % [_card_says()])
 	check(not await _take_job(), "and the job is not taken")
-	_stocked(7, {})
+	_stocked(14, {})
 	await _reopen()
-	check(_offered(), "With seven there is just room")
-	check(await _take_job() and line.contract != null and line.racked_iron == 7, "The job is taken")
-	for i in 47:
+	check(_offered(), "With fourteen there is just room")
+	check(await _take_job() and line.contract != null and line.racked_iron == 14, "The job is taken")
+	for i in 40:
 		if line.ready_iron:
 			line.take_iron(false)
 			line.put_iron(true)

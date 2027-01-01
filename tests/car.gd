@@ -8,9 +8,9 @@ const HOME := Vector3(0, 0, -70)
 const WHEELS := ["wheel_fl", "wheel_rl", "wheel_fr", "wheel_rr"]
 const PACKS := ["battery_front", "battery_middle", "battery_rear"]
 const KEPT := ["drive", "charger", "computer", "fan", "battery_front", "battery_middle", "battery_rear"]
-const METAL := {"hood": 15, "wing_l": 5, "wing_r": 5, "door_l": 10, "door_r": 10, "tailgate": 10,
+const METAL := {"hood": 20, "wing_l": 10, "wing_r": 10, "door_l": 10, "door_r": 10, "tailgate": 10,
 	"front_bumper": 10, "rear_bumper": 10, "wheel_fl": 10, "wheel_fr": 10, "wheel_rl": 10, "wheel_rr": 10,
-	"roof": 25, "side_l": 15, "side_r": 15, "frame": 15}
+	"roof": 35, "side_l": 35, "side_r": 35, "frame": 45}
 const BURNT := {"windshield": "glass", "rear_window": "glass", "seat_l": "fabric", "seat_r": "fabric",
 	"bench": "fabric", "carpet": "fabric", "dash": "fabric"}
 # The same car, started from each of the three ways in.
@@ -121,7 +121,7 @@ func _shape() -> void:
 			scrap += ScrapLine.scrap_for(spec)
 	check(right and KEPT.size() + BURNT.size() + METAL.size() == keys.size(),
 		"Seven loads are kept for the rack, seven burn and sixteen are steel")
-	check(scrap == 185, "The car's steel is worth 185 scrap: %d" % scrap)
+	check(scrap == 280, "The car's steel is worth 280 scrap: %d" % scrap)
 
 # It cannot be carried off, walked through or used as a shelf.
 func _stays_put() -> void:
@@ -226,7 +226,7 @@ func _take_apart(label: String, order: Array) -> void:
 		await physics_frame
 	check(missed.is_empty(), "Take the car apart, %s: %s" % [label, missed])
 	check(not early, "The floor frame stays locked until the end, %s" % label)
-	check(kept == KEPT.size() and burnt == BURNT.size() and total == 185
+	check(kept == KEPT.size() and burnt == BURNT.size() and total == 280
 		and state.refined.metal == iron and line.scrap == scrap + total,
 		"%d parts racked, %d burned for nothing, %d scrap paid once, %s" % [kept, burnt, total, label])
 	check(order.all(func(key: String) -> bool:

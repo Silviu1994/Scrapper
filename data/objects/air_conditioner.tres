@@ -14,10 +14,10 @@ assembly = Array[Dictionary]([
 {"key":"grille", "panel":"tall_sheet", "title":"Front grille", "size":Vector3(1,0.65,0.03), "center":Vector3(0,0.405,0.235)},
 {"key":"left", "panel":"full_sheet", "title":"Left panel", "size":Vector3(0.42,0.65,0.03), "center":Vector3(-0.485,0.405,0.01), "rotation":Vector3(0,-90,0)},
 {"key":"cover", "panel":"full_sheet", "title":"Service cover", "size":Vector3(0.42,0.65,0.03), "center":Vector3(0.485,0.405,0.01), "rotation":Vector3(0,90,0), "points":PackedVector2Array(0,0.285,0,-0.285)},
-{"key":"fan", "kind":"part", "title":"Fan blade", "center":Vector3(-0.21,0.413,0.182), "size":Vector3(0.524,0.524,0.066), "connection":"bolt", "points":PackedVector2Array(0,0), "requires":["grille"], "scrap":1, "scrap_yield":5},
+{"key":"fan", "kind":"part", "title":"Fan blade", "center":Vector3(-0.21,0.413,0.182), "size":Vector3(0.524,0.524,0.066), "connection":"bolt", "points":PackedVector2Array(0,0), "requires":["grille"], "scrap":1},
 {"key":"motor", "module":"motor", "center":Vector3(-0.21,0.413,-0.019), "requires":["fan"]},
 {"key":"board", "module":"motherboard", "center":Vector3(0.24,0.66,0), "rotation":Vector3(-90,0,0), "requires":["top"]},
 {"key":"compressor", "module":"compressor", "center":Vector3(0.24,0.23,0), "rotation":Vector3(0,90,0), "requires":["cover"]},
-{"key":"coil", "kind":"part", "title":"Condenser coil", "center":Vector3(0,0.405,-0.225), "size":Vector3(1,0.65,0.05), "rotation":Vector3(0,180,0), "connection":"screw", "points":PackedVector2Array(-0.46,0.285,0.46,0.285,0.46,-0.285,-0.46,-0.285), "requires":["top","compressor"], "scrap":2, "scrap_yield":10},
-{"key":"chassis", "kind":"part", "title":"Air conditioner frame", "center":Vector3(0,0.04,0), "size":Vector3(1,0.08,0.5), "freestanding":true, "scrap":4, "scrap_yield":15}
+{"key":"coil", "kind":"part", "title":"Condenser coil", "center":Vector3(0,0.405,-0.225), "size":Vector3(1,0.65,0.05), "rotation":Vector3(0,180,0), "connection":"screw", "points":PackedVector2Array(-0.46,0.285,0.46,0.285,0.46,-0.285,-0.46,-0.285), "requires":["top","compressor"], "scrap":2},
+{"key":"chassis", "kind":"part", "title":"Air conditioner frame", "center":Vector3(0,0.04,0), "size":Vector3(1,0.08,0.5), "freestanding":true, "scrap":4}
 ])

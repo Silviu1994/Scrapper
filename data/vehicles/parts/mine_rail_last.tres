@@ -4,4 +4,4 @@
 
 [resource]
 script = ExtResource("1")
-definition = {"title": "Chassis rail", "kind": "part", "recovery": "scrap", "size": Vector3(3.35, 0.26, 0.18), "freestanding": true, "scrap": 1, "scrap_yield": 50}
+definition = {"title": "Chassis rail", "kind": "part", "recovery": "scrap", "size": Vector3(3.35, 0.26, 0.18), "freestanding": true, "scrap": 1}

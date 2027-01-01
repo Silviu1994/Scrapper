@@ -176,7 +176,7 @@ func _washer_cradle(player: FirstPersonController, origin: Vector3) -> void:
 			await physics_frame
 		if key == "door":
 			var front := town.parts["device_1/front"]
-			_check(ScrapLine.scrap_for(front.data) == 5, "washer front with a door opening yields 5 scrap")
+			_check(ScrapLine.scrap_for(front.data) == 10, "washer front with a door opening yields 10 scrap")
 			await _aim(player, front.to_global(Vector3(0, front.data.porthole.height, 0)))
 			_check(player.tool.target == drum and town.line.blocker(drum.id) != "",
 				"see the drum through the open door without bypassing the front panel")
@@ -334,10 +334,10 @@ func _laundry_scrap(line: ScrapLine, appliance: String) -> void:
 	for id: String in line.catalog:
 		if id.begins_with("device_1/") and not line.is_valuable(id):
 			scrap += ScrapLine.scrap_for(line.catalog[id])
-	_check(scrap == 80 and line.catalog.has_all(["device_1/drum", "device_1/base"])
+	_check(scrap == 90 and line.catalog.has_all(["device_1/drum", "device_1/base"])
 		and ScrapLine.scrap_for(line.catalog["device_1/drum"]) == 10
-		and ScrapLine.scrap_for(line.catalog["device_1/base"]) == 15,
-		appliance + " gives 80 scrap including 10 from the drum and 15 from the frame")
+		and ScrapLine.scrap_for(line.catalog["device_1/base"]) == 10,
+		appliance + " gives 90 scrap including 10 from the drum and 10 from the frame")
 
 func _heater(line: ScrapLine, cover: String) -> void:
 	var id := "device_1/heating_element"
@@ -744,8 +744,8 @@ func _fridge() -> void:
 					var size := (section.shape as BoxShape3D).size
 					return not section.disabled and AABB(section.position - size / 2, size).has_point(point))
 				_check(solid == (offset == 0), "Front rail collision matches the divider at %.2f m" % point.y)
-	_check(total_scrap == 115 and joints == 36 and line.catalog.size() == 12,
-			"Fridge retains its twelve loads, 36 fasteners and 115 scrap")
+	_check(total_scrap == 125 and joints == 36 and line.catalog.size() == 12,
+			"Fridge retains its twelve loads, 36 fasteners and 125 scrap")
 	var covers := {"board": "top", "compressor": "rear", "freezer_liner": "freezer", "fridge_liner": "door"}
 	for key: String in covers:
 		var id := "fridge/" + key

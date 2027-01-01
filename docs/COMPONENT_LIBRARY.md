@@ -78,7 +78,7 @@ See the [washer, dryer and dishwasher service routes](DEVICE_STANDARD.md#washer-
 
 ## Adding or changing a component
 
-1. Set `recovery` on the component resource. Use `"intact"` for storage and crafting or `"scrap"` for a metal load. Set `scrap_yield` for an exact payout. The historical `scrap` field is an ingot weight grade. The recovery field controls Recycler access even when the module and mount have new IDs.
+1. Set `recovery` on the component resource. Use `"intact"` for storage and crafting or `"scrap"` for a metal load. A metal load's payout follows from its size. The historical `scrap` field is an ingot weight grade. The recovery field controls Recycler access even when the module and mount have new IDs.
 2. Register the resource in `standard_components.tres`. Choose a stable module ID and supply its visual in `device_module_art.gd`. Enter dimensions in 5 cm units in Godot X, Y, Z order (width, height, depth). The shared compressor has its own cylindrical housing with four connected bolt sleeves.
 3. For each appliance, document its location, access cover, removal path and any dimensions or clearance that need validation.
 4. Keep component and part IDs stable. Plan how existing saves, stored components and crafting recipes map to any replacement before implementing it; never duplicate recovered parts or payouts.

@@ -21,8 +21,6 @@ func _component(id: String) -> Dictionary:
 			if entry.has("panel"):
 				part = PanelLibrary.panel(entry.panel)
 				part.merge(entry, true)
-				if not entry.has("scrap_yield"):
-					part.scrap_yield = PanelLibrary.scrap_for(part)
 			if entry.has("module"):
 				part.merge(_component(entry.module), true)
 				# A purpose-built housing can keep the shared module's recovery and

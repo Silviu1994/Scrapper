@@ -35,9 +35,9 @@ func run(test: Variant) -> void:
 	sentinel.close()
 	await _open(save_path)
 	var original := _inventory()
-	fixture.check(original.size() == 144 and line.job.components == 10 and line.job.iron == 47
-			and line.job.minimum_iron == 23 and line.contract.title == "Truck garage",
-			"Truck garage opens with 144 loads, 10 components, 47 iron and a 23 iron minimum (got %d loads, job %s)"
+	fixture.check(original.size() == 144 and line.job.components == 10 and line.job.iron == 56
+			and line.job.minimum_iron == 28 and line.contract.title == "Truck garage",
+			"Truck garage opens with 144 loads, 10 components, 56 iron and a 28 iron minimum (got %d loads, job %s)"
 			% [original.size(), line.job])
 	fixture.check(game.editor == null and game.fitter == null and game.plot_path.is_empty() and game.save.path.is_empty()
 			and game.state.purchased.is_empty(), "The preview has hand tools, no editor or fitter, and no save paths")
@@ -204,7 +204,9 @@ func _strip_job() -> void:
 		if line.catalog[id].get("stays", false) and not line.detached(id):
 			keeps.append(id)
 	fixture.check(keeps.size() == line.catalog.size() - 144 and line.racked_parts.size() == 10
-			and line.melted == 47 and line.job_met(), "The frame stays, all ten components are racked and 47 ingots melt")
+			and line.melted == ScrapLine.SETTINGS.iron_capacity and line.job_met()
+			and line.melted * ScrapLine.SCRAP_PER_INGOT + line.scrap == 5635,
+			"The frame stays, the ten components and a full rack of ingots are kept and the rest of 5635 scrap waits in the tank")
 	fixture.check(game.save.jobs.is_empty(),
 			"The preview job counts nothing")
 
@@ -252,7 +254,8 @@ func _strip_part(id: String, phases: Dictionary) -> bool:
 	if not fixture.use_machine("Recycler") or line.shredding != id:
 		return false
 	line.advance(90)
-	while line.scrap >= ScrapLine.SCRAP_PER_INGOT:
+	# The place holds more iron than the rack does. The rest stays in the tank.
+	while line.scrap >= ScrapLine.SCRAP_PER_INGOT and line.racked_iron < ScrapLine.SETTINGS.iron_capacity:
 		if not game.town.press_furnace():
 			return false
 		line.advance(60)

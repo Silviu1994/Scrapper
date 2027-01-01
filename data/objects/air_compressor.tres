@@ -8,10 +8,10 @@ title = "SOL air compressor"
 map_symbol = "air_compressor"
 art = ExtResource("1")
 assembly = Array[Dictionary]([
-{"key":"guard", "kind":"part", "title":"Perforated belt guard", "center":Vector3(-0.06,0.685,0.207), "size":Vector3(0.85,0.35,0.068), "seat_depth":0.003, "connection":"bolt", "points":PackedVector2Array(-0.362,-0.146,-0.089,-0.146,0.359,-0.146), "scrap":1, "scrap_yield":5},
+{"key":"guard", "kind":"part", "title":"Perforated belt guard", "center":Vector3(-0.06,0.685,0.207), "size":Vector3(0.85,0.35,0.068), "seat_depth":0.003, "connection":"bolt", "points":PackedVector2Array(-0.362,-0.146,-0.089,-0.146,0.359,-0.146), "scrap":1},
 {"key":"motor", "module":"motor", "custom_mount":true, "size":Vector3(0.30,0.25,0.30), "center":Vector3(-0.35,0.699,0), "rotation":Vector3(-90,0,0), "seat_depth":0.288,
 "points":PackedVector2Array(-0.10,0.114,0.10,0.114,-0.10,-0.114,0.10,-0.114), "requires":["guard"]},
 {"key":"head", "module":"piston_compressor_head", "center":Vector3(0.198,0.775,0), "rotation":Vector3(-90,0,0), "requires":["guard"]},
-{"key":"receiver", "kind":"part", "title":"Enamel receiver and controls", "center":Vector3(0,0.307,0), "size":Vector3(1.5,0.574,0.48), "seat_depth":0.009, "connection":"bolt", "points":PackedVector2Array(-0.445,-0.133,0.445,-0.133), "requires":["guard","motor","head"], "scrap":2, "scrap_yield":15},
-{"key":"frame", "kind":"part", "title":"Steel saddle frame", "center":Vector3(0,0.1,0), "size":Vector3(1.05,0.2,0.5), "freestanding":true, "scrap":2, "scrap_yield":10}
+{"key":"receiver", "kind":"part", "title":"Enamel receiver and controls", "center":Vector3(0,0.307,0), "size":Vector3(1.5,0.574,0.48), "seat_depth":0.009, "connection":"bolt", "points":PackedVector2Array(-0.445,-0.133,0.445,-0.133), "requires":["guard","motor","head"], "scrap":2},
+{"key":"frame", "kind":"part", "title":"Steel saddle frame", "center":Vector3(0,0.1,0), "size":Vector3(1.05,0.2,0.5), "freestanding":true, "scrap":2}
 ])

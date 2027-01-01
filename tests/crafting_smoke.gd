@@ -11,14 +11,13 @@ func _oven(key: String, countertop: bool) -> void:
 			oven_fasteners += line.catalog[id].bolts
 			if not line.is_valuable(id):
 				oven_scrap += ScrapLine.scrap_for(line.catalog[id])
-	check(oven_scrap == (50 if countertop else 65) and oven_fasteners == 24,
+	check(oven_scrap == 70 and oven_fasteners == 24,
 		key + " gives the expected scrap with 24 fasteners")
 	for panel: String in ["top", "left", "right", "rear"]:
 		var spec: Dictionary = line.catalog[machine + "/" + panel]
-		var expected := 5 if countertop and panel != "rear" else 10
 		check((countertop or spec.size.is_equal_approx(line.catalog[washer + "/" + panel].size))
-			and spec.bolts == 4 and ScrapLine.scrap_for(spec) == expected,
-			"%s %s has four fasteners and gives %d scrap" % [key, panel, expected])
+			and spec.bolts == 4 and ScrapLine.scrap_for(spec) == 10,
+			"%s %s has four fasteners and gives 10 scrap" % [key, panel])
 
 func _yields() -> void:
 	for key: String in ["microwave", "fridge"]:
@@ -31,19 +30,42 @@ func _yields() -> void:
 				count += 1
 				if not line.is_valuable(id):
 					total += ScrapLine.scrap_for(line.catalog[id])
-		check(total == (40 if microwave else 115) and count == (10 if microwave else 12)
+		check(total == (70 if microwave else 125) and count == (10 if microwave else 12)
 			and line.catalog[machine + "/shell"].requires.size() == count - 1
 			and line.is_valuable(machine + "/board"), key + " has the expected loads, frame lock and scrap")
 	check(ScrapLine.SCRAP_PER_INGOT == 100, "One ingot takes 100 scrap")
-	check(ScrapLine.scrap_for({"material": "metal", "metal": 2, "kind": "part"}) == 40,
-		"A metal 2 part still yields 40 scrap")
+	_rule()
 	var frame: Dictionary = line.catalog[washer + "/base"]
-	check(frame.title == "Washer frame" and ScrapLine.scrap_for(frame) == 15,
-		"Show Washer frame with a 15 scrap yield")
+	check(frame.title == "Washer frame" and ScrapLine.scrap_for(frame) == 10,
+		"Show Washer frame with a 10 scrap yield")
 	var oven := device_id("microwave")
-	check(ScrapLine.scrap_for(line.catalog[oven + "/door"]) == 5
+	check(ScrapLine.scrap_for(line.catalog[oven + "/door"]) == 10
 		and ScrapLine.scrap_for(line.catalog[oven + "/shell"]) == 10,
-		"Recover 5 from the microwave door and 10 from its frame")
+		"Recover 10 from the microwave door and 10 from its frame")
+
+# One rule for every metal piece: the area of its two largest sides at the rate for what it is.
+func _rule() -> void:
+	var house := {"footprint": {}, "key": "piece"}
+	for row: Array in [
+		["wall", Vector3(1, 3, 0.08), 60, "a 3 x 1 m wall sheet"],
+		["door", Vector3(0.96, 2.05, 0.044), 40, "a house door"],
+		["roof", Vector3(1, 3, 0.08), 15, "a 3 x 1 m roof plate"],
+		["slope", Vector3(3, 2.26, 0.09), 35, "an iron roof sheet"],
+		["roof", Vector3(0.2, 0.3, 0.02), 5, "the smallest roofing"],
+		["wall", Vector3(0.2, 0.3, 0.02), 5, "the smallest wall sheet"],
+		["rail", Vector3(5.76, 0.24, 0.12), 15, "a frame beam"],
+	]:
+		var spec := house.merged({"kind": row[0], "size": row[1]})
+		check(ScrapLine.scrap_for(spec) == row[2], "%s gives %d scrap: %d" % [row[3], row[2], ScrapLine.scrap_for(spec)])
+	check(ScrapLine.scrap_for(house.merged({"key": "porch_roof_0", "kind": "porch", "size": Vector3(3, 2, 0.05)}, true)) == 30,
+		"A porch roof sheet pays as roofing")
+	# Off a building the same kinds are ordinary pieces, and the thickness never counts.
+	for row: Array in [[Vector3(0.05, 0.1, 0.1), 10], [Vector3(2, 0.02, 1), 20], [Vector3(0.5, 2.5, 1), 25]]:
+		check(ScrapLine.scrap_for({"kind": "door", "key": "piece", "size": row[0]}) == row[1],
+			"A piece of %s gives %d scrap" % row)
+	check(ScrapLine.scrap_for({"kind": "part", "material": "wood", "size": Vector3.ONE}) == 0
+		and ScrapLine.scrap_for({"kind": "part", "recovery": "intact", "size": Vector3.ONE}) == 0,
+		"Other materials and components that come off whole give nothing")
 
 func run() -> void:
 	check(appliances().save(slot).is_empty(), "Stage the seven appliances")
@@ -89,13 +111,13 @@ func _process_panel(key: String, yielded: int) -> bool:
 func _collect_scrap() -> void:
 	check(_process_panel("top", 10), "Keep 10 scrap from the washer top")
 	check(_process_panel("rear", 10), "Add 10 scrap from the rear panel")
-	check(_process_panel("door", 5), "Recover 5 scrap from the washer door")
-	check(_process_panel("console", 5), "Add 5 scrap from the washer control panel")
-	check(line.scrap == 30 and state.refined.metal == 0, "Scrap collects and no ingot is made by itself")
+	check(_process_panel("door", 10), "Recover 10 scrap from the washer door")
+	check(_process_panel("console", 10), "Add 10 scrap from the washer control panel")
+	check(line.scrap == 40 and state.refined.metal == 0, "Scrap collects and no ingot is made by itself")
 
 # The furnace rules alone. The button itself is pressed in shredder_feed.gd.
 func _furnace() -> void:
-	check(not line.press_furnace() and line.furnace_blocker() == "Add 70 more scrap" and line.scrap == 30,
+	check(not line.press_furnace() and line.furnace_blocker() == "Add 60 more scrap" and line.scrap == 40,
 		"The button stays dark below 100 scrap")
 	line.scrap = 240
 	line.advance(100)
