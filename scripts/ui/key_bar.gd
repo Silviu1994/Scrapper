@@ -215,21 +215,21 @@ static func _text_width(hud: SalvageHUD, text: String) -> float:
 static func _icon(hud: SalvageHUD, id: String, at: Vector2, tint: Color) -> void:
 	match id:
 		"screwdriver":
-			hud.draw_set_transform(at, -PI / 4.0)
+			hud._draw_gameplay_at(at, -PI / 4.0)
 			_stroke(hud, [Vector2(-28, -6), Vector2(-24, -10), Vector2(-8, -10), Vector2(-4, -6),
 				Vector2(-4, -2), Vector2(18, -2), Vector2(25, -4), Vector2(28, -4), Vector2(28, 4),
 				Vector2(25, 4), Vector2(18, 2), Vector2(-4, 2), Vector2(-4, 6), Vector2(-8, 10),
 				Vector2(-24, 10), Vector2(-28, 6), Vector2(-28, -6)], tint)
 			_stroke(hud, [Vector2(-22, 0), Vector2(-10, 0)], tint)
 		"wrench":
-			hud.draw_set_transform(at, -PI / 4.0)
+			hud._draw_gameplay_at(at, -PI / 4.0)
 			_stroke(hud, [Vector2(26, -11), Vector2(18, -13), Vector2(11, -9), Vector2(9, -5),
 				Vector2(-16, -5), Vector2(-24, -8), Vector2(-30, -4), Vector2(-30, 4), Vector2(-24, 8),
 				Vector2(-16, 5), Vector2(9, 5), Vector2(11, 9), Vector2(18, 13), Vector2(26, 11),
 				Vector2(19, 5), Vector2(19, -5), Vector2(26, -11)], tint)
 			_stroke(hud, [Vector2(-26, 0), Vector2(-22, 0)], tint)
 		"electric_screwdriver", "electric_wrench":
-			hud.draw_set_transform(at)
+			hud._draw_gameplay_at(at)
 			_stroke(hud, [Vector2(12, -14), Vector2(7, -19), Vector2(-23, -19), Vector2(-28, -15),
 				Vector2(-28, -5), Vector2(-23, 0), Vector2(-15, 0), Vector2(-19, 16),
 				Vector2(-23, 16), Vector2(-23, 22), Vector2(-4, 22), Vector2(-4, 16), Vector2(-9, 16),
@@ -241,13 +241,13 @@ static func _icon(hud: SalvageHUD, id: String, at: Vector2, tint: Color) -> void
 				_stroke(hud, [Vector2(12, -15), Vector2(23, -15), Vector2(23, -3), Vector2(12, -3)], tint)
 				_stroke(hud, [Vector2(23, -13), Vector2(31, -13), Vector2(31, -5), Vector2(23, -5)], tint)
 		"plasma":
-			hud.draw_set_transform(at)
+			hud._draw_gameplay_at(at)
 			_stroke(hud, [Vector2(-36, -12), Vector2(-30, -18), Vector2(10, -18), Vector2(16, -13),
 				Vector2(30, -13), Vector2(30, -3), Vector2(16, -3), Vector2(11, 4), Vector2(-8, 4),
 				Vector2(-14, 21), Vector2(-26, 21), Vector2(-25, 4), Vector2(-36, 4), Vector2(-36, -12)], tint)
 			_stroke(hud, [Vector2(-29, -7), Vector2(8, -7), Vector2(10, -18)], tint)
 			_stroke(hud, [Vector2(30, -8), Vector2(40, -8)], tint)
-	hud.draw_set_transform(Vector2.ZERO)
+	hud._draw_gameplay_at()
 
 static func _stroke(hud: SalvageHUD, points: PackedVector2Array, tint: Color) -> void:
 	hud.draw_polyline(points, SalvageHUD.SHADOW, 6.0, true)

@@ -1,6 +1,6 @@
 extends RefCounted
 
-# What the player chose on the settings page: the picture's size, the window, each effect, the frame counter and the sound.
+# What the player chose on the settings page: the picture, HUD, frame counter and sound.
 # Kept in a file of its own, apart from the game's saves.
 const SafeFile := preload("res://scripts/systems/safe_file.gd")
 const PATH := "user://settings.json"
@@ -8,6 +8,8 @@ const VERSION := 2
 const SIZES: Array[Vector2i] = [Vector2i(1280, 720), Vector2i(1600, 900), Vector2i(1920, 1080),
 		Vector2i(2560, 1440), Vector2i(3840, 2160)]
 const FIRST_SIZE := Vector2i(1600, 900)
+const HUD_SIZES: Array[int] = [80, 100, 120]
+const FIRST_HUD_SIZE := 100
 enum Shadows { OFF, NEAR, FAR }
 # How far from the player the sun casts shadows, in metres, and how fine they are.
 const REACH: Array[float] = [0.0, 20.0, 55.0]
@@ -24,6 +26,7 @@ static var limit := 60
 static var size := FIRST_SIZE
 static var full_screen := false
 static var frame_counter := false
+static var hud_size := FIRST_HUD_SIZE
 
 # Once in a launch, by whichever scene opens first.
 static func start(file: String) -> void:
@@ -39,6 +42,7 @@ static func read() -> void:
 	size = FIRST_SIZE
 	full_screen = false
 	frame_counter = false
+	hud_size = FIRST_HUD_SIZE
 	var text := FileAccess.get_file_as_string(path) if FileAccess.file_exists(path) else ""
 	var json := JSON.new()
 	if text.is_empty() or json.parse(text) != OK or not json.data is Dictionary:
@@ -51,6 +55,7 @@ static func read() -> void:
 	shadows = _one_of(kept.get("shadows"), Shadows.values(), shadows)
 	smoothing = _one_of(kept.get("smoothing"), SMOOTHINGS, smoothing)
 	limit = _one_of(kept.get("limit"), LIMITS, limit)
+	hud_size = _one_of(kept.get("hud_size"), HUD_SIZES, hud_size)
 	if kept.get("corners") is bool:
 		corners = kept.corners
 	if kept.get("glow") is bool:
@@ -71,7 +76,7 @@ static func save() -> bool:
 	return SafeFile.write(path, JSON.stringify({"version": VERSION, "shadows": shadows, "corners": corners,
 			"glow": glow, "smoothing": smoothing, "limit": limit,
 			"resolution": "%dx%d" % [size.x, size.y], "full_screen": full_screen,
-			"frame_counter": frame_counter, "sound": GameState.sound_choice}, "\t"))
+			"frame_counter": frame_counter, "hud_size": hud_size, "sound": GameState.sound_choice}, "\t"))
 
 # A file holds numbers as fractions, and may hold anything.
 static func _one_of(kept: Variant, allowed: Array, otherwise: int) -> int:
