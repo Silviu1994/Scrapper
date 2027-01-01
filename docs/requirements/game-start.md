@@ -134,6 +134,8 @@ No new version. `sol_save.gd` already has a "start" section with defaults.
 | `placed` (new, S3) | The belongings put in place | **All of them**, so finished saves keep a full cab. A new game writes an empty list at signing |
 | `lines_ended` (there, unused) | S6 | Over with any finished job |
 
+A signed save with nothing under "start" is from before there was one. Without a running job it opens in the depot, at the wheel, with no demo job and the belongings in place.
+
 ## Rounds
 
 | Order | Round | Needs first |

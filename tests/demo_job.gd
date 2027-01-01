@@ -487,10 +487,33 @@ func _later_visit() -> void:
 		and game.town.ladder == null and game.town.cart == null and game.town.scrapper == null
 		and not game.town.crawler.has_node("Compactor") and not game.town.crawler.has_node("ContractButton") and tool.stowed(),
 		"A finished job opens the depot as before: nothing on the floor, machines off, tools away")
+	await _old_save()
+
+# Signed and never finished a job, with nothing of the start written down: it goes on from the depot.
+func _old_save() -> void:
 	DirAccess.remove_absolute(sol)
 	PlayerName.forget()
 	var signed := SolSave.new(sol)
-	signed.set_player_name("Ana")
+	check(signed.set_player_name("Ana").is_empty() and signed._change({"iron": 3, "credits": 100}).is_empty()
+		and not signed.has_start() and signed.job().is_empty(), "Save a signed game from before the start")
 	await _open()
-	check(game.map == STREET and line.contract == CONTRACTS.opening and not game.hud.skip_button.visible,
-		"A save signed before this round counts as done with the start")
+	check(game.map == DEPOT and line.contract == null and line.catalog.is_empty() and game.sitting.seat != null
+		and tool.stowed() and not game.sheet.visible and not game.town.belongings.bag.visible
+		and not game.hud.skip_button.visible,
+		"It opens at the wheel in the depot: no demo job, no sheet, no bag")
+	var said := travel_says()
+	check(said == ["DEPOT", "You are here", "Take a job at the Sol kiosk."], "The wheel sends to the kiosk: %s" % [said])
+	game.use_station(game.kiosk)
+	var jobs: JobPage = game.kiosk_screen.job_page
+	check(not jobs.take["One house"].disabled, "The kiosk offers the house: %s" % [jobs.said_lines()])
+	game.kiosk_screen.sell_requested.emit("iron", 1)
+	check(_saved().iron == 2 and _saved().earned == SolSave.PRICES.iron, "An ingot is sold")
+	var paid := _saved().paid
+	game.kiosk_screen.pay_requested.emit(50)
+	check(_saved().paid == paid + 50, "And 50 paid off the bill")
+	jobs.take["One house"].pressed.emit()
+	game.kiosk_screen.close.pressed.emit()
+	check(_saved().taken_job() == "One house" and await drive("One house"), "The wheel drives to the house")
+	await adopt()
+	check(game.map == STREET and line.contract == CONTRACTS.opening and not line.catalog.is_empty(),
+		"The house stands there with its job running")
