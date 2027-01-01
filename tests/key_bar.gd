@@ -11,6 +11,7 @@ func run() -> void:
 	await restore()
 	_tools()
 	_prompt_caps()
+	_compact_layout()
 	_device()
 	_part()
 	await _iron()
@@ -71,6 +72,24 @@ func _prompt_caps() -> void:
 	var runs: Array[Dictionary] = game.hud._prompt_runs("[ E ]   Pick up     [ H / Shift+H ]   Height")
 	check(runs == [{"text": ""}, {"key": "E"}, {"text": "   Pick up     "},
 		{"key": "H / Shift+H"}, {"text": "   Height"}], "Center prompts keep both key groups and their actions")
+
+func _compact_layout() -> void:
+	var hud: SalvageHUD = game.hud
+	var old_size := hud._gameplay_size
+	hud._bar = KeyBar.entries(tool)
+	hud.focus(parts[BOARD])
+	hud.notify("A message above an active target")
+	hud._gameplay_size = Vector2(1600, 900) / SalvageHUD.scale_for_height(720, 120)
+	hud._stack_messages("A contextual hint")
+	check(hud._messages_floor < hud._gameplay_size.y / 2.0 and hud._top - SalvageHUD.TALLEST_CARD >= hud._card_start(),
+			"Large HUD at 720p gives the card and tool bar separate space from the hint and notification")
+	hud._gameplay_size = Vector2(1600, 900)
+	hud._stack_messages("A contextual hint")
+	check(hud._messages_floor > hud._gameplay_size.y / 2.0 and hud._top - SalvageHUD.TALLEST_CARD >= hud._card_start(),
+			"The reference HUD keeps the full stack below the crosshair when it fits")
+	hud._gameplay_size = old_size
+	hud.focus(null)
+	hud.notify("")
 
 func _device() -> void:
 	check(game.town.pick_up_device(parts["device_2/door"]) and line.held_device == "device_2", "Carry a device")

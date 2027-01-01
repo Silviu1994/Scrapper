@@ -12,6 +12,7 @@ var file := folder + "/settings.json"
 
 func run() -> void:
 	_sizes()
+	_hud_scales()
 	_chips()
 	_kept()
 	await _title()
@@ -29,6 +30,16 @@ func _sizes() -> void:
 	check(is_equal_approx(Settings.share_of(Vector2i(2560, 1440)), 0.625) and Settings.share_of(Vector2i(1600, 900)) == 1.0
 			and Settings.share_of(Vector2i(1280, 720)) == 1.0, "A larger window is drawn at the chosen size, a smaller one at its own")
 
+func _hud_scales() -> void:
+	var medium := SalvageHUD.scale_for_height(1080, 100)
+	check(medium == 1.0 and is_equal_approx(SalvageHUD.scale_for_height(1080, 80), 0.8)
+			and is_equal_approx(SalvageHUD.scale_for_height(1080, 120), 1.2), "1080p uses the reference HUD and three exact size choices")
+	var at_720 := SalvageHUD.scale_for_height(720, 100)
+	var at_1440 := SalvageHUD.scale_for_height(1440, 100)
+	var at_2160 := SalvageHUD.scale_for_height(2160, 100)
+	check(at_720 > medium and medium > at_1440 and at_1440 > at_2160 and at_2160 * 2160 > 1080,
+			"720p keeps legibility and higher resolutions leave more room around the HUD while increasing its pixel size")
+
 func _chips() -> void:
 	var card := RenderingDevice.DEVICE_TYPE_DISCRETE_GPU
 	check(["AMD Radeon 760M Graphics", "AMD Radeon(TM) Graphics", "Intel(R) UHD Graphics"].all(func(chip: String) -> bool:
@@ -39,7 +50,8 @@ func _chips() -> void:
 func _kept() -> void:
 	Settings.path = file
 	Settings.read()
-	check(Settings.size == Settings.FIRST_SIZE and not Settings.full_screen, "With no file the first choices count")
+	check(Settings.size == Settings.FIRST_SIZE and not Settings.full_screen and Settings.hud_size == 100,
+			"With no file the first choices count, including Medium HUD size")
 	Settings.choose(true)
 	Settings.shadows = Settings.Shadows.NEAR
 	Settings.smoothing = Viewport.MSAA_2X
@@ -47,6 +59,7 @@ func _kept() -> void:
 	Settings.size = Vector2i(1920, 1080)
 	Settings.full_screen = true
 	Settings.frame_counter = true
+	Settings.hud_size = 120
 	GameState.sound_choice = false
 	check(Settings.save(), "Save the choices")
 	Settings.choose(false)
@@ -54,20 +67,30 @@ func _kept() -> void:
 	Settings.size = Settings.FIRST_SIZE
 	Settings.full_screen = false
 	Settings.frame_counter = false
+	Settings.hud_size = 80
 	GameState.sound_choice = true
 	Settings.read()
 	check(Settings.shadows == Settings.Shadows.NEAR and Settings.smoothing == Viewport.MSAA_2X and Settings.limit == 30
 			and not Settings.corners and not Settings.glow and Settings.graphics().is_empty() and Settings.size == Vector2i(1920, 1080) and Settings.full_screen and Settings.frame_counter and not GameState.sound_choice,
-			"Every choice comes back")
+			"Every display and graphics choice comes back")
+	check(Settings.hud_size == 120, "The HUD size choice comes back")
 	GameState.sound_choice = true
-	for broken: String in ["{", "[]", '{"version": 2, "shadows": 9, "smoothing": "a", "limit": 1000, "corners": 1, "glow": [], "resolution": [1], "full_screen": "yes", "frame_counter": 1, "sound": 1}']:
+	for broken: String in ["{", "[]", '{"version": 2, "shadows": 9, "smoothing": "a", "limit": 1000, "corners": 1, "glow": [], "resolution": [1], "full_screen": "yes", "frame_counter": 1, "hud_size": 110, "sound": 1}']:
 		var written := FileAccess.open(file, FileAccess.WRITE)
 		written.store_string(broken)
 		written.close()
 		Settings.read()
 		check(Settings.size == Settings.FIRST_SIZE and not Settings.full_screen and not Settings.frame_counter and GameState.sound_choice
-				and Settings.graphics() in ["low", "high"] and Settings.limit == 60,
+				and Settings.graphics() in ["low", "high"] and Settings.limit == 60 and Settings.hud_size == 100,
 				"A damaged file falls back to the first choices: " + broken)
+
+	var compatible := FileAccess.open(file, FileAccess.WRITE)
+	compatible.store_string('{"version": 2, "full_screen": true, "frame_counter": true}')
+	compatible.close()
+	Settings.hud_size = 120
+	Settings.read()
+	check(Settings.hud_size == 100 and Settings.full_screen and Settings.frame_counter and FileAccess.file_exists(file),
+			"A settings file from before HUD size keeps its other choices")
 
 	var old := FileAccess.open(file, FileAccess.WRITE)
 	old.store_string('{"version": 1, "graphics": "high", "full_screen": true}')
@@ -95,6 +118,8 @@ func _title() -> void:
 	title.options.pressed.emit()
 	await process_frame
 	check(title.settings.visible and not title.menu.visible, "Settings open over the title")
+	check(title.settings.choices.hud_size.keys() == Settings.HUD_SIZES and title.settings.choices.hud_size[100].disabled,
+			"The title offers Small, Medium and Large with Medium selected")
 	check(title.settings.choices.values().all(func(row: Dictionary) -> bool: return row.values().all(
 			func(button: Button) -> bool: return screen.encloses(button.get_global_rect()))), "Every choice is on screen")
 	press_escape()
@@ -275,12 +300,21 @@ func _in_play() -> void:
 	page.choices.size[Vector2i(1280, 720)].pressed.emit()
 	check(Settings.size == Vector2i(1280, 720) and page.choices.size[Vector2i(1280, 720)].disabled, "Pick a resolution")
 	await _counter(page)
+	var medium_rect: Rect2 = page.choices.hud_size[100].get_global_rect()
+	page.choices.hud_size[120].pressed.emit()
+	check(Settings.hud_size == 120 and page.choices.hud_size[120].disabled and not page.choices.hud_size[100].disabled
+			and page.choices.hud_size[100].get_global_rect() == medium_rect, "Choosing Large updates the setting without resizing the menu")
 	page.choices.sound[false].pressed.emit()
 	check(not state.sound_enabled and page.choices.sound[false].disabled, "Turn the sound off")
 	Settings.read()
-	check(Settings.size == Vector2i(1280, 720) and Settings.graphics() == "high" and not GameState.sound_choice, "All of it is kept at once")
+	check(Settings.size == Vector2i(1280, 720) and Settings.graphics() == "high" and not GameState.sound_choice and Settings.hud_size == 120,
+			"All of it is kept at once")
 	page.choices.sound[true].pressed.emit()
 	press_escape()
 	check(paused and not page.visible and game.hud.buttons.visible, "Esc goes back to the menu")
 	press_escape()
 	check(not paused and not game.hud.buttons.visible, "Esc again goes on playing")
+	await process_frame
+	await process_frame
+	check(is_equal_approx(game.hud._gameplay_scale, SalvageHUD.scale_for_height(root.size.y, 120)),
+			"The HUD applies the choice on return to play using the actual window height")

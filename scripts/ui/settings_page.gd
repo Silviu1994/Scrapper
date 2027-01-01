@@ -3,6 +3,7 @@ extends Control
 # The settings, over the title screen and over the paused game. Each choice counts and is kept at once.
 signal closed
 signal changed
+signal hud_size_changed
 signal sound_requested(on: bool)
 
 const Settings := preload("res://scripts/systems/settings.gd")
@@ -21,6 +22,7 @@ func setup(normal: Font, bold: Font) -> void:
 		sizes[choice] = "%d × %d" % [choice.x, choice.y]
 	_row(column, "Resolution", "size", sizes, _choose_size)
 	_row(column, "Display", "full_screen", {false: "Window", true: "Full screen"}, _choose_display)
+	_row(column, "HUD size", "hud_size", {80: "Small", 100: "Medium", 120: "Large"}, _choose_hud_size)
 	_row(column, "Graphics", "graphics", {"low": "Low", "high": "High"}, _choose_graphics)
 	_row(column, "Shadows", "shadows", {Settings.Shadows.OFF: "Off", Settings.Shadows.NEAR: "Near", Settings.Shadows.FAR: "Far"},
 			func(value: int) -> void: Settings.shadows = value; _redraw())
@@ -46,7 +48,7 @@ func refresh() -> void:
 	var now := {"size": Settings.size, "full_screen": Settings.full_screen, "graphics": Settings.graphics(),
 			"shadows": Settings.shadows, "corners": Settings.corners, "glow": Settings.glow,
 			"smoothing": Settings.smoothing, "limit": Settings.limit,
-			"frame_counter": Settings.frame_counter, "sound": GameState.sound_choice}
+			"frame_counter": Settings.frame_counter, "hud_size": Settings.hud_size, "sound": GameState.sound_choice}
 	for row: String in choices:
 		for value: Variant in choices[row]:
 			choices[row][value].disabled = value == now[row]
@@ -98,6 +100,12 @@ func _choose_counter(value: bool) -> void:
 	Settings.frame_counter = value
 	Settings.save()
 	refresh()
+
+func _choose_hud_size(value: int) -> void:
+	Settings.hud_size = value
+	Settings.save()
+	refresh()
+	hud_size_changed.emit()
 
 func _keep() -> void:
 	Settings.apply()

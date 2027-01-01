@@ -2,7 +2,10 @@ extends SceneTree
 
 # Optional render smoke test. Frames go to the project's user data directory.
 const Fixture := preload("res://tests/play_fixture.gd")
+const Settings := preload("res://scripts/systems/settings.gd")
 const WASHER := "device_2"
+
+var _capture_suffix := ""
 
 func _initialize() -> void:
 	if "--offscreen" in OS.get_cmdline_user_args():
@@ -12,7 +15,7 @@ func _initialize() -> void:
 func capture(label: String) -> void:
 	await process_frame
 	await RenderingServer.frame_post_draw
-	var file := ProjectSettings.globalize_path("user://demo_" + label + ".png")
+	var file := ProjectSettings.globalize_path("user://demo_" + label + _capture_suffix + ".png")
 	print(file)
 	root.get_texture().get_image().save_png(file)
 
@@ -797,6 +800,14 @@ func _key_bar() -> void:
 func run() -> void:
 	var options := OS.get_cmdline_user_args()
 	if "--bar-only" in options:
+		var at := options.find("--hud-size")
+		if at >= 0:
+			if at + 1 >= options.size() or options[at + 1] not in ["80", "100", "120"]:
+				push_error("--hud-size expects 80, 100 or 120")
+				quit(1)
+				return
+			Settings.hud_size = options[at + 1].to_int()
+			_capture_suffix = "_hud%d" % Settings.hud_size
 		await _key_bar()
 		quit()
 		return

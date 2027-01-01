@@ -16,6 +16,10 @@ const TEAL := Color("7fdfce")
 const SHADOW := Color("10100cce")
 const HUD_INSET := 58.0
 const BAR_BOTTOM := 20.0
+const STOCK_WIDTH := 228.0
+const HINT_HEIGHT := 34.0
+# The Smelter card can show a title, an action, a scrap conversion and a progress bar together.
+const TALLEST_CARD := 95.0
 const MESSAGE_WIDTH := 840.0 # A longer message with commas takes more lines,
 const MESSAGE_LINE := 26.0 # this far apart.
 ## The screens' own letters, also on the ID badge.
@@ -24,6 +28,7 @@ const Devices := preload("res://scripts/salvage/device_catalog.gd")
 const KeyBar := preload("res://scripts/ui/key_bar.gd")
 const ToolWall := preload("res://scripts/factory/tool_wall.gd")
 const SettingsPage := preload("res://scripts/ui/settings_page.gd")
+const Settings := preload("res://scripts/systems/settings.gd")
 const FIT_OPTIONS := {
 	"panel": "Panel", "single_door": "Door", "plate": "Roof plate",
 	"shelf": "Storage", "double_door": "Double door", "device": "Devices", "stairs": "Stairs",
@@ -51,7 +56,9 @@ var device_title := ""
 var storage_title := ""
 var device_index := 0
 var _bar: Array[Dictionary] = [] # What the key bar shows in this frame.
-var _floor := 0.0 # The lowest the hint and the messages reach: above the key bar.
+var _gameplay_scale := 1.0
+var _gameplay_size := Vector2.ZERO # The visible extent in HUD drawing units after scaling.
+var _messages_floor := 0.0
 var _top := 0.0 # The lowest a card may reach: above the hint and the messages.
 
 func initialize(cutter: SalvageTool, pilot: FirstPersonController) -> void:
@@ -79,6 +86,9 @@ func initialize(cutter: SalvageTool, pilot: FirstPersonController) -> void:
 	settings.setup(font, heavy)
 	settings.closed.connect(close_settings)
 	settings.sound_requested.connect(sound_requested.emit)
+	settings.hud_size_changed.connect(queue_redraw)
+	get_window().size_changed.connect(queue_redraw)
+	resized.connect(queue_redraw)
 
 func _menu_button(parent: Container, caption: String, action: Callable, primary := false) -> Button:
 	var button := Button.new()
@@ -218,6 +228,15 @@ func _panel(rect: Rect2) -> void:
 	draw_rect(rect, PANEL)
 	draw_rect(Rect2(rect.position, Vector2(4, rect.size.y)), ACCENT)
 
+# At 1080p Medium matches the reference. On smaller displays the HUD keeps more pixels,
+# while on larger displays it takes up less of the screen.
+static func scale_for_height(display_height: int, percent: int) -> float:
+	var relative := maxi(display_height, 1) / 1080.0
+	return clampf(pow(relative, -0.3), 0.82, 1.15) * (percent / 100.0)
+
+func _draw_gameplay_at(at := Vector2.ZERO, rotation := 0.0) -> void:
+	draw_set_transform(at * _gameplay_scale, rotation, Vector2.ONE * _gameplay_scale)
+
 func _draw() -> void:
 	if not state:
 		return
@@ -248,6 +267,10 @@ func _draw() -> void:
 		else:
 			_text(mid + Vector2(-550, 312 + more), "M  Scrapper Manual", 20, MUTED, false, 1100)
 		return
+	_gameplay_scale = scale_for_height(get_window().size.y, Settings.hud_size)
+	_gameplay_size = size / _gameplay_scale
+	_draw_gameplay_at()
+	mid = _gameplay_size / 2.0
 	if not state.line.contract:
 		_prompt(Vector2(HUD_INSET, 56), "[ M ]  Scrapper Manual", MUTED, false)
 		_bar = KeyBar.entries(tool)
@@ -257,9 +280,11 @@ func _draw() -> void:
 	var hands_free := not state.line.hands_full()
 	_draw_corner(carrying_device)
 	if fit_mode in FIT_OPTIONS:
-		_draw_fitting(mid)
+		_crosshair(mid, TEAL)
+		draw_set_transform(Vector2.ZERO)
+		_draw_fitting(size / 2.0)
 		return
-	_stock(size.y - 28)
+	_stock(_gameplay_size.y - 28.0)
 	_bar = KeyBar.entries(tool)
 	var hint := "" if timer > 0 and hands_free else _line_hint()
 	_stack_messages(hint)
@@ -334,21 +359,42 @@ func _draw_idle(mid: Vector2) -> void:
 		_badge_card(mid, target)
 	_draw_messages(mid, hint)
 
-# From the bottom up: the key bar, the hint, the message, then any card that sits low.
+# Keep the information stack above the bar when it fits below the target card.
+# At large HUD sizes, put the hint and message above the crosshair if that stack runs out of room.
 func _stack_messages(hint: String) -> void:
-	_floor = size.y - BAR_BOTTOM - (KeyBar.HEIGHT if KeyBar.has_tools(_bar) else 0.0)
-	_top = _floor - (34 if hint else 0) - (_message_height() if timer > 0 else 0.0)
+	var has_tools := KeyBar.has_tools(_bar)
+	var floor_y := _gameplay_size.y - BAR_BOTTOM - (KeyBar.HEIGHT if has_tools else 0.0)
+	var messages_height := _messages_height(hint)
+	var card_end := _card_start() + TALLEST_CARD
+	var tight := target != null and floor_y - messages_height < card_end
+	var hits_stock := state.line.contract and not has_tools and hint != "" and _hint_hits_stock(hint)
+	if tight or hits_stock:
+		_messages_floor = _gameplay_size.y / 2.0 - 24.0
+		_top = floor_y
+	else:
+		_messages_floor = floor_y
+		_top = floor_y - messages_height
+
+func _hint_hits_stock(hint: String) -> bool:
+	var half_width := 0.0
+	for run: Dictionary in _prompt_runs(hint):
+		half_width += _run_width(run) / 2.0
+	return _gameplay_size.x / 2.0 - half_width < HUD_INSET + STOCK_WIDTH + 16.0
+
+func _messages_height(hint: String) -> float:
+	return (HINT_HEIGHT if hint else 0.0) + (_message_height() if timer > 0.0 else 0.0)
 
 func _draw_messages(mid: Vector2, hint: String) -> void:
-	KeyBar.draw_tools(self, _bar, mid.x, size.y - BAR_BOTTOM - KeyBar.HEIGHT)
-	KeyBar.draw_prompts(self, _bar, mid + Vector2(0, 60))
-	if state.line.contract and tool.mechanic.on and not KeyBar.has_tools(_bar):
-		_prompt(mid + Vector2(0, 97), mechanic_key() + "  Mechanic view", KeyBar.SELECTED)
+	KeyBar.draw_tools(self, _bar, mid.x, _gameplay_size.y - BAR_BOTTOM - KeyBar.HEIGHT)
+	var key_row := mid + Vector2(0, _prompt_offset())
+	KeyBar.draw_prompts(self, _bar, key_row)
+	if _separate_mechanic_prompt():
+		_prompt(key_row + Vector2(0, 37), mechanic_key() + "  Mechanic view", KeyBar.SELECTED)
 	if hint:
-		_prompt(Vector2(mid.x, _floor - 19), hint)
+		_prompt(Vector2(mid.x, _messages_floor - 19), hint)
 	if timer > 0:
 		var lines := _message_lines()
-		var y := _top + 23.0
+		var y := _messages_floor - _messages_height(hint) + 23.0
 		for i in lines.size():
 			_center_text(Vector2(mid.x, y + i * MESSAGE_LINE), lines[i], 20, WHITE, true)
 	_crosshair(mid, ACCENT if target else WHITE)
@@ -373,7 +419,6 @@ func _message_height() -> float:
 	return 36.0 + (_message_lines().size() - 1) * MESSAGE_LINE
 
 func _draw_fitting(mid: Vector2) -> void:
-	_crosshair(mid, TEAL)
 	var origin := Vector2(mid.x - 460, size.y - 190)
 	var device := fit_mode == "device"
 	var extra := 68 if device or fit_mode == "shelf" else 0
@@ -445,7 +490,7 @@ func _draw_corner(carrying_device: bool) -> void:
 func _stock(bottom: float) -> void:
 	var pos := Vector2(HUD_INSET, bottom)
 	_text(pos - Vector2(0, 39), "FACTORY STOCK", 16, MUTED, true)
-	_rule(pos - Vector2(0, 29), 228.0)
+	_rule(pos - Vector2(0, 29), STOCK_WIDTH)
 	_text(pos, "%02d   Iron     ·     %02d   On rack" % [state.refined.metal, state.line.racked_parts.size()], 20)
 
 func _contract_count(at: Vector2) -> void:
@@ -473,9 +518,17 @@ func _card_title(at: Vector2, title: String, status := "") -> void:
 	_text(left, title, 23, WHITE, true)
 	_text(left + Vector2(title_width, 0), caption, 20, MUTED)
 
+func _prompt_offset() -> float:
+	return clampf(36.0 + (_gameplay_size.y - 650.0) * 0.1, 36.0, 60.0)
+
+func _separate_mechanic_prompt() -> bool:
+	return state.line.contract != null and tool.mechanic.on and not KeyBar.has_tools(_bar)
+
+func _card_start() -> float:
+	return _gameplay_size.y / 2.0 + _prompt_offset() + (78.0 if _separate_mechanic_prompt() else 41.0)
+
 func _card_at(mid: Vector2, height: float) -> Vector2:
-	var separate_mode := state.line.contract and tool.mechanic.on and not KeyBar.has_tools(_bar)
-	return Vector2(mid.x, minf(mid.y + (138.0 if separate_mode else 101.0), _top - height))
+	return Vector2(mid.x, minf(_card_start(), _top - height))
 
 func _kiosk_card(mid: Vector2, kiosk: SolKiosk) -> void:
 	var at := _card_at(mid, 48)
@@ -678,7 +731,7 @@ func _component_card(mid: Vector2, part: ScrapComponent) -> void:
 	var at := _card_at(mid, height)
 	# Keep the entire service face visible while working on a small object.
 	if part.data.has("object_id"):
-		at.y = minf(size.y - 204, _top - height)
+		at.y = minf(_gameplay_size.y - 204.0, _top - height)
 	_card_title(at, part.data.title, label)
 	_prompt(at + Vector2(0, 27), reason if reason else prompt, ACCENT if reason else WHITE)
 	if show_progress:
