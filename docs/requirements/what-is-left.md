@@ -53,7 +53,7 @@ On Low graphics at 1600 x 900 the living room takes 1,987 draws, the street 268.
 | 3 | [A6](#a6-the-garage-as-a-place) | The garage as a whole place, in a preview | Done and kept | Yes |
 | 4 | [J1](#j1-the-garage-on-the-travel-menu) | The garage as the second job | A6 | Yes |
 | 5 | [S2](#s2-to-s6-the-start-of-the-game) | The demo job in the bay: bench and fridge, first ingot, first sale | Done and kept | Yes |
-| 6 | [S3](#s2-to-s6-the-start-of-the-game) | Moving in: their things into the cab | S2 | Yes, main choices picked |
+| 6 | [S3](#s2-to-s6-the-start-of-the-game) | Moving in: their things into the cab | Done and kept | Yes |
 | 7 | [S4](#s2-to-s6-the-start-of-the-game) | Tools and manual from the tool wall | S3 | Yes, main choices picked |
 | 8 | [S5](#s2-to-s6-the-start-of-the-game) | The landing | S2 | Yes, main choices picked |
 | 9 | [S6](#s2-to-s6-the-start-of-the-game) | Task lines | S4 played, choice 8 | Choices open |
