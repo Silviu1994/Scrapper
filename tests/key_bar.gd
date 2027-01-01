@@ -10,6 +10,7 @@ func run() -> void:
 	check(appliances().save(slot).is_empty(), "Stage the appliances")
 	await restore()
 	_tools()
+	_prompt_caps()
 	_device()
 	_part()
 	await _iron()
@@ -59,9 +60,17 @@ func _tools() -> void:
 		"V Mechanic view"], "Bought tools have their own drawings, the cutter joins and key 3 has no cell")
 	select_key(KEY_5)
 	check(_at(null)[3] == "5 plasma Plasma cutter *", "Key 5 names the plasma cutter")
+	var bar := KeyBar.entries(tool)
+	check(KeyBar.has_tools(bar) and bar.filter(KeyBar._is_tool_cell).size() == 4
+		and not KeyBar._is_tool_cell(bar[-1]), "Bottom cells keep Auto and the three tools, leaving Mechanic view by the crosshair")
 	select_key(KEY_3)
 	check(tool.mode == "powered" and _at(null)[3] == "5 plasma Powered cutter *", "Key 3 still works, on the same cutter")
 	select_key(KEY_0)
+
+func _prompt_caps() -> void:
+	var runs: Array[Dictionary] = game.hud._prompt_runs("[ E ]   Pick up     [ H / Shift+H ]   Height")
+	check(runs == [{"text": ""}, {"key": "E"}, {"text": "   Pick up     "},
+		{"key": "H / Shift+H"}, {"text": "   Height"}], "Center prompts keep both key groups and their actions")
 
 func _device() -> void:
 	check(game.town.pick_up_device(parts["device_2/door"]) and line.held_device == "device_2", "Carry a device")
@@ -69,6 +78,7 @@ func _device() -> void:
 	if game.town.device.can_turn_over():
 		keys.append("T Turn over")
 	_expect(_says(), keys, "A device")
+	check(not KeyBar.has_tools(KeyBar.entries(tool)), "Carrying shows the action prompts without leaving an empty tool bar")
 	check(game.hud.mechanic_key() == "[ V ]", "Carrying, the mechanic view panel names its key")
 	check(not "[" in game.hud._line_hint(), "Its hint repeats no key: " + game.hud._line_hint())
 	check(_put_down(), "Set it down")

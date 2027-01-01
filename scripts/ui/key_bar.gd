@@ -3,18 +3,13 @@ extends RefCounted
 # The small bar at the bottom of the screen: the tools owned, or the keys that work with what is carried.
 # An entry is {"caps", "text"} with, as they apply, "icon" for a tool, "lit" for what is in use, "row" for
 # a carrying key and "dim" for a key that only works somewhere else.
-const HEIGHT := 68.0
-const TOOL := 84.0 # The width of a tool's cell.
-const EDGE := 8.0
+const HEIGHT := 120.0
+const TOOL := 122.0 # The width of a tool's cell.
+const TOOL_LABEL_SIZE := 16
 # Auto has an entry of its own. Nothing in the game needs the old powered cutter, though its key still works.
 const NO_CELL := ["auto", "powered"]
 const CLICK := "LMB" # Drawn as a mouse with its left button lit.
-const PANEL_LIT := Color(1.0, 0.61, 0.27, 0.2)
-const CAP := Color("294552")
-const INK := Color("10222c")
-const CREAM := Color("efe6cc")
-const STEEL := Color("c3ced2")
-const DARK := Color("65767f")
+const SELECTED := Color("ffcc32")
 
 static func entries(tool: SalvageTool) -> Array[Dictionary]:
 	var none: Array[Dictionary] = []
@@ -160,125 +155,100 @@ static func _use(town: ScrapTown, station: Station) -> String:
 		return "Scrap"
 	return ""
 
-static func draw(hud: SalvageHUD, shown: Array[Dictionary], mid: float, top: float) -> void:
-	if shown.is_empty():
-		return
-	var widths := shown.map(func(entry: Dictionary) -> float: return _width(hud, entry))
-	var wide: float = widths.reduce(func(sum: float, width: float) -> float: return sum + width, EDGE * 2)
-	var panel := Rect2(roundf(mid - wide / 2), top, wide, HEIGHT)
-	hud._panel(panel)
-	var x := panel.position.x + EDGE
-	for i in shown.size():
-		var cell := Rect2(x, top, widths[i], HEIGHT)
-		if shown[i].get("row", false):
-			_draw_row(hud, shown[i], cell)
+
+static func draw_tools(hud: SalvageHUD, shown: Array[Dictionary], mid: float, top: float) -> void:
+	var cells := shown.filter(_is_tool_cell)
+	var widths: Array[float] = []
+	var x := mid
+	for entry: Dictionary in cells:
+		var width := maxf(TOOL, ceilf(hud._label_width(entry.text, TOOL_LABEL_SIZE)) + 22.0)
+		widths.append(width)
+		x -= width / 2.0
+	for i in cells.size():
+		var entry: Dictionary = cells[i]
+		var width := widths[i]
+		var center := x + width / 2.0
+		var tint := SELECTED if entry.lit else (SalvageHUD.MUTED if entry.get("dim", false) else SalvageHUD.WHITE)
+		if entry.has("icon"):
+			_icon(hud, entry.icon, Vector2(center, top + 31), tint)
+			hud._center_text(Vector2(center, top + 82), entry.caps[0], 24, tint, true)
+			hud._center_text(Vector2(center, top + 103), entry.text, TOOL_LABEL_SIZE, tint)
+			if entry.lit:
+				hud._rule(Vector2(center - 42, top + 114), 84.0, tint, 4.0)
 		else:
-			_draw_cell(hud, shown[i], cell)
-		x += widths[i]
+			hud._key_cap(Vector2(center, top + 72), entry.caps[0], tint)
+			hud._center_text(Vector2(center, top + 103), entry.text, TOOL_LABEL_SIZE)
+		x += width
 
-static func _text_width(hud: SalvageHUD, text: String, px: int) -> float:
-	return ceilf(hud.font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x)
+static func _is_tool_cell(entry: Dictionary) -> bool:
+	return entry.has("icon") or entry.caps[0] == "0"
 
-static func _width(hud: SalvageHUD, entry: Dictionary) -> float:
-	if entry.has("icon"):
-		# The one in hand is as wide as its name needs.
-		return maxf(TOOL, _text_width(hud, entry.text, 14) + 18.0)
-	if entry.get("row", false):
-		return entry.caps.size() * 32.0 + _text_width(hud, entry.text, 19) + 28.0
-	return maxf(56.0, _text_width(hud, entry.text, 14) + 22.0)
+static func has_tools(shown: Array[Dictionary]) -> bool:
+	return shown.any(_is_tool_cell)
 
-# A tool, Auto or mechanic view: lit while it is in use.
-static func _draw_cell(hud: SalvageHUD, entry: Dictionary, cell: Rect2) -> void:
-	var lit: bool = entry.lit
-	if lit:
-		var box := cell.grow_individual(-2, -4, -2, -4)
-		hud.draw_rect(box, PANEL_LIT)
-		hud.draw_rect(box, SalvageHUD.ACCENT, false, 2.0)
-	var color := SalvageHUD.WHITE if lit else SalvageHUD.MUTED
-	if entry.has("icon"):
-		var dim: bool = entry.get("dim", false)
-		_cap(hud, Rect2(cell.position + Vector2(6, 8), Vector2(20, 20)), entry.caps[0], lit, dim)
-		var alpha := 1.0 if lit else (0.4 if dim else 0.75)
-		_icon(hud, entry.icon, cell.position + Vector2(cell.size.x / 2 + 8, 26), alpha)
-		hud._text(cell.position + Vector2(0, 59), entry.text, 14, color, false, cell.size.x)
-		return
-	_cap(hud, Rect2(cell.position + Vector2(cell.size.x / 2 - 11, 13), Vector2(22, 22)), entry.caps[0], lit)
-	hud._text(cell.position + Vector2(0, 56), entry.text, 14, color, false, cell.size.x)
+static func draw_prompts(hud: SalvageHUD, shown: Array[Dictionary], at: Vector2) -> void:
+	var x := at.x
+	var prompts := shown.filter(func(entry: Dictionary) -> bool: return not _is_tool_cell(entry))
+	for entry: Dictionary in prompts:
+		x -= (_prompt_width(hud, entry) + 22.0) / 2.0
+	x += 11.0
+	for entry: Dictionary in prompts:
+		var tint := SELECTED if entry.get("lit", false) else (
+			SalvageHUD.MUTED if entry.get("dim", false) else SalvageHUD.WHITE)
+		for key: String in entry.caps:
+			var width := hud._key_width(key)
+			hud._key_cap(Vector2(x + width / 2.0, at.y), key, tint)
+			x += width + 7.0
+		hud._text(Vector2(x, at.y + 7.0), entry.text, 22, tint)
+		x += _text_width(hud, entry.text) + 22.0
 
-static func _draw_row(hud: SalvageHUD, entry: Dictionary, cell: Rect2) -> void:
-	var dim: bool = entry.dim
-	var x := cell.position.x + 12
+static func _prompt_width(hud: SalvageHUD, entry: Dictionary) -> float:
+	var width := _text_width(hud, entry.text)
 	for key: String in entry.caps:
-		_cap(hud, Rect2(x, cell.position.y + 20, 28, 28), key, false, dim)
-		x += 32
-	hud._text(Vector2(x + 4, cell.position.y + 41), entry.text, 19, SalvageHUD.MUTED if dim else SalvageHUD.WHITE)
+		width += hud._key_width(key) + 7.0
+	return width
 
-static func _cap(hud: SalvageHUD, rect: Rect2, key: String, lit: bool, dim := false) -> void:
-	hud.draw_rect(rect, SalvageHUD.ACCENT if lit else CAP)
-	if key == CLICK:
-		_mouse(hud, rect.get_center())
-		return
-	var color := INK if lit else (SalvageHUD.MUTED if dim else SalvageHUD.WHITE)
-	hud._text(rect.position + Vector2(0, rect.size.y / 2 + 6), key, 16, color, true, rect.size.x)
+static func _text_width(hud: SalvageHUD, text: String) -> float:
+	return ceilf(hud.font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x)
 
-static func _mouse(hud: SalvageHUD, at: Vector2) -> void:
-	var body := Rect2(at - Vector2(7, 10), Vector2(14, 20))
-	hud.draw_rect(Rect2(body.position, Vector2(7, 9)), SalvageHUD.ACCENT)
-	hud.draw_rect(body, SalvageHUD.WHITE, false, 1.5)
-	hud.draw_line(at + Vector2(-7, -1), at + Vector2(7, -1), SalvageHUD.WHITE, 1.5)
-	hud.draw_line(at + Vector2(0, -10), at + Vector2(0, -1), SalvageHUD.WHITE, 1.5)
-
-# About 48 by 40, centred on `at`. A tool with no drawing yet gets a plain box.
-static func _icon(hud: SalvageHUD, id: String, at: Vector2, alpha: float) -> void:
-	var shade := func(color: Color) -> Color: return Color(color, alpha)
-	var box := func(x: float, y: float, w: float, h: float, color: Color) -> void:
-		hud.draw_rect(Rect2(x, y, w, h), shade.call(color))
-	var orange := SalvageHUD.ACCENT
-	var place := func(angle: float) -> void:
-		hud.draw_set_transform(at, angle, Vector2.ONE * 1.2)
+# Open line art sized for the bottom bar. The electric variants keep their distinct bits and grips.
+static func _icon(hud: SalvageHUD, id: String, at: Vector2, tint: Color) -> void:
 	match id:
 		"screwdriver":
-			place.call(-0.6)
-			box.call(-20, -6, 17, 12, orange)
-			box.call(-16, -6, 2, 12, INK)
-			box.call(-11, -6, 2, 12, INK)
-			box.call(-3, -4, 4, 8, DARK)
-			box.call(1, -2, 15, 4, STEEL)
-			box.call(16, -3, 4, 6, STEEL)
+			hud.draw_set_transform(at, -PI / 4.0)
+			_stroke(hud, [Vector2(-28, -6), Vector2(-24, -10), Vector2(-8, -10), Vector2(-4, -6),
+				Vector2(-4, -2), Vector2(18, -2), Vector2(25, -4), Vector2(28, -4), Vector2(28, 4),
+				Vector2(25, 4), Vector2(18, 2), Vector2(-4, 2), Vector2(-4, 6), Vector2(-8, 10),
+				Vector2(-24, 10), Vector2(-28, 6), Vector2(-28, -6)], tint)
+			_stroke(hud, [Vector2(-22, 0), Vector2(-10, 0)], tint)
 		"wrench":
-			place.call(-0.6)
-			box.call(-13, -3.5, 24, 7, STEEL)
-			hud.draw_circle(Vector2(-14, 0), 7, shade.call(STEEL))
-			hud.draw_circle(Vector2(-14, 0), 3, INK)
-			hud.draw_circle(Vector2(13, 0), 9, shade.call(STEEL))
-			box.call(12, -3.5, 11, 7, INK)
+			hud.draw_set_transform(at, -PI / 4.0)
+			_stroke(hud, [Vector2(26, -11), Vector2(18, -13), Vector2(11, -9), Vector2(9, -5),
+				Vector2(-16, -5), Vector2(-24, -8), Vector2(-30, -4), Vector2(-30, 4), Vector2(-24, 8),
+				Vector2(-16, 5), Vector2(9, 5), Vector2(11, 9), Vector2(18, 13), Vector2(26, 11),
+				Vector2(19, 5), Vector2(19, -5), Vector2(26, -11)], tint)
+			_stroke(hud, [Vector2(-26, 0), Vector2(-22, 0)], tint)
 		"electric_screwdriver", "electric_wrench":
-			place.call(0.0)
-			var grip := PackedVector2Array([Vector2(-10, -3), Vector2(0, -3), Vector2(-4, 12), Vector2(-14, 12)])
-			hud.draw_colored_polygon(grip, shade.call(DARK))
-			box.call(-17, 11, 16, 6, orange)
-			box.call(-17, -15, 26, 13, CREAM)
-			box.call(-11, -15, 4, 13, orange)
+			hud.draw_set_transform(at)
+			_stroke(hud, [Vector2(12, -14), Vector2(7, -19), Vector2(-23, -19), Vector2(-28, -15),
+				Vector2(-28, -5), Vector2(-23, 0), Vector2(-15, 0), Vector2(-19, 16),
+				Vector2(-23, 16), Vector2(-23, 22), Vector2(-4, 22), Vector2(-4, 16), Vector2(-9, 16),
+				Vector2(-4, 0), Vector2(7, 0), Vector2(12, -5), Vector2(12, -14)], tint)
 			if id == "electric_screwdriver":
-				# A narrow chuck and a long thin bit.
-				box.call(9, -11, 4, 5, DARK)
-				box.call(13, -9.5, 11, 2, STEEL)
+				_stroke(hud, [Vector2(12, -13), Vector2(20, -13), Vector2(20, -6), Vector2(12, -6)], tint)
+				_stroke(hud, [Vector2(20, -9), Vector2(33, -9)], tint)
 			else:
-				# A short, heavy head with a square socket.
-				box.call(9, -17, 8, 17, orange)
-				box.call(17, -13, 4, 9, STEEL)
-				box.call(21, -15, 3, 13, STEEL)
+				_stroke(hud, [Vector2(12, -15), Vector2(23, -15), Vector2(23, -3), Vector2(12, -3)], tint)
+				_stroke(hud, [Vector2(23, -13), Vector2(31, -13), Vector2(31, -5), Vector2(23, -5)], tint)
 		"plasma":
-			place.call(-0.25)
-			box.call(-18, -8, 25, 14, DARK)
-			box.call(-12, -8, 12, 14, orange)
-			for i in 3:
-				box.call(-11 + i * 4, -12, 2, 4, Color("b68aff"))
-			box.call(-16, 6, 7, 10, DARK)
-			box.call(7, -7, 9, 3, STEEL)
-			box.call(7, 2, 9, 3, STEEL)
-			hud.draw_circle(Vector2(18, -1), 4, shade.call(Color("61f5ff")))
-		_:
-			place.call(0.0)
-			box.call(-12, -12, 24, 24, STEEL)
+			hud.draw_set_transform(at)
+			_stroke(hud, [Vector2(-36, -12), Vector2(-30, -18), Vector2(10, -18), Vector2(16, -13),
+				Vector2(30, -13), Vector2(30, -3), Vector2(16, -3), Vector2(11, 4), Vector2(-8, 4),
+				Vector2(-14, 21), Vector2(-26, 21), Vector2(-25, 4), Vector2(-36, 4), Vector2(-36, -12)], tint)
+			_stroke(hud, [Vector2(-29, -7), Vector2(8, -7), Vector2(10, -18)], tint)
+			_stroke(hud, [Vector2(30, -8), Vector2(40, -8)], tint)
 	hud.draw_set_transform(Vector2.ZERO)
+
+static func _stroke(hud: SalvageHUD, points: PackedVector2Array, tint: Color) -> void:
+	hud.draw_polyline(points, SalvageHUD.SHADOW, 6.0, true)
+	hud.draw_polyline(points, tint, 3.2, true)
