@@ -1,5 +1,7 @@
 # What is left
 
+**The newest order is in [what to do next](next-steps.md)** (1 January).
+
 **Status:** written on 30 December at the developer's request ("write requirements with what was left to go"). J1 is agreed. A6, B6, L1 and S2 are done. The start was rewritten later that day: S2 to S6 are
 a draft with open [choices](#questions-for-the-developer). L2 is accepted. L3 and L4 are proposals.
 

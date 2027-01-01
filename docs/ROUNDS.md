@@ -191,6 +191,8 @@ is kept, move it to Done as one line.
 
 ## Next
 
+**Start here: [what to do next](requirements/next-steps.md)** (1 January). Building is paused until the developer asks.
+
 **First: [what is left](requirements/what-is-left.md)** of the truck garage, the depot and the start: the order, what was learned while joining and the questions still open.
 In short: S4 to S6, the [start of the game](requirements/game-start.md), J1 the garage on the travel menu, and L4, a moving picture on the drive (suggested).
 They take the place of steps 6, 7 and 8.

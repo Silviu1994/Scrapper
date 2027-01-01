@@ -21,8 +21,9 @@ Left of L1: the dark screen stands still while it waits, now round L4 in [what i
 
 **1 January, left off here.** S3, moving in, is kept ("Keep it") and on master (`601eeff`, a fast-forward). Its code is in `scripts/belongings/`, its check is `moving_in` (160/160).
 The developer then said "dont do any more implementations": **start nothing new until they ask.** S4 (tools and manual from the tool wall) is agreed but not started and not claimed.
+What comes next, in order: [what to do next](requirements/next-steps.md).
 
-- **Checks that fail, all in tests:** `tool_shop` 52/53 (expects the old text "sold at the Depot") and `round_trip` (parse error, `_adopt()` is missing) failed before S3 too.
+- **Checks that fail, all in tests:** `tool_shop` 52/53 (expects "sold at the depot", the line writes "Depot") and `round_trip` (parse error, `_adopt()` is missing) failed before S3 too.
   `bench` passes 269/269 but is reported failed: it calls `contract_prompt`, which the HUD did not have before S3 either.
   The testing mode passes `mechanic_manual,l2_repairs,toy_box` 225/225, but `verify.ps1` calls it failed for leaked resources at exit.
 - **Not checked for S3:** the main folder was not started after the merge (the same code was tested in its own copy); a load dropped with G onto a waiting spot; High graphics.
