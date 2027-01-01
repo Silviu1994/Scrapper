@@ -7,7 +7,7 @@ is kept, move it to Done as one line.
 
 ## Done
 
-- **[House surface dirt](requirements/house-components.md#hd1-house-surface-dirt).** Grime collects at wall bases and corners, dust settles in patches on floors, and roof seams stain. Removed walls and roof sheets carry their dirt with them.
+- **[House surface dirt](requirements/house-components.md#hd1-house-surface-dirt).** Stronger, irregular grime spreads from wall bases and corners, dust settles in broad floor patches, and stains spread from roof seams. Dirt has soft edges and stays on removed walls and roof sheets.
 - **[Generated houses](requirements/generated-houses.md).** Play a furnished house by seed in three sizes, with an exterior window in every room and a pitched or finished flat roof.
 - **House wall and door fasteners.** Open lined walls from either side. Steel sheets lifted from the yard expose the insulation with the lining still fixed. Interior door leaves have one bolt per hinge.
 

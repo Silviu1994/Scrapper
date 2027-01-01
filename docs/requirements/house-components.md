@@ -18,10 +18,11 @@ Sizes are starting points, width × height × depth in metres. Steel yields are 
 
 ## HD1 House surface dirt
 
-HD1 | Kept | Codex / Terra | aee2d27 on master | Family house 220/220, street 133/133, preview 9/9, combined pieces 1533/1533 | Integrated
+HD1 | Kept | Codex / Terra | master | Family house 220/220, street 133/133, affected pieces 258/258, preview 9/9 | Stronger, smoother finish verified
 
-Add subtle uneven grime at wall bases and corners, dusty worn patches on floors
-and weather stains along roof seams. Dirt follows each removed piece.
+Show distinct, irregular grime at wall bases and corners, broad dusty patches on floors
+and weather stains along roof seams. Keep soft edges and fade fine grain at a distance.
+Dirt follows removed walls and roof sheets.
 Keep gameplay unchanged.
 
 ## R1: wall lining

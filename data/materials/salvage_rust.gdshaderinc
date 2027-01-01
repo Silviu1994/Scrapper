@@ -15,6 +15,20 @@ float rust_noise(vec2 p) {
 		blend.y);
 }
 
+// Break up the square noise lattice in the house finishes.
+vec2 house_dirt_coords(vec2 p, float scale) {
+	vec2 at = mat2(vec2(0.82, 0.57), vec2(-0.57, 0.82)) * p * scale;
+	vec2 warp = vec2(rust_noise(at * 0.82 + vec2(3.1, 7.3)),
+		rust_noise(at * 0.82 + vec2(8.7, 2.6))) - 0.5;
+	return at + warp * 1.15;
+}
+
+float house_dirt_grain(vec2 at) {
+	// Average out the grit once it covers less than a few screen pixels.
+	float pixel = max(length(dFdx(at)), length(dFdy(at)));
+	return mix(rust_noise(at), 0.5, smoothstep(0.22, 0.8, pixel));
+}
+
 #ifdef HOUSE_SURFACE_DIRT
 uniform vec4 house_dirt_u = vec4(0.0);
 uniform vec4 house_dirt_v = vec4(0.0);
@@ -34,25 +48,30 @@ vec3 house_surface_soil(vec3 base, vec3 point, inout float roughness) {
 	}
 	vec2 p = point.xy;
 	vec2 noise_at = p + vec2(house_dirt.z, house_dirt.z * 0.37);
-	float cloud = rust_noise(noise_at * 4.5);
-	float grain = rust_noise(noise_at * 42.0);
+	vec2 warped = house_dirt_coords(noise_at, 2.8);
+	float cloud = rust_noise(warped) * 0.75
+		+ house_dirt_grain(vec2(warped.y, -warped.x) * 3.8 + vec2(6.7, 3.2)) * 0.25;
+	float grain = house_dirt_grain(warped * 14.0 + vec2(4.9, 7.1));
 	float edge = max(0.0, house_dirt.x - abs(p.x));
 	float amount;
 	if (house_dirt.w == 1.0) {
 		float foot = max(0.0, p.y + house_dirt.y);
-		float corner = 1.0 - smoothstep(0.015, 0.18 + cloud * 0.10, edge);
-		float grime_height = 0.11 + 0.39 * cloud + corner * 0.38;
-		amount = (1.0 - smoothstep(0.0, grime_height, foot)) * (0.25 + 0.60 * cloud) * 0.42;
+		float corner = 1.0 - smoothstep(0.025, 0.26 + cloud * 0.16, edge);
+		float grime_height = 0.15 + 0.48 * cloud + corner * 0.32;
+		float patches = smoothstep(0.19, 0.70, cloud + 0.04 * grain);
+		amount = (1.0 - smoothstep(0.0, grime_height, foot)) * (0.25 + 0.66 * patches);
 	} else {
 		float lap = max(0.0, house_dirt.y - abs(p.y));
-		float runs = rust_noise(noise_at * vec2(27.0, 2.2));
-		float stain = smoothstep(0.28, 0.73, cloud * 0.55 + runs * 0.45);
-		float seam = 1.0 - smoothstep(0.018, 0.18 + 0.18 * cloud, min(edge, lap));
-		amount = seam * stain * 0.58;
+		vec2 runoff = noise_at * vec2(14.0, 1.7) + vec2(warped.y * 0.46, 0.0);
+		float runs = house_dirt_grain(runoff);
+		float stain = smoothstep(0.19, 0.67, cloud * 0.61 + runs * 0.39);
+		float side_seam = 1.0 - smoothstep(0.025, 0.22 + 0.25 * cloud, edge);
+		float end_seam = 1.0 - smoothstep(0.035, 0.27 + 0.31 * runs, lap);
+		amount = max(side_seam, end_seam) * stain * 0.93;
 	}
-	amount *= 0.65 + 0.65 * grain;
+	amount = clamp(amount * (0.89 + 0.20 * grain), 0.0, 0.96);
 	roughness = mix(roughness, 0.93, amount);
-	return mix(base, base * vec3(0.52, 0.43, 0.33), amount);
+	return mix(base, base * vec3(0.42, 0.34, 0.25), amount);
 }
 #endif
 

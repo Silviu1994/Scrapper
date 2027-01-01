@@ -40,10 +40,12 @@ void fragment() {
 	base *= (1.0 + 0.3 * stain + 0.16 * scuff) * (1.0 - 0.5 * max(cut.x, cut.y));
 	float roughness = clamp((tiles ? 0.5 : 0.62) + 0.4 * stain, 0.35, 0.9);
 	if (weathered) {
-		float cloud = rust_noise(metres * 1.15 + vec2(3.2, 8.9));
-		float grit = rust_noise(metres * 26.0 + vec2(6.7, 3.4));
-		float dust = smoothstep(0.47, 0.80, cloud + 0.23 * scuff) * (0.18 + 0.19 * grit);
-		vec3 powder = mix(base * 0.78, vec3(0.39, 0.30, 0.20), 0.68);
+		vec2 warped = house_dirt_coords(metres, 0.85);
+		float cloud = rust_noise(warped + vec2(3.2, 8.9)) * 0.77
+			+ house_dirt_grain(vec2(warped.y, -warped.x) * 3.3 + vec2(8.1, 2.7)) * 0.23;
+		float grit = house_dirt_grain(warped * 28.0 + vec2(6.7, 3.4));
+		float dust = smoothstep(0.37, 0.70, cloud + 0.23 * scuff) * (0.47 + 0.09 * grit);
+		vec3 powder = mix(base * 0.73, vec3(0.39, 0.30, 0.22), 0.72);
 		base = mix(base, powder, dust);
 		roughness = mix(roughness, 0.94, dust);
 	}
