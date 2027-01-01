@@ -231,6 +231,15 @@ static func house_dirt_on_mesh(mesh: MeshInstance3D, spec: Dictionary, pose: Tra
 		return
 	var seed := float(String(spec.key).hash() % 101) * 0.59
 	var finish := mesh.material_override.duplicate() as ShaderMaterial
+	if mesh.material_override is StandardMaterial3D:
+		var cloth := mesh.material_override as StandardMaterial3D
+		finish = ShaderMaterial.new()
+		finish.shader = FURNITURE_WOOD
+		finish.set_shader_parameter("wood_grain", false)
+		finish.set_shader_parameter("honey", cloth.albedo_color)
+		finish.set_shader_parameter("base_roughness", cloth.roughness)
+		finish.set_shader_parameter("metalness", cloth.metallic)
+		finish.set_shader_parameter("gloss", cloth.metallic_specular)
 	finish.set_shader_parameter(&"house_dirt_u", Vector4(pose.basis.x.x, pose.basis.y.x, pose.basis.z.x, pose.origin.x))
 	finish.set_shader_parameter(&"house_dirt_v", Vector4(pose.basis.x.y, pose.basis.y.y, pose.basis.z.y, pose.origin.y))
 	finish.set_shader_parameter(&"house_dirt", Vector4(spec.size.x * 0.5, spec.size.y * 0.5, seed, spec.house_surface))

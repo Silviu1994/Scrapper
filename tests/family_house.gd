@@ -83,15 +83,26 @@ func _house_surfaces() -> void:
 			"Only the weathered %s carries house dirt" % kind)
 		for child: Node in clean.get_children():
 			child.free()
+	var rug_id: String = parts.keys().filter(func(key: String) -> bool: return line.catalog[key].title == "Rug").front()
+	var rug: ScrapComponent = parts[rug_id]
+	var clean_rug := rug.data.duplicate()
+	clean_rug.weathered = false
+	var rug_copy := Geo.group(clean, Vector3.ZERO, "CleanRug")
+	ModularObject.build_art(rug_copy, clean_rug)
+	check(_soiled_meshes(rug.shell).size() > 1 and _soiled_meshes(rug_copy).is_empty(),
+		"Muddy patches coat the weathered rug and its pattern, while the clean finish stays clear")
 	# Room floors are part of the site. Clean mode keeps the same room finish and layout.
 	RoomFloor.build(clean, game.plot, false)
-	var floor: MeshInstance3D = game.get_node("RoomFloors/House").get_child(0)
-	var clean_floor: MeshInstance3D = clean.get_node("RoomFloors/House").get_child(0)
-	var dusty := floor.material_override as ShaderMaterial
-	var fresh := clean_floor.material_override as ShaderMaterial
-	check(dusty.get_shader_parameter("weathered") and not fresh.get_shader_parameter("weathered")
-		and dusty.get_shader_parameter("light") == fresh.get_shader_parameter("light")
-		and floor.transform.is_equal_approx(clean_floor.transform), "Clean floors match the room finish and omit the extra dust")
+	var floors := game.get_node("RoomFloors/House").get_children()
+	var clean_floors := clean.get_node("RoomFloors/House").get_children()
+	var matches := floors.size() == clean_floors.size() and not floors.is_empty()
+	for i in mini(floors.size(), clean_floors.size()):
+		var dusty: ShaderMaterial = floors[i].material_override
+		var fresh: ShaderMaterial = clean_floors[i].material_override
+		matches = matches and dusty.get_shader_parameter("weathered") and not fresh.get_shader_parameter("weathered") \
+			and dusty.get_shader_parameter("light") == fresh.get_shader_parameter("light") \
+			and floors[i].transform.is_equal_approx(clean_floors[i].transform)
+	check(matches, "Clean boards and tiles keep their original finish without the dirt patches")
 	clean.free()
 
 func _soiled_meshes(root: Node3D) -> Array:

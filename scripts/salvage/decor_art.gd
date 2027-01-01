@@ -29,6 +29,14 @@ static func build(root: Node3D, spec: Dictionary) -> void:
 		_stand(root, size)
 	elif spec.title == "Rug":
 		_rug(root, size)
+		if spec.get("weathered", true):
+			var finish := spec.duplicate()
+			finish.house_surface = 3
+			# Lay the pattern across the whole rug, with +Y facing the room.
+			var across := Transform3D(Basis(Vector3.RIGHT, Vector3.BACK, Vector3.DOWN), Vector3.ZERO)
+			for mesh: MeshInstance3D in root.get_children():
+				if mesh.get_aabb().size.length() > 0.14: # Leave the loose fringe threads batched.
+					Geo.house_dirt_on_mesh(mesh, finish, across * mesh.transform)
 	elif spec.title == "Curtains":
 		_curtains(root, size)
 	elif spec.title == "Mirror glass":

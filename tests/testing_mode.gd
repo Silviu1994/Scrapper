@@ -2449,6 +2449,8 @@ func _show_room(entry: Dictionary) -> void:
 		await _house_roof("plot_%03d_" % entry.item, pose)
 		if pictures:
 			await _view("house_siding_foot", pose * Vector3(-11.1, 1.10, 8.0), pose * Vector3(-8.8, 0.42, 5.85))
+			await _view("house_floor_boards_and_rug", pose * Vector3(1.0, 1.9, 4.4), pose * Vector3(0, 0.02, 2.7))
+			await _view("house_floor_tiles_and_rug", pose * Vector3(6.7, 1.8, 2.7), pose * Vector3(5.8, 0.02, 1.05))
 	if entry.bare:
 		await _top_screw(entry.name, own)
 	if not pictures:
