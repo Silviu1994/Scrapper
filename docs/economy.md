@@ -126,6 +126,8 @@ Scrap by the new rule. Credits are the scrap and the parts inside, with an ingot
 | Family house (roof 5,320, wall 7,440, the rest 1,755) | 14,515 | 2,900 | 399 | 3,299 |
 | Truck garage | 10,315 | 2,060 | 203 | 2,263 |
 
+In the game the Family house job asks for 30 iron ingots (a 0.213 share of its 144).
+
 ## New appliances
 
 Agreed rule: four times what the old one earns, before Sol's quarter. Rounded to tens.

@@ -10,7 +10,7 @@
 script = ExtResource("2")
 title = "One house"
 map = ExtResource("3")
-iron_share = 0.5
+iron_share = 0.213
 
 [sub_resource type="Resource" id="demo"]
 script = ExtResource("2")

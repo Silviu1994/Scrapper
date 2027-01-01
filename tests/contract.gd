@@ -21,31 +21,31 @@ func run() -> void:
 	await restore()
 	current_scene = game
 	check(not game.has_node("Crawler/ContractButton"), "The truck has no button that ends the job")
-	check(line.job.components == 37 and line.job.kinds.size() == 13 and line.job.iron == 81 and line.job.minimum_iron == 40
+	check(line.job.components == 37 and line.job.kinds.size() == 13 and line.job.iron == 144 and line.job.minimum_iron == 30
 		and line.melted == 0 and not travel_open("Depot"),
-		"The street holds 37 components of 13 kinds and 81 iron, so it asks for all 37 and 40: %s" % [line.job])
+		"The street holds 37 components of 13 kinds and 144 iron, so it asks for all 37 and 30: %s" % [line.job])
 	_nothing_lost()
 	_rack_limit()
 	_removing()
-	_melt(40)
+	_melt(30)
 	check(line.still_missing().components == 37 and not line.still_missing().iron and not travel_open("Depot"),
-		"40 iron with no components leaves the Depot dark")
-	line.melted = 39
+		"30 iron with no components leaves the Depot dark")
+	line.melted = 29
 	check(rack_components() and line.still_missing().components == 0 and line.still_missing().iron == 1
-			and not travel_open("Depot"), "All 37 fit on the rack, and with 39 iron the Depot is still dark")
+			and not travel_open("Depot"), "All 37 fit on the rack, and with 29 iron the Depot is still dark")
 	var said := travel_says()
 	check("Still to bring: 1 iron" in said and not game.contract_screen.visible and not paused,
 		"and the wheel says what is missing: %s" % [said])
 	_moving()
 	game.hud.notify("")
-	line.melted = 40
+	line.melted = 30
 	state.inventory_changed.emit()
 	check(travel_open("Depot") and "Contract met" in game.hud.message and game.hud.timer > 4.0,
 		"With all of it the Depot lights and the contract is said to be met")
 	await _off_the_rack()
 	game.hud.notify("")
 	_melt(1)
-	check(line.melted == 41 and travel_open("Depot") and game.hud.message.is_empty() and not game.contract_screen.visible,
+	check(line.melted == 31 and travel_open("Depot") and game.hud.message.is_empty() and not game.contract_screen.visible,
 		"Going on counts on, says nothing again and ends nothing")
 	await _scrap_left()
 	await _ladder_in_hand()
@@ -192,7 +192,7 @@ func _scrap_left() -> void:
 	var scrap := line.scrap
 	line.scrap = 0
 	_ask()
-	check("37 / 37 components on the rack.\n41 / 40 iron melted.\nFull yield there: 37 components, 81 iron."
+	check("37 / 37 components on the rack.\n31 / 30 iron melted.\nFull yield there: 37 components, 144 iron."
 		in game.contract_screen.body.text, "The question shows both counts and the full yield: " + game.contract_screen.body.text)
 	_stay()
 	var said: Array[String] = []
@@ -236,12 +236,12 @@ func _confirm_and_cancel() -> void:
 		and "The job ends here: you can't drive back to this place." in screen.body.text
 		and "on the rack come with you. Everything else stays behind." in screen.body.text, "Picking the Depot asks before leaving")
 	press_escape()
-	check(not screen.visible and not paused and game.sitting.seat != null and line.contract != null and line.melted == 41,
+	check(not screen.visible and not paused and game.sitting.seat != null and line.contract != null and line.melted == 31,
 		"Esc keeps the contract going")
 	_ask()
 	next = game.sounds.next_voice
 	await _click(screen.keep)
-	check(not screen.visible and not paused and line.melted == 41, "Keep going closes the question")
+	check(not screen.visible and not paused and line.melted == 31, "Keep going closes the question")
 	check(game.sounds.next_voice == next, "Keep going starts no sound")
 	game.sounds.silence()
 	game.sounds.playback_enabled = false
@@ -288,12 +288,12 @@ func _end_and_restart() -> void:
 	await adopt()
 	check(game.map.market and line.contract == null and game.save.waiting_job() == "One house" and game.save.jobs.is_empty(),
 		"A double-click drives back once, with the job waiting to be handed in")
-	check(game.save.components.size() == 37 and line.racked_parts.size() == 37 and state.refined.metal == 41
-		and game.save.credits == 0, "The 37 components and 41 ingots are kept, none paid")
+	check(game.save.components.size() == 37 and line.racked_parts.size() == 37 and state.refined.metal == 31
+		and game.save.credits == 0, "The 37 components and 31 ingots are kept, none paid")
 	game.use_station(game.kiosk)
 	game.kiosk_screen.job_page.hand_in.pressed.emit()
 	var said: PackedStringArray = game.kiosk_screen.job_page.said_lines()
-	check("One house handed in: 41 iron melted, 1 above the minimum" in said and game.save.jobs == {"One house": 1}
+	check("One house handed in: 31 iron melted, 1 above the minimum" in said and game.save.jobs == {"One house": 1}
 		and game.save.credits == 0, "Handing in says how it went and pays nothing: %s" % [said])
 	game.kiosk_screen.sell_page.everything.pressed.emit()
 	game.kiosk_screen.sell_page.confirm.pressed.emit()

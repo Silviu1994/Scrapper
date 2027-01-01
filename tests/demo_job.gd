@@ -211,13 +211,12 @@ func _finished(label: String) -> void:
 		"%s: each is owned once" % label)
 	var jobs: JobPage = game.kiosk_screen.job_page
 	check("Demo job handed in: 1 iron melted, 0 above the minimum" in jobs.said_lines()
-		and jobs.take["One house"].disabled and "Room for 53 more ingots, this job needs 54. Sell first." in jobs.said_lines(),
-		"%s: the kiosk says so, and the house waits for the kept ingot to be sold: %s" % [label, jobs.said_lines()])
+		and not jobs.take["One house"].disabled, "%s: the kiosk says so and offers the house: %s" % [label, jobs.said_lines()])
 	game.kiosk_screen.close.pressed.emit()
-	check(line.contract == null and tool.stowed() and game.hud.way == "Sell first at the Sol kiosk",
-		"%s: the tools are put away and the player is sent to sell first: %s" % [label, game.hud.way])
+	check(line.contract == null and tool.stowed() and game.hud.way == "Take a job at the Sol kiosk",
+		"%s: the tools are put away and the player is sent to take a job: %s" % [label, game.hud.way])
 	var said := travel_says()
-	check(said == ["DEPOT", "You are here", "Sell first at the Sol kiosk."],
+	check(said == ["DEPOT", "You are here", "Take a job at the Sol kiosk."],
 		"%s: the wheel lists the depot alone: %s" % [label, said])
 
 func _rack_report() -> void:
@@ -246,8 +245,8 @@ func _bench_first() -> void:
 	_finish_job()
 	_finished("Bench first")
 	_rack_report()
-	check(_sell(SolSave.IRON) == [20, 5], "The ingot alone pays 20, with 5 to Sol")
 	_take_the_house()
+	check(_sell(SolSave.IRON) == [20, 5], "The ingot alone pays 20, with 5 to Sol")
 	var kept := _saved()
 	await _open()
 	var again := _saved()

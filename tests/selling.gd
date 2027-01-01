@@ -161,9 +161,9 @@ func _everything() -> void:
 
 func _sale() -> void:
 	var said := _jobs_say()
-	check(not _job_open() and "Room for 34 more ingots, this job needs 54. Sell first." in said,
-		"The job is dark and says why: %s" % [said])
-	check("Pays at least 1080 credits   /   Sol keeps 270 for your debt" in said,
+	check(_job_open() and "Bring all components and 30 iron" in said,
+		"Twenty kept ingots leave room for the next job: %s" % [said])
+	check("Pays at least 600 credits   /   Sol keeps 150 for your debt" in said,
 		"The kiosk's card shows the full payment and Sol's share")
 	await _aim_at(game.kiosk, 2.6)
 	check(tool.target == game.kiosk and game.kiosk.prompt() == "[ E ]   Open", "The kiosk is aimed at")
@@ -232,7 +232,7 @@ func _sale() -> void:
 	check(_stored().get("money") == {"credits": 300.0, "paid": 100.0, "iron_sold": 20.0, "earned": 400.0}
 		and _stored().get("iron") == 0.0, "One write holds the credits, the debt and the sold iron")
 	screen.close.pressed.emit()
-	check(_job_open(), "The job lights")
+	check(_job_open(), "The job stays lit")
 
 	await _reopen()
 	check(game.map == DEPOT and game.save.credits == 300 and game.save.owed() == DEBT - 100 and game.save.iron == 0
