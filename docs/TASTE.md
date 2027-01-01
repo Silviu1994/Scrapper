@@ -6,6 +6,8 @@ in [ROUNDS](ROUNDS.md).
 
 ## Said: the game
 
+- **Depot docks** (1 January). "i want docked workshops in rows, all of theme are there to finish jobs". Workshop sizes differ in length, with the large ones closest to the player's bay.
+
 - **Opening and demo job.** "the player lands in the colony, gets the contract, set his belongings in the truck, gets the tools and scrapper manual". Then a demo job that also has things to throw away: "i dont want to rework anything", the porch bench ("The bench") and the fridge, both as they are. The truck's own machines do the work. The picture, bear, toy car and plant go from a bag to fixed spots. Tools and manual are taken from the tool wall. The landing is a dark screen with a ship's sound, then the ship leaves. It can be skipped in the Esc menu. (30 Dec)
 - **No height rule.** "top screws are nor reachable without a ladder even if we are near them", "it should not matter, if i am close enough i should reach it". Picked "No height rule at all": whatever the tool reaches can be undone, from the floor, from on top of things or the ladder, on houses and the mining truck, with no ladder side limit. The ladder stays only to get closer. (30 Dec)
 - **The wheel only drives.** "we need to fix the travel menu / while at the wheel we only select where to go / in the depo we sell and buy and finish and take another task". Picked: one Sol kiosk behind the ramp for sell, buy, bill, hand-in and the next job; jobs are handed in at the depot, no FINISH at the job; the wheel lists only the depot and the taken job; the old Sol yard goes. This replaces selling and buying at the wheel (29 Dec). Leaving a job early "depending on the job", "a new one is made": part of the economy and quests they work on separately, don't build it yet. (30 Dec)
@@ -222,9 +224,14 @@ in [ROUNDS](ROUNDS.md).
 - **Rack.** "make the rack bigger in the medium truck": it holds 150, "Yes, 150". (1 Jan)
 - **Steel.** "lets do 20 scrap per metre and 100 per ingot": the ingot sells for 100 credits, confirmed "Yes, 100 credits". (1 Jan)
 - **Where steel comes from.** Cutting the old houses' frames: "Yes, cut them". (1 Jan)
+- **Separate steel line.** "we need another steel smelter and scrapper" and "the steel scrapper should take the whole beam". (1 Jan)
+- **Steel smelter slots.** "the steel smellers has 2 for medium and 4 for large". (1 Jan)
+- **Steel scrap storage.** "the steel scrap storage should also be 1000 for medium and 2000 for large". (1 Jan)
 - **Cutter.** It comes with the medium truck, not sold apart: "Yes, with it". (1 Jan)
 - **Balancing.** "we can balance the economy from the credits we get from sol for completing a task". (1 Jan)
 - **Smelter, for the future.** "smelting time 30s, can hold up to 4 ingots, the player start the smelter and dosent have to press again" (replaces one press for each ingot). (1 Jan)
+- **Each smelter output holds 4.** "each smelter will hold up to 4 ingots / medium workshop has 2 output, each will hold up to 4". Build it now. (1 Jan)
+- **Running smelter.** Picked "It carries on": out of scrap it waits and resumes by itself until it holds 4, then needs a press. Picked "All 4, stacked" in the tray, taken one at a time. (1 Jan)
 - **Second loan.** "add also second loan for house steel frame this will also take 25%". (1 Jan)
 - **Demo jobs.** "job type in the demo will be clear the land or provide ingots/components". (1 Jan)
 - **Supply pay.** "for the supply jobs we get the full iron and components price 4x" (replaces double). (1 Jan)

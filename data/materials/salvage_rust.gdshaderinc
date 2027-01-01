@@ -29,10 +29,21 @@ float house_dirt_grain(vec2 at) {
 	return mix(rust_noise(at), 0.5, smoothstep(0.22, 0.8, pixel));
 }
 
+vec3 house_ground_soil(vec3 base, vec2 metres, inout float roughness) {
+	vec2 warped = house_dirt_coords(metres, 1.15);
+	float cloud = rust_noise(warped + vec2(3.2, 8.9)) * 0.77
+		+ house_dirt_grain(vec2(warped.y, -warped.x) * 3.3 + vec2(8.1, 2.7)) * 0.23;
+	float grit = house_dirt_grain(warped * 22.0 + vec2(6.7, 3.4));
+	float deposit = smoothstep(0.33, 0.72, cloud + 0.12 * (grit - 0.5));
+	vec3 earth = mix(base * vec3(0.30, 0.24, 0.19), vec3(0.10, 0.065, 0.037), 0.44);
+	roughness = mix(roughness, 0.97, deposit * 0.83);
+	return mix(base, earth, deposit * 0.81);
+}
+
 #ifdef HOUSE_SURFACE_DIRT
 uniform vec4 house_dirt_u = vec4(0.0);
 uniform vec4 house_dirt_v = vec4(0.0);
-// Half width, half height, stable seed and surface type (wall or roof).
+// Half width, half height, stable seed and surface type (wall, roof or rug).
 uniform vec4 house_dirt = vec4(0.0);
 varying vec3 house_dirt_point;
 
@@ -43,11 +54,14 @@ vec3 house_surface_point(vec3 vertex, vec3 normal) {
 }
 
 vec3 house_surface_soil(vec3 base, vec3 point, inout float roughness) {
-	if (house_dirt.w == 0.0 || (house_dirt.w == 2.0 && point.z < 0.45)) {
+	if (house_dirt.w == 0.0 || (house_dirt.w >= 2.0 && point.z < 0.45)) {
 		return base;
 	}
 	vec2 p = point.xy;
 	vec2 noise_at = p + vec2(house_dirt.z, house_dirt.z * 0.37);
+	if (house_dirt.w == 3.0) {
+		return house_ground_soil(base, noise_at * 1.7, roughness);
+	}
 	vec2 warped = house_dirt_coords(noise_at, 2.8);
 	float cloud = rust_noise(warped) * 0.75
 		+ house_dirt_grain(vec2(warped.y, -warped.x) * 3.8 + vec2(6.7, 3.2)) * 0.25;
