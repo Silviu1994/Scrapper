@@ -1055,8 +1055,8 @@ func _use_back_door() -> void:
 	var front: Dictionary = line.catalog[DOOR]
 	var back: Dictionary = line.catalog.get(BACK_DOOR, {})
 	check(not back.is_empty() and back.kind == front.kind and back.bolts == 2 and front.bolts == 3
-		and ScrapLine.scrap_for(back) == 120 and ScrapLine.scrap_for(front) == 50
-		and ScrapLine.scrap_for(line.catalog[DOOR + "_right"]) == 30,
+		and ScrapLine.scrap_for(back) == 240 and ScrapLine.scrap_for(front) == 100
+		and ScrapLine.scrap_for(line.catalog[DOOR + "_right"]) == 60,
 		"The rear door retains its original hardware. It pays for its 2 x 3 m, the front pair for its two leaves")
 	check(await _walk_house([Vector2(0, 2), Vector2(2.4, 0), Vector2(2.4, -4.8)])
 		and await _open(BACK_DOOR, Vector2(1, -4.2)), "The back door opens")
